@@ -20,7 +20,7 @@ from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED
 
 import font_pack
-from native_slides import add_native_slides, add_shim, insert_early, safe_output
+from native_slides import add_native_slides, add_shim, fit_stage, insert_early, safe_output
 
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets'
@@ -511,6 +511,8 @@ def main():
                         help='keep this 1-based slide as an ordinary PowerPoint preview with native buttons; repeatable')
     parser.add_argument('--fonts', choices=('auto', 'off'), default='auto',
                         help="auto: put the skill's font pack faces a page uses inside it (assets/fonts)")
+    parser.add_argument('--no-fit', action='store_true',
+                        help='hand the page to PowerPoint as it is instead of in a 1280x720 stage scaled to the slide')
     parser.add_argument('--no-check', action='store_true',
                         help='skip loading every page in Chrome or Edge to look for script errors and file requests')
     args = parser.parse_args()
@@ -560,7 +562,7 @@ def main():
                         print(f'Slide {n}: note: the page could not be checked in {Path(browser).name}.', file=sys.stderr)
                     problems += [f'Slide {n} ({source.name}): ERROR {p}' for p in found or []]
                 if n not in args.static_slide:
-                    documents[n] = doc
+                    documents[n] = doc if args.no_fit else fit_stage(doc, title=title)
                 pages.append((title, ' '.join(page.body_text), image))
             if problems:
                 print('\n'.join(problems), file=sys.stderr)

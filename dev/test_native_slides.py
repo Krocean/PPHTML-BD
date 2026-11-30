@@ -101,6 +101,18 @@ class NativeBlocks(unittest.TestCase):
         html = json.loads(web.find(f".//{{{native.WE}}}property").get("value"))
         self.assertEqual(html.count(native.SHIM_MARK), 1)
         self.assertLess(html.index(native.SHIM_MARK), html.index("pptHtml.next()"))
+        # --fit with the canvas html2ppt.ps1 writes for a partial area
+        rows = [{"slide": 1, "html": page.name, "canvas": [1280, 468]}]
+        manifest.write_text(json.dumps(rows), encoding="utf-8")
+        run = subprocess.run([sys.executable, "-B", str(script), str(self.source), str(self.out),
+                              "--pages", str(manifest), "--shim", "--fit"], capture_output=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        with ZipFile(self.out) as package:
+            web = ET.fromstring(package.read("ppt/webextensions/webextension2.xml"))
+        html = json.loads(web.find(f".//{{{native.WE}}}property").get("value"))
+        self.assertIn(native.FIT_MARK, html)
+        self.assertIn("W=1280,H=468", html)
+        self.assertIn("&quot;", html)
 
     def test_copied_slide_with_a_shared_content_block(self):
         native.add_native_slides(self.source, self.out, {1: "<p>Original</p>"})

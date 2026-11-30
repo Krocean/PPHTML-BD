@@ -67,6 +67,41 @@ def insert_early(html, snippet):
     return html[:limit] + snippet + html[limit:]
 
 
+FIT_MARK = "ppt-html fit stage"
+# The outer document PowerPoint loads. %(...)s fields: title, width, height, srcdoc (attribute-escaped page).
+FIT_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>%(title)s</title><style>/* ppt-html fit stage */
+html,body{margin:0;padding:0;width:100%%;height:100%%;overflow:hidden;background:transparent}
+html.html-style{width:100%%!important;max-width:none!important;margin:0!important}
+#stage{position:absolute;left:0;top:0;width:%(width)dpx;height:%(height)dpx;border:0;transform-origin:0 0}
+</style></head><body><iframe id="stage" title="%(title)s" srcdoc="%(srcdoc)s"></iframe><script>(function(){
+var f=document.getElementById("stage"),W=%(width)d,H=%(height)d;
+function fit(){var d=document.documentElement,w=d.clientWidth||innerWidth,h=Math.min(d.clientHeight||innerHeight,w*H/W),s=Math.min(w/W,h/H);
+f.style.transform="scale("+s+")";f.style.left=(w-W*s)/2+"px";f.style.top=(h-H*s)/2+"px";}
+addEventListener("resize",fit);fit();
+f.addEventListener("load",function(){try{var c=f.contentDocument,b=getComputedStyle(c.body).backgroundColor;
+document.body.style.background=(b&&b!=="rgba(0, 0, 0, 0)"&&b!=="transparent")?b:getComputedStyle(c.documentElement).backgroundColor;}catch(e){}});
+})();</script></body></html>"""
+
+
+def fit_stage(html, width=1280, height=720, title=""):
+    """Run a page written for a width x height canvas in an iframe of exactly that
+    size, scaled to the content block's width.
+
+    Measured in PowerPoint for Mac 16.115 (dev/mac-lab): a block on a full 16:9
+    slide shown 1024 x 576 on a 1024 x 768 screen gets a 967 x 742 CSS px viewport
+    (device pixel ratio 1.06), so the bottom of a page laid out for it is cut off,
+    and PowerPoint adds its own html-style rules to the document. The page itself
+    stays untouched in the iframe (vw, vh and media queries see its canvas), and
+    the height comes from the width and the canvas aspect, the way the Windows
+    host scales its fixed window.
+    """
+    if FIT_MARK in html:
+        return html
+    srcdoc = html.replace("&", "&amp;").replace('"', "&quot;")
+    title = title.replace("&", "&amp;").replace("<", "&lt;").replace('"', "&quot;")
+    return FIT_PAGE % {"title": title, "width": width, "height": height, "srcdoc": srcdoc}
+
+
 def add_shim(html):
     """Give a page the pptHtml API the Windows host provides (see assets/harness-native.txt).
 
@@ -362,6 +397,8 @@ def main():
                         help='UTF-8 JSON array of {"slide": 1, "html": "page.html", "shape": "htmlArea"}')
     parser.add_argument("--shim", action="store_true",
                         help="add the pptHtml API of the Windows host (no-op navigation) to every page")
+    parser.add_argument("--fit", action="store_true",
+                        help='run each page in an iframe of its "canvas": [w, h] (default 1280x720) scaled to the block')
     args = parser.parse_args()
     try:
         rows = json.loads(args.pages.read_text(encoding="utf-8-sig"))
@@ -371,6 +408,9 @@ def main():
             row["html"] = (args.pages.parent / row["html"]).read_text(encoding="utf-8-sig")
             if args.shim:
                 row["html"] = add_shim(row["html"])
+            if args.fit:
+                width, height = row.pop("canvas", None) or (1280, 720)
+                row["html"] = fit_stage(row["html"], int(width), int(height))
         add_native_slides(args.source, args.output, rows)
     except (OSError, BadZipFile, ExpatError, KeyError, ValueError, TypeError) as error:
         parser.exit(2, f"{parser.prog}: {error}\n")
