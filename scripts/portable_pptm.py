@@ -20,7 +20,7 @@ from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED
 
 import font_pack
-from native_slides import add_native_slides, add_shim, insert_early
+from native_slides import add_native_slides, add_shim, insert_early, safe_output
 
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets'
@@ -501,6 +501,7 @@ def deliver_static(base, output):
 
 
 def main():
+    safe_output()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('pages', type=Path, nargs='+', help='UTF-8 HTML pages in slide order')
     parser.add_argument('-o', '--out', type=Path, required=True, help='output .pptm')
