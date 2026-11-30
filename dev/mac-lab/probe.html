@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Content block probe</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #101828; color: #f2f4f7; font: 600 20px/1.35 ui-monospace, Menlo, Consolas, monospace; }
+  html, body { margin: 0; height: 100%; background: #101828; color: #f2f4f7; font: 600 17px/1.3 ui-monospace, Menlo, Consolas, monospace; }
   body { display: grid; grid-template-columns: 1fr 300px; gap: 16px; padding: 16px; box-sizing: border-box; }
   #facts { white-space: pre-wrap; overflow: hidden; }
   aside { display: grid; gap: 12px; align-content: start; }
@@ -23,13 +23,18 @@
   <div id="last">no input yet</div>
 </aside>
 <script>
-  var shown = 0, keys = [];
+  var shown = 0, keys = [], readyAtScript = document.readyState, loaded = false;
+  addEventListener('load', function () { loaded = true; render(); });
+  setInterval(render, 1000);
   addEventListener('pptshow', function () { shown++; render(); });
   function test(fn) { try { return fn(); } catch (e) { return 'ERR ' + e.name; } }
   function render() {
     var lines = [
       'viewport   ' + innerWidth + ' x ' + innerHeight + '  dpr ' + devicePixelRatio,
-      'outer      ' + test(function () { return parent === window ? 'none' : parent.innerWidth + ' x ' + parent.innerHeight + '  stage ' + JSON.stringify(parent.document.getElementById('stage').getBoundingClientRect()).replace(/"/g, '').slice(0, 70); }),
+      'fit        ' + JSON.stringify(window.__pphtmlFit) + '  ready@script ' + readyAtScript + '  load ' + loaded,
+      'root       ' + document.compatMode + ' .' + document.documentElement.className + '  client ' + document.documentElement.clientWidth + 'x' + document.documentElement.clientHeight + '  vv ' + (window.visualViewport ? Math.round(visualViewport.width) + 'x' + Math.round(visualViewport.height) : '-'),
+      'html css   ' + (function () { var c = getComputedStyle(document.documentElement); return c.width + ' ' + c.height + ' ' + c.transform.slice(0, 40); })(),
+      'sheets     ' + [].map.call(document.styleSheets, function (x) { var r = ''; try { r = x.cssRules[0] ? x.cssRules[0].cssText.slice(0, 48) : '(empty)'; } catch (e) { r = 'ERR'; } return (x.ownerNode ? x.ownerNode.nodeName : 'none') + ':' + r; }).join(' || ').slice(0, 230),
       'visibility ' + document.visibilityState + '  focus ' + document.hasFocus(),
       'screen     ' + screen.width + ' x ' + screen.height,
       'origin     ' + test(function () { return location.origin || '(opaque)'; }),
