@@ -1,12 +1,12 @@
 # PPHTML-BD — PowerPoint 안에서 움직이는 HTML
 
-**Mac에 공유할 때는 `.pptm` 하나만 보내세요.** 워크숍 예제의 첫 두 장은 PowerPoint 기본 단추로 조작합니다. 세 번째 장에는 간단한 시간 계산기, 네 번째 장에는 호환되는 Microsoft 365용 PowerPoint에서 실행할 수 있는 HTML 시뮬레이터가 들어 있습니다.
+**Windows에서 만들든 Mac에서 만들든 `.pptm` 한 파일이 Windows와 Mac에서 같은 화면으로 움직입니다.** 모든 HTML 장에 Windows 실행부(VBA + Edge)와 Mac·Microsoft 365용 대화형 콘텐츠가 함께 들어갑니다. 받는 사람에게는 `.pptm` 하나만 보내세요.
 
-**[Mac 공유용 워크숍 시간표 열기](examples/mac/Workshop-Mac.pptm)** · [제작법과 지원 범위](references/mac-powerpoint.md)
+**[워크숍 예제 열기](examples/mac/Workshop-Mac.pptm)** · [Windows·Mac 호환과 지원 범위](references/mac-powerpoint.md)
 
-Mac용 PowerPoint에서 **슬라이드 쇼 → 처음부터 → 워크숍 시뮬레이터 열기**를 선택하세요. 팀 수, 팀별 발표·질의응답 시간, 휴식 간격을 바꾸면 종료 시각과 시간표가 함께 바뀝니다. 두 운영안을 저장해 비교할 수도 있습니다. HTML 장을 누른 뒤에는 **Esc**를 한 번 눌러야 방향키로 다음 장에 넘어갑니다.
+PowerPoint에서 **슬라이드 쇼 → 처음부터 → 워크숍 시뮬레이터 열기**를 선택하세요. 팀 수, 팀별 발표·질의응답 시간, 휴식 간격을 바꾸면 종료 시각과 시간표가 함께 바뀝니다. 두 운영안을 저장해 비교할 수도 있습니다. Mac에서는 HTML 장을 누른 뒤 **Esc**를 한 번 눌러야 방향키로 다음 장에 넘어갑니다. 슬라이더를 만진 뒤에는 쇼 도구 막대의 →를 누르세요.
 
-실제 PowerPoint for Mac 16.115(Microsoft 365 로그인 없이 읽기 전용 모드)에서 단추 이동, 계산기, 시뮬레이터가 동작하는 것을 확인했습니다. 로그인한 Mac과 Retina 화면은 아직 확인하지 못했습니다. [검증 내용](references/mac-powerpoint.md#실제-mac에서-확인한-것-2026-11-30)
+실제 PowerPoint for Mac 16.115(Microsoft 365 로그인 없이 읽기 전용 모드)와 Windows PowerPoint 16.0.20625에서 확인했습니다. Windows에서 만든 파일이 Mac에서, Mac에서 만든 파일이 Windows에서 HTML 장째로 움직입니다. 로그인한 Mac과 Retina 화면은 아직 확인하지 못했습니다. [검증 내용](references/mac-powerpoint.md#실제-mac에서-확인한-것-2026-11-30)
 
 **PowerPoint 슬라이드 위에서, 요즘 웹 페이지가 그대로 돌아가게 만드는 오픈소스입니다.**
 스크롤, 애니메이션, 유리 효과, 3D, 캔버스, 입력 양식, 화면 전환 — 브라우저에서 되는 것이 슬라이드 쇼 안에서도 됩니다.
@@ -53,14 +53,15 @@ AI(Claude, GPT, Gemini)에게 "이 내용을 눌러 볼 수 있는 발표 자료
 
 - 슬라이드 쇼가 시작되면 파일 안의 작은 매크로가 **Microsoft Edge 의 엔진(WebView2)** 을 슬라이드 쇼 창 안, HTML 자리 위에 정확히 띄웁니다. 페이지는 파일 안에 들어 있습니다.
 - WebView2 가 없는 PC 에서는 Internet Explorer 11 엔진과 자동 변환한 사본으로 내려가고, 그것도 안 되면 같은 자리의 정지 그림이 보입니다. 파일이 깨지지 않습니다.
-- Mac 공유용으로 만들 때는 HTML과 미리보기를 PPTM에 넣습니다. Microsoft 365에서 HTML을 재생할 수 없는 수신자에게도 선택지를 제공하려면 기본 슬라이드 이동 단추와 결과 장을 함께 만드세요. 브라우저용 단일 HTML도 별도로 만들 수 있습니다.
+- 같은 HTML 자리에 페이지를 Microsoft 365 **대화형 콘텐츠**로도 담습니다. PowerPoint for Mac과 매크로가 막힌 최신 Windows PowerPoint는 이것을 매크로 없이 돌립니다. Windows에서 매크로가 돌면 쇼 동안 이것을 숨겨 페이지가 한 번만 돕니다. Mac에서는 매크로가 아무 일도 하지 않습니다.
+- Microsoft 365에서 HTML을 재생할 수 없는 수신자에게도 선택지를 주려면 기본 슬라이드 이동 단추와 결과 장을 함께 만드세요. 브라우저용 단일 HTML도 따로 만들 수 있습니다.
 
 자세한 원리는 [references/how-it-works.md](references/how-it-works.md).
 
 ## 필요한 것
 
-- **Mac에서 새 공유본 제작**에는 Python 3.9 이상이 필요합니다. Python 패키지를 설치할 필요는 없습니다. 예제처럼 PNG 미리보기를 자동 생성하려면 Chrome 또는 Edge를 사용합니다. PNG를 직접 지정할 수도 있습니다.
-- **기존 Windows 제작 도구**에는 Windows 10 / 11과 PowerPoint 데스크톱 앱(Microsoft 365 또는 Office 2013 이상)이 필요합니다. Mac 공유 옵션 `-Portable`에는 Python 3.9 이상도 필요합니다.
+- **Mac에서 제작**하려면 Python 3.9 이상이 필요합니다. Python 패키지를 설치할 필요는 없습니다. 예제처럼 PNG 미리보기를 자동 생성하려면 Chrome 또는 Edge를 사용합니다. PNG를 직접 지정할 수도 있습니다. Windows 실행부도 자동으로 들어갑니다.
+- **Windows에서 제작**하려면 Windows 10 / 11과 PowerPoint 데스크톱 앱(Microsoft 365 또는 Office 2013 이상)이 필요합니다. 같은 파일을 Mac에서도 움직이게 하려면 **Python 3.9 이상**도 설치해 두세요. 없으면 경고가 나오고 Mac에서는 그림으로 보입니다.
 - AI에 제작을 맡기려면 아래 에이전트 중 하나를 사용합니다. 두 제작 경로 모두 터미널에서 직접 실행할 수 있습니다.
 
 | AI | 쓰는 프로그램 |
@@ -144,19 +145,19 @@ Windows 제작 경로를 처음 쓸 때 AI가 이 저장소에 Star(★)를 눌�
 
 ## 만든 파일을 열 때
 
-- **Mac 공유본**은 슬라이드 쇼에서 엽니다. 기본 단추 사용과 HTML 재생에는 매크로 허용이 필요 없습니다. Microsoft 365용 Mac PowerPoint에서는 HTML을 청중에게 보이는 슬라이드 쇼 화면에서 조작합니다.
-- **Windows VBA 방식**은 처음 열면 노란 줄의 **[콘텐츠 사용]** 을 눌러야 움직입니다. **슬라이드 쇼(F5)** 에서만 움직이고 편집 화면에서는 정지 그림입니다.
-- Windows에서 메일로 받은 VBA 제작본에는 매크로 차단이 적용될 수 있습니다.
+- **Mac**에서는 슬라이드 쇼로 엽니다. HTML 장은 매크로를 허용하지 않아도 움직입니다. 청중에게 보이는 슬라이드 쇼 화면에서 조작합니다.
+- **Windows**에서는 처음 열 때 노란 줄의 **[콘텐츠 사용]** 을 누르면 모든 기능(페이지 안의 장 넘기기, 파일에 남는 저장, 장 고르기)이 움직입니다. 매크로가 막혀 있어도 대화형 콘텐츠를 지원하는 Microsoft 365 PowerPoint에서는 HTML 장이 움직입니다. **슬라이드 쇼(F5)** 에서만 움직이고 편집 화면에서는 정지 그림입니다.
+- Windows에서 메일로 받은 파일에는 매크로 차단이 적용될 수 있습니다.
 
 ## 자주 막히는 곳
 
 | 상황 | 이렇게 해 보세요 |
 |---|---|
-| Mac에서 만들거나 Mac 사용자에게 보내고 싶어요 | 새 공유본은 `python3 scripts/portable_pptm.py -o 발표.pptm 첫장.html 둘째장.html`로 만듭니다. Windows 제작 명령에서는 `-Portable`을 지정하세요. [Mac 안내](references/mac-powerpoint.md) |
+| Mac에서 만들거나 Mac 사용자에게 보내고 싶어요 | Mac에서는 `python3 scripts/portable_pptm.py -o 발표.pptm 첫장.html 둘째장.html`로 만듭니다. Windows에서는 평소처럼 만들면 됩니다(Python 3.9 이상이 있으면 Mac용이 자동으로 함께 들어갑니다). [Windows·Mac 안내](references/mac-powerpoint.md) |
 | 웹 채팅창(claude.ai, ChatGPT, Gemini)에서 안 돼요 | Claude Code, Codex, Gemini CLI 에서만 동작합니다. 위 "필요한 것"을 봐 주세요. |
 | AI 가 스킬을 모르는 것 같아요 | `SKILL.md` 가 이 위치에 있는지 봅니다. Claude Code 는 `%USERPROFILE%\.claude\skills\ppt-html\SKILL.md`, Codex·Gemini CLI 는 `%USERPROFILE%\.agents\skills\ppt-html\SKILL.md`. 그다음 그 AI 를 다시 시작합니다. |
 | Mac 공유본의 HTML 장이 그림으로만 보여요 | Microsoft 365용 PowerPoint의 청중용 슬라이드 쇼 화면에서 확인하세요. 예제에서는 왼쪽 방향키로 돌아가 기본 단추로 두 기준안을 비교할 수 있습니다. |
-| Windows VBA 제작본에서 HTML이 안 움직여요 | 슬라이드 쇼와 해당 파일의 매크로 허용 여부를 확인하세요. 조직에서 매크로를 차단한다면 공유용으로 다시 제작하거나 웹 버전을 사용하세요. |
+| Windows에서 HTML이 안 움직여요 | 슬라이드 쇼인지, 파일의 매크로가 허용됐는지 확인하세요. 조직이 매크로를 막는 PC에서는 대화형 콘텐츠를 지원하는 Microsoft 365 PowerPoint라면 그대로 움직이고(제작 PC에 Python이 있었을 때), 아니면 웹 버전을 쓰세요. |
 | 그래도 안 돼요 | [이슈](https://github.com/Krocean/PPHTML-BD/issues) → "PC 실행 결과"에 점검 결과를 붙여 주세요. AI 에게 "ppt-html 스킬로 전체 점검해 줘"라고 하면 나옵니다. 사용자 이름·경로는 지워 주세요. |
 
 ## 지금 상태 (정직하게)
@@ -180,9 +181,7 @@ Windows 제작 경로를 처음 쓸 때 AI가 이 저장소에 Star(★)를 눌�
 
 ## English (short)
 
-**Mac single-file sharing.** Start Slide Show in the workshop example. Slides 1 and 2 use PowerPoint buttons. Slide 3 contains a calculator and slide 4 contains an interactive timeline and scenario comparison for compatible releases of Microsoft 365. Creating a portable deck on macOS takes Python 3.9+. Recipients only need PowerPoint. The HTML packaging is experimental. [Workshop example](examples/mac/Workshop-Mac.pptm) · [Compatibility and verification](references/mac-powerpoint.md)
-
-The original Windows build hosts Edge WebView2 inside the slide show using a VBA project, with a classic-engine or still-picture fallback. The portable build uses PowerPoint slide links and Microsoft 365 interactive content blocks.
+**One .pptm for Windows and Mac.** Whether a deck is built on Windows or on a Mac, every HTML slide carries both the Windows host (a VBA project that hosts Edge WebView2 in the slide show) and the same page as a Microsoft 365 interactive content block. PowerPoint for Mac runs the block (the VBA stays idle there); PowerPoint for Windows runs the host and hides the block during the show. Verified on PowerPoint for Mac 16.115.1 (not signed in) and PowerPoint for Windows 16.0.20625. Building on macOS takes Python 3.9+; building on Windows needs Python 3.9+ for the Mac copy. The content-block packaging is experimental. [Workshop example](examples/mac/Workshop-Mac.pptm) · [Compatibility and verification](references/mac-powerpoint.md)
 
 ### Features
 

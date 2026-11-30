@@ -509,7 +509,7 @@ try {
       foreach ($s in @($wc.shots)) { Say "    picture: $s" }
     }
     if ($Share) {
-      $sb = New-ShareBundle -Pptm $written -Web $wd.out -WorkDir $work -Strings $strings -Portable:$Portable
+      $sb = New-ShareBundle -Pptm $written -Web $wd.out -WorkDir $work -Strings $strings -Portable:$Portable -Mac:($Res.mac -and $Res.mac.blocks -gt 0)
       $Res.shareFolder = $sb.folder; $Res.shareZip = $sb.zip
       Say "  $($sb.zip)   (share bundle: the .pptm, the web version and a read-me)"
     }
