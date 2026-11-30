@@ -68,7 +68,8 @@ jobs:
           path: lab
       - name: PowerPoint for Mac
         continue-on-error: true
-        run: bash dev/mac-lab/powerpoint.sh "lab/워크숍 Mac.pptm" lab/probe.pptm pp
+        # The file that ships in the repository, as a recipient gets it.
+        run: bash dev/mac-lab/powerpoint.sh examples/mac/Workshop-Mac.pptm lab/probe.pptm pp
       - uses: actions/upload-artifact@v4
         if: always()
         with:
