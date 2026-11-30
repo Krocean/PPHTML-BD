@@ -1,3 +1,6 @@
+' PPHTML-BD  https://github.com/Krocean/PPHTML-BD
+' Copyright (c) 2026 Krocean and PPHTML-BD contributors. MIT License.
+
 Option Explicit
 
 ' Application events: keep the inline HTML in step with the slide show.

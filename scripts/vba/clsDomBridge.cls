@@ -1,3 +1,6 @@
+' PPHTML-BD  https://github.com/Krocean/PPHTML-BD
+' Copyright (c) 2026 Krocean and PPHTML-BD contributors. MIT License.
+
 Option Explicit
 
 ' Bridge object handed to a page: it becomes the onclick handler of the page's hidden #ihCmd
