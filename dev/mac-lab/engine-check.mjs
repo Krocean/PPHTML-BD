@@ -44,6 +44,13 @@ const scenarios = [
     },
     expect: (r) => r.total === '58' && r.teams === '8',
   },
+  {
+    // WebKit once drew this ring as an ellipse (aspect-ratio + padding in a border-box).
+    name: 'calculator: the dial is round',
+    applies: (html) => html.includes('class="dial"'),
+    run: async (page) => page.$eval('.dial', (el) => { const r = el.getBoundingClientRect(); return { width: Math.round(r.width), height: Math.round(r.height) }; }),
+    expect: (r) => Math.abs(r.width - r.height) <= 1,
+  },
 ];
 
 let failed = false;
