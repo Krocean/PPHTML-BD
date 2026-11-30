@@ -50,7 +50,9 @@ for deck in "$@"; do
   s=1
   while [ "$s" -le "$count" ]; do
     shot "d$tag-s$(printf '%02d' "$s")"
-    if [ "$s" -lt "$count" ]; then key arrow-right; sleep 16; fi
+    # Run 2: a page that holds the keyboard focus kept the right arrow (its own next() does nothing on a Mac);
+    # the slide show's own tool bar arrow (bottom left) always goes on.
+    if [ "$s" -lt "$count" ]; then cliclick "c:155,656" >>"$out/steps.log" 2>&1; log "tool bar next"; sleep 16; fi
     s=$((s + 1))
   done
   key esc; sleep 3; key esc; sleep 6

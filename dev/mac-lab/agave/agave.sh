@@ -49,4 +49,14 @@ for pass in timer click; do
   done
   key esc; sleep 3; key esc; sleep 5
 done
+# WebGL inside a content block: slide 1 reports the context and the GPU, slide 2 is a SpaceX example page
+# (three.js), which showed only its text on the runner's PowerPoint.
+webgl="$(dirname "$deck")/webgl-lab.pptm"
+if [ -f "$webgl" ]; then
+  $tools ppsm "$webgl" "$out/webgl.ppsm"
+  open -a "$app" "$out/webgl.ppsm"
+  sleep 30; shot webgl-1-probe
+  key arrow-right; sleep 25; shot webgl-2-spacex
+  key esc; sleep 3; key esc; sleep 4
+fi
 log 'done'
