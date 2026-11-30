@@ -7,7 +7,7 @@ name: Mac lab
 on:
   push:
     branches: [mac-lab]
-    paths-ignore: ['dev/mac-lab/examples.sh', '.github/workflows/mac-examples.yml']
+    paths-ignore: ['dev/mac-lab/examples.sh', 'dev/mac-lab/agave/**', '.github/workflows/mac-examples.yml', '.github/workflows/mac-agave.yml', '.github/workflows/mac-lab.yml']
   workflow_dispatch:
 
 permissions:

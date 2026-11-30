@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agave Probe</title>
+<style>
+  :root { --bg:#fff; --fg:#111; --mute:#666; --ok:#0a7a2f; --bad:#b00020; --line:#ddd; --btn:#f2f2f2; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#1b1b1b; --fg:#eee; --mute:#aaa; --ok:#5fd07f; --bad:#ff6b81; --line:#333; --btn:#2a2a2a; } }
+  html, body { margin:0; background:var(--bg); color:var(--fg); font:12px/1.35 -apple-system, "Segoe UI", sans-serif; }
+  body { padding:8px; box-sizing:border-box; height:100vh; display:flex; flex-direction:column; gap:6px; }
+  h1 { font-size:14px; margin:0; }
+  .row { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+  .row b { min-width:70px; color:var(--mute); font-weight:600; }
+  button { font:inherit; padding:4px 8px; border:1px solid var(--line); background:var(--btn); color:var(--fg); border-radius:4px; cursor:pointer; }
+  button.main { border-color:#888; font-weight:600; }
+  #state { color:var(--mute); }
+  #log { flex:1; min-height:120px; overflow:auto; border:1px solid var(--line); padding:4px; font:11px/1.3 ui-monospace, Menlo, Consolas, monospace; white-space:pre-wrap; word-break:break-all; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .old { opacity:.55; }
+  textarea { width:100%; height:80px; font:10px monospace; display:none; }
+</style>
+</head>
+<body>
+<h1>Agave probe <span id="label"></span></h1>
+<div id="state">starting…</div>
+<div class="row"><b>raw Agave</b>
+  <button class="main" data-act="getContext">handshake (GetContext)</button>
+  <button class="main" data-act="next">next</button>
+  <button class="main" data-act="prev">previous</button>
+  <button class="main" data-act="slide2">go to slide 2</button>
+  <button data-act="first">first</button>
+  <button data-act="activeView">getActiveView</button>
+  <button data-act="selSlides">getSelectedData(SlideRange)</button>
+</div>
+<div class="row"><b>variants</b>
+  <button data-act="nextNoCb">next, no callback</button>
+  <button data-act="nextObj">next, object not string</button>
+  <button data-act="nextCustomCb">next, own callback name</button>
+  <button data-act="slide2str">slide "2" as string</button>
+  <button data-act="regEvents">register view/selection events</button>
+  <button data-act="handlers">probe handler names</button>
+</div>
+<div class="row"><b>alternatives</b>
+  <button data-act="ojsLoad">load Office.js (CDN)</button>
+  <button data-act="ojsNext">Office.js next</button>
+  <button data-act="ojsPrev">Office.js previous</button>
+  <button data-act="ojsSlide2">Office.js slide 2</button>
+  <button data-act="xdm">XDM postMessage to parent/top</button>
+</div>
+<div class="row"><b>log</b>
+  <button data-act="env">dump environment</button>
+  <button data-act="showText">log as text</button>
+  <button data-act="clear">clear stored log</button>
+</div>
+<textarea id="text" readonly></textarea>
+<div id="log"></div>
+<script>
+/* Agave probe: talks to PowerPoint for Mac/iOS the way Office.js does
+   (see REPORT.md). Every step is wrapped in try/catch and logged. Log lines are also kept
+   in localStorage so they survive the block being unloaded by a slide change. */
+(function () {
+  "use strict";
+  // Lab: change this per slide when you build a test deck (e.g. "slide 1"), or leave as is.
+  var PROBE_LABEL = "";
+  var STORE = "agaveProbeLog.v1";
+  var INSTANCE = Math.random().toString(36).slice(2, 7);
+  var T0 = Date.now();
+  var logEl = document.getElementById("log");
+  var stateEl = document.getElementById("state");
+  document.getElementById("label").textContent = "[" + (PROBE_LABEL || "block") + " #" + INSTANCE + "]";
+
+  // ---------- logging ----------
+  function str(x) {
+    if (typeof x === "string") return x;
+    try { return JSON.stringify(x, function (k, v) { return typeof v === "function" ? "[function]" : v; }); }
+    catch (e) { try { return String(x); } catch (e2) { return "[unprintable]"; } }
+  }
+  function stored() { try { return JSON.parse(localStorage.getItem(STORE) || "[]"); } catch (e) { return []; } }
+  function persist(line) {
+    try { var a = stored(); a.push(line); if (a.length > 400) a = a.slice(-400); localStorage.setItem(STORE, JSON.stringify(a)); } catch (e) {}
+  }
+  function render(line, cls) {
+    var d = document.createElement("div");
+    if (cls) d.className = cls;
+    d.textContent = line;
+    logEl.appendChild(d);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function log(tag) {
+    var parts = [].slice.call(arguments, 1).map(str).join(" ");
+    var t = new Date();
+    var line = t.toISOString().slice(11, 23) + " " + (PROBE_LABEL || "") + "#" + INSTANCE + " " + tag + " " + parts;
+    var cls = /\bOK\b|reply|onReady/.test(tag + parts) ? "ok" : (/error|threw|fail|missing|timeout/i.test(tag + parts) ? "bad" : "");
+    persist(line);
+    try { render(line, cls); } catch (e) {}
+    return line;
+  }
+  function setState(s) { try { stateEl.textContent = s; } catch (e) {} }
+  // show what earlier block instances logged (e.g. the block on the previous slide)
+  (function () {
+    var old = stored();
+    if (old.length) { render("---- " + old.length + " stored line(s) from earlier runs ----", "old"); old.slice(-150).forEach(function (l) { render(l, "old"); }); render("---- this run ----", "old"); }
+  })();
+  window.addEventListener("error", function (e) { log("window.error", e.message, (e.filename || "") + ":" + (e.lineno || "")); });
+  window.addEventListener("unhandledrejection", function (e) { log("unhandledrejection", String(e.reason)); });
+  window.addEventListener("message", function (e) { log("message event", { origin: e.origin, fromParent: e.source === window.parent, fromTop: e.source === window.top, data: e.data }); });
+  window.addEventListener("pagehide", function () { log("pagehide (block unloading)"); });
+  document.addEventListener("visibilitychange", function () { log("visibility", document.visibilityState); });
+
+  // ---------- status codes (Office.js OSF.DDA.ErrorCodeManager.errorCodes) ----------
+  var CODES = { 0: "success", 1: "chunkResult", 5000: "operationNotSupported", 5001: "internalError", 5002: "documentReadOnly",
+    5004: "invalidApiCallInContext", 5007: "unsupportedEnumeration", 5008: "indexOutOfRange", 5009: "browserAPINotSupported",
+    5010: "invalidParam", 5012: "invalidOrTimedOutSession", 5013: "invalidApiArguments", 7000: "noCapability (permission)",
+    7001: "cannotNavTo", 7002: "specifiedIdNotExist", 7004: "navOutOfBound", 12013: "documentIsInactive" };
+  // Office.js (WebkitHostController.execute) reverses the payload array, wraps arrays, then reads status = first[0] or first itself.
+  function decodeExecute(payload) {
+    try {
+      if (!Array.isArray(payload)) return { raw: payload };
+      var args = payload.slice().reverse();
+      var first = args[0], status, data;
+      if (typeof first === "number") status = first;
+      else if (Array.isArray(first)) { status = first[0]; data = first.length > 2 ? first.slice(1) : first[1]; }
+      return { status: status, meaning: CODES[status] || "?", data: data };
+    } catch (e) { return { decodeError: String(e) }; }
+  }
+  var CTX_NAMES = ["Settings", "SolutionReferenceId", "AppType", "MajorVersion", "MinorVersion", "RevisionVersion", "APIVersionSequence",
+    "AppCapabilities", "APPUILocale", "AppDataLocale", "BindingCount", "DocumentUrl", "ActivationMode", "ControlIntegrationLevel",
+    "SolutionToken", "APISetVersion", "CorrelationId", "InstanceId", "TouchEnabled", "CommerceAllowed", "RequirementMatrix",
+    "HostCustomMessage", "HostFullVersion", "InitialDisplayMode", "FeatureGates", "HostSettings", "OfficeThemeInfo"];
+  function decodeContext(p) {
+    var o = {};
+    try { if (Array.isArray(p)) p.forEach(function (v, i) { o[CTX_NAMES[i] || ("#" + i)] = v; }); else o.raw = p; } catch (e) { o.err = String(e); }
+    return o;
+  }
+
+  // ---------- raw Agave channel (same wire format as Office.js WebkitScriptMessaging) ----------
+  var CB_NAME = "OSF.ScriptMessaging.agaveHostCallback";
+  var EV_NAME = "OSF.ScriptMessaging.agaveHostEventCallback";
+  var conversationId = String(Date.now());
+  var callingIndex = 0;
+  var pending = {};       // callbackId -> {what, decode}
+  var gotContext = false;
+
+  function onHostCallback(name) {
+    return function (callbackId, params) {
+      var p = pending[callbackId];
+      log("reply via " + name, { callbackId: callbackId, known: !!p, what: p && p.what, argc: arguments.length, params: params });
+      if (p) {
+        if (p.what === "GetContext") { gotContext = true; log("context decoded", decodeContext(params)); setState("GetContext reply received - channel works"); }
+        else log("decoded", p.what, decodeExecute(params));
+        if (p.what.indexOf("event-register") !== 0) delete pending[callbackId];
+      }
+      if (arguments.length > 2) log("extra args", [].slice.call(arguments, 2));
+      return true;
+    };
+  }
+  function onHostEvent(callbackId, params) { log("event via " + EV_NAME, { callbackId: callbackId, params: params, argc: arguments.length }); }
+
+  // A catch-all so that if native calls some OSF.* function we did not expect, we still see it.
+  function catchAll(path) {
+    var f = function () { log("unexpected call " + path, [].slice.call(arguments)); return true; };
+    return new Proxy(f, { get: function (t, k) {
+      if (typeof k !== "string" || k === "then" || k === "toJSON" || k === "prototype" || k === "call" || k === "apply" || k === "bind") return t[k];
+      log("unexpected access " + path + "." + k); return catchAll(path + "." + k);
+    } });
+  }
+  function installCallbacks() {
+    try {
+      var sm = { agaveHostCallback: onHostCallback(CB_NAME), agaveHostEventCallback: onHostEvent };
+      var smProxy = new Proxy(sm, { get: function (t, k) { if (k in t || typeof k !== "string" || k === "then" || k === "toJSON") return t[k]; log("unexpected access OSF.ScriptMessaging." + k); return catchAll("OSF.ScriptMessaging." + k); } });
+      var osf = { ScriptMessaging: smProxy };
+      window.OSF = new Proxy(osf, { get: function (t, k) { if (k in t || typeof k !== "string" || k === "then" || k === "toJSON") return t[k]; log("unexpected access OSF." + k); return catchAll("OSF." + k); } });
+      window.__agaveProbeCb = onHostCallback("__agaveProbeCb");
+      log("callbacks installed", [CB_NAME, EV_NAME, "__agaveProbeCb"]);
+    } catch (e) { log("installCallbacks threw", String(e)); }
+  }
+  function agave() { try { return window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.Agave; } catch (e) { return null; } }
+
+  // opts: {noCallback, asObject, cbName, eventCallback}
+  function post(what, methodId, params, opts) {
+    opts = opts || {};
+    var msg = {};
+    if (opts.eventCallback) msg.eventCallbackFunction = EV_NAME;
+    msg.methodId = methodId;
+    msg.params = params;
+    if (!opts.noCallback) {
+      var id = conversationId + (++callingIndex);
+      pending[id] = { what: what };
+      msg.callbackId = id;
+      msg.callbackFunction = opts.cbName || CB_NAME;
+    }
+    var h = agave();
+    if (!h) { log("post " + what + " skipped: webkit.messageHandlers.Agave missing"); return; }
+    var wire = opts.asObject ? msg : JSON.stringify(msg);
+    log("post " + what, wire);
+    try { var r = h.postMessage(wire); log("postMessage returned", typeof r, r && typeof r.then === "function" ? "(promise)" : r); if (r && typeof r.then === "function") r.then(function (v) { log("postMessage promise resolved", v); }, function (e) { log("postMessage promise rejected", String(e)); }); }
+    catch (e) { log("postMessage threw", String(e)); }
+    if (!opts.noCallback) setTimeout(function () { if (pending[msg.callbackId] && what.indexOf("event-register") !== 0) log("no reply after 3 s for " + what + " (callbackId " + msg.callbackId + ")"); }, 3000);
+  }
+  // Office.js: getAppContext -> invokeMethod("Agave", 5 /*GetContext*/, [], cb)
+  function getContext() { post("GetContext", 5, []); }
+  // Office.js: document.goToByIdAsync(id, goToType) -> Execute(1) {id:82 dispidNavigateToMethod, apiArgs:[id, goToType(slide=2,index=3), selectionMode(default=0)]}
+  function goTo(what, id, type, opts) { post(what, 1, { id: 82, apiArgs: [id, type, 0] }, opts); }
+
+  // ---------- alternative 1: real Office.js from Microsoft's CDN (needs network) ----------
+  var ojsState = "not loaded";
+  function loadOfficeJs(then) {
+    if (window.Office && window.Office.context && window.Office.context.document) { if (then) then(); return; }
+    if (ojsState === "loading") { log("Office.js still loading"); return; }
+    ojsState = "loading";
+    try {
+      var hostInfo = "PowerPoint$Mac$16.00$en-US$$$$0"; // type$platform$version$locale$correlation$isDialog$disableLogging$flags
+      if (!/[?&]_host_Info=/.test(location.search)) {
+        try { sessionStorage.setItem("hostInfoValue", hostInfo); } catch (e) { log("sessionStorage set failed", String(e)); }
+        try { var wn = {}; try { wn = JSON.parse(window.name) || {}; } catch (e) { wn = {}; } wn.hostInfo = hostInfo; window.name = JSON.stringify(wn); } catch (e) { log("window.name set failed", String(e)); }
+        log("forced Office.js host info", hostInfo);
+      } else log("page URL already carries _host_Info; Office.js will use it");
+      try { delete window.OSF; } catch (e) { window.OSF = undefined; }  // let Office.js own OSF.ScriptMessaging from now on
+      var s = document.createElement("script");
+      s.src = "https://appsforoffice.microsoft.com/lib/1/hosted/office.js";
+      var timer = setTimeout(function () { log("Office.js: no onReady after 15 s (script loaded: " + (typeof window.Office) + ")"); ojsState = "stuck"; }, 15000);
+      s.onerror = function () { clearTimeout(timer); ojsState = "load error"; log("Office.js script failed to load (network blocked?)"); };
+      s.onload = function () {
+        log("Office.js script loaded; waiting for Office.onReady");
+        try {
+          window.Office.onReady(function (info) {
+            clearTimeout(timer); ojsState = "ready";
+            log("Office.js onReady", info, { hostSpecificFile: window.OSFPerformance && OSFPerformance.hostSpecificFileName });
+            if (then) then();
+          });
+        } catch (e) { log("Office.onReady threw", String(e)); }
+      };
+      document.head.appendChild(s);
+      log("Office.js script tag inserted", s.src);
+    } catch (e) { ojsState = "error"; log("loadOfficeJs threw", String(e)); }
+  }
+  function ojsGo(what, id, typeName) {
+    loadOfficeJs(function () {
+      try {
+        var O = window.Office;
+        log("Office.js goToByIdAsync " + what);
+        O.context.document.goToByIdAsync(id, O.GoToType[typeName], function (r) {
+          log("Office.js " + what + " result", { status: r.status, value: r.value, error: r.error && { code: r.error.code, name: r.error.name, message: r.error.message } });
+        });
+      } catch (e) { log("Office.js " + what + " threw", String(e)); }
+    });
+  }
+
+  // ---------- alternative 2: Office Online XDM envelope to parent / top ----------
+  function findXdmInfo() {
+    var found = {};
+    try { var m = (location.hash + "&" + location.search).match(/_xdm_Info=([^&#]*)/); if (m) found.url = decodeURIComponent(m[1]); } catch (e) {}
+    try { var wn = JSON.parse(window.name); if (wn && wn.xdmInfo) found.windowName = wn.xdmInfo; } catch (e) {}
+    try { for (var i = 0; i < sessionStorage.length; i++) { var k = sessionStorage.key(i); if (k.indexOf("_xdm_") === 0) found["session:" + k] = sessionStorage.getItem(k); } } catch (e) {}
+    return found;
+  }
+  function xdm() {
+    var info = findXdmInfo();
+    log("xdm info found", info);
+    var v = info.url || info.windowName || "";
+    var parts = String(v).split("|");
+    var conv = parts[0] || ("probe" + Date.now()), appId = parts[1] || "fa000000210";
+    function env(corr, action, data) { return JSON.stringify({ _messageType: 0, _actionName: action, _conversationId: conv, _correlationId: corr, _origin: location.origin, _data: data, _actionType: 0 }); }
+    var msgs = [
+      env(0, "ContextActivationManager_getAppContextAsync", appId),
+      env(1, "executeMethod", { DdaGoToByIdMethod: { Id: "next", GoToType: 3, SelectionMode: 0 }, DdaMethod: { ControlId: appId, Version: 1, DispatchId: 82 } })
+    ];
+    [["parent", window.parent], ["top", window.top]].forEach(function (t) {
+      if (!t[1] || t[1] === window || (t[0] === "top" && window.top === window.parent)) { log("xdm: skip " + t[0]); return; }
+      msgs.forEach(function (m) { try { t[1].postMessage(m, "*"); log("xdm posted to " + t[0], m); } catch (e) { log("xdm post to " + t[0] + " threw", String(e)); } });
+    });
+    log("xdm: replies (if any) appear as 'message event' lines");
+  }
+
+  // ---------- environment ----------
+  function env() {
+    var o = {};
+    function g(k, f) { try { o[k] = f(); } catch (e) { o[k] = "threw: " + e; } }
+    g("href", function () { return location.href; });
+    g("origin", function () { return location.origin; });
+    g("referrer", function () { return document.referrer; });
+    g("windowName", function () { return window.name; });
+    g("ua", function () { return navigator.userAgent; });
+    g("inFrame", function () { return window.parent !== window; });
+    g("topIsParent", function () { return window.top === window.parent; });
+    g("parentFrames", function () { return window.parent.length; });
+    g("topFrames", function () { return window.top.length; });
+    g("frameElement", function () { return window.frameElement === null ? null : typeof window.frameElement; });
+    g("ancestorOrigins", function () { return location.ancestorOrigins ? [].slice.call(location.ancestorOrigins) : "n/a"; });
+    g("webkit", function () { return typeof window.webkit; });
+    g("Agave", function () { var h = agave(); return h ? typeof h.postMessage : "missing"; });
+    g("_osfHostAPI", function () { return typeof window._osfHostAPI; });
+    g("_osfHostRegisterEvent", function () { return typeof window._osfHostRegisterEvent; });
+    g("_enableFullDialogAPI", function () { return window._enableFullDialogAPI; });
+    g("_richApiNativeBridge", function () { return typeof window._richApiNativeBridge; });
+    g("agaveHost", function () { return typeof window.agaveHost; });
+    g("external", function () { return window.external ? Object.keys(window.external).concat(typeof window.external.GetHostInfo) : typeof window.external; });
+    g("Office", function () { return typeof window.Office; });
+    g("sessionStorageKeys", function () { var a = []; for (var i = 0; i < sessionStorage.length; i++) a.push(sessionStorage.key(i)); return a; });
+    g("xdmInfo", findXdmInfo);
+    log("env", o);
+  }
+  function probeHandlers() {
+    var names = ["Agave", "WefPopupHandler", "agave", "AgaveTelemetry", "Telemetry", "OSF", "Osf", "osf", "Wef", "wef", "Sdx", "SDX", "sdx",
+      "ContentBlock", "contentBlock", "InteractiveContent", "interactiveContent", "PowerPoint", "ppt", "Slideshow", "SlideShow", "slideShow",
+      "Navigation", "navigation", "host", "Host", "OfficeHost", "native", "bridge", "log", "console", "Office", "Rich", "RichApi", "WebExtension"];
+    var found = [], wk;
+    try { wk = window.webkit && window.webkit.messageHandlers; } catch (e) { log("messageHandlers threw", String(e)); return; }
+    if (!wk) { log("handlers: window.webkit.messageHandlers missing"); return; }
+    names.forEach(function (n) { try { if (wk[n]) found.push(n + ":" + typeof wk[n].postMessage); } catch (e) { found.push(n + ":threw"); } });
+    log("handlers present", found);
+  }
+
+  // ---------- buttons ----------
+  var actions = {
+    getContext: getContext,
+    next: function () { goTo("next", "next", 3); },
+    prev: function () { goTo("previous", "previous", 3); },
+    slide2: function () { goTo("index 2", 2, 3); },
+    first: function () { goTo("first", "first", 3); },
+    activeView: function () { post("getActiveView (0=read/slideshow,1=edit)", 1, { id: 83 }); },
+    selSlides: function () { post("getSelectedData(SlideRange)", 1, { id: 64, apiArgs: [7, 0, 0] }); },
+    nextNoCb: function () { goTo("next (no callback)", "next", 3, { noCallback: true }); },
+    nextObj: function () { goTo("next (object)", "next", 3, { asObject: true }); },
+    nextCustomCb: function () { goTo("next (cb __agaveProbeCb)", "next", 3, { cbName: "__agaveProbeCb" }); },
+    slide2str: function () { goTo("index '2'", "2", 3); },
+    regEvents: function () {
+      post("event-register ActiveViewChanged(7)", 2, { id: 7, targetId: "" }, { eventCallback: true });
+      setTimeout(function () { post("event-register DocumentSelectionChanged(2)", 2, { id: 2, targetId: "" }, { eventCallback: true }); }, 20);
+    },
+    handlers: probeHandlers,
+    ojsLoad: function () { loadOfficeJs(null); },
+    ojsNext: function () { ojsGo("next", "next", "Index"); },
+    ojsPrev: function () { ojsGo("previous", "previous", "Index"); },
+    ojsSlide2: function () { ojsGo("index 2", 2, "Index"); },
+    xdm: xdm,
+    env: env,
+    showText: function () { var t = document.getElementById("text"); t.style.display = "block"; t.value = stored().join("\n"); t.focus(); t.select(); },
+    clear: function () { try { localStorage.removeItem(STORE); } catch (e) {} logEl.textContent = ""; log("stored log cleared"); }
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("button[data-act]") : null;
+    if (!b) return;
+    var a = b.getAttribute("data-act");
+    log("button", a);
+    try { actions[a](); } catch (err) { log("action " + a + " threw", String(err)); }
+    try { b.blur(); } catch (err) {}
+  });
+
+  // ---------- automatic, non-navigating start ----------
+  log("probe loaded", { label: PROBE_LABEL, at: new Date(T0).toISOString() });
+  env();
+  probeHandlers();
+  installCallbacks();
+  if (agave()) {
+    setState("posted GetContext; waiting for reply…");
+    getContext();
+    setTimeout(function () { post("getActiveView (0=read/slideshow,1=edit)", 1, { id: 83 }); }, 50);
+    setTimeout(function () { if (!gotContext) setState("no GetContext reply yet - navigation buttons are still worth trying (native may run the call but answer into another frame)"); }, 3000);
+  } else {
+    setState("window.webkit.messageHandlers.Agave not present (not PowerPoint for Mac/iOS?)");
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# Can a content block move the slide show on a Mac (Office's Agave bridge)? Lives only on the mac-lab branch.
+name: Mac agave
+
+on:
+  push:
+    branches: [mac-lab]
+    paths: ['dev/mac-lab/agave/**', '.github/workflows/mac-agave.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  powerpoint:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: PowerPoint for Mac
+        continue-on-error: true
+        run: bash dev/mac-lab/agave/agave.sh dev/mac-lab/agave/agave-lab.pptm pp
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agave
+          path: pp
