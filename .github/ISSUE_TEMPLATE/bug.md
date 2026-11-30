@@ -10,4 +10,4 @@ title: "[문제] "
 
 **무엇이 나왔나요** (보고의 ERROR/WARNING 줄, 그림)
 
-**환경**: Windows / PowerPoint 버전
+**환경**: Windows 또는 macOS 버전 / PowerPoint 버전 / 제작 경로 (Windows VBA · `-Portable` · `portable_pptm.py`)

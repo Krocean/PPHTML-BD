@@ -1,0 +1,29 @@
+# The Mac/portable builder is plain Python: its tests need neither Windows nor PowerPoint.
+# The Windows VBA path needs a real PowerPoint and is checked by hand (doctor.ps1 -Full).
+name: Python tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.9" }
+          - { os: ubuntu-latest, python: "3.13" }
+          - { os: macos-latest, python: "3.13" }
+          - { os: windows-latest, python: "3.13" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -B dev/test_native_slides.py -v
+      - run: python -B dev/test_portable_pptm.py -v
