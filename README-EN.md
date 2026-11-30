@@ -196,6 +196,7 @@ The first time you ask it to build something, the agent asks **once**, before st
 | It doesn't work in the web chat (claude.ai, ChatGPT, Gemini) | It runs only in Claude Code, Codex and Gemini CLI. See Requirements. |
 | The agent doesn't seem to know the skill | Check that `SKILL.md` is at `%USERPROFILE%\.claude\skills\ppt-html\SKILL.md` (Claude Code) or `%USERPROFILE%\.agents\skills\ppt-html\SKILL.md` (Codex, Gemini CLI), then restart the agent. |
 | The HTML shows as a still picture | Make sure you are in the slide show (F5) and pressed [Enable Content]. For files received by mail or messenger, use [Unblock] in Properties. |
+| A deck I made earlier shows only pictures on a Mac | It was built before 3.2. `python3 scripts/upgrade_pptm.py --in-place deck.pptm` (Windows: `py -3 scripts\upgrade_pptm.py --in-place deck.pptm`) adds the Mac copy without rebuilding. |
 | Macros are blocked on my work PC | Company policy can't be bypassed. A current Microsoft 365 PowerPoint still runs the pages as interactive content blocks (when Python was on the build PC); otherwise use the web version `.html` built alongside. |
 | Still stuck | Open an [issue](https://github.com/Krocean/PPHTML-BD/issues) and paste the check result under "PC result". Asking the agent "run a full check with the ppt-html skill" produces it. Remove user names and paths. |
 

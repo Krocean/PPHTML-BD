@@ -14,12 +14,12 @@ Windows에서 실행부가 돌면 쇼 동안 블록을 숨겨 페이지가 한 �
 | | Windows, 매크로 허용 | Windows, 매크로 막힘 | Mac |
 |---|---|---|---|
 | HTML 장 | Windows 실행부 | 대화형 블록(지원하는 빌드), 아니면 그림 | 대화형 블록 |
-| 페이지 안의 넘기기 `pptHtml.next()`·`gotoSlide()` | 됨 | 아무 일도 하지 않음 | 아무 일도 하지 않음(Esc 뒤 방향키·PowerPoint 단추) |
+| 페이지 안의 넘기기 `pptHtml.next()`·`gotoSlide()` | 됨 | 안내만 뜸 | 안내만 뜸("Esc를 누른 뒤 →로 넘기세요") |
 | `saveState` | 파일(슬라이드 태그)에 남음 | 페이지가 열려 있는 동안 | 페이지가 열려 있는 동안 |
 | 키트 도구 막대 | 장 고르기·연필·펜 | 연필·펜 | 연필·펜 |
 | 열 때 | 매크로 허용(노란 줄) | 그대로 | 매크로 질문 한 번(어느 쪽이든) |
 
-Mac의 블록 안에서는 페이지가 PowerPoint의 장을 넘길 방법이 없다. Office.js가 없고, 블록을 담은 상위 프레임은 다른 출처라 접근이 막힌다. 남은 통로는 Office 내부의 `window.webkit.messageHandlers.Agave`뿐인데, 공개되지 않은 통로라 쓰지 않는다. Mac에서 장을 넘길 때는 PowerPoint 단추(`--links`), 쇼 도구 막대의 →, 블록 바깥 클릭, 또는 Esc 뒤 방향키를 쓴다.
+Mac의 블록 안에서는 페이지가 PowerPoint의 장을 넘길 방법이 없다. Office.js가 없고, 블록을 담은 상위 프레임은 다른 출처라 접근이 막힌다. Office 추가 기능의 Mac 통로(`window.webkit.messageHandlers.Agave`)로 Office.js와 같은 `goToByIdAsync` 메시지를 보내 보았지만, PowerPoint는 응답하지 않았고 장도 넘어가지 않았다(시간이 지나 저절로 보낸 경우와 단추를 누른 경우 모두, `dev/mac-lab/agave`). 그래서 Mac 블록에서 페이지의 "다음"·"이전" 단추를 누르거나, 페이지가 쓰지 않는 →·←·PageDown을 누르면 화면 아래에 "Esc를 누른 뒤 →로 넘기세요" 안내가 2.6초 뜬다. 눌렀는데 아무 반응이 없는 일은 없다. Mac에서 장을 넘길 때는 PowerPoint 단추(`--links`), 쇼 도구 막대의 →, 블록 바깥 클릭, 또는 Esc 뒤 방향키를 쓴다.
 
 - Windows 제작기(`html2ppt.ps1`)는 제작 PC에 Python 3.9 이상이 있으면 블록을 기본으로 넣는다. 없으면 경고하고 Windows용으로만 만든다. 끄려면 `-NoMac`(job `"mac": false`).
 - Mac 제작기(`portable_pptm.py`)는 Windows 실행부를 기본으로 넣는다(`assets/vbaProject.bin`). 끄려면 `--no-windows-host`. 그러면 매크로 경고는 없지만, 대화형 콘텐츠가 없는 Windows PowerPoint에서는 그림만 보인다.
@@ -67,6 +67,21 @@ python3 scripts/portable_pptm.py -o 워크숍.pptm \
 - **제작 전에 페이지를 검사한다.** Chrome이나 Edge가 있으면 각 장을 콘텐츠 블록과 같은 조건(옆에 파일도 네트워크도 없음)으로 불러 본다. 스크립트 오류, 불러오지 못한 요소, 실행 중의 `fetch`·`XMLHttpRequest`, 1.8초 안에 끝나지 않는 로딩이 있으면 `ERROR` 줄을 쓰고 아무 파일도 만들지 않는다(종료 코드 2). 검사를 건너뛰려면 `--no-check`.
 - **글꼴.** 페이지의 글꼴 목록에 스킬의 글꼴 묶음(`assets/fonts`: Pretendard, Noto Sans KR, Noto Serif KR, IBM Plex Sans KR, Inter, Geist, Roboto, Open Sans)이 있으면 그 파일을 페이지 안에 넣는다. 목록을 앞에서부터 읽어 한글이 있는 글꼴에서 멈춘다(Windows 제작기와 같은 규칙). Windows 제작기처럼 페이지에 쓰인 글자만 남기지는 못하므로 한글 글꼴 하나에 0.5~2.7 MB가 늘고 장마다 따로 들어간다(`Slide N: font pack embedded` 줄에 크기가 나온다). 묶음에 없고 Mac에 기본으로 없는 글꼴은 `note: shown only where installed` 로 알린다. 넣지 않으려면 `--fonts off`. 큰 장이 대화형 콘텐츠에서 열리지 않으면 먼저 이것으로 확인한다.
 - **미리보기**는 로컬 Chrome 또는 Edge가 1280×720 레이아웃을 3배 픽셀 밀도로 그린 3840×2160 PNG다. 별도 그림을 쓰려면 장마다 `--preview 표지.png --preview 계산기.png`처럼 순서대로 16:9 PNG를 준다. 브라우저 렌더링을 사용할 수 없으면 제작기가 본문을 바탕으로 간략한 텍스트 미리보기를 만들고 알린다.
+
+## 예전에 만든 pptm을 양쪽용으로 바꾸기
+
+3.2 이전에 Windows에서 만든 덱(VBA만 들어 있어 Mac에서는 그림으로 보이는 덱)은 변환기로 바꾼다. 슬라이드, 페이지, 저장된 값은 그대로 두고 두 가지를 한다.
+- 각 장을 Mac용 대화형 블록으로 더한다.
+- Windows 실행부(VBA)와 페이지 안의 엔진 하네스를 지금 판으로 바꾼다.
+
+Python 3.9 이상이면 Windows·Mac 어디서나 된다. 다시 돌려도 블록이 겹치지 않는다.
+
+```sh
+python3 scripts/upgrade_pptm.py --in-place 발표.pptm 다른발표.pptm
+python3 scripts/upgrade_pptm.py 발표.pptm -o 발표_양쪽.pptm
+```
+
+iframe이 든 장은 Windows용만 남는다. IE11용 페이지만 든 덱(오래된 classic 제작)은 그 페이지로 Mac용을 만든다. 공개 예시 덱 18개(133장)를 이렇게 바꿨다. Windows 숨은 쇼 시험에서는 133장 모두 LIVE였고 최저 59fps였다.
 
 ## Windows에서 만들기
 
