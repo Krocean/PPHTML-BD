@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import posixpath
+import re
 import shutil
 import tempfile
 import uuid
@@ -33,6 +34,33 @@ PCA = "http://schemas.microsoft.com/office/powerpoint/2013/contentapp"
 WEB_REL = "http://schemas.microsoft.com/office/2011/relationships/webextension"
 WEB_TYPE = "application/vnd.ms-office.webextension+xml"
 CATALOG_ID = "fa000000210"
+SHIM_FILE = Path(__file__).resolve().parents[1] / "assets" / "harness-native.txt"
+SHIM_MARK = "ppt-html portable shim"
+
+
+def insert_early(html, snippet):
+    """Insert markup before the page's first script: after <meta charset> when
+    that comes first (the encoding declaration stays near the top), else after
+    <head>, <html> or the doctype (a snippet before the doctype would switch the
+    page to quirks mode)."""
+    first = re.search(r"<script\b", html, re.I)
+    limit = first.start() if first else len(html)
+    for pattern in (r"<meta\b[^>]*\bcharset\b[^>]*>", r"<head\b[^>]*>", r"<html\b[^>]*>", r"<!doctype\b[^>]*>"):
+        found = re.search(pattern, html[:limit], re.I)
+        if found:
+            return html[:found.end()] + snippet + html[found.end():]
+    return html[:limit] + snippet + html[limit:]
+
+
+def add_shim(html):
+    """Give a page the pptHtml API the Windows host provides (see assets/harness-native.txt).
+
+    In a content block navigation is a no-op, pptshow fires once the page has
+    loaded and saveState lasts while the page is open.
+    """
+    if SHIM_MARK in html:
+        return html
+    return insert_early(html, SHIM_FILE.read_text(encoding="utf-8").strip())
 
 
 def _children(parent, ns, name):
@@ -316,6 +344,8 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--pages", required=True, type=Path,
                         help='UTF-8 JSON array of {"slide": 1, "html": "page.html", "shape": "htmlArea"}')
+    parser.add_argument("--shim", action="store_true",
+                        help="add the pptHtml API of the Windows host (no-op navigation) to every page")
     args = parser.parse_args()
     try:
         rows = json.loads(args.pages.read_text(encoding="utf-8-sig"))
@@ -323,6 +353,8 @@ def main():
             raise ValueError("The page manifest must be an array")
         for row in rows:
             row["html"] = (args.pages.parent / row["html"]).read_text(encoding="utf-8-sig")
+            if args.shim:
+                row["html"] = add_shim(row["html"])
         add_native_slides(args.source, args.output, rows)
     except (OSError, BadZipFile, ExpatError, KeyError, ValueError, TypeError) as error:
         parser.exit(2, f"{parser.prog}: {error}\n")

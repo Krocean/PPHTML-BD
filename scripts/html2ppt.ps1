@@ -359,7 +359,8 @@ try {
     }
     $manifest = Join-Path $work 'native-pages.json'
     [IO.File]::WriteAllText($manifest, (ConvertTo-Json -InputObject $nativePages -Compress), $script:Utf8NoBom)
-    & $python @pyArgs (Join-Path $PSScriptRoot 'native_slides.py') $stage $final --pages $manifest
+    # --shim: pages written for the Windows host keep a pptHtml object (navigation is a no-op in a content block)
+    & $python @pyArgs (Join-Path $PSScriptRoot 'native_slides.py') $stage $final --pages $manifest --shim
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $final)) { Fail 3 'Could not package and verify the native content blocks. See the Python diagnostic above.' }
     $Res.engine = 'native-content-block'
     $Res.portable = [ordered]@{ blocks = $nativePages.Count; slideShowVerified = $false }

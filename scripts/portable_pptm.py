@@ -19,7 +19,8 @@ from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED
 
-from native_slides import add_native_slides
+import font_pack
+from native_slides import add_native_slides, add_shim, insert_early
 
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets'
@@ -232,26 +233,20 @@ def chrome_path():
     return next((str(p) for p in candidates if p and Path(p).is_file()), None)
 
 
-def capture(browser, document, folder):
-    # A Chromium profile belongs to one running browser. Isolate every page
-    # even when the caller requests multiple captures in the same directory.
-    folder = Path(tempfile.mkdtemp(prefix='capture-', dir=folder))
-    page = folder / 'preview.html'
-    out = folder / 'preview.png'
-    page.write_text(document, encoding='utf-8')
-    # Keep the authored CSS viewport. Chromium paints text and vectors at
-    # three device pixels per CSS pixel for a 3840 x 2160 poster.
-    args = [browser, '--headless=new', '--disable-gpu', '--disable-extensions', '--disable-background-networking',
-            '--no-first-run', '--hide-scrollbars', '--force-device-scale-factor=3',
-            '--window-size=1280,720', '--virtual-time-budget=1800', '--timeout=15000',
-            '--user-data-dir=' + str(folder / 'browser'), '--screenshot=' + str(out), page.as_uri()]
+def run_browser(args, output=False):
+    """Run one headless browser. Returns its standard output when output is
+    true, b'' otherwise, or None when it could not start or ran out of time."""
     try:
         # Browser helpers inherit stderr. A regular log file stays locked on
         # Windows if a helper outlives the process that wrote the screenshot.
-        with subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        with subprocess.Popen(args, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE if output else subprocess.DEVNULL,
                               stderr=subprocess.DEVNULL, start_new_session=os.name != 'nt') as process:
             try:
+                if output:
+                    return process.communicate(timeout=60)[0]
                 process.wait(timeout=60)
+                return b''
             except subprocess.TimeoutExpired:
                 try:
                     if os.name == 'nt':
@@ -264,13 +259,79 @@ def capture(browser, document, folder):
                     pass
                 finally:
                     process.kill()
+                return None
     except OSError:
         return None
+
+
+def browser_args(browser, folder, *extra):
+    # The 1280 x 720 CSS viewport of every page (see slide_content).
+    return [browser, '--headless=new', '--disable-gpu', '--disable-extensions', '--disable-background-networking',
+            '--no-first-run', '--hide-scrollbars', '--window-size=1280,720', '--virtual-time-budget=1800',
+            '--timeout=15000', '--user-data-dir=' + str(folder / 'browser'), *extra]
+
+
+def capture(browser, document, folder):
+    # A Chromium profile belongs to one running browser. Isolate every page
+    # even when the caller requests multiple captures in the same directory.
+    folder = Path(tempfile.mkdtemp(prefix='capture-', dir=folder))
+    page = folder / 'preview.html'
+    out = folder / 'preview.png'
+    page.write_text(document, encoding='utf-8')
+    # Keep the authored CSS viewport. Chromium paints text and vectors at
+    # three device pixels per CSS pixel for a 3840 x 2160 poster.
+    run_browser(browser_args(browser, folder, '--force-device-scale-factor=3',
+                             '--screenshot=' + str(out), page.as_uri()))
     if out.is_file():
         image = out.read_bytes()
         if image.startswith(PNG) and image.endswith(b'\x00\x00\x00\x00IEND\xaeB\x60\x82'):
             return image
     return None
+
+
+# Runs first in the checked copy of a page. A content block has no files and no
+# network beside the page, so a request at run time is reported like an error.
+CHECK = ('<script>/* ppt-html check */(function(){var r=[],d=document.documentElement;function put(k,v){'
+         'r.push(k+": "+String(v).slice(0,240));try{d.setAttribute("data-pphtml-check",JSON.stringify(r));}'
+         'catch(e){}}function remote(u){return !/^(data|blob|about|javascript):/i.test(String(u));}'
+         'window.addEventListener("error",function(e){var t=e.target;if(t&&t!==window&&t.tagName){'
+         'put("load","<"+t.tagName.toLowerCase()+"> "+(t.src||t.href||"(inline module import?)"));return;}'
+         'put("error",(e.message||"script error")+(e.lineno?" (line "+e.lineno+")":""));},true);'
+         'window.addEventListener("unhandledrejection",function(e){var x=e.reason;'
+         'put("error","promise: "+(x&&x.message?x.message:x));});var f=window.fetch;if(f){window.fetch=function(u){'
+         'var s=u&&u.url?u.url:u;if(remote(s)){put("fetch",s);}return f.apply(this,arguments);};}'
+         'var o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){if(remote(u)){'
+         'put("fetch",u);}return o.apply(this,arguments);};window.addEventListener("load",function(){'
+         'setTimeout(function(){d.setAttribute("data-pphtml-ready","1");},0);});})();</script>')
+CHECK_TEXT = {
+    'error': 'script error',
+    'load': 'could not load',
+    'fetch': 'requests a file or network address while it runs (a content block has neither; put the data in the page)',
+}
+
+
+def check_page(browser, document, folder):
+    """Load the page as the content block would and return its problems, or None
+    when the browser could not be used."""
+    folder = Path(tempfile.mkdtemp(prefix='check-', dir=folder))
+    page = folder / 'check.html'
+    page.write_text(insert_early(document, CHECK), encoding='utf-8')
+    dom = run_browser(browser_args(browser, folder, '--dump-dom', page.as_uri()), output=True)
+    if not dom:
+        return None
+    root = re.search(rb'<html\b[^>]*>', dom)
+    if not root:
+        return None
+    tag = root[0].decode('utf-8', 'replace')
+    problems = []
+    found = re.search(r'\sdata-pphtml-check="([^"]*)"', tag)
+    if found:
+        for row in json.loads(html.unescape(found[1])):
+            kind, _, text = row.partition(': ')
+            problems.append(f'{CHECK_TEXT.get(kind, kind)}: {text}')
+    if 'data-pphtml-ready=' not in tag:
+        problems.append('the page did not finish loading within 1.8 seconds')
+    return problems
 
 
 def q(namespace, name):
@@ -447,6 +508,10 @@ def main():
     parser.add_argument('--links', type=Path, help='JSON array of native navigation buttons')
     parser.add_argument('--static-slide', type=int, action='append', default=[],
                         help='keep this 1-based slide as an ordinary PowerPoint preview with native buttons; repeatable')
+    parser.add_argument('--fonts', choices=('auto', 'off'), default='auto',
+                        help="auto: put the skill's font pack faces a page uses inside it (assets/fonts)")
+    parser.add_argument('--no-check', action='store_true',
+                        help='skip loading every page in Chrome or Edge to look for script errors and file requests')
     args = parser.parse_args()
     if args.out.suffix.lower() != '.pptm':
         parser.error('the output name must end in .pptm')
@@ -458,13 +523,27 @@ def main():
         parser.error('--static-slide must be a slide number in this presentation')
     try:
         links = read_links(args.links, len(args.pages))
-        documents, pages = {}, []
-        browser = None if args.preview else chrome_path()
+        documents, pages, problems = {}, [], []
+        browser = chrome_path() if not (args.preview and args.no_check) else None
+        if not browser and not args.no_check:
+            print('Note: no Chrome or Edge was found, so the pages were not loaded to look for script errors.',
+                  file=sys.stderr)
         with tempfile.TemporaryDirectory(prefix='pphtml-') as temp:
             folder = Path(temp).resolve()
             for n, source in enumerate(args.pages, 1):
                 page = PageReader(source.resolve())
                 doc = page.document()
+                if args.fonts == 'auto':
+                    faces, installed = font_pack.plan(doc)
+                    doc = font_pack.embed(doc, faces, insert_early)
+                    if faces:
+                        size = sum(face['file'].stat().st_size for face in faces) / 1048576
+                        names = ', '.join(sorted({face['family'] for face in faces}))
+                        print(f'Slide {n}: font pack embedded: {names} ({size:.1f} MB)', file=sys.stderr)
+                    if installed:
+                        print(f'Slide {n}: note: shown only where installed: {", ".join(installed)}', file=sys.stderr)
+                # Pages written for the Windows host call pptHtml.next() or wait for "pptshow".
+                doc = add_shim(doc)
                 title = ''.join(page.title or page.headline).strip() or source.stem
                 if args.preview:
                     image = args.preview[n-1].read_bytes()
@@ -474,9 +553,17 @@ def main():
                     image = capture(browser, doc, folder) if browser else None
                 if not image:
                     print(f'Slide {n}: using a static text preview. Supply --preview for a rendered image.', file=sys.stderr)
+                if browser and not args.no_check:
+                    found = check_page(browser, doc, folder)
+                    if found is None:
+                        print(f'Slide {n}: note: the page could not be checked in {Path(browser).name}.', file=sys.stderr)
+                    problems += [f'Slide {n} ({source.name}): ERROR {p}' for p in found or []]
                 if n not in args.static_slide:
                     documents[n] = doc
                 pages.append((title, ' '.join(page.body_text), image))
+            if problems:
+                print('\n'.join(problems), file=sys.stderr)
+                parser.exit(2, f'{parser.prog}: fix the pages above (or pass --no-check); nothing was written.\n')
             base = folder / 'prepared.pptm'
             make_base(ASSETS / 'portable-template.pptx', base, pages, links)
             if documents:

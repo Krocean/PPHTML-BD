@@ -29,7 +29,10 @@ python3 scripts/portable_pptm.py -o 워크숍.pptm \
 ```
 
 - **버전을 모르는 여러 사람에게 공유할 때**는 선택 결과를 각각 한 장에 작성한다. 해당 장을 모두 `--static-slide N`으로 지정하고 `--links`로 연결하면 전체 덱을 PowerPoint 기본 기능만으로 발표할 수 있다. 각 단추는 `{"slide": 1, "to": 2, "label": "6팀 기준안 보기"}`처럼 쓰고, 이 항목들을 배열로 저장한다. 장 번호는 1부터 시작한다. [예제 단추 정의](../examples/mac/links.json)
-- **계산기·입력 양식처럼 페이지 내부 값이 바뀌는 장**은 기본값인 HTML 장으로 만든다. 글꼴, 이미지, CSS, 일반 JavaScript를 파일에 담을 수 있다. 서버 API, 외부 CDN, 실행 중 모듈을 내려받는 앱은 사전에 데이터를 포함하고 번들을 만들어야 한다. 슬라이드 이동에는 PowerPoint 기본 단추나 방향키를 사용한다. Windows VBA 전용 덱 이동·상태 저장 기능은 이 경로에서 제공하지 않는다.
+- **계산기·입력 양식처럼 페이지 내부 값이 바뀌는 장**은 기본값인 HTML 장으로 만든다. 글꼴, 이미지, CSS, 일반 JavaScript를 파일에 담을 수 있다. 서버 API, 외부 CDN, 실행 중 모듈을 내려받는 앱은 사전에 데이터를 포함하고 번들을 만들어야 한다. 슬라이드 이동에는 PowerPoint 기본 단추나 방향키를 사용한다.
+- **Windows용으로 쓴 페이지도 그대로 넣을 수 있다.** 제작기가 모든 HTML 장에 `pptHtml`을 넣어 준다(`host`는 `"native"`). `pptHtml.next()`·`prev()`·`gotoSlide(n)`은 오류 없이 아무 일도 하지 않고, `pptshow`(와 `pptHtmlOnShow`)는 페이지를 다 불러온 뒤 한 번 온다. `saveState`로 남긴 값은 그 페이지가 열려 있는 동안만 유지되고 파일에 저장되지 않는다. 키트의 장 고르기·글자 고치기 도구는 이 경로에서 동작하지 않는다.
+- **제작 전에 페이지를 검사한다.** Chrome이나 Edge가 있으면 각 장을 콘텐츠 블록과 같은 조건(옆에 파일도 네트워크도 없음)으로 불러 본다. 스크립트 오류, 불러오지 못한 요소, 실행 중의 `fetch`·`XMLHttpRequest`, 1.8초 안에 끝나지 않는 로딩이 있으면 `ERROR` 줄을 쓰고 아무 파일도 만들지 않는다(종료 코드 2). 검사를 건너뛰려면 `--no-check`.
+- **글꼴.** 페이지의 글꼴 목록에 스킬의 글꼴 묶음(`assets/fonts`: Pretendard, Noto Sans KR, Noto Serif KR, IBM Plex Sans KR, Inter, Geist, Roboto, Open Sans)이 있으면 그 파일을 페이지 안에 넣는다. 목록을 앞에서부터 읽어 한글이 있는 글꼴에서 멈춘다(Windows 제작기와 같은 규칙). Windows 제작기처럼 페이지에 쓰인 글자만 남기지는 못하므로 한글 글꼴 하나에 0.5~2.7 MB가 늘고 장마다 따로 들어간다(`Slide N: font pack embedded` 줄에 크기가 나온다). 묶음에 없고 Mac에 기본으로 없는 글꼴은 `note: shown only where installed` 로 알린다. 넣지 않으려면 `--fonts off`. 큰 장이 대화형 콘텐츠에서 열리지 않으면 먼저 이것으로 확인한다.
 - **화면 폭을 꽉 채우는 HTML**은 PowerPoint가 문서에 지정하는 `fit-content` 너비를 고려한다. 이 예제는 `html.html-style { width: 100% !important; max-width: none !important; margin-inline: 0 !important; }`와 `html.html-style body { width: 100%; }`를 사용한다. 본문과 시간표는 안쪽에서 반응형으로 배치한다.
 - **미리보기**는 로컬 Chrome 또는 Edge가 1280×720 레이아웃을 3배 픽셀 밀도로 그린 3840×2160 PNG다. 별도 그림을 쓰려면 장마다 `--preview 표지.png --preview 계산기.png`처럼 순서대로 16:9 PNG를 준다. 브라우저 렌더링을 사용할 수 없으면 제작기가 본문을 바탕으로 간략한 텍스트 미리보기를 만들고 알린다.
 

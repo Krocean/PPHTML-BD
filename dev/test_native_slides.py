@@ -1,6 +1,7 @@
 """Regression tests for package rewrites (run with python -B dev/test_native_slides.py)."""
 
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -85,6 +86,21 @@ class NativeBlocks(unittest.TestCase):
             self.assertEqual(len([p for p in package.namelist() if p.startswith("ppt/webextensions/webextension")]), 2)
             web = ET.fromstring(package.read("ppt/webextensions/webextension2.xml"))
             self.assertEqual(json.loads(web.find(f".//{{{native.WE}}}property").get("value")), "<p>Update</p>")
+
+    def test_cli_adds_the_pptHtml_shim_once(self):
+        page = Path(self.source.parent) / "page.html"
+        page.write_text("<!doctype html><head><meta charset='utf-8'><script>pptHtml.next()</script>", encoding="utf-8")
+        manifest = Path(self.source.parent) / "pages.json"
+        manifest.write_text(json.dumps([{"slide": 1, "html": page.name}]), encoding="utf-8")
+        script = Path(native.__file__)
+        run = subprocess.run([sys.executable, "-B", str(script), str(self.source), str(self.out),
+                              "--pages", str(manifest), "--shim"], capture_output=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        with ZipFile(self.out) as package:
+            web = ET.fromstring(package.read("ppt/webextensions/webextension2.xml"))
+        html = json.loads(web.find(f".//{{{native.WE}}}property").get("value"))
+        self.assertEqual(html.count(native.SHIM_MARK), 1)
+        self.assertLess(html.index(native.SHIM_MARK), html.index("pptHtml.next()"))
 
     def test_copied_slide_with_a_shared_content_block(self):
         native.add_native_slides(self.source, self.out, {1: "<p>Original</p>"})

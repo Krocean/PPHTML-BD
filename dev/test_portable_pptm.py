@@ -14,7 +14,10 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
+import font_pack
+import native_slides
 import portable_pptm as build
+BROWSER_TESTS = os.environ.get('PPHTML_TEST_BROWSER') == '1'
 
 
 class PortableDeckTests(unittest.TestCase):
@@ -42,7 +45,7 @@ class PortableDeckTests(unittest.TestCase):
         return subprocess.run(
             [sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
              str(self.page), str(self.page), '--preview', str(self.preview), '--preview', str(self.preview),
-             '--links', str(self.links), *extra],
+             '--links', str(self.links), '--no-check', *extra],
             capture_output=True, check=False)
 
     def test_native_buttons_and_embedded_interactive_slide(self):
@@ -73,6 +76,8 @@ class PortableDeckTests(unittest.TestCase):
             self.assertIn('data:image/png;base64,' + base64.b64encode(build.TRANSPARENT).decode(), doc)
             self.assertNotIn('href="style.css"', doc)
             self.assertNotIn('src="page.js"', doc)
+            self.assertEqual(doc.count(native_slides.SHIM_MARK), 1)
+            self.assertLess(doc.index(native_slides.SHIM_MARK), doc.index(' 실험'))
             self.assertEqual(package.read('ppt/media/portable-preview-2.png'), self.preview.read_bytes())
             for name in package.namelist():
                 if name.endswith('.rels'):
@@ -112,7 +117,71 @@ class PortableDeckTests(unittest.TestCase):
         self.assertEqual(len(set(profiles)), 2)
         self.assertEqual(len(set(snapshots)), 2)
 
-    @unittest.skipUnless(os.environ.get('PPHTML_TEST_BROWSER') == '1', 'opt-in browser rendering test')
+    def test_shim_goes_before_the_first_script_without_moving_the_doctype(self):
+        shim = native_slides.add_shim
+        page = shim('<!DOCTYPE html><html><head><meta charset="utf-8"><script>a()</script>')
+        self.assertTrue(page.startswith('<!DOCTYPE html><html><head><meta charset="utf-8"><script>/* ' +
+                                        native_slides.SHIM_MARK))
+        self.assertLess(page.index(native_slides.SHIM_MARK), page.index('a()'))
+        # A script before <meta charset> keeps the shim ahead of it.
+        page = shim('<!doctype html><head><script>b()</script><meta charset="utf-8">')
+        self.assertLess(page.index(native_slides.SHIM_MARK), page.index('b()'))
+        self.assertTrue(shim('<!doctype html><p>x').startswith('<!doctype html><script>'))
+        self.assertTrue(shim('<p>x</p>').endswith('</script>'))
+        self.assertEqual(shim(page), page)
+
+    def test_font_stacks_choose_pack_faces_up_to_hangul(self):
+        def names(css):
+            faces, installed = font_pack.plan(css)
+            return sorted({face['family'] for face in faces}), installed
+        self.assertEqual(names('h1{font: 600 clamp(40px, 6vw, 84px)/1.1 "Inter", "Pretendard", "Noto Sans KR", sans-serif}'),
+                         (['Inter', 'Pretendard'], []))
+        self.assertEqual(names(':root{--ph-body: "Segoe UI", "Noto Sans KR", sans-serif}'),
+                         (['Noto Sans KR'], ['Segoe UI']))
+        self.assertEqual(names('body{font-family:-apple-system, "Segoe UI", sans-serif}'), ([], []))
+        self.assertEqual(names('@font-face{font-family:Mine;src:url(a.woff2)} p{font-family:Mine,"Inter"}'), ([], []))
+        self.assertEqual(names(':root{--gutter: clamp(14px,4vw,24px); --label: "6"}'), ([], []))
+        faces, _ = font_pack.plan('p{font-family:"Pretendard",sans-serif}')
+        page = font_pack.embed('<!doctype html><head><style>p{}</style>', faces, native_slides.insert_early)
+        self.assertIn('@font-face{font-family:"Pretendard";src:url(data:font/ttf;base64,', page)
+        self.assertLess(page.index('@font-face'), page.index('p{}'))
+
+    def test_check_reads_the_problems_from_the_loaded_page(self):
+        dom = (b'<html data-pphtml-check="[&quot;error: Uncaught ReferenceError: x (line 2)&quot;,'
+               b'&quot;fetch: data.json&quot;]" data-pphtml-ready="1"><head></head></html>')
+        with patch.object(build, 'run_browser', return_value=dom) as run:
+            problems = build.check_page('browser', '<p>x', self.root)
+        self.assertIn('--dump-dom', run.call_args.args[0])
+        self.assertEqual(problems[0], 'script error: Uncaught ReferenceError: x (line 2)')
+        self.assertTrue(problems[1].startswith('requests a file or network address'))
+        with patch.object(build, 'run_browser', return_value=b'<html><body></body></html>'):
+            self.assertEqual(build.check_page('browser', '<p>x', self.root),
+                             ['the page did not finish loading within 1.8 seconds'])
+        with patch.object(build, 'run_browser', return_value=None):
+            self.assertIsNone(build.check_page('browser', '<p>x', self.root))
+
+    @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser test')
+    def test_checked_build_stops_on_page_errors_and_keeps_windows_pages_working(self):
+        broken = self.root / 'broken.html'
+        broken.write_text('<!doctype html><title>t</title><script>pptHtml.next();'
+                          'fetch("data.json").catch(function(){});setTimeout(function(){nope()},100)</script>',
+                          encoding='utf-8')
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+                              str(broken)], capture_output=True, check=False)
+        self.assertEqual(run.returncode, 2, run.stderr)
+        self.assertIn(b'nope is not defined', run.stderr)
+        self.assertIn(b'data.json', run.stderr)
+        self.assertNotIn(b'pptHtml is not defined', run.stderr)
+        self.assertFalse(self.out.exists())
+        page = native_slides.add_shim('<!doctype html><body><script>addEventListener("pptshow",function(){'
+                                      'document.body.dataset.shown=pptHtml.host})</script>')
+        source = self.root / 'shown.html'
+        source.write_text(page, encoding='utf-8')
+        dom = build.run_browser(build.browser_args(build.chrome_path(), self.root, '--dump-dom', source.as_uri()),
+                                output=True)
+        self.assertIn(b'data-shown="native"', dom)
+
+    @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser rendering test')
     def test_capture_preserves_css_viewport_at_4k(self):
         from PIL import Image
         browser = build.chrome_path()
