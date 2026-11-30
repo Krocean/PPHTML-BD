@@ -512,7 +512,7 @@ def main():
     parser.add_argument('--fonts', choices=('auto', 'off'), default='auto',
                         help="auto: put the skill's font pack faces a page uses inside it (assets/fonts)")
     parser.add_argument('--no-fit', action='store_true',
-                        help='hand the page to PowerPoint as it is instead of in a 1280x720 stage scaled to the slide')
+                        help='hand the page to PowerPoint as it is instead of holding it at 1280x720 scaled to the slide')
     parser.add_argument('--no-check', action='store_true',
                         help='skip loading every page in Chrome or Edge to look for script errors and file requests')
     args = parser.parse_args()
@@ -547,6 +547,9 @@ def main():
                         print(f'Slide {n}: note: shown only where installed: {", ".join(installed)}', file=sys.stderr)
                 # Pages written for the Windows host call pptHtml.next() or wait for "pptshow".
                 doc = add_shim(doc)
+                if not args.no_fit:
+                    # Checked and captured as shipped (at 1280x720 the stage is not scaled).
+                    doc = fit_stage(doc)
                 title = ''.join(page.title or page.headline).strip() or source.stem
                 if args.preview:
                     image = args.preview[n-1].read_bytes()
@@ -562,7 +565,7 @@ def main():
                         print(f'Slide {n}: note: the page could not be checked in {Path(browser).name}.', file=sys.stderr)
                     problems += [f'Slide {n} ({source.name}): ERROR {p}' for p in found or []]
                 if n not in args.static_slide:
-                    documents[n] = doc if args.no_fit else fit_stage(doc, title=title)
+                    documents[n] = doc
                 pages.append((title, ' '.join(page.body_text), image))
             if problems:
                 print('\n'.join(problems), file=sys.stderr)
