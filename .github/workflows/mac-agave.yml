@@ -16,9 +16,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: PowerPoint for Mac, diagnostic panels on the slides that stay at their first frame
+      # diag.sh (diagnostic panels on the slides that stayed at their first frame) runs the same way.
+      - name: PowerPoint for Mac, real clicks on a scroll-driven slide, a modal dialog and a free page
         continue-on-error: true
-        run: bash dev/mac-lab/agave/diag.sh dev/mac-lab/agave/diag-lab.pptm pp
+        run: bash dev/mac-lab/agave/interact.sh dev/mac-lab/agave/interact-lab.pptm dev/mac-lab/agave/interact-steps.txt pp
       - uses: actions/upload-artifact@v4
         if: always()
         with:

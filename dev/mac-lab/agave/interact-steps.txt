@@ -1,0 +1,20 @@
+wait 6
+shot s1-hybe
+next
+wait 6
+shot s2-start
+click 398.6 673
+wait 3
+shot s2-1976
+click 877.1 673
+wait 3
+shot s2-2016
+next
+wait 6
+shot s3-start
+click 1136 32
+wait 3
+shot s3-dialog
+click 40 600
+wait 3
+shot s3-closed
