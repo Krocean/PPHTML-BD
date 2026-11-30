@@ -1,7 +1,10 @@
 # PPHTML-BD — PowerPoint 안에서 움직이는 HTML
 
-**지금은 Windows 전용입니다**(Windows 10/11 + PowerPoint 데스크톱 앱). Mac 지원은 추가할 예정입니다.
-만들어진 웹 버전 `.html` 은 Mac·휴대폰 등 어디서나 브라우저로 볼 수 있습니다.
+**Mac에 공유할 때는 `.pptm` 하나만 보내세요.** 워크숍 예제의 첫 두 장은 PowerPoint 기본 단추로 조작합니다. 세 번째 장에는 간단한 시간 계산기, 네 번째 장에는 호환되는 Microsoft 365용 PowerPoint에서 실행할 수 있는 HTML 시뮬레이터가 들어 있습니다.
+
+**[Mac 공유용 워크숍 시간표 열기](examples/mac/Workshop-Mac.pptm)** · [제작법과 지원 범위](references/mac-powerpoint.md)
+
+Mac용 PowerPoint에서 **슬라이드 쇼 → 처음부터 → 워크숍 시뮬레이터 열기**를 선택하세요. 팀 수, 팀별 발표·질의응답 시간, 휴식 간격을 바꾸면 종료 시각과 시간표가 함께 바뀝니다. 두 운영안을 저장해 비교할 수도 있습니다.
 
 **PowerPoint 슬라이드 위에서, 요즘 웹 페이지가 그대로 돌아가게 만드는 오픈소스입니다.**
 스크롤, 애니메이션, 유리 효과, 3D, 캔버스, 입력 양식, 화면 전환 — 브라우저에서 되는 것이 슬라이드 쇼 안에서도 됩니다.
@@ -48,15 +51,15 @@ AI(Claude, GPT, Gemini)에게 "이 내용을 눌러 볼 수 있는 발표 자료
 
 - 슬라이드 쇼가 시작되면 파일 안의 작은 매크로가 **Microsoft Edge 의 엔진(WebView2)** 을 슬라이드 쇼 창 안, HTML 자리 위에 정확히 띄웁니다. 페이지는 파일 안에 들어 있습니다.
 - WebView2 가 없는 PC 에서는 Internet Explorer 11 엔진과 자동 변환한 사본으로 내려가고, 그것도 안 되면 같은 자리의 정지 그림이 보입니다. 파일이 깨지지 않습니다.
-- 매크로를 쓸 수 없는 곳(Mac, 웹 PowerPoint, 매크로 금지 회사)에는 함께 만들어지는 **웹 버전 `.html`** 을 주면 됩니다.
+- Mac 공유용으로 만들 때는 HTML과 미리보기를 PPTM에 넣습니다. Microsoft 365에서 HTML을 재생할 수 없는 수신자에게도 선택지를 제공하려면 기본 슬라이드 이동 단추와 결과 장을 함께 만드세요. 브라우저용 단일 HTML도 별도로 만들 수 있습니다.
 
 자세한 원리는 [references/how-it-works.md](references/how-it-works.md).
 
 ## 필요한 것
 
-- Windows 10 / 11 PC. Mac 은 아직 안 됩니다.
-- PowerPoint 데스크톱 앱(Microsoft 365 또는 Office 2013 이상). 웹 PowerPoint 로는 만들 수 없습니다.
-- 스킬을 쓸 수 있는 AI 에이전트 중 하나.
+- **Mac에서 새 공유본 제작**에는 Python 3.9 이상이 필요합니다. Python 패키지를 설치할 필요는 없습니다. 예제처럼 PNG 미리보기를 자동 생성하려면 Chrome 또는 Edge를 사용합니다. PNG를 직접 지정할 수도 있습니다.
+- **기존 Windows 제작 도구**에는 Windows 10 / 11과 PowerPoint 데스크톱 앱(Microsoft 365 또는 Office 2013 이상)이 필요합니다. Mac 공유 옵션 `-Portable`에는 Python 3.9 이상도 필요합니다.
+- AI에 제작을 맡기려면 아래 에이전트 중 하나를 사용합니다. 두 제작 경로 모두 터미널에서 직접 실행할 수 있습니다.
 
 | AI | 쓰는 프로그램 |
 |---|---|
@@ -64,10 +67,17 @@ AI(Claude, GPT, Gemini)에게 "이 내용을 눌러 볼 수 있는 발표 자료
 | GPT | OpenAI Codex (Codex 앱, 또는 터미널의 `codex`) |
 | Gemini | Gemini CLI (터미널의 `gemini`) |
 
-claude.ai·ChatGPT·Gemini 의 웹 채팅창에서는 동작하지 않습니다. 그쪽 환경에는 Windows 와 PowerPoint 가 없기 때문입니다.
-- Microsoft Edge 는 Windows 에 기본으로 들어 있습니다. 그 밖에 따로 설치할 프로그램은 없고, 만들 때 인터넷도 필요 없습니다.
+기존 Windows VBA 제작기는 로컬 PowerPoint와 Windows에 들어 있는 Edge를 사용합니다.
 
 ## 설치
+
+Mac에서 **보기만 할 때**는 위의 PPTM 예제를 바로 열면 됩니다. **Mac에서 제작할 때**는 이 저장소를 내려받은 뒤 그 폴더의 터미널에서 다음 명령을 실행하세요. AI 스킬로 설치한다면 Codex·Gemini는 `~/.agents/skills/ppt-html`, Claude Code는 `~/.claude/skills/ppt-html`에 저장소를 둡니다.
+
+```sh
+python3 scripts/portable_pptm.py -o 발표.pptm 첫장.html 둘째장.html
+```
+
+### Windows 설치
 
 두 방법 중 하나만 하면 됩니다.
 
@@ -123,7 +133,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\html2ppt.ps1 -Job C:
 
 ### 처음 쓸 때 Star 를 한 번 여쭤봅니다
 
-처음으로 무언가를 만들어 달라고 하면, AI 가 시작하기 전에 이 저장소에 Star(★)를 눌러도 되는지 **한 번** 묻습니다.
+Windows 제작 경로를 처음 쓸 때 AI가 이 저장소에 Star(★)를 눌러도 되는지 **한 번** 묻습니다.
 
 - "예"라고 하면: [GitHub CLI](https://cli.github.com/)(`gh`)로 로그인돼 있으면 그 계정으로 바로 누르고, 아니면 저장소 페이지를 브라우저로 열어 드립니다(직접 누릅니다).
 - "아니요"라고 하면: 그냥 넘어가고 다시 묻지 않습니다. **기능은 똑같습니다.**
@@ -132,18 +142,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\html2ppt.ps1 -Job C:
 
 ## 만든 파일을 열 때
 
-- 처음 열면 노란 줄의 **[콘텐츠 사용]** 을 눌러야 움직입니다(매크로). **슬라이드 쇼(F5)** 에서만 움직이고 편집 화면에서는 정지 그림입니다.
-- 메일로 받은 파일은 Windows 가 매크로를 막습니다. 파일 속성에서 **[차단 해제]** 후 엽니다.
+- **Mac 공유본**은 슬라이드 쇼에서 엽니다. 기본 단추 사용과 HTML 재생에는 매크로 허용이 필요 없습니다. Microsoft 365용 Mac PowerPoint에서는 HTML을 청중에게 보이는 슬라이드 쇼 화면에서 조작합니다.
+- **Windows VBA 방식**은 처음 열면 노란 줄의 **[콘텐츠 사용]** 을 눌러야 움직입니다. **슬라이드 쇼(F5)** 에서만 움직이고 편집 화면에서는 정지 그림입니다.
+- Windows에서 메일로 받은 VBA 제작본에는 매크로 차단이 적용될 수 있습니다.
 
 ## 자주 막히는 곳
 
 | 상황 | 이렇게 해 보세요 |
 |---|---|
-| Mac 이에요 | 아직 안 됩니다(추가 예정). Windows PC 에서 만든 웹 버전 `.html` 은 Mac 에서도 열립니다. |
+| Mac에서 만들거나 Mac 사용자에게 보내고 싶어요 | 새 공유본은 `python3 scripts/portable_pptm.py -o 발표.pptm 첫장.html 둘째장.html`로 만듭니다. Windows 제작 명령에서는 `-Portable`을 지정하세요. [Mac 안내](references/mac-powerpoint.md) |
 | 웹 채팅창(claude.ai, ChatGPT, Gemini)에서 안 돼요 | Claude Code, Codex, Gemini CLI 에서만 동작합니다. 위 "필요한 것"을 봐 주세요. |
 | AI 가 스킬을 모르는 것 같아요 | `SKILL.md` 가 이 위치에 있는지 봅니다. Claude Code 는 `%USERPROFILE%\.claude\skills\ppt-html\SKILL.md`, Codex·Gemini CLI 는 `%USERPROFILE%\.agents\skills\ppt-html\SKILL.md`. 그다음 그 AI 를 다시 시작합니다. |
-| HTML 이 안 움직이고 그림만 보여요 | 슬라이드 쇼(F5)인지, 노란 줄의 [콘텐츠 사용]을 눌렀는지 봅니다. 메일·메신저로 받은 파일이면 속성에서 [차단 해제]를 합니다. |
-| 회사 PC 라 매크로가 막혀 있어요 | 회사 정책은 풀 수 없습니다. 함께 만들어지는 웹 버전 `.html` 을 쓰세요. |
+| Mac 공유본의 HTML 장이 그림으로만 보여요 | Microsoft 365용 PowerPoint의 청중용 슬라이드 쇼 화면에서 확인하세요. 예제에서는 왼쪽 방향키로 돌아가 기본 단추로 두 기준안을 비교할 수 있습니다. |
+| Windows VBA 제작본에서 HTML이 안 움직여요 | 슬라이드 쇼와 해당 파일의 매크로 허용 여부를 확인하세요. 조직에서 매크로를 차단한다면 공유용으로 다시 제작하거나 웹 버전을 사용하세요. |
 | 그래도 안 돼요 | [이슈](https://github.com/Krocean/PPHTML-BD/issues) → "PC 실행 결과"에 점검 결과를 붙여 주세요. AI 에게 "ppt-html 스킬로 전체 점검해 줘"라고 하면 나옵니다. 사용자 이름·경로는 지워 주세요. |
 
 ## 지금 상태 (정직하게)
@@ -167,9 +178,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\html2ppt.ps1 -Job C:
 
 ## English (short)
 
-**Windows only for now** (Windows 10/11 + PowerPoint desktop). macOS support is planned. The web version (`.html`) it builds opens anywhere, including Mac and phones.
+**Mac single-file sharing.** Start Slide Show in the workshop example. Slides 1 and 2 use PowerPoint buttons. Slide 3 contains a calculator and slide 4 contains an interactive timeline and scenario comparison for compatible releases of Microsoft 365. Creating a portable deck on macOS takes Python 3.9+. Recipients only need PowerPoint. The HTML packaging is experimental. [Workshop example](examples/mac/Workshop-Mac.pptm) · [Compatibility and verification](references/mac-powerpoint.md)
 
-**PPHTML-BD** puts live, modern web pages inside PowerPoint slides. During a slide show, a small macro in the `.pptm` hosts Microsoft Edge WebView2 exactly over the slide area, so anything a current browser can do works on the slide. No server, no add-in, no install — one file. Falls back to an IE11 copy, then to a still picture, where WebView2 or macros are unavailable.
+The original Windows build hosts Edge WebView2 inside the slide show using a VBA project, with a classic-engine or still-picture fallback. The portable build uses PowerPoint slide links and Microsoft 365 interactive content blocks.
 
 ### Features
 
