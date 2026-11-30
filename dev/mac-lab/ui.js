@@ -9,6 +9,11 @@ function run(argv) {
   const out = [];
   let p;
   try { p = se.processes.byName('Microsoft PowerPoint'); p.name(); } catch (e) { return 'PowerPoint is not running'; }
+  if (mode === 'state') {
+    // "dialog" while a first-run, sales or privacy sheet is up (they are windows with the dialog subrole).
+    const kinds = p.windows().map((w) => { try { return w.subrole(); } catch (e) { return ''; } });
+    return kinds.some((k) => /Dialog/.test(k)) ? 'dialog' : 'clear ' + kinds.join(',');
+  }
   const label = (el) => {
     const parts = [];
     for (const k of ['name', 'title', 'description']) {

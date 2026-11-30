@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Content block probe</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #101828; color: #f2f4f7; font: 600 20px/1.35 ui-monospace, Menlo, Consolas, monospace; }
+  body { display: grid; grid-template-columns: 1fr 300px; gap: 16px; padding: 16px; box-sizing: border-box; }
+  #facts { white-space: pre-wrap; overflow: hidden; }
+  aside { display: grid; gap: 12px; align-content: start; }
+  button { font: inherit; font-size: 28px; padding: 18px; border: 0; border-radius: 12px; background: #4f6cff; color: #fff; }
+  #count { font-size: 56px; text-align: center; }
+  #spin { width: 60px; height: 60px; border-radius: 50%; border: 8px solid #4f6cff; border-top-color: #f2f4f7; animation: s 1s linear infinite; justify-self: center; }
+  @keyframes s { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="facts">probe loading...</div>
+<aside>
+  <button id="press" type="button">Press</button>
+  <div id="count">0</div>
+  <div id="spin"></div>
+  <div id="last">no input yet</div>
+</aside>
+<script>
+  var shown = 0, keys = [];
+  addEventListener('pptshow', function () { shown++; render(); });
+  function test(fn) { try { return fn(); } catch (e) { return 'ERR ' + e.name; } }
+  function render() {
+    var lines = [
+      'viewport   ' + innerWidth + ' x ' + innerHeight + '  dpr ' + devicePixelRatio,
+      'screen     ' + screen.width + ' x ' + screen.height,
+      'origin     ' + test(function () { return location.origin || '(opaque)'; }),
+      'protocol   ' + location.protocol,
+      'top frame  ' + test(function () { return window.top === window; }),
+      'lang       ' + navigator.language + '  tz ' + test(function () { return Intl.DateTimeFormat().resolvedOptions().timeZone; }),
+      'localStore ' + test(function () { localStorage.setItem('p', '1'); return localStorage.getItem('p') === '1'; }),
+      'session    ' + test(function () { sessionStorage.setItem('p', '1'); return true; }),
+      'cookie     ' + test(function () { document.cookie = 'p=1'; return document.cookie.indexOf('p=1') >= 0; }),
+      'pptHtml    ' + (window.pptHtml ? pptHtml.host : 'none') + '  pptshow x' + shown,
+      'dark       ' + matchMedia('(prefers-color-scheme: dark)').matches,
+      'pointer    ' + matchMedia('(pointer: fine)').matches + '  hover ' + matchMedia('(hover: hover)').matches,
+      'fonts      ' + (document.fonts ? document.fonts.size : '?') + '  Apple SD Gothic ' + test(function () { return document.fonts.check('16px "Apple SD Gothic Neo"'); }),
+      'engine     ' + navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 150),
+      'keys       ' + keys.join(' '),
+    ];
+    document.getElementById('facts').textContent = lines.join('\n');
+  }
+  document.getElementById('press').addEventListener('click', function () {
+    var c = document.getElementById('count'); c.textContent = String(Number(c.textContent) + 1);
+    document.getElementById('last').textContent = 'click at ' + new Date().toISOString().slice(11, 19);
+  });
+  addEventListener('keydown', function (e) { keys.push(e.key); if (keys.length > 8) keys.shift(); render(); });
+  addEventListener('resize', render);
+  render();
+</script>
+</body>
+</html>

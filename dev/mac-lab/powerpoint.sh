@@ -1,19 +1,20 @@
 #!/bin/bash
-# Real PowerPoint for Mac on a GitHub-hosted macOS runner: install it, open the deck, start the slide show,
-# click the native buttons and take a screenshot after every step. Nothing here signs in to Microsoft 365
-# (run 1 showed a full-screen Microsoft 365 sales sheet in front of everything), so this also records what a
-# viewer without a subscription sees. Every step may fail: the log and the pictures are the result.
+# Real PowerPoint for Mac on a GitHub-hosted macOS runner, without a Microsoft 365 sign-in:
+# install it, walk through the first-run sheets into read-only mode, open the decks as .ppsm (straight into
+# the slide show), click the native buttons and the live HTML, and take a screenshot after every step.
+# No AppleEvents go to PowerPoint itself (they raise a macOS automation prompt over the screen); only
+# System Events UI scripting (ui.js) and synthetic mouse/keyboard input (cliclick) are used.
 #
-#   bash dev/mac-lab/powerpoint.sh deck.pptm out-folder
+#   bash dev/mac-lab/powerpoint.sh workshop.pptm probe.pptm out-folder
 set -u
-deck="$1"; out="$2"; mkdir -p "$out"
+deck="$1"; probe="$2"; out="$3"; mkdir -p "$out"
 here="$(cd "$(dirname "$0")" && pwd)"
 tools="python3 $here/deck_tools.py"
 log() { echo "[$(date +%T)] $*" | tee -a "$out/steps.log"; }
 shot() { if screencapture -x "$out/$1.png" 2>>"$out/steps.log"; then log "shot $1"; else log "screencapture failed for $1"; fi; }
-# AppleScript with a short timeout: a PowerPoint that is blocked by a sheet does not answer at all.
-as() { log "osascript: $1"; osascript -e 'with timeout of 25 seconds' -e "$1" -e 'end timeout' >>"$out/steps.log" 2>&1; local r=$?; log "  -> exit $r"; return $r; }
 ui() { log "ui.js $1"; osascript -l JavaScript "$here/ui.js" "$1" >>"$out/steps.log" 2>&1; log "  -> exit $?"; }
+click() { log "click $1 ($2)"; cliclick "c:$1" >>"$out/steps.log" 2>&1; }
+key() { log "key $1"; cliclick "kp:$1" >>"$out/steps.log" 2>&1; }
 
 log "macOS $(sw_vers -productVersion), $(uname -m)"
 log 'installing PowerPoint (Homebrew cask)'
@@ -22,66 +23,60 @@ if ! brew install --cask microsoft-powerpoint >"$out/brew.log" 2>&1; then
 fi
 app='/Applications/Microsoft PowerPoint.app'
 log "PowerPoint $(defaults read "$app/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null)"
-# Skip first-run screens and update checks (documented admin preferences for Office for Mac).
 defaults write com.microsoft.PowerPoint kSubUIAppCompletedFirstRunSetup1507 -bool true
-defaults write com.microsoft.PowerPoint ShowWhatsNewOnLaunch -bool false
-defaults write com.microsoft.office ShowWhatsNewOnLaunch -bool false
-defaults write com.microsoft.office DiagnosticDataTypePreference -string ZeroDiagnosticData
 defaults write com.microsoft.autoupdate2 HowToCheck -string Manual
-defaults write com.microsoft.autoupdate2 AcknowledgedDataCollectionPolicy -string RequiredDataOnly
 brew install cliclick >/dev/null 2>&1 && log 'cliclick ready' || log 'cliclick missing'
 
-log 'opening the deck'
+log 'opening the workshop deck'
 open -a "$app" "$deck"
 sleep 60
 shot 01-opened
-ui dump
-# Run 2 met: sales sheet -> "Skip/Continue to read-only mode" -> privacy notice ("Next" ...).
+# Run 5: sales sheet -> "Skip/Continue to read-only mode" -> privacy notice -> "No, don't send optional data".
 for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
+  state="$(osascript -l JavaScript "$here/ui.js" state 2>&1)"
+  log "state: $state"
+  case "$state" in dialog*) ;; *) break ;; esac
   ui dismiss
   sleep 6
-  shot "02-dismiss-$i"
-  # "get name" is answered by macOS itself; counting presentations needs PowerPoint's own event loop.
-  if osascript -e 'with timeout of 10 seconds' -e 'tell application "Microsoft PowerPoint" to count presentations' -e 'end timeout' >/dev/null 2>&1; then
-    log "PowerPoint answers AppleEvents again after $i step(s)"; break
-  fi
 done
+shot 02-read-only
 ui dump
 
-log 'opening the deck again after the sheets'
-open -a "$app" "$deck"
-sleep 30
-shot 03-reopened
+log 'workshop deck as a slide show (.ppsm)'
+$tools ppsm "$deck" "$out/workshop.ppsm"
+open -a "$app" "$out/workshop.ppsm"
+sleep 40
+shot 10-workshop-slide1
+point="$($tools button "$deck" "$out/10-workshop-slide1.png" 2)"
+click "$point" 'native button to slide 2'
+sleep 6; shot 11-workshop-slide2
+key arrow-right; sleep 25; shot 12-workshop-slide3-calculator
+key arrow-right; sleep 25; shot 13-workshop-slide4-simulator
+read -r fl ft fw fh <<<"$($tools frame "$deck" "$out/13-workshop-slide4-simulator.png" 4)"
+log "slide 4 frame on screen: left $fl top $ft size ${fw}x${fh}"
+# The "A·B안 비교" tab sat at (212, 219) inside the frame in run 5 (frame 958 px wide).
+click "$((fl + 212)),$((ft + 219))" 'simulator tab A/B'
+sleep 4; shot 14-simulator-after-tab
+key esc; sleep 4; key esc; sleep 4
+shot 15-after-esc
+
+log 'probe deck as a slide show'
+$tools ppsm "$probe" "$out/probe.ppsm"
+open -a "$app" "$out/probe.ppsm"
+sleep 40
+shot 20-probe
+read -r fl ft fw fh <<<"$($tools frame "$probe" "$out/20-probe.png" 1)"
+log "probe frame on screen: left $fl top $ft size ${fw}x${fh}"
+# The Press button: right column 300 px wide with 16 px padding, first row (CSS px = screen points here).
+click "$((fl + fw - 16 - 150)),$((ft + 16 + 38))" 'probe Press'
+sleep 3; shot 21-probe-after-press
+click "$((fl + fw - 16 - 150)),$((ft + 16 + 38))" 'probe Press again'
+log 'typing into the probe'
+cliclick t:abc >>"$out/steps.log" 2>&1
+sleep 3; shot 22-probe-after-typing
+key arrow-right; sleep 6; shot 23-probe-after-arrow-right
 ui dump
-as 'tell application "Microsoft PowerPoint" to get name of active presentation'
-as 'tell application "Microsoft PowerPoint" to get count of slides of active presentation'
-
-log 'slide show from the beginning (AppleScript)'
-if as 'tell application "Microsoft PowerPoint" to run slide show (slide show settings of active presentation)'; then
-  sleep 12
-else
-  # A .ppsm opens straight into the slide show without asking PowerPoint for anything.
-  log 'slide show through a .ppsm copy'
-  $tools ppsm "$deck" "$out/deck.ppsm"
-  open -a "$app" "$out/deck.ppsm"
-  sleep 40
-fi
-shot 04-show-slide1
-
-point="$($tools button "$deck" "$out/04-show-slide1.png" 2)"
-log "button to slide 2 at $point"
-if command -v cliclick >/dev/null && [ -n "$point" ]; then
-  cliclick "c:$point" >>"$out/steps.log" 2>&1; log "  click exit $?"
-  sleep 6; shot 05-after-button-to-slide2
-fi
-
-log 'next slides with the arrow key (the show has the focus after the click)'
-cliclick kp:arrow-right >>"$out/steps.log" 2>&1; sleep 30; shot 06-slide3-calculator
-cliclick kp:arrow-right >>"$out/steps.log" 2>&1; sleep 30; shot 07-slide4-simulator
-ui dump
-cliclick kp:esc >>"$out/steps.log" 2>&1; sleep 5; shot 08-after-esc
 
 log 'processes at the end'
-ps -axo pid,comm | grep -iE 'powerpoint|webkit|office|addin|webview' | grep -v grep | tee -a "$out/steps.log"
-find ~/Library/Containers/com.microsoft.Powerpoint/Data/Library/Logs -type f -newer "$deck" 2>/dev/null | head -20 | tee -a "$out/steps.log"
+ps -axo pid,comm | grep -iE 'powerpoint|webkit|webcontent|addin|webview' | grep -v grep | tee -a "$out/steps.log"
 log 'done'

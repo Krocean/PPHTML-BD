@@ -29,6 +29,20 @@ def button_point(deck, screenshot, target):
     return f'{round(left + (x + sw / 2) * scale)},{round(top + (y + sh / 2) * scale)}'
 
 
+def frame(deck, screenshot, slide):
+    """Screen rectangle 'left top width height' of the htmlArea of slide <slide> in a full-screen show."""
+    w, h = png_size(screenshot)
+    with zipfile.ZipFile(deck) as z:
+        pres = z.read('ppt/presentation.xml').decode()
+        xml = z.read(f'ppt/slides/slide{slide}.xml').decode()
+    cx, cy = map(int, re.search(r'sldSz cx="(\d+)" cy="(\d+)"', pres).groups())
+    area = re.search(r'name="htmlArea".*?<a:off x="(\d+)" y="(\d+)"\s*/>\s*<a:ext cx="(\d+)" cy="(\d+)"', xml, re.S)
+    x, y, aw, ah = map(int, area.groups())
+    scale = min(w / cx, h / cy)
+    left, top = (w - cx * scale) / 2, (h - cy * scale) / 2
+    return f'{round(left + x * scale)} {round(top + y * scale)} {round(aw * scale)} {round(ah * scale)}'
+
+
 def as_slideshow(deck, out):
     """Copy a .pptm as a .ppsm, which PowerPoint opens straight into the slide show."""
     with zipfile.ZipFile(deck) as src, zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as dst:
@@ -45,5 +59,7 @@ if __name__ == '__main__':
         print(*png_size(args[0]))
     elif command == 'button':
         print(button_point(*args))
+    elif command == 'frame':
+        print(frame(*args))
     elif command == 'ppsm':
         as_slideshow(*args)
