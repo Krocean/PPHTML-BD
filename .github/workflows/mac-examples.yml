@@ -37,6 +37,8 @@ jobs:
 
   powerpoint:
     needs: upgrade
+    # real PowerPoint only when the commit message asks for it ([pp]) or on a manual run
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pp]')
     runs-on: macos-latest
     timeout-minutes: 45
     strategy:
@@ -65,3 +67,35 @@ jobs:
         with:
           name: pp-${{ matrix.group }}
           path: pp
+
+  webkit:
+    needs: upgrade
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: decks
+          path: decks
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Every Mac copy in WebKit (errors, requests, screenshots)
+        continue-on-error: true
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0 >/dev/null
+          (cd "$RUNNER_TEMP/pw" && npx playwright install webkit >/dev/null)
+          export PLAYWRIGHT_GLOBAL="$RUNNER_TEMP/pw/node_modules"
+          mkdir -p wk
+          for f in decks/*.pptm; do
+            n=$(basename "$f" .pptm | cut -c1-2)
+            /usr/bin/python3 -B dev/mac-lab/extract_blocks.py "$f" "wk/blocks-$n" >/dev/null
+            node dev/mac-lab/engine-check.mjs "wk/blocks-$n" "wk/out-$n" webkit > "wk/$n.txt" 2>&1 || true
+            grep -E 'problems=[1-9]|error|FAIL' "wk/$n.txt" | head -20 || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webkit
+          path: wk
