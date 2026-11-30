@@ -36,10 +36,14 @@ open -a "$app" "$deck"
 sleep 60
 shot 01-opened
 ui dump
-for i in 1 2 3; do
+# Run 2 met: sales sheet -> "Skip/Continue to read-only mode" -> privacy notice ("Next" ...).
+for i in 1 2 3 4 5 6 7 8 9 10; do
   ui dismiss
-  sleep 8
+  sleep 6
   shot "02-dismiss-$i"
+  if osascript -e 'with timeout of 10 seconds' -e 'tell application "Microsoft PowerPoint" to get name' -e 'end timeout' >/dev/null 2>&1; then
+    log "PowerPoint answers AppleEvents again after $i step(s)"; break
+  fi
 done
 ui dump
 
