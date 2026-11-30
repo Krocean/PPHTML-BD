@@ -360,7 +360,7 @@ try {
     $manifest = Join-Path $work 'native-pages.json'
     [IO.File]::WriteAllText($manifest, (ConvertTo-Json -InputObject $nativePages -Compress), $script:Utf8NoBom)
     # --shim: pages written for the Windows host keep a pptHtml object (navigation is a no-op in a content block)
-    # --fit: each page runs in an iframe of its canvas size, scaled to the block (see native_slides.fit_stage)
+    # --fit: each page keeps its canvas size and is scaled to the block, without an iframe (see native_slides.fit_stage)
     & $python @pyArgs (Join-Path $PSScriptRoot 'native_slides.py') $stage $final --pages $manifest --shim --fit
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $final)) { Fail 3 'Could not package and verify the native content blocks. See the Python diagnostic above.' }
     $Res.engine = 'native-content-block'

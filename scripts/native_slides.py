@@ -9,6 +9,7 @@ https://support.microsoft.com/en-us/powerpoint/copilot/create-interactive-slides
 """
 
 import argparse
+import base64
 import json
 import os
 import posixpath
@@ -53,15 +54,19 @@ def safe_output():
             pass
 
 
+_COMMENT = re.compile(r"<!--[\s\S]*?(?:-->|$)")
+
+
 def insert_early(html, snippet):
     """Insert markup before the page's first script: after <meta charset> when
     that comes first (the encoding declaration stays near the top), else after
     <head>, <html> or the doctype (a snippet before the doctype would switch the
-    page to quirks mode)."""
-    first = re.search(r"<script\b", html, re.I)
+    page to quirks mode). Markup inside HTML comments does not count."""
+    masked = _COMMENT.sub(lambda m: " " * len(m[0]), html)
+    first = re.search(r"<script\b", masked, re.I)
     limit = first.start() if first else len(html)
     for pattern in (r"<meta\b[^>]*\bcharset\b[^>]*>", r"<head\b[^>]*>", r"<html\b[^>]*>", r"<!doctype\b[^>]*>"):
-        found = re.search(pattern, html[:limit], re.I)
+        found = re.search(pattern, masked[:limit], re.I)
         if found:
             return html[:found.end()] + snippet + html[found.end():]
     return html[:limit] + snippet + html[limit:]
@@ -70,39 +75,162 @@ def insert_early(html, snippet):
 FIT_MARK = "ppt-html fit stage"
 # The root element becomes a W x H box scaled to the block. No iframe: PowerPoint's content loader
 # replaces a block that adds one with "Simulated crash due to iframe addition." (mac-lab run 7).
-FIT_HEAD = ("<style>/* ppt-html fit stage */html{width:%(w)dpx!important;height:%(h)dpx!important;"
-            "min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;"
-            "margin:0!important;overflow:hidden!important;transform-origin:0 0!important}</style>"
-            "<script>/* ppt-html fit stage */(function(){var W=%(w)d,H=%(h)d,d=document.documentElement,last=\"\";"
-            # The real viewport from the getters saved before the page is shown its canvas (as in the Windows
-            # host). In PowerPoint for Mac 16.115 the root's clientWidth/Height gave a wrong scale (run 8).
-            "function real(n){var o=Object.getOwnPropertyDescriptor(window,n)||Object.getOwnPropertyDescriptor(Window.prototype,n);"
-            "return o&&o.get?function(){return o.get.call(window);}:function(){return 0;};}"
-            "var rw=real(\"innerWidth\"),rh=real(\"innerHeight\");"
-            "try{Object.defineProperty(window,\"innerWidth\",{configurable:true,get:function(){return W;}});"
-            "Object.defineProperty(window,\"innerHeight\",{configurable:true,get:function(){return H;}});}catch(e){}"
-            # PowerPoint for Mac reports a viewport taller than the visible area (967 x 742 for 1024 x 576 on
-            # screen): the width decides, the height only when it is shorter than the canvas aspect.
-            # PowerPoint adds a style element (.html-style, .no-body-styles, .parent-iframe-*-style,
-            # :root{color-scheme:light dark}) that sizes html and body to fit-content and makes body
-            # display:block, which breaks a body grid (read in run 10). The page is drawn as written.
-            "function plain(){var l=document.getElementsByTagName(\"style\");for(var i=0;i<l.length;i++){"
-            "if(!l[i].__pphtml&&l[i].textContent.indexOf(\".parent-iframe-html-style\")>=0){l[i].__pphtml=1;l[i].disabled=true;}}}"
-            "function fit(){plain();var vw=rw(),vh=rh();if(!vw){return;}var s=vw/W;if(vh&&vh<H*s){s=vh/H;}"
-            "var t=\"translate(\"+(vw-W*s)/2+\"px,0px) scale(\"+s+\")\";window.__pphtmlFit=[vw,vh,s];"
-            # Inline !important: a page rule such as html.html-style{width:100%!important} outranks the
-            # style element above by specificity (the Mac example had one; run 9 scaled it twice).
-            "if(t!==last){last=t;var p={width:W+\"px\",height:H+\"px\",\"min-width\":\"0\",\"max-width\":\"none\","
-            "\"min-height\":\"0\",\"max-height\":\"none\",margin:\"0\",overflow:\"hidden\",\"transform-origin\":\"0 0\",transform:t};"
-            "for(var k in p){d.style.setProperty(k,p[k],\"important\");}}}"
-            "fit();addEventListener(\"resize\",fit);if(window.visualViewport){visualViewport.addEventListener(\"resize\",fit);}"
-            "document.addEventListener(\"DOMContentLoaded\",fit);addEventListener(\"load\",fit);setInterval(fit,500);"
-            "})();</script>")
+FIT_STYLE = ("<style>/* ppt-html fit stage */html{width:%(w)dpx!important;height:%(h)dpx!important;"
+             "min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;"
+             "margin:0!important;overflow:hidden!important;transform-origin:0 0!important}</style>")
+# The page script, joined line by line (every line ends a statement or opens / closes a block); "//" lines are notes.
+FIT_SCRIPT = r"""
+(function(){var W=%(w)d,H=%(h)d,d=document.documentElement,last="",S=1,X=0,i;
+// The real viewport from the getters saved before the page is shown its canvas (as in the Windows host).
+// In PowerPoint for Mac 16.115 the root's clientWidth/Height gave a wrong scale (run 8).
+function real(n){var o=Object.getOwnPropertyDescriptor(window,n)||Object.getOwnPropertyDescriptor(Window.prototype,n);
+return o&&o.get?function(){return o.get.call(window);}:function(){return 0;};}
+var rw=real("innerWidth"),rh=real("innerHeight");
+try{Object.defineProperty(window,"innerWidth",{configurable:true,get:function(){return W;}});
+Object.defineProperty(window,"innerHeight",{configurable:true,get:function(){return H;}});}catch(e){}
+// The page lives in its canvas: pointer positions, element boxes, hit tests and the viewport size read in
+// canvas px, as in the Windows host (its zoom keeps CSS px). The kit's corner tool bar and pen need this.
+function get(o,n,f){var p=o&&Object.getOwnPropertyDescriptor(o,n);if(p&&p.get&&p.configurable){
+Object.defineProperty(o,n,{configurable:true,enumerable:p.enumerable,get:function(){return f(p.get.call(this),this);}});}}
+function call(o,n,f){var m=o&&o[n];if(typeof m==="function"){o[n]=function(){return f(m,this,arguments);};}}
+function cx(v,t){return t.isTrusted===false?v:(v-X)/S;}
+function cy(v,t){return t.isTrusted===false?v:v/S;}
+var M=window.MouseEvent&&MouseEvent.prototype,T=window.Touch&&Touch.prototype;
+for(i=0;i<3;i++){get(M,["clientX","pageX","x"][i],cx);get(M,["clientY","pageY","y"][i],cy);}
+get(M,"movementX",cy);get(M,"movementY",cy);
+for(i=0;i<2;i++){get(T,["clientX","pageX"][i],cx);get(T,["clientY","pageY"][i],cy);}
+function box(r){if(S===1&&X===0){return r;}var x=(r.left-X)/S,y=r.top/S,w=r.width/S,h=r.height/S;
+return window.DOMRect?new DOMRect(x,y,w,h):{x:x,y:y,left:x,top:y,width:w,height:h,right:x+w,bottom:y+h};}
+function rect(m,t,a){return box(m.apply(t,a));}
+function rects(m,t,a){var l=m.apply(t,a),o=[],k;if(S===1&&X===0){return l;}
+for(k=0;k<l.length;k++){o.push(box(l[k]));}o.item=function(k){return o[k]||null;};return o;}
+function at(m,t,a){var q=[].slice.call(a);q[0]=q[0]*S+X;q[1]=q[1]*S;return m.apply(t,q);}
+var P=[Element.prototype,window.Range&&Range.prototype];
+for(i=0;i<2;i++){call(P[i],"getBoundingClientRect",rect);call(P[i],"getClientRects",rects);}
+P=["elementFromPoint","elementsFromPoint","caretRangeFromPoint","caretPositionFromPoint"];
+for(i=0;i<4;i++){call(Document.prototype,P[i],at);}
+call(window.SVGGraphicsElement&&SVGGraphicsElement.prototype,"getScreenCTM",function(m,t,a){var r=m.apply(t,a);
+if(r&&!(S===1&&X===0)){try{r.a/=S;r.b/=S;r.c/=S;r.d/=S;r.e=(r.e-X)/S;r.f/=S;}catch(e){}}return r;});
+// The element that reports the viewport size: the root, or body in quirks mode (PowerPoint for Mac runs pages so).
+function view(t){return document.compatMode==="BackCompat"?t===document.body:t===d;}
+get(Element.prototype,"clientWidth",function(v,t){return view(t)&&Math.abs(v-rw())<2?W:v;});
+get(Element.prototype,"clientHeight",function(v,t){return view(t)&&Math.abs(v-rh())<2?H:v;});
+// Size tests in script answer for the canvas too (the style sheets were rewritten by the builder).
+var mm=window.matchMedia;
+if(mm){window.matchMedia=function(q){return mm.call(window,String(q).replace(/\(\s*(?:(min|max)-)?(width|height|aspect-ratio|orientation)\s*:\s*([^()]*?)\s*\)/gi,function(f,p,n,v){
+var a=n.toLowerCase(),c=a==="width"?W:a==="height"?H:W/H,u;v=v.toLowerCase();p=(p||"").toLowerCase();
+if(a==="orientation"){if(p||(v!=="portrait"&&v!=="landscape")){return f;}u=v===(H>=W?"portrait":"landscape");}
+else{if(a==="aspect-ratio"){u=v.split("/");u=parseFloat(u[0])/(u.length>1?parseFloat(u[1]):1);}
+else{u=/^(-?[\d.]+)\s*(px|r?em)?$/.exec(v);if(!u){return f;}u=parseFloat(u[1])*(u[2]&&u[2]!=="px"?16:1);}
+if(!isFinite(u)){return f;}u=p==="min"?c>=u-1e-9:p==="max"?c<=u+1e-9:Math.abs(c-u)<1e-9;}
+return u?"(min-width:0px)":"(min-width:100000px)";}));};}
+// PowerPoint for Mac reports a viewport taller than the visible area (967 x 742 for 1024 x 576 on
+// screen): the width decides, the height only when it is shorter than the canvas aspect.
+// PowerPoint adds a style element (.html-style, .no-body-styles, .parent-iframe-*-style,
+// :root{color-scheme:light dark}) that sizes html and body to fit-content and makes body
+// display:block, which breaks a body grid (read in run 10). The page is drawn as written.
+function plain(){var l=document.getElementsByTagName("style");for(var k=0;k<l.length;k++){
+if(!l[k].__pphtml&&l[k].textContent.indexOf(".parent-iframe-html-style")>=0){l[k].__pphtml=1;l[k].disabled=true;}}}
+function fit(){plain();var vw=rw(),vh=rh();if(!vw){return;}var s=vw/W;if(vh&&vh<H*s){s=vh/H;}
+var x=(vw-W*s)/2,t="translate("+x+"px,0px) scale("+s+")";S=s;X=x;window.__pphtmlFit=[vw,vh,s];
+// Inline !important: a page rule such as html.html-style{width:100%!important} outranks the
+// style element above by specificity (the Mac example had one; run 9 scaled it twice).
+// Set again when the page has rewritten the root's inline style (style.cssText="...").
+if(t!==last||d.style.getPropertyPriority("transform")!=="important"){last=t;var p={width:W+"px",height:H+"px","min-width":"0","max-width":"none",
+"min-height":"0","max-height":"none",margin:"0",overflow:"hidden","transform-origin":"0 0",transform:t};
+for(var k in p){d.style.setProperty(k,p[k],"important");}}}
+fit();addEventListener("resize",fit);if(window.visualViewport){visualViewport.addEventListener("resize",fit);}
+document.addEventListener("DOMContentLoaded",fit);addEventListener("load",fit);setInterval(fit,500);
+})();
+"""
+FIT_HEAD = (FIT_STYLE + "<script>/* ppt-html fit stage */"
+            + "".join(line.strip() for line in FIT_SCRIPT.splitlines() if line.strip() and not line.strip().startswith("//"))
+            + "</script>")
+
+
+# A width / height / aspect-ratio / orientation test of a media query: "(max-width: 960px)", "(orientation: portrait)",
+# "(width >= 600px)", "(400px < width <= 900px)", "(width)". device-width and the like are left alone.
+_MEDIA_FEATURE = re.compile(
+    r'\(\s*(?:(min|max)-)?(width|height|aspect-ratio|orientation)\s*(?::\s*([^()]*?)\s*)?\)'
+    r'|\(\s*(?:([^()<>=:]+?)\s*(<=?|>=?|=)\s*)?(width|height|aspect-ratio)\s*(?:(<=?|>=?|=)\s*([^()<>=:]+?)\s*)?\)',
+    re.I)
+_MEDIA_UNIT = {'px': 1, 'em': 16, 'rem': 16, 'pt': 4 / 3, 'pc': 16, 'in': 96, 'cm': 96 / 2.54, 'mm': 96 / 25.4, 'q': 96 / 101.6}
+MEDIA_TRUE, MEDIA_FALSE = '(min-width:0px)', '(min-width:100000px)'
+# @media preludes in CSS text, past comments, strings and url(...).
+_MEDIA_RULE = re.compile(r'/\*[\s\S]*?\*/|url\([^)]*\)|"(?:\\.|[^"\\])*"|' r"'(?:\\.|[^'\\])*'" r'|(@media\b)([^{;]*)', re.I)
+_MEDIA_ATTR = re.compile(r'(<(?:style|link|source)\b[^>]*?\smedia\s*=\s*)(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'>]+))', re.I)
+
+
+def _media_value(text, feature):
+    text = text.strip().lower()
+    if feature == 'aspect-ratio':
+        m = re.fullmatch(r'(\d*\.?\d+)\s*(?:/\s*(\d*\.?\d+))?', text)
+        if not m or (m[2] is not None and float(m[2]) == 0):
+            return None
+        return float(m[1]) / (float(m[2]) if m[2] is not None else 1)
+    m = re.fullmatch(r'(-?\d*\.?\d+)\s*([a-z]*)', text)
+    if not m or (m[2] not in _MEDIA_UNIT and not (m[2] == '' and float(m[1]) == 0)):
+        return None
+    return float(m[1]) * _MEDIA_UNIT.get(m[2], 1)
+
+
+def _media_compare(a, op, b):
+    return {'<': a < b - 1e-9, '<=': a <= b + 1e-9, '>': a > b + 1e-9, '>=': a >= b - 1e-9, '=': abs(a - b) <= 1e-9}[op]
+
+
+def canvas_media(query, width, height):
+    """The viewport-size tests of a media query answered for a width x height canvas.
+
+    Each test becomes one that is always or never true, so the rest of the query
+    (screen, print, hover, prefers-*, not / or) still works as written."""
+    sizes = {'width': width, 'height': height, 'aspect-ratio': width / height}
+
+    def answer(m):
+        if m[2]:
+            feature, value = m[2].lower(), m[3]
+            if feature == 'orientation':
+                value = (value or '').strip().lower()
+                if m[1] or value not in ('portrait', 'landscape'):
+                    return m[0]
+                return MEDIA_TRUE if value == ('portrait' if height >= width else 'landscape') else MEDIA_FALSE
+            if value is None:
+                return m[0] if m[1] else (MEDIA_TRUE if sizes[feature] else MEDIA_FALSE)
+            number = _media_value(value, feature)
+            if number is None:
+                return m[0]
+            op = {'min': '>=', 'max': '<='}.get((m[1] or '').lower(), '=')
+            return MEDIA_TRUE if _media_compare(sizes[feature], op, number) else MEDIA_FALSE
+        feature = m[6].lower()
+        if m[5] is None and m[7] is None:
+            return m[0]
+        ok = True
+        for value, op, left in ((m[4], m[5], True), (m[8], m[7], False)):
+            if op is None:
+                continue
+            number = _media_value(value, feature)
+            if number is None:
+                return m[0]
+            ok = ok and (_media_compare(number, op, sizes[feature]) if left else _media_compare(sizes[feature], op, number))
+        return MEDIA_TRUE if ok else MEDIA_FALSE
+    return _MEDIA_FEATURE.sub(answer, query)
+
+
+def canvas_media_rules(css, width, height):
+    """canvas_media for every @media rule of a style sheet."""
+    return _MEDIA_RULE.sub(lambda m: m[0] if m[1] is None else m[1] + canvas_media(m[2], width, height), css)
+
+
 # CSS tokens: comments, url(...), strings, or a length in viewport units (lvh, svw, dvh and the like included).
 _VIEWPORT_LENGTH = re.compile(r'/\*[\s\S]*?\*/|url\([^)]*\)|"(?:\\.|[^"\\])*"|' r"'(?:\\.|[^'\\])*'"
                               r'|(?<![\w.#-])(-?(?:\d+\.\d*|\.\d+|\d+))[sld]?(vw|vh|vmin|vmax|vi|vb)\b', re.I)
-_STYLE_BLOCK = re.compile(r'(<style\b[^>]*>)([\s\S]*?)(</style\s*>)', re.I)
+# HTML tokens: a comment, a raw-text element (its start tag, its text, its end tag) or a start tag. Text between
+# them (a <pre> that shows markup, say) is not CSS; neither is the text of a script.
+_HTML_TOKEN = re.compile(r'<!--[\s\S]*?(?:-->|$)'
+                         r'|(<(script|style|textarea|title|xmp|noscript)\b(?:"[^"]*"|\'[^\']*\'|[^\'">])*>)([\s\S]*?)(</\2\s*>|$)'
+                         r'|<[a-zA-Z][\w:-]*(?:"[^"]*"|\'[^\']*\'|[^\'">])*>', re.I)
 _STYLE_ATTR = re.compile(r'(\sstyle\s*=\s*)(?:"([^"]*)"|\'([^\']*)\')', re.I)
+# A style sheet the builder pulled in through @import, as a data URL (portable_pptm.bundle_css).
+_CSS_IMPORT_DATA = re.compile(r'(@import\s+(?:url\(\s*)?["\']?data:text/css(?:;charset=[\w-]+)?;base64,)([A-Za-z0-9+/=]+)', re.I)
 
 
 def canvas_units(css, width, height):
@@ -124,32 +252,68 @@ def fit_stage(html, width=1280, height=720):
     (device pixel ratio 1.06), so the bottom of a page laid out for it was cut off,
     and PowerPoint adds html-style rules to the document. Here the root element is
     held at the canvas size and scaled to the block's width and the canvas aspect,
-    the way the Windows host scales its fixed window; vw/vh/vmin/vmax in style
-    sheets and style attributes become px of the canvas, and innerWidth/innerHeight
-    report the canvas. Media queries still see the real block.
+    the way the Windows host scales its fixed window. The page sees the canvas as
+    its viewport, as in the Windows host: vw/vh/vmin/vmax in style sheets and style
+    attributes become px of the canvas, width/height media queries in style sheets,
+    media attributes and matchMedia are answered for it, innerWidth/innerHeight
+    report it, and pointer positions, element boxes and hit tests are in its px.
     """
     # Look for the inserted element itself: a page may mention the mark in its own text (the lab probe did).
     if "<style>/* " + FIT_MARK + " */html{" in html:
         return html
-    html = _STYLE_BLOCK.sub(lambda m: m[1] + canvas_units(m[2], width, height) + m[3], html)
+
+    def sheet(css):
+        css = canvas_media_rules(canvas_units(css, width, height), width, height)
+
+        def imported(m):
+            text = base64.b64decode(m[2]).decode("utf-8", "replace")
+            return m[1] + base64.b64encode(sheet(text).encode("utf-8")).decode("ascii")
+        return _CSS_IMPORT_DATA.sub(imported, css)
 
     def attribute(m):
         quote, value = ('"', m[2]) if m[2] is not None else ("'", m[3])
         return m[1] + quote + canvas_units(value, width, height) + quote
-    html = _STYLE_ATTR.sub(attribute, html)
+
+    def media(m):
+        value = next(v for v in (m[2], m[3], m[4]) if v is not None)
+        return m[1] + '"' + canvas_media(value, width, height) + '"'
+
+    def tag(text):
+        return _MEDIA_ATTR.sub(media, _STYLE_ATTR.sub(attribute, text))
+
+    def token(m):
+        if m[0].startswith("<!--"):
+            return m[0]
+        if m[1] is None:
+            return tag(m[0])
+        body = sheet(m[3]) if m[2].lower() == "style" else m[3]
+        return tag(m[1]) + body + m[4]
+    html = _HTML_TOKEN.sub(token, html)
     return insert_early(html, FIT_HEAD % {"w": width, "h": height})
 
 
-def add_shim(html):
+def add_shim(html, key=None):
     """Give a page the pptHtml API the Windows host provides (see assets/harness-native.txt).
 
     In a content block navigation is a no-op, pptshow fires once the page has
-    loaded and saveState lasts while the page is open.
+    loaded and saveState lasts while the page is open. Every content block of
+    PowerPoint for Mac shares one localStorage, so key (deck and slide) keeps the
+    saved state of one page apart from the others.
     """
     shim = SHIM_FILE.read_text(encoding="utf-8").strip()
-    if shim in html:
+    if shim[:shim.index("*/") + 2] in html:
         return html
+    if key is not None:
+        shim = shim.replace('(document.title||"page")', json.dumps(str(key), ensure_ascii=True))
     return insert_early(html, shim)
+
+
+def keep_permissions(path):
+    """A temporary file is private (0600 on macOS and Linux): give the delivered file the usual permissions."""
+    if os.name != "nt":
+        mask = os.umask(0)
+        os.umask(mask)
+        os.chmod(path, 0o666 & ~mask)
 
 
 def _children(parent, ns, name):
@@ -421,6 +585,7 @@ def add_native_slides(source, output, pages):
                 for name, data in changes.items():
                     result.writestr(name, data)
         os.replace(temp_name, output)
+        keep_permissions(output)
         temp_name = None
     finally:
         if temp_name is not None:
@@ -437,16 +602,17 @@ def main():
     parser.add_argument("--shim", action="store_true",
                         help="add the pptHtml API of the Windows host (no-op navigation) to every page")
     parser.add_argument("--fit", action="store_true",
-                        help='run each page in an iframe of its "canvas": [w, h] (default 1280x720) scaled to the block')
+                        help='show each page at its "canvas": [w, h] (default 1280x720), scaled to the block (no iframe)')
     args = parser.parse_args()
     try:
         rows = json.loads(args.pages.read_text(encoding="utf-8-sig"))
         if not isinstance(rows, list):
             raise ValueError("The page manifest must be an array")
+        deck = uuid.uuid4().hex[:12]
         for row in rows:
             row["html"] = (args.pages.parent / row["html"]).read_text(encoding="utf-8-sig")
             if args.shim:
-                row["html"] = add_shim(row["html"])
+                row["html"] = add_shim(row["html"], f"{deck}:{row.get('slide', '')}")
             if args.fit:
                 width, height = row.pop("canvas", None) or (1280, 720)
                 row["html"] = fit_stage(row["html"], int(width), int(height))
