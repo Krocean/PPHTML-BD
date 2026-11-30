@@ -6,8 +6,6 @@
 }
 * { box-sizing: border-box; }
 /* PowerPoint supplies an inline fit-content width to the hosted document. */
-html.html-style { width: 100% !important; max-width: none !important; margin-inline: 0 !important; }
-html.html-style body { width: 100%; }
 body { margin: 0; color: var(--ink); background: var(--surface); font-variant-numeric: tabular-nums; word-break: keep-all; }
 h1, h2, p, ol { margin: 0; }
 .board { min-height: 100vh; display: flex; flex-direction: column; }
