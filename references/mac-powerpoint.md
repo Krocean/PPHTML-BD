@@ -7,12 +7,19 @@
 
 Windows에서 실행부가 돌면 쇼 동안 블록을 숨겨 페이지가 한 번만 돈다(쇼가 끝나면 되돌림). Mac에서는 VBA가 아무 일도 하지 않는다(Windows 코드는 `#If Mac`으로 Mac에서 컴파일되지 않는다).
 
+**Mac에서 `.pptm`을 열면 매크로 질문이 한 번 나온다.** 질문은 "This presentation contains macros. Do you want to disable macros before opening the file?"이고, Windows 실행부가 들어 있어서 나온다(실측). **어느 쪽을 눌러도 된다.** HTML 장은 매크로와 상관없이 대화형 블록으로 돈다. 모르면 기본 단추인 **Disable Macros**를 누른다. 받는 사람에게 이것을 미리 알려 준다. 질문 없이 열리게 하려면 두 가지 방법이 있다.
+- 슬라이드 쇼 파일(`.ppsm`, PowerPoint의 "PowerPoint 쇼" 형식)로 저장해 보낸다. Mac PowerPoint는 이 파일을 질문 없이 바로 쇼로 열었다(실측).
+- Windows가 필요 없으면 VBA 없는 파일로 만든다. Mac에서는 `--no-windows-host`, Windows에서는 `-Portable`이다.
+
 | | Windows, 매크로 허용 | Windows, 매크로 막힘 | Mac |
 |---|---|---|---|
 | HTML 장 | Windows 실행부 | 대화형 블록(지원하는 빌드), 아니면 그림 | 대화형 블록 |
 | 페이지 안의 넘기기 `pptHtml.next()`·`gotoSlide()` | 됨 | 아무 일도 하지 않음 | 아무 일도 하지 않음(Esc 뒤 방향키·PowerPoint 단추) |
 | `saveState` | 파일(슬라이드 태그)에 남음 | 페이지가 열려 있는 동안 | 페이지가 열려 있는 동안 |
 | 키트 도구 막대 | 장 고르기·연필·펜 | 연필·펜 | 연필·펜 |
+| 열 때 | 매크로 허용(노란 줄) | 그대로 | 매크로 질문 한 번(어느 쪽이든) |
+
+Mac의 블록 안에서는 페이지가 PowerPoint의 장을 넘길 방법이 없다. Office.js가 없고, 블록을 담은 상위 프레임은 다른 출처라 접근이 막힌다. 남은 통로는 Office 내부의 `window.webkit.messageHandlers.Agave`뿐인데, 공개되지 않은 통로라 쓰지 않는다. Mac에서 장을 넘길 때는 PowerPoint 단추(`--links`), 쇼 도구 막대의 →, 블록 바깥 클릭, 또는 Esc 뒤 방향키를 쓴다.
 
 - Windows 제작기(`html2ppt.ps1`)는 제작 PC에 Python 3.9 이상이 있으면 블록을 기본으로 넣는다. 없으면 경고하고 Windows용으로만 만든다. 끄려면 `-NoMac`(job `"mac": false`).
 - Mac 제작기(`portable_pptm.py`)는 Windows 실행부를 기본으로 넣는다(`assets/vbaProject.bin`). 끄려면 `--no-windows-host`. 그러면 매크로 경고는 없지만, 대화형 콘텐츠가 없는 Windows PowerPoint에서는 그림만 보인다.
@@ -31,7 +38,7 @@ Windows에서 실행부가 돌면 쇼 동안 블록을 숨겨 페이지가 한 �
 
 HTML 장이 정지 그림이거나 추가 기능을 불러올 수 없다는 메시지가 나오면 **3팀 기준안으로 돌아가기**를 누르거나 방향키로 앞 장에 돌아간다. 앞의 두 기준안은 Microsoft 365 콘텐츠 로더와 독립적으로 쓸 수 있다. Mac에서 발표자 보기로 조작 중이라면 먼저 청중용 창을 확인한다. [Microsoft의 발표 모드 설명](https://support.microsoft.com/en-us/powerpoint/copilot/create-interactive-slides-with-copilot-in-powerpoint)
 
-**HTML 장을 누른 뒤에는 키보드가 그 페이지로 간다.** 슬라이더를 누른 뒤의 방향키는 슬라이더를 움직이고, 단추를 누른 뒤의 방향키도 슬라이드를 넘기지 않았다(실측). **Esc를 한 번 눌러 PowerPoint로 돌아간 뒤** 방향키나 리모컨으로 넘긴다. 아래 단추 줄(PowerPoint 기본 단추)은 언제나 동작한다. 발표자에게 이것을 알려 준다.
+**Mac에서 HTML 장을 누른 뒤에는 키보드가 그 페이지로 간다.** 단추나 슬라이더를 누른 뒤의 방향키는 슬라이드를 넘기지 않았다(실측). **Esc를 한 번 눌러 PowerPoint로 돌아간 뒤** 방향키나 리모컨으로 넘긴다. 슬라이더 뒤에도 그렇게 하면 된다. 제작기가 넣는 `pptHtml`이 슬라이더와 Esc 때 포커스를 놓기 때문이다(17회차). 아래 단추 줄(PowerPoint 기본 단추), 쇼 도구 막대의 →, 블록 바깥 클릭은 언제나 동작한다. 발표자에게 이것을 알려 준다.
 
 ## Mac에서 만들기
 
@@ -86,8 +93,10 @@ GitHub의 macOS 러너(macOS 26.7, Apple Silicon, 1024×768 화면)에 PowerPoin
 - 1280×720으로 쓴 장이 956×538로 보이는 HTML 영역에 잘림 없이 들어갔다(축소 0.7555). 스킬의 빈 페이지 템플릿(키트, body 그리드)도 쓴 대로 가운데에 그려졌다.
 - **Windows 제작기로 만든 파일**(VBA 실행부 + 대화형 블록, `html2ppt.ps1`)도 매크로 경고나 VBA 오류 없이 슬라이드 쇼로 열렸고, 계산기 블록이 마우스 입력으로 **8팀 · 58분**이 됐다(14회차).
 - 키트의 도구 막대가 오른쪽 아래 구석에서 나타났고, 펜으로 캔버스 (300,200)→(600,400)을 그으면 선이 마우스가 지나간 화면 자리에 그대로 그려졌다. 캔버스 (1159,47)을 누르면 페이지는 `clientX/Y` 1158,46을 읽었고, `matchMedia('(min-width: 1000px)')`는 1280 기준으로 참이었다(14회차).
-- 블록은 PowerPoint 페이지 안의 프레임에서 돈다(`window.parent !== window`). `Office`·`OSF`는 없고, `window.webkit.messageHandlers.Agave`(Office 추가 기능의 Mac 통로)는 있다.
-- 슬라이더를 누른 뒤에는 Esc → 오른쪽 화살표로 다음 장에 가지 않았다(14회차). 이때는 쇼의 도구 막대(왼쪽 아래 →)나 PowerPoint 단추를 쓴다.
+- 블록은 PowerPoint 페이지 안의 프레임에서 돈다(`window.parent !== window`). 상위 프레임은 다른 출처라 접근이 막혔고(`SecurityError`), `Office`·`OSF`는 없다. `window.webkit.messageHandlers.Agave`(Office 추가 기능의 Mac 통로, `postMessage`)는 있다(14·16회차).
+- **매크로 상태와 상관없이 동작한다.** Windows 제작 파일이 매크로를 경고 없이 모두 끈 설정(`DisabledWithoutWarnings`)에서도, 모두 허용한 설정(`EnabledAll`)에서도 VBA 오류 없이 계산기와 시뮬레이터(**66분 · 10:36 · 4분 여유**)가 돌았다. Mac 제작 예제(VBA 포함)도 열 때 매크로 질문에 **Disable Macros**를 고른 뒤 같은 결과였다(15·17회차).
+- `.pptm`을 그냥 열면 매크로 질문이 나오고, `.ppsm`은 질문 없이 쇼로 열렸다(15·16회차).
+- 슬라이더를 누른 뒤에는 처음에 Esc → 오른쪽 화살표로 다음 장에 가지 않았다. 슬라이더가 키보드 포커스를 쥐고 있었기 때문이다(14·15회차). 지금은 Mac 블록의 `pptHtml`이 마우스로 다룬 슬라이더와 Esc 때 포커스를 놓는다. 그래서 세 경우 모두 Esc + 오른쪽 화살표로 넘어갔다(17회차). 쇼 도구 막대(왼쪽 아래 →)와 블록 바깥 클릭으로도 넘어간다(15회차).
 - 확인하지 못한 것: Microsoft 365에 로그인한 Mac, Retina 화면, 발표자 보기, 실제 사람의 트랙패드·리모컨, 오프라인 첫 실행.
 
 Windows: 이 PC(PowerPoint 16.0.20625)의 숨긴 슬라이드 쇼 시험에서, Windows 제작본과 **Mac 제작기로 만든 예제 덱** 모두 HTML 장이 Windows 실행부(Edge 158)로 살아 돌았다. 그동안 대화형 블록은 숨겨졌다가 쇼가 끝나자 되돌아왔다(실행부 기록 `blocks hidden 2` / `blocks shown 2`). 이전 기록: 무대 축소 이전 빌드를 같은 PowerPoint에서 매크로를 차단한 채 열어 **발표 시간 맞추기**로 60분 → 66분을 확인했다. PPTM에서 꺼낸 HTML은 네트워크를 막은 Chromium과 WebKit에서 1280×720과 실측 창 크기(967×742)로 자동 검사한다(`dev/mac-lab/engine-check.mjs`).

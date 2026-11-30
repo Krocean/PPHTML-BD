@@ -4,7 +4,7 @@
 
 **[워크숍 예제 열기](examples/mac/Workshop-Mac.pptm)** · [Windows·Mac 호환과 지원 범위](references/mac-powerpoint.md)
 
-PowerPoint에서 **슬라이드 쇼 → 처음부터 → 워크숍 시뮬레이터 열기**를 선택하세요. 팀 수, 팀별 발표·질의응답 시간, 휴식 간격을 바꾸면 종료 시각과 시간표가 함께 바뀝니다. 두 운영안을 저장해 비교할 수도 있습니다. Mac에서는 HTML 장을 누른 뒤 **Esc**를 한 번 눌러야 방향키로 다음 장에 넘어갑니다. 슬라이더를 만진 뒤에는 쇼 도구 막대의 →를 누르세요.
+PowerPoint에서 **슬라이드 쇼 → 처음부터 → 워크숍 시뮬레이터 열기**를 선택하세요. 팀 수, 팀별 발표·질의응답 시간, 휴식 간격을 바꾸면 종료 시각과 시간표가 함께 바뀝니다. 두 운영안을 저장해 비교할 수도 있습니다. Mac에서는 HTML 장을 누른 뒤 **Esc**를 한 번 눌러야 방향키로 다음 장에 넘어갑니다. Mac에서 `.pptm`을 열면 매크로 질문이 한 번 나오는데, 어느 쪽을 눌러도 HTML 장은 움직입니다(모르면 **Disable Macros**).
 
 실제 PowerPoint for Mac 16.115(Microsoft 365 로그인 없이 읽기 전용 모드)와 Windows PowerPoint 16.0.20625에서 확인했습니다. Windows에서 만든 파일이 Mac에서, Mac에서 만든 파일이 Windows에서 HTML 장째로 움직입니다. 로그인한 Mac과 Retina 화면은 아직 확인하지 못했습니다. [검증 내용](references/mac-powerpoint.md#실제-mac에서-확인한-것-2026-11-30)
 
