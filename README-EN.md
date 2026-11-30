@@ -1,6 +1,8 @@
 # PPHTML-BD
 
-**Converting PPT to HTML always came out tacky, so I just crammed the HTML into the PPT.** And made editing dead easy.
+<h2>Converting PPT to HTML always came out tacky,<br>so I just crammed the HTML into the PPT.</h2>
+
+<h3>And made editing dead easy.</h3>
 
 [![release](https://img.shields.io/github/v/release/Krocean/PPHTML-BD?label=release)](https://github.com/Krocean/PPHTML-BD/releases)
 [![GitHub stars](https://img.shields.io/github/stars/Krocean/PPHTML-BD?style=flat)](https://github.com/Krocean/PPHTML-BD/stargazers)

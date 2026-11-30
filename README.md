@@ -1,6 +1,8 @@
 # PPHTML-BD
 
-**PPT 를 HTML 로 바꿔 봐도 영 밤티나서, 그냥 HTML 을 PPT 에 쑤셔 넣었습니다.** 편집은 엄청 쉽게.
+<h2>PPT 를 HTML 로 바꿔 봐도 영 밤티나서,<br>그냥 HTML 을 PPT 에 쑤셔 넣었습니다.</h2>
+
+<h3>편집은 엄청 쉽게.</h3>
 
 [![release](https://img.shields.io/github/v/release/Krocean/PPHTML-BD?label=release)](https://github.com/Krocean/PPHTML-BD/releases)
 [![GitHub stars](https://img.shields.io/github/stars/Krocean/PPHTML-BD?style=flat)](https://github.com/Krocean/PPHTML-BD/stargazers)
