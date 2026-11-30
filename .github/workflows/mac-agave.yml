@@ -19,6 +19,9 @@ jobs:
       - name: PowerPoint for Mac
         continue-on-error: true
         run: bash dev/mac-lab/agave/agave.sh dev/mac-lab/agave/agave-lab.pptm pp
+      - name: Safari, same pages
+        continue-on-error: true
+        run: bash dev/mac-lab/agave/safari.sh pp
       - uses: actions/upload-artifact@v4
         if: always()
         with:
