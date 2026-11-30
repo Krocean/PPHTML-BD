@@ -1,0 +1,75 @@
+# Experiments on a real Mac (GitHub-hosted macOS runner). Lives only on the mac-lab branch.
+# 1. builder: the Mac builder with the Mac's own Python (/usr/bin/python3) and Chrome, then the HTML
+#    of every content block in WebKit (the engine PowerPoint for Mac uses for web content) and Chromium.
+# 2. powerpoint: PowerPoint for Mac (no Microsoft 365 sign-in) opens the deck and runs the slide show.
+name: Mac lab
+
+on:
+  push:
+    branches: [mac-lab]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  builder:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mac Python and browsers
+        run: |
+          sw_vers; uname -m
+          /usr/bin/python3 --version
+          ls /Applications | grep -iE 'chrome|edge|safari' || true
+      - name: Python tests (incl. browser tests) with the Mac's own Python
+        run: |
+          /usr/bin/python3 -m pip install --user --quiet pillow
+          PPHTML_TEST_BROWSER=1 /usr/bin/python3 -B dev/test_native_slides.py -v
+          PPHTML_TEST_BROWSER=1 /usr/bin/python3 -B dev/test_portable_pptm.py -v
+      - name: Build the workshop example on the Mac (Korean name with a space)
+        run: |
+          mkdir -p lab
+          /usr/bin/python3 -B scripts/portable_pptm.py -o "lab/워크숍 Mac.pptm" \
+            --static-slide 1 --static-slide 2 --links examples/mac/links.json \
+            examples/mac/three-teams.html examples/mac/six-teams.html \
+            examples/mac/calculator.html examples/mac/workshop-studio.html 2>&1 | tee lab/build.log
+          ls -la lab
+          /usr/bin/python3 -B dev/mac-lab/extract_blocks.py "lab/워크숍 Mac.pptm" lab/blocks-new
+          /usr/bin/python3 -B dev/mac-lab/extract_blocks.py examples/mac/Workshop-Mac.pptm lab/blocks-example
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: WebKit and Chromium
+        continue-on-error: true
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0 >/dev/null
+          (cd "$RUNNER_TEMP/pw" && npx playwright install webkit chromium >/dev/null)
+          export PLAYWRIGHT_GLOBAL="$RUNNER_TEMP/pw/node_modules"
+          node dev/mac-lab/engine-check.mjs lab/blocks-new lab/engine-new webkit chromium
+          node dev/mac-lab/engine-check.mjs lab/blocks-example lab/engine-example webkit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: builder
+          path: lab
+
+  powerpoint:
+    needs: builder
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: builder
+          path: lab
+      - name: PowerPoint for Mac
+        continue-on-error: true
+        run: bash dev/mac-lab/powerpoint.sh "lab/워크숍 Mac.pptm" pp
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: powerpoint
+          path: pp
