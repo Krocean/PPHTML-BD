@@ -112,7 +112,7 @@ class NativeBlocks(unittest.TestCase):
         html = json.loads(web.find(f".//{{{native.WE}}}property").get("value"))
         self.assertIn(native.FIT_MARK, html)
         self.assertIn("W=1280,H=468", html)
-        self.assertIn("&quot;", html)
+        self.assertNotIn("<iframe", html)
 
     def test_copied_slide_with_a_shared_content_block(self):
         native.add_native_slides(self.source, self.out, {1: "<p>Original</p>"})

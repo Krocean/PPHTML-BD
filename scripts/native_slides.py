@@ -68,38 +68,59 @@ def insert_early(html, snippet):
 
 
 FIT_MARK = "ppt-html fit stage"
-# The outer document PowerPoint loads. %(...)s fields: title, width, height, srcdoc (attribute-escaped page).
-FIT_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>%(title)s</title><style>/* ppt-html fit stage */
-html,body{margin:0;padding:0;width:100%%;height:100%%;overflow:hidden;background:transparent}
-html.html-style{width:100%%!important;max-width:none!important;margin:0!important}
-#stage{position:absolute;left:0;top:0;width:%(width)dpx;height:%(height)dpx;border:0;transform-origin:0 0}
-</style></head><body><iframe id="stage" title="%(title)s" srcdoc="%(srcdoc)s"></iframe><script>(function(){
-var f=document.getElementById("stage"),W=%(width)d,H=%(height)d;
-function fit(){var d=document.documentElement,w=d.clientWidth||innerWidth,h=Math.min(d.clientHeight||innerHeight,w*H/W),s=Math.min(w/W,h/H);
-f.style.transform="scale("+s+")";f.style.left=(w-W*s)/2+"px";f.style.top=(h-H*s)/2+"px";}
-addEventListener("resize",fit);fit();
-f.addEventListener("load",function(){try{var c=f.contentDocument,b=getComputedStyle(c.body).backgroundColor;
-document.body.style.background=(b&&b!=="rgba(0, 0, 0, 0)"&&b!=="transparent")?b:getComputedStyle(c.documentElement).backgroundColor;}catch(e){}});
-})();</script></body></html>"""
+# The root element becomes a W x H box scaled to the block. No iframe: PowerPoint's content loader
+# replaces a block that adds one with "Simulated crash due to iframe addition." (mac-lab run 7).
+FIT_HEAD = ("<style>/* ppt-html fit stage */html{width:%(w)dpx!important;height:%(h)dpx!important;"
+            "min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;"
+            "margin:0!important;overflow:hidden!important;transform-origin:0 0!important}</style>"
+            "<script>/* ppt-html fit stage */(function(){var W=%(w)d,H=%(h)d,d=document.documentElement;"
+            # The page sees its canvas, as in the Windows host. The root's client size is still the real viewport.
+            "try{Object.defineProperty(window,\"innerWidth\",{configurable:true,get:function(){return W;}});"
+            "Object.defineProperty(window,\"innerHeight\",{configurable:true,get:function(){return H;}});}catch(e){}"
+            # PowerPoint for Mac reports a viewport taller than the visible area: trust the width and the aspect.
+            "function fit(){var vw=d.clientWidth,vh=d.clientHeight;if(!vw){return;}var h=Math.min(vh||vw*H/W,vw*H/W),"
+            "s=Math.min(vw/W,h/H);d.style.setProperty(\"transform\",\"translate(\"+(vw-W*s)/2+\"px,\"+(h-H*s)/2+\"px) "
+            "scale(\"+s+\")\",\"important\");}fit();addEventListener(\"resize\",fit);"
+            "document.addEventListener(\"DOMContentLoaded\",fit);})();</script>")
+# CSS tokens: comments, url(...), strings, or a length in viewport units (lvh, svw, dvh and the like included).
+_VIEWPORT_LENGTH = re.compile(r'/\*[\s\S]*?\*/|url\([^)]*\)|"(?:\\.|[^"\\])*"|' r"'(?:\\.|[^'\\])*'"
+                              r'|(?<![\w.#-])(-?(?:\d+\.\d*|\.\d+|\d+))[sld]?(vw|vh|vmin|vmax|vi|vb)\b', re.I)
+_STYLE_BLOCK = re.compile(r'(<style\b[^>]*>)([\s\S]*?)(</style\s*>)', re.I)
+_STYLE_ATTR = re.compile(r'(\sstyle\s*=\s*)(?:"([^"]*)"|\'([^\']*)\')', re.I)
 
 
-def fit_stage(html, width=1280, height=720, title=""):
-    """Run a page written for a width x height canvas in an iframe of exactly that
-    size, scaled to the content block's width.
+def canvas_units(css, width, height):
+    """Viewport lengths in CSS text as px of a width x height canvas (url(), strings and comments untouched)."""
+    per = {"vw": width, "vi": width, "vh": height, "vb": height, "vmin": min(width, height), "vmax": max(width, height)}
+
+    def to_px(match):
+        if match.group(1) is None:
+            return match.group(0)
+        return f"{float(match.group(1)) * per[match.group(2).lower()] / 100:g}px"
+    return _VIEWPORT_LENGTH.sub(to_px, css)
+
+
+def fit_stage(html, width=1280, height=720):
+    """Show a page written for a width x height canvas scaled to the content block.
 
     Measured in PowerPoint for Mac 16.115 (dev/mac-lab): a block on a full 16:9
     slide shown 1024 x 576 on a 1024 x 768 screen gets a 967 x 742 CSS px viewport
-    (device pixel ratio 1.06), so the bottom of a page laid out for it is cut off,
-    and PowerPoint adds its own html-style rules to the document. The page itself
-    stays untouched in the iframe (vw, vh and media queries see its canvas), and
-    the height comes from the width and the canvas aspect, the way the Windows
-    host scales its fixed window.
+    (device pixel ratio 1.06), so the bottom of a page laid out for it was cut off,
+    and PowerPoint adds html-style rules to the document. Here the root element is
+    held at the canvas size and scaled to the block's width and the canvas aspect,
+    the way the Windows host scales its fixed window; vw/vh/vmin/vmax in style
+    sheets and style attributes become px of the canvas, and innerWidth/innerHeight
+    report the canvas. Media queries still see the real block.
     """
     if FIT_MARK in html:
         return html
-    srcdoc = html.replace("&", "&amp;").replace('"', "&quot;")
-    title = title.replace("&", "&amp;").replace("<", "&lt;").replace('"', "&quot;")
-    return FIT_PAGE % {"title": title, "width": width, "height": height, "srcdoc": srcdoc}
+    html = _STYLE_BLOCK.sub(lambda m: m[1] + canvas_units(m[2], width, height) + m[3], html)
+
+    def attribute(m):
+        quote, value = ('"', m[2]) if m[2] is not None else ("'", m[3])
+        return m[1] + quote + canvas_units(value, width, height) + quote
+    html = _STYLE_ATTR.sub(attribute, html)
+    return insert_early(html, FIT_HEAD % {"w": width, "h": height})
 
 
 def add_shim(html):

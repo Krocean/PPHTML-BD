@@ -20,13 +20,6 @@ import portable_pptm as build
 BROWSER_TESTS = os.environ.get('PPHTML_TEST_BROWSER') == '1'
 
 
-def unstage(stage):
-    """The page inside a fit stage (native_slides.fit_stage)."""
-    import html as markup
-    import re
-    return markup.unescape(re.search(r'<iframe id="stage"[^>]*\ssrcdoc="([^"]*)"', stage)[1])
-
-
 class PortableDeckTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -75,10 +68,10 @@ class PortableDeckTests(unittest.TestCase):
             rels = ET.fromstring(package.read('ppt/slides/_rels/slide1.xml.rels'))
             self.assertEqual(rels.find('*[@Id="rIdLink1"]').get('Target'), 'slide2.xml')
             web = ET.fromstring(package.read('ppt/webextensions/webextension1.xml'))
-            stage = json.loads(web.find('.//*[@name="contentBlockHtml"]').get('value'))
-            self.assertIn(native_slides.FIT_MARK, stage)
-            self.assertIn('width:1280px;height:720px', stage)
-            doc = unstage(stage)
+            doc = json.loads(web.find('.//*[@name="contentBlockHtml"]').get('value'))
+            self.assertIn(native_slides.FIT_MARK, doc)
+            self.assertIn('width:1280px!important;height:720px!important', doc)
+            self.assertNotIn('<iframe', doc)
             self.assertIn('const x="<\\/script>"', doc)
             self.assertIn(' 실험', doc)
             self.assertNotIn('ignored()', doc)
@@ -149,16 +142,24 @@ class PortableDeckTests(unittest.TestCase):
         self.assertTrue(shim('<p>x</p>').endswith('</script>'))
         self.assertEqual(shim(page), page)
 
-    def test_fit_stage_keeps_the_page_byte_for_byte(self):
-        page = '<!doctype html><title>A &amp; "B"</title><p class="x" data-v=\'1\'>&lt;tag&gt; 100% 한글</p>'
-        stage = native_slides.fit_stage(page, 1280, 468, 'A & "B"')
-        self.assertEqual(unstage(stage), page)
-        self.assertIn('width:1280px;height:468px', stage)
-        self.assertIn('W=1280,H=468', stage)
-        self.assertIn('<title>A &amp; &quot;B&quot;</title>', stage)
+    def test_fit_stage_holds_the_canvas_without_an_iframe(self):
+        # PowerPoint replaces a content block that adds an iframe ("Simulated crash due to iframe addition.").
+        page = ('<!doctype html><html><head><meta charset="utf-8"><style>.d{width:min(24vw,43vh)} /* 5vw */'
+                '.f{src:url(data:font/ttf;base64,AB+12vw/9vh==)} .s::after{content:"10vw"} #x12vw{top:3dvh}</style>'
+                '</head><body style="height:100vh"><p style=\'width:50vw\'>x</p><script>go()</script>')
+        stage = native_slides.fit_stage(page, 1280, 468)
+        self.assertNotIn('<iframe', stage)
+        self.assertIn('.d{width:min(307.2px,201.24px)} /* 5vw */', stage)
+        self.assertIn('base64,AB+12vw/9vh==', stage)
+        self.assertIn('content:"10vw"', stage)
+        self.assertIn('#x12vw{top:14.04px}', stage)
+        self.assertIn('<body style="height:468px">', stage)
+        self.assertIn("<p style='width:640px'>", stage)
+        self.assertIn('var W=1280,H=468', stage)
+        self.assertLess(stage.index(native_slides.FIT_MARK), stage.index('go()'))
+        self.assertTrue(stage.startswith('<!doctype html><html><head><meta charset="utf-8"><style>/* '
+                                         + native_slides.FIT_MARK))
         self.assertEqual(native_slides.fit_stage(stage), stage)
-        page = native_slides.add_shim(page)
-        self.assertEqual(unstage(native_slides.fit_stage(page)).count(native_slides.SHIM_MARK), 1)
 
     def test_font_stacks_choose_pack_faces_up_to_hangul(self):
         def names(css):
