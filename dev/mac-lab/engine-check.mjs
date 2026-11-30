@@ -93,7 +93,7 @@ for (const name of engines) {
       // The page itself is served from a stand-in origin; everything else is refused.
       await context.route('**/*', (route) => {
         const url = route.request().url();
-        if (url === 'https://content-block.test/') return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
+        if (url === 'https://content-block.test/') return route.fulfill({ contentType: 'text/html; charset=utf-8', body: Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(html, 'utf8')]) });
         if (url.startsWith('data:') || url.startsWith('blob:')) return route.continue();
         problems.push('request: ' + url.slice(0, 160));
         return route.abort();

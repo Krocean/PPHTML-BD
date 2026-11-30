@@ -15,7 +15,7 @@ for (const file of process.argv.slice(2)) {
   const page = await context.newPage();
   const found = [];
   page.on('pageerror', (e) => found.push(e));
-  await context.route('**/*', (r) => r.request().url() === 'https://content-block.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : r.abort());
+  await context.route('**/*', (r) => r.request().url() === 'https://content-block.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(html, 'utf8')]) }) : r.abort());
   await page.goto('https://content-block.test/', { waitUntil: 'load' });
   await page.waitForTimeout(3000);
   console.log(`== ${file}: ${found.length} error(s)`);
