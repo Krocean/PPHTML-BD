@@ -26,6 +26,7 @@
 | 항목 | 뜻 |
 |---|---|
 | `deck` | 올릴 대상 PPT. 없으면 새 PPT를 만든다(이때 모든 페이지는 새 슬라이드). |
+| `portable` | `true`이면 Windows 제작기가 HTML을 Microsoft 365 대화형 콘텐츠로 담은 Mac 공유용 PPTM을 만든다. 명령에서는 `-Portable`이다. 이 경로의 쇼 실측 여부는 `result.json`의 `portable.slideShowVerified`에 표시된다. [사용 범위](mac-powerpoint.md) |
 | `out` | 결과 `.pptm`. 없으면 `덱이름_HTML.pptm`(덱 옆) 또는 첫 HTML 옆. |
 | `htmlDir` | `pages[].html` 과 `{{html:...}}` 표식의 상대 경로 기준 폴더. 없으면 job 파일 폴더. |
 | `slideSize` | 새 PPT의 크기: `"16:9"`(기본), `"4:3"`, `"1200x675"`(pt). |
