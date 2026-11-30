@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import hashlib
 import html
 from html.parser import HTMLParser
 import json
@@ -11,12 +12,14 @@ from pathlib import Path
 import re
 import shutil
 import signal
+import struct
 import subprocess
 import sys
 import tempfile
 import unicodedata
 from urllib.parse import unquote, urlsplit
 import uuid
+import zlib
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED
 
@@ -30,7 +33,7 @@ A = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 PKG = 'http://schemas.openxmlformats.org/package/2006/relationships'
 CT = 'http://schemas.openxmlformats.org/package/2006/content-types'
-for prefix, uri in [('p', P), ('a', A), ('r', R)]:
+for prefix, uri in [('p', P), ('a', A), ('r', R), ('ds', 'http://schemas.openxmlformats.org/officeDocument/2006/customXml')]:
     ET.register_namespace(prefix, uri)
 
 PNG = b'\x89PNG\r\n\x1a\n'
@@ -46,6 +49,100 @@ TRANSPARENT = base64.b64decode(
 
 def data_uri(kind, data):
     return 'data:' + kind + ';base64,' + base64.b64encode(data).decode('ascii')
+
+
+# ---------------------------------------------------------------- the Windows host
+# A deck made here also carries what the Windows builder (scripts/html2ppt.ps1) puts in its decks, so that
+# PowerPoint for Windows shows every page live with the same host (scripts/vba, Edge WebView2), also where it
+# has no interactive content blocks: the VBA project, the ribbon hook that starts it, the pages in a custom XML
+# part (urn:ppt-html:inline:v1), the deck tag InlineHtml and a slide tag HtmlPage per page. PowerPoint for Mac
+# runs the content blocks; the host code stays idle there (it is compiled for Windows only).
+VBA_SOURCES = ('modInline.bas', 'modWv2.bas', 'clsAppEvents.cls', 'clsDomBridge.cls', 'frmInline.frm')
+HOST_NS = 'urn:ppt-html:inline:v1'
+HEAD_OPEN, HEAD_CLOSE, TAIL_OPEN, TAIL_CLOSE = '<!--ih:head-->', '<!--/ih:head-->', '<!--ih:tail-->', '<!--/ih:tail-->'
+XUA = '<meta http-equiv="X-UA-Compatible" content="IE=edge"><meta charset="utf-8">'
+MACRO = 'ppaction://macro?name=InlineHtml_Activate'
+
+
+def vba_sources_hash(folder=None):
+    """Digest of the host's VBA sources, as dev/make-vba-asset.ps1 records it next to assets/vbaProject.bin."""
+    folder = folder or Path(__file__).resolve().parent / 'vba'
+    digest = hashlib.sha256()
+    for name in VBA_SOURCES:
+        text = (folder / name).read_bytes().decode('utf-8').replace('\r\n', '\n')
+        digest.update(f'{name}\n{text}'.encode('utf-8'))
+    return digest.hexdigest()
+
+
+def _markup(doc):
+    """The document with comments and the text of scripts and style sheets blanked out (same length)."""
+    def blank(m):
+        return ' ' * len(m[0]) if m[1] is None else m[1] + ' ' * (len(m[0]) - len(m[1]))
+    return re.sub(r'<!--[\s\S]*?(?:-->|$)|(<(script|style)\b[^>]*>)[\s\S]*?(?=</\2\s*>|$)', blank, doc, flags=re.I)
+
+
+def windows_page(doc, deck):
+    """The page for the Windows host's modern engine, as HtmlPrep.FinishModern makes it: html, head and body
+    made explicit, the engine's harness at both ends, the deck list for the slide picker after the head part."""
+    head = (ASSETS / 'harness-head-wv.txt').read_text(encoding='utf-8').strip()
+    tail = (ASSETS / 'harness-tail-wv.txt').read_text(encoding='utf-8').strip()
+    doc = re.sub(r'^﻿?\s*<!doctype\b[^>]*>', '', doc.strip(), flags=re.I).strip()
+    found = {tag: re.search(rf'<{tag}\b', _markup(doc), re.I) for tag in ('html', 'head', 'body')}
+    if not any(found.values()):
+        doc = '<html>\n<head>\n</head>\n<body>\n' + doc + '\n</body>\n</html>'
+    else:
+        if not found['html']:
+            doc = '<html>\n' + doc + '\n</html>'
+        if not found['head']:
+            at = re.search(r'<html\b[^>]*>', _markup(doc), re.I).end()
+            doc = doc[:at] + '\n<head>\n</head>' + doc[at:]
+        if not found['body']:
+            at = re.search(r'</head\s*>', _markup(doc), re.I).end()
+            doc = doc[:at] + '\n<body>' + doc[at:]
+            at = list(re.finditer(r'</html\s*>', _markup(doc), re.I))[-1].start()
+            doc = doc[:at] + '</body>\n' + doc[at:]
+    at = re.search(r'<head\b[^>]*>', _markup(doc), re.I).end()
+    manifest = json.dumps(deck, ensure_ascii=False).replace('</', '<\\/')
+    doc = doc[:at] + XUA + HEAD_OPEN + head + HEAD_CLOSE + '<script>window.__ihDeck=' + manifest + ';</script>' + doc[at:]
+    ends = list(re.finditer(r'</body\s*>', _markup(doc), re.I))
+    block = TAIL_OPEN + tail + TAIL_CLOSE
+    doc = doc[:ends[-1].start()] + block + doc[ends[-1].start():] if ends else doc + block
+    return '<!DOCTYPE html>\n' + doc + '\n'
+
+
+def corner_color(png):
+    """OLE colour (0xBBGGRR) of the top-left pixel of an 8-bit RGB(A) PNG: the page background the host paints
+    before the page has drawn itself. White when the picture cannot be read."""
+    try:
+        pos, idat, header = 8, [], None
+        while pos + 8 <= len(png):
+            size, kind = struct.unpack('>I4s', png[pos:pos + 8])
+            data = png[pos + 8:pos + 8 + size]
+            if kind == b'IHDR':
+                header = struct.unpack('>IIBB', data[:10])
+            elif kind == b'IDAT':
+                idat.append(data)
+            elif kind == b'IEND':
+                break
+            pos += 12 + size
+        if not header or header[2] != 8 or header[3] not in (2, 6):
+            return 0xFFFFFF
+        # The first pixel of the first row is stored as it is under every PNG filter.
+        row = zlib.decompressobj().decompress(b''.join(idat), 4)
+        return row[1] | row[2] << 8 | row[3] << 16
+    except (struct.error, zlib.error, IndexError):
+        return 0xFFFFFF
+
+
+def host_data(pages):
+    """The custom XML part of the Windows host. pages: (OLE background colour, modern-engine document) in page order."""
+    root = ET.Element('inlineHtml', xmlns=HOST_NS)
+    for bg, doc in pages:
+        page = ET.SubElement(root, 'page')
+        for name, value in (('bg', str(bg)), ('w', '1280'), ('h', '720'), ('settle', '1500'), ('html', ''),
+                            ('htmlm', NOT_XML.sub('�', doc))):
+            ET.SubElement(page, name).text = value
+    return ET.tostring(root, encoding='utf-8', xml_declaration=True)
 
 
 # Preserve HTML, JS, SVG element case and attribute spelling. Only the exact
@@ -367,7 +464,7 @@ def xml(element):
     return ET.tostring(element, encoding='utf-8', xml_declaration=True)
 
 
-def slide_content(width, height, title, summary, has_image, links):
+def slide_content(width, height, title, summary, has_image, links, host=False):
     # All source pages use the skill's normal 1280x720 canvas. Uniformly fit
     # it above native navigation, including the associated fallback picture.
     point = 12700  # DrawingML units per typographic point
@@ -411,6 +508,15 @@ def slide_content(width, height, title, summary, has_image, links):
         <a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>''')
     pic.find('.//' + q(P, 'cNvPr')).set('descr', title)
     tree.append(pic)
+    if host:
+        # As in a Windows build: the picture starts the host when it is clicked or pointed at (a fallback for
+        # PCs where the ribbon hook did not run), and the slide tag HtmlPage says which page is its own.
+        props = pic.find('.//' + q(P, 'cNvPr'))
+        for kind in ('hlinkClick', 'hlinkHover'):
+            ET.SubElement(props, q(A, kind), {q(R, 'id'): '', 'action': MACRO})
+        tags = ET.Element(q(P, 'custDataLst'))
+        ET.SubElement(tags, q(P, 'tags'), {q(R, 'id'): 'rIdHostTag'})
+        root.find(q(P, 'cSld')).append(tags)
     if links:
         gap = min(7 * point, w // (5 * len(links)))
         # Fit each label in its own button and keep every link outside the live HTML.
@@ -428,7 +534,59 @@ def slide_content(width, height, title, summary, has_image, links):
     return xml(root)
 
 
-def make_base(template, output, pages, links):
+def add_host_parts(out, pres, rels, types, package_rels, host):
+    """Write the parts of the Windows host (see "the Windows host" above). host: {slide number: page number},
+    data: the custom XML part."""
+    tag_type = 'application/vnd.openxmlformats-officedocument.presentationml.tags+xml'
+
+    def tag_part(name, value):
+        root = ET.Element(q(P, 'tagLst'))
+        ET.SubElement(root, q(P, 'tag'), name=name, val=value)
+        return xml(root)
+    out.writestr('ppt/vbaProject.bin', (ASSETS / 'vbaProject.bin').read_bytes())
+    ET.SubElement(rels, q(PKG, 'Relationship'), Id='rIdHostVba',
+                  Type='http://schemas.microsoft.com/office/2006/relationships/vbaProject', Target='vbaProject.bin')
+    if not any(c.get('Extension') == 'bin' for c in types):
+        ET.SubElement(types, q(CT, 'Default'), Extension='bin', ContentType='application/vnd.ms-office.vbaProject')
+    # The ribbon hook: PowerPoint for Windows calls InlineHtml_OnLoad when the file opens with macros allowed.
+    out.writestr('customUI/customUI14.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
+                 '<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="InlineHtml_OnLoad">'
+                 '<ribbon/></customUI>')
+    ET.SubElement(package_rels, q(PKG, 'Relationship'), Id='rIdPptHtmlUi',
+                  Type='http://schemas.microsoft.com/office/2007/relationships/ui/extensibility',
+                  Target='customUI/customUI14.xml')
+    out.writestr('customXml/item1.xml', host['data'])
+    props = ET.Element('{http://schemas.openxmlformats.org/officeDocument/2006/customXml}datastoreItem')
+    ds = 'http://schemas.openxmlformats.org/officeDocument/2006/customXml'
+    props.set(f'{{{ds}}}itemID', '{' + str(uuid.uuid4()).upper() + '}')
+    ET.SubElement(ET.SubElement(props, f'{{{ds}}}schemaRefs'), f'{{{ds}}}schemaRef', {f'{{{ds}}}uri': HOST_NS})
+    out.writestr('customXml/itemProps1.xml', ET.tostring(props, encoding='utf-8', xml_declaration=True))
+    item_rels = ET.Element(q(PKG, 'Relationships'))
+    ET.SubElement(item_rels, q(PKG, 'Relationship'), Id='rId1', Target='itemProps1.xml',
+                  Type='http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXmlProps')
+    out.writestr('customXml/_rels/item1.xml.rels', xml(item_rels))
+    ET.SubElement(types, q(CT, 'Override'), PartName='/customXml/itemProps1.xml',
+                  ContentType='application/vnd.openxmlformats-officedocument.customXmlProperties+xml')
+    ET.SubElement(rels, q(PKG, 'Relationship'), Id='rIdHostData', Target='../customXml/item1.xml',
+                  Type='http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml')
+    # The deck tag InlineHtml=1 (PowerPoint keeps tag names in capitals) ...
+    out.writestr('ppt/tags/tag1.xml', tag_part('INLINEHTML', '1'))
+    ET.SubElement(types, q(CT, 'Override'), PartName='/ppt/tags/tag1.xml', ContentType=tag_type)
+    ET.SubElement(rels, q(PKG, 'Relationship'), Id='rIdHostTags', Type=R + '/tags', Target='tags/tag1.xml')
+    data = ET.Element(q(P, 'custDataLst'))
+    ET.SubElement(data, q(P, 'tags'), {q(R, 'id'): 'rIdHostTags'})
+    # custDataLst comes after sldSz / notesSz / smartTags / embeddedFontLst / custShowLst / photoAlbum.
+    children = list(pres)
+    before = {q(P, n) for n in ('sldMasterIdLst', 'notesMasterIdLst', 'handoutMasterIdLst', 'sldIdLst', 'sldSz',
+                                'notesSz', 'smartTags', 'embeddedFontLst', 'custShowLst', 'photoAlbum')}
+    pres.insert(max((i + 1 for i, c in enumerate(children) if c.tag in before), default=0), data)
+    # ... and HtmlPage=N on each slide of a live page.
+    for slide, page in host['slides'].items():
+        out.writestr(f'ppt/tags/tag{slide + 1}.xml', tag_part('HTMLPAGE', str(page)))
+        ET.SubElement(types, q(CT, 'Override'), PartName=f'/ppt/tags/tag{slide + 1}.xml', ContentType=tag_type)
+
+
+def make_base(template, output, pages, links, host=None):
     with ZipFile(template) as src, ZipFile(output, 'w', ZIP_DEFLATED) as out:
         pres = ET.fromstring(src.read('ppt/presentation.xml'))
         rels = ET.fromstring(src.read('ppt/_rels/presentation.xml.rels'))
@@ -478,9 +636,14 @@ def make_base(template, output, pages, links):
             for i, record in enumerate(links[n], 1):
                 ET.SubElement(local, q(PKG, 'Relationship'), Id=f'rIdLink{i}', Type=R+'/slide',
                               Target=f'slide{record["to"]}.xml')
+            hosted = bool(host) and n in host['slides']
+            if hosted:
+                ET.SubElement(local, q(PKG, 'Relationship'), Id='rIdHostTag', Type=R+'/tags', Target=f'../tags/tag{n + 1}.xml')
             out.writestr('ppt/media/'+image, preview or TRANSPARENT)
-            out.writestr('ppt/slides/'+slide, slide_content(width, height, title, summary, bool(preview), links[n]))
+            out.writestr('ppt/slides/'+slide, slide_content(width, height, title, summary, bool(preview), links[n], hosted))
             out.writestr('ppt/slides/_rels/'+slide+'.rels', xml(local))
+        if host:
+            add_host_parts(out, pres, rels, types, package_rels, host)
         out.writestr('ppt/presentation.xml', xml(pres))
         out.writestr('ppt/_rels/presentation.xml.rels', xml(rels))
         out.writestr('[Content_Types].xml', xml(types))
@@ -533,6 +696,9 @@ def main():
                         help='hand the page to PowerPoint as it is instead of holding it at 1280x720 scaled to the slide')
     parser.add_argument('--no-check', action='store_true',
                         help='skip loading every page in Chrome or Edge to look for script errors and file requests')
+    parser.add_argument('--no-windows-host', action='store_true',
+                        help='leave out the Windows host (VBA): no macro warning on opening, but PowerPoint for '
+                             'Windows then shows a page live only where it runs interactive content blocks')
     args = parser.parse_args()
     if args.out.suffix.lower() != '.pptm':
         parser.error('the output name must end in .pptm')
@@ -544,7 +710,9 @@ def main():
         parser.error('--static-slide must be a slide number in this presentation')
     try:
         links = read_links(args.links, len(args.pages))
-        documents, pages, problems = {}, [], []
+        documents, pages, problems, host_docs = {}, [], [], {}
+        if not args.no_windows_host and vba_sources_hash() != (ASSETS / 'vbaProject.sources.txt').read_text().split()[-1]:
+            raise ValueError('assets/vbaProject.bin is older than scripts/vba: run dev/make-vba-asset.ps1 on Windows')
         browser = chrome_path() if not (args.preview and args.no_check) else None
         if not browser and not args.no_check:
             print('Note: no Chrome or Edge was found, so the pages were not loaded to look for script errors.',
@@ -565,6 +733,8 @@ def main():
                         print(f'Slide {n}: font pack embedded: {names} ({size:.1f} MB)', file=sys.stderr)
                     if installed:
                         print(f'Slide {n}: note: shown only where installed: {", ".join(installed)}', file=sys.stderr)
+                # The Windows host gets the page as written (its harness brings pptHtml and the canvas).
+                host_docs[n] = doc
                 # Pages written for the Windows host call pptHtml.next() or wait for "pptshow".
                 doc = add_shim(doc, f'{deck}:{n}')
                 if not args.no_fit:
@@ -590,8 +760,17 @@ def main():
             if problems:
                 print('\n'.join(problems), file=sys.stderr)
                 parser.exit(2, f'{parser.prog}: fix the pages above (or pass --no-check); nothing was written.\n')
+            host = None
+            if documents and not args.no_windows_host:
+                listing = [{'n': i, 'title': title} for i, (title, _, _) in enumerate(pages, 1)]
+                order = {slide: page for page, slide in enumerate(sorted(documents), 1)}
+                data = host_data([(corner_color(pages[slide - 1][2] or b''),
+                                   windows_page(host_docs[slide], {'id': deck, 'n': slide, 'total': len(pages),
+                                                                   'slides': listing}))
+                                  for slide in sorted(documents)])
+                host = {'slides': order, 'data': data}
             base = folder / 'prepared.pptm'
-            make_base(ASSETS / 'portable-template.pptx', base, pages, links)
+            make_base(ASSETS / 'portable-template.pptx', base, pages, links, host)
             if documents:
                 add_native_slides(base, args.out, documents)
             else:
