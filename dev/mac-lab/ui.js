@@ -17,6 +17,16 @@ function run(argv) {
     for (const kind of ['buttons', 'staticTexts', 'sheets']) { try { els.push(...w[kind]()); } catch (e) { /* none */ } }
     return els;
   };
+  if (mode === 'show') {
+    // Start the slide show the way a person does: menu bar "Slide Show" > "Play from Start".
+    try {
+      const bar = p.menuBars[0];
+      const item = bar.menuBarItems().find((m) => /slide show/i.test(m.name()));
+      const entry = item.menus[0].menuItems().find((m) => { try { return /play from start|from beginning/i.test(m.name()); } catch (e) { return false; } });
+      entry.click();
+      return 'clicked menu: ' + item.name() + ' > ' + entry.name();
+    } catch (e) { return 'menu failed: ' + e; }
+  }
   if (mode === 'macros') {
     // The macro warning of a .pptm with a VBA project: press "Enable Macros" or "Disable Macros" (argv[1]).
     const want = new RegExp('^' + (argv[1] === 'enable' ? 'enable' : 'disable') + ' macros', 'i');

@@ -34,19 +34,20 @@ open -a "$app" "$deck"
 sleep 60
 shot 01-opened
 # Run 5: sales sheet -> "Skip/Continue to read-only mode" -> privacy notice -> "No, don't send optional data".
+# Run 15: a deck with a VBA project (every deck since 3.2) first asks whether to disable its macros: Disable.
 for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
   state="$(osascript -l JavaScript "$here/ui.js" state 2>&1)"
   log "state: $state"
   case "$state" in dialog*) ;; *) break ;; esac
+  log "macro sheet: $(osascript -l JavaScript "$here/ui.js" macros disable 2>&1 | tail -1)"
   ui dismiss
   sleep 6
 done
 shot 02-read-only
 ui dump
 
-log 'workshop deck as a slide show (.ppsm)'
-$tools ppsm "$deck" "$out/workshop.ppsm"
-open -a "$app" "$out/workshop.ppsm"
+log 'workshop deck: Slide Show > Play from Start in the opened file (macros disabled), as a person does'
+log "$(osascript -l JavaScript "$here/ui.js" show 2>&1)"
 sleep 40
 shot 10-workshop-slide1
 point="$($tools button "$deck" "$out/10-workshop-slide1.png" 2)"
@@ -114,20 +115,24 @@ if [ -n "$hybrid" ] && [ -f "$hybrid" ]; then
   i=3
   for mode in disable enable; do
     killall "Microsoft PowerPoint" >/dev/null 2>&1; sleep 6
-    if [ "$mode" = enable ]; then setting=EnabledAll; else setting=DisabledWithWarnings; fi
-    defaults write com.microsoft.PowerPoint VisualBasicMacroExecutionState -string "$setting"
-    log "Windows-built deck, macro setting $setting"
-    $tools ppsm "$hybrid" "$out/hybrid-$mode.ppsm"
-    open -a "$app" "$out/hybrid-$mode.ppsm"
+    # Run 16: open the .pptm as a person does (the macro question comes up), answer it, then the menu.
+    defaults write com.microsoft.PowerPoint VisualBasicMacroExecutionState -string DisabledWithWarnings
+    log "Windows-built deck opened as .pptm, macro answer: $mode"
+    cp "$hybrid" "$out/hybrid-$mode.pptm"
+    open -a "$app" "$out/hybrid-$mode.pptm"
     sleep 35; shot "${i}0-hybrid-$mode-opened"
     for k in 1 2 3 4 5 6 7 8; do
       log "macro sheet: $(osascript -l JavaScript "$here/ui.js" macros $mode 2>&1 | tr '\n' ' ' | cut -c1-600)"
+      sleep 4
       state="$(osascript -l JavaScript "$here/ui.js" state 2>&1)"
       log "state: $state"
       case "$state" in dialog*) ui dismiss; sleep 6 ;; *) break ;; esac
     done
+    sleep 5; shot "${i}0b-hybrid-$mode-after-answer"
     ui dump
-    sleep 20; shot "${i}1-hybrid-$mode-slide1"
+    log "$(osascript -l JavaScript "$here/ui.js" show 2>&1)"
+    sleep 30; shot "${i}1-hybrid-$mode-slide1"
+    ui dump
     read -r fl ft fw fh <<<"$($tools frame "$hybrid" "$out/${i}1-hybrid-$mode-slide1.png" 1)"
     log "hybrid slide 1 frame: left $fl top $ft size ${fw}x${fh}"
     click "$(at 462 653)" 'hybrid calculator slider, right end (8 teams = 58 min)'
@@ -136,8 +141,15 @@ if [ -n "$hybrid" ] && [ -f "$hybrid" ]; then
     # Run 14: after the slider, Esc and the right arrow did not change the slide. Try it, then the show's own
     # tool bar (its right arrow, bottom left).
     key esc; sleep 2; key arrow-right; sleep 8; shot "${i}3a-hybrid-$mode-esc-arrow"
+    cp "$out/${i}3a-hybrid-$mode-esc-arrow.png" "$out/${i}3b-hybrid-$mode-title-esc-arrow.png"
     if cmp -s "$out/${i}2-hybrid-$mode-8-teams.png" "$out/${i}3a-hybrid-$mode-esc-arrow.png"; then
-      log 'Esc + right arrow left the slide as it was: the tool bar arrow instead'
+      # Run 16: does the slider keep the keys? Click a spot of the page that takes no focus, then Esc + arrow.
+      log 'Esc + right arrow left the slide as it was: a click on the page title, then Esc + right arrow'
+      click "$(at 300 30)" 'page header (not focusable)'
+      sleep 1; key esc; sleep 2; key arrow-right; sleep 8; shot "${i}3b-hybrid-$mode-title-esc-arrow"
+    fi
+    if cmp -s "$out/${i}2-hybrid-$mode-8-teams.png" "$out/${i}3b-hybrid-$mode-title-esc-arrow.png"; then
+      log 'still on slide 1: the tool bar arrow instead'
       click '155,656' 'slide show tool bar: next'
       sleep 25
     else
