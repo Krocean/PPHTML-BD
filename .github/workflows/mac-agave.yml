@@ -16,12 +16,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: PowerPoint for Mac
+      - name: PowerPoint for Mac, diagnostic panels on the slides that stay at their first frame
         continue-on-error: true
-        run: bash dev/mac-lab/agave/agave.sh dev/mac-lab/agave/agave-lab.pptm pp
-      - name: Safari, same pages
-        continue-on-error: true
-        run: bash dev/mac-lab/agave/safari.sh pp
+        run: bash dev/mac-lab/agave/diag.sh dev/mac-lab/agave/diag-lab.pptm pp
       - uses: actions/upload-artifact@v4
         if: always()
         with:
