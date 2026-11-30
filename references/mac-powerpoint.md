@@ -1,6 +1,26 @@
-# Mac에서 PPTM 한 파일로 발표하기
+# Windows와 Mac에서 같은 PPTM 쓰기
 
-받는 사람에게는 **[Workshop-Mac.pptm](../examples/mac/Workshop-Mac.pptm)** 하나만 보낸다. 프로젝트 폴더와 HTML 원본은 제작자에게만 필요하다. 이 예제에는 VBA가 들어 있지 않다.
+**Windows에서 만들든 Mac에서 만들든 PPTM 한 파일이 두 운영체제에서 같은 페이지를 보여 준다.** 두 제작기는 모든 HTML 장에 두 가지를 함께 넣는다.
+
+- **Windows 실행부**(VBA, Edge WebView2): PowerPoint for Windows(2013 이상)에서 매크로를 허용하면 페이지가 HTML 자리에서 그대로 돈다. 페이지 안의 넘기기(`pptHtml.next()` 등), 파일에 남는 `saveState`, 키트의 장 고르기·고치기·펜이 모두 된다.
+- **대화형 콘텐츠 블록**(Microsoft 365): 같은 `htmlArea`에 같은 페이지를 한 번 더 담는다. PowerPoint for Mac과, 이 기능이 있는 Windows PowerPoint(매크로를 막았을 때 포함)가 매크로 없이 이것을 돌린다.
+
+Windows에서 실행부가 돌면 쇼 동안 블록을 숨겨 페이지가 한 번만 돈다(쇼가 끝나면 되돌림). Mac에서는 VBA가 아무 일도 하지 않는다(Windows 코드는 `#If Mac`으로 Mac에서 컴파일되지 않는다).
+
+| | Windows, 매크로 허용 | Windows, 매크로 막힘 | Mac |
+|---|---|---|---|
+| HTML 장 | Windows 실행부 | 대화형 블록(지원하는 빌드), 아니면 그림 | 대화형 블록 |
+| 페이지 안의 넘기기 `pptHtml.next()`·`gotoSlide()` | 됨 | 아무 일도 하지 않음 | 아무 일도 하지 않음(Esc 뒤 방향키·PowerPoint 단추) |
+| `saveState` | 파일(슬라이드 태그)에 남음 | 페이지가 열려 있는 동안 | 페이지가 열려 있는 동안 |
+| 키트 도구 막대 | 장 고르기·연필·펜 | 연필·펜 | 연필·펜 |
+
+- Windows 제작기(`html2ppt.ps1`)는 제작 PC에 Python 3.9 이상이 있으면 블록을 기본으로 넣는다. 없으면 경고하고 Windows용으로만 만든다. 끄려면 `-NoMac`(job `"mac": false`).
+- Mac 제작기(`portable_pptm.py`)는 Windows 실행부를 기본으로 넣는다(`assets/vbaProject.bin`). 끄려면 `--no-windows-host`. 그러면 매크로 경고는 없지만, 대화형 콘텐츠가 없는 Windows PowerPoint에서는 그림만 보인다.
+- Windows에서 고쳐 저장해도 블록·실행부·페이지 데이터가 그대로 남는다(PowerPoint 16.0.20625에서 글상자를 더해 저장한 뒤 확인).
+- Windows에서 쇼 중에 고친 내용(키트의 연필)은 Windows에서는 다시 열어도 남는다. 다만 이런 파일에서는 슬라이드 그림이 바뀌지 않고, Mac의 블록에는 옮겨 가지 않는다.
+- iframe이 든 장은 Mac에서 깨지므로(아래) Windows 제작기는 그 장에 블록을 넣지 않고 경고한다. Mac에서는 그 장의 그림이 보인다.
+
+받는 사람에게는 **[Workshop-Mac.pptm](../examples/mac/Workshop-Mac.pptm)**처럼 PPTM 하나만 보낸다. 프로젝트 폴더와 HTML 원본은 제작자에게만 필요하다.
 
 ## 예제 열기
 
@@ -41,13 +61,15 @@ python3 scripts/portable_pptm.py -o 워크숍.pptm \
 - **글꼴.** 페이지의 글꼴 목록에 스킬의 글꼴 묶음(`assets/fonts`: Pretendard, Noto Sans KR, Noto Serif KR, IBM Plex Sans KR, Inter, Geist, Roboto, Open Sans)이 있으면 그 파일을 페이지 안에 넣는다. 목록을 앞에서부터 읽어 한글이 있는 글꼴에서 멈춘다(Windows 제작기와 같은 규칙). Windows 제작기처럼 페이지에 쓰인 글자만 남기지는 못하므로 한글 글꼴 하나에 0.5~2.7 MB가 늘고 장마다 따로 들어간다(`Slide N: font pack embedded` 줄에 크기가 나온다). 묶음에 없고 Mac에 기본으로 없는 글꼴은 `note: shown only where installed` 로 알린다. 넣지 않으려면 `--fonts off`. 큰 장이 대화형 콘텐츠에서 열리지 않으면 먼저 이것으로 확인한다.
 - **미리보기**는 로컬 Chrome 또는 Edge가 1280×720 레이아웃을 3배 픽셀 밀도로 그린 3840×2160 PNG다. 별도 그림을 쓰려면 장마다 `--preview 표지.png --preview 계산기.png`처럼 순서대로 16:9 PNG를 준다. 브라우저 렌더링을 사용할 수 없으면 제작기가 본문을 바탕으로 간략한 텍스트 미리보기를 만들고 알린다.
 
-## Windows에서 기존 발표에 추가하기
+## Windows에서 만들기
+
+평소처럼 `html2ppt.ps1`로 만들면 Mac용 블록도 들어간다(Python 3.9 이상이 있을 때, 결과 줄 `PowerPoint for Mac: N page(s) ...`). 기존 발표에 넣는 경우도 같다.
+
+VBA가 전혀 없는 파일이 필요하면 `-Portable`(job `"portable": true`)을 쓴다. 기존 슬라이드와 HTML 영역의 위치는 유지하고 Windows 실행부는 넣지 않는다. `-Web`과 `-Share`는 별도 웹 버전 또는 공유 묶음이 필요할 때 선택한다. [job 파일 옵션](job-file.md)
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\html2ppt.ps1 -Job C:\work\job.json -Portable
 ```
-
-job에 `"portable": true`를 넣어도 된다. 기존 슬라이드와 지정한 HTML 영역의 위치를 유지하며, 제작 시에만 Python이 추가로 필요하다. 새로 배치한 HTML 영역에는 Windows VBA 호스트를 넣지 않는다. `-Web`과 `-Share`는 별도 웹 버전 또는 공유 묶음이 필요할 때 선택한다. [job 파일 옵션](job-file.md)
 
 ## 지원 범위와 검증
 
