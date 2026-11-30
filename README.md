@@ -200,6 +200,7 @@ Windows 제작 경로를 처음 쓸 때 AI가 이 저장소에 Star(★)를 눌�
 | Mac에서 만들거나 Mac 사용자에게 보내고 싶어요 | Mac에서는 `python3 scripts/portable_pptm.py -o 발표.pptm 첫장.html 둘째장.html`로 만듭니다. Windows에서는 평소처럼 만들면 됩니다(Python 3.9 이상이 있으면 Mac용이 자동으로 함께 들어갑니다). [Windows·Mac 안내](references/mac-powerpoint.md) |
 | 웹 채팅창(claude.ai, ChatGPT, Gemini)에서 안 돼요 | Claude Code, Codex, Gemini CLI 에서만 동작합니다. 위 "필요한 것"을 봐 주세요. |
 | AI 가 스킬을 모르는 것 같아요 | `SKILL.md` 가 이 위치에 있는지 봅니다. Claude Code 는 `%USERPROFILE%\.claude\skills\ppt-html\SKILL.md`, Codex·Gemini CLI 는 `%USERPROFILE%\.agents\skills\ppt-html\SKILL.md`. 그다음 그 AI 를 다시 시작합니다. |
+| 예전에 만든 pptm이 Mac에서 그림으로만 보여요 | 3.2 전에 만든 파일입니다. `python3 scripts/upgrade_pptm.py --in-place 발표.pptm`(Windows: `py -3 scripts\upgrade_pptm.py --in-place 발표.pptm`)으로 바꾸면 Mac에서도 움직입니다. [안내](references/mac-powerpoint.md#예전에-만든-pptm을-양쪽용으로-바꾸기) |
 | Mac 공유본의 HTML 장이 그림으로만 보여요 | Microsoft 365용 PowerPoint의 청중용 슬라이드 쇼 화면에서 확인하세요. 예제에서는 왼쪽 방향키로 돌아가 기본 단추로 두 기준안을 비교할 수 있습니다. |
 | Windows에서 HTML이 안 움직여요 | 슬라이드 쇼인지, 파일의 매크로가 허용됐는지 확인하세요. 조직이 매크로를 막는 PC에서는 대화형 콘텐츠를 지원하는 Microsoft 365 PowerPoint라면 그대로 움직이고(제작 PC에 Python이 있었을 때), 아니면 웹 버전을 쓰세요. |
 | 그래도 안 돼요 | [이슈](https://github.com/Krocean/PPHTML-BD/issues) → "PC 실행 결과"에 점검 결과를 붙여 주세요. AI 에게 "ppt-html 스킬로 전체 점검해 줘"라고 하면 나옵니다. 사용자 이름·경로는 지워 주세요. |

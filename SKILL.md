@@ -7,7 +7,7 @@ description: HTML과 PowerPoint를 잇는 스킬. (1) 사용자의 내용을 요
 
 ## Windows와 Mac에서 같은 PPTM (두 제작기 공통)
 
-**어느 쪽에서 만들든 결과 PPTM 하나가 Windows와 Mac에서 같은 페이지를 보여 준다.** 모든 HTML 장에 Windows 실행부(VBA + Edge WebView2)와 같은 페이지의 Microsoft 365 대화형 콘텐츠 블록이 함께 들어간다. Mac(과 매크로가 막힌 최신 Windows PowerPoint)은 블록을 돌리고, Windows에서 매크로가 돌면 실행부가 쇼 동안 블록을 숨기고 페이지를 띄운다. Windows 제작기(`html2ppt.ps1`)는 제작 PC에 Python 3.9 이상이 있으면 블록을 자동으로 넣는다(없으면 경고 — 사용자에게 Python 설치를 권한다, 끄기 `-NoMac`). Mac 제작기는 Windows 실행부를 자동으로 넣는다(끄기 `--no-windows-host`). `scripts/vba`를 고치면 Windows에서 `dev/make-vba-asset.ps1`로 `assets/vbaProject.bin`을 다시 만든다. 두 운영체제의 차이(페이지 안 넘기기·`saveState`·장 고르기는 Windows 실행부에서만)는 [호환 안내](references/mac-powerpoint.md) 표에 있다.
+**어느 쪽에서 만들든 결과 PPTM 하나가 Windows와 Mac에서 같은 페이지를 보여 준다.** 모든 HTML 장에 Windows 실행부(VBA + Edge WebView2)와 같은 페이지의 Microsoft 365 대화형 콘텐츠 블록이 함께 들어간다. Mac(과 매크로가 막힌 최신 Windows PowerPoint)은 블록을 돌리고, Windows에서 매크로가 돌면 실행부가 쇼 동안 블록을 숨기고 페이지를 띄운다. Windows 제작기(`html2ppt.ps1`)는 제작 PC에 Python 3.9 이상이 있으면 블록을 자동으로 넣는다(없으면 경고 — 사용자에게 Python 설치를 권한다, 끄기 `-NoMac`). Mac 제작기는 Windows 실행부를 자동으로 넣는다(끄기 `--no-windows-host`). `scripts/vba`를 고치면 Windows에서 `dev/make-vba-asset.ps1`로 `assets/vbaProject.bin`을 다시 만든다. 사용자가 예전에(3.2 전에) Windows에서 만든 pptm을 Mac에서도 쓰고 싶어 하면 다시 만들 필요 없이 `python3 scripts/upgrade_pptm.py --in-place 덱.pptm`(Windows: `py -3 scripts\upgrade_pptm.py ...`)으로 바꾼다. 두 운영체제의 차이(페이지 안 넘기기·`saveState`·장 고르기는 Windows 실행부에서만)는 [호환 안내](references/mac-powerpoint.md) 표에 있다.
 
 ## Mac에서 만들 때
 

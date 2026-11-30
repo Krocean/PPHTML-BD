@@ -68,6 +68,21 @@ python3 scripts/portable_pptm.py -o 워크숍.pptm \
 - **글꼴.** 페이지의 글꼴 목록에 스킬의 글꼴 묶음(`assets/fonts`: Pretendard, Noto Sans KR, Noto Serif KR, IBM Plex Sans KR, Inter, Geist, Roboto, Open Sans)이 있으면 그 파일을 페이지 안에 넣는다. 목록을 앞에서부터 읽어 한글이 있는 글꼴에서 멈춘다(Windows 제작기와 같은 규칙). Windows 제작기처럼 페이지에 쓰인 글자만 남기지는 못하므로 한글 글꼴 하나에 0.5~2.7 MB가 늘고 장마다 따로 들어간다(`Slide N: font pack embedded` 줄에 크기가 나온다). 묶음에 없고 Mac에 기본으로 없는 글꼴은 `note: shown only where installed` 로 알린다. 넣지 않으려면 `--fonts off`. 큰 장이 대화형 콘텐츠에서 열리지 않으면 먼저 이것으로 확인한다.
 - **미리보기**는 로컬 Chrome 또는 Edge가 1280×720 레이아웃을 3배 픽셀 밀도로 그린 3840×2160 PNG다. 별도 그림을 쓰려면 장마다 `--preview 표지.png --preview 계산기.png`처럼 순서대로 16:9 PNG를 준다. 브라우저 렌더링을 사용할 수 없으면 제작기가 본문을 바탕으로 간략한 텍스트 미리보기를 만들고 알린다.
 
+## 예전에 만든 pptm을 양쪽용으로 바꾸기
+
+3.2 이전에 Windows에서 만든 덱(VBA만 들어 있어 Mac에서는 그림으로 보이는 덱)은 변환기로 바꾼다. 슬라이드, 페이지, 저장된 값은 그대로 두고 두 가지를 한다.
+- 각 장을 Mac용 대화형 블록으로 더한다.
+- Windows 실행부(VBA)와 페이지 안의 엔진 하네스를 지금 판으로 바꾼다.
+
+Python 3.9 이상이면 Windows·Mac 어디서나 된다. 다시 돌려도 블록이 겹치지 않는다.
+
+```sh
+python3 scripts/upgrade_pptm.py --in-place 발표.pptm 다른발표.pptm
+python3 scripts/upgrade_pptm.py 발표.pptm -o 발표_양쪽.pptm
+```
+
+iframe이 든 장은 Windows용만 남는다. IE11용 페이지만 든 덱(오래된 classic 제작)은 그 페이지로 Mac용을 만든다. 공개 예시 덱 18개(133장)를 이렇게 바꿨다. Windows 숨은 쇼 시험에서는 133장 모두 LIVE였고 최저 59fps였다.
+
 ## Windows에서 만들기
 
 평소처럼 `html2ppt.ps1`로 만들면 Mac용 블록도 들어간다(Python 3.9 이상이 있을 때, 결과 줄 `PowerPoint for Mac: N page(s) ...`). 기존 발표에 넣는 경우도 같다.
