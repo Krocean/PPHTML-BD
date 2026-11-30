@@ -1,11 +1,15 @@
 ---
 name: ppt-html
-description: HTML과 PowerPoint를 잇는 스킬. (1) 사용자의 내용을 요즘 웹 페이지 그대로(스크롤, 애니메이션, 유리 효과, 3D, 캔버스, 입력 양식 등 제약 없이) 만들어, 슬라이드 쇼 중 슬라이드 위에서 바로 움직이는 .pptm 을 만든다. (2) 레퍼런스(HTML 파일, 웹 주소, PPT, 그림)의 디자인 스타일을 읽어 그대로 또는 비슷하게 입히거나, design.md 같은 디자인 규칙 문서를 따라 만든다. (3) 이미 있는 HTML·웹 화면을 그대로 올린다. (4) PPT를 어디서나 열리는 단일 HTML 파일(웹 버전)로 바꾼다. 발표 중에 글자를 고치고(쇼 밖 슬라이드에도 반영), 단추를 길게 눌러 원하는 장으로 건너뛰고, 펜으로 그리는 기능이 들어간다. "PPT에 HTML 넣어줘/올려줘/임베드", "HTML을 PPT로", "인터랙티브 PPT", "눌러 볼 수 있는 슬라이드", "웹사이트 같은 PPT", "요즘 웹 디자인으로 발표 자료", "슬라이드에서 대시보드·차트·애니메이션이 움직이게", "스크롤되는 슬라이드", "이 사이트처럼/이 PPT 스타일로/우리 회사 템플릿 디자인으로 만들어 줘", "레퍼런스 디자인 따라", "design.md 대로", "피치덱·IR 자료·제품 발표를 눌러 볼 수 있게", "발표 중에 고칠 수 있는 PPT", "PPT를 HTML로/웹으로 변환", "pptx를 브라우저에서 보게", "이 HTML이 PPT에서 돌아가?" 같은 요청이면, 사용자가 스킬 이름을 말하지 않아도 반드시 이 스킬을 쓴다. 일반 슬라이드 제작(pptx 스킬)과 달리 HTML과 PPT가 만나는 일 전용. "Mac에서 만들기/Mac 사용자에게 보낼 PPT"면 매크로 없는 공유용 PPTM(Microsoft 365 대화형 콘텐츠 + 기본 단추)을 Mac·Windows에서 만든다. VBA 경로는 Windows PowerPoint 필요.
+description: HTML과 PowerPoint를 잇는 스킬. (1) 사용자의 내용을 요즘 웹 페이지 그대로(스크롤, 애니메이션, 유리 효과, 3D, 캔버스, 입력 양식 등 제약 없이) 만들어, 슬라이드 쇼 중 슬라이드 위에서 바로 움직이는 .pptm 을 만든다. (2) 레퍼런스(HTML 파일, 웹 주소, PPT, 그림)의 디자인 스타일을 읽어 그대로 또는 비슷하게 입히거나, design.md 같은 디자인 규칙 문서를 따라 만든다. (3) 이미 있는 HTML·웹 화면을 그대로 올린다. (4) PPT를 어디서나 열리는 단일 HTML 파일(웹 버전)로 바꾼다. 발표 중에 글자를 고치고(쇼 밖 슬라이드에도 반영), 단추를 길게 눌러 원하는 장으로 건너뛰고, 펜으로 그리는 기능이 들어간다. "PPT에 HTML 넣어줘/올려줘/임베드", "HTML을 PPT로", "인터랙티브 PPT", "눌러 볼 수 있는 슬라이드", "웹사이트 같은 PPT", "요즘 웹 디자인으로 발표 자료", "슬라이드에서 대시보드·차트·애니메이션이 움직이게", "스크롤되는 슬라이드", "이 사이트처럼/이 PPT 스타일로/우리 회사 템플릿 디자인으로 만들어 줘", "레퍼런스 디자인 따라", "design.md 대로", "피치덱·IR 자료·제품 발표를 눌러 볼 수 있게", "발표 중에 고칠 수 있는 PPT", "PPT를 HTML로/웹으로 변환", "pptx를 브라우저에서 보게", "이 HTML이 PPT에서 돌아가?" 같은 요청이면, 사용자가 스킬 이름을 말하지 않아도 반드시 이 스킬을 쓴다. 일반 슬라이드 제작(pptx 스킬)과 달리 HTML과 PPT가 만나는 일 전용. 결과 PPTM 하나를 Windows·Mac에서 함께 쓴다(Windows 실행부 + Microsoft 365 대화형 콘텐츠). "Mac에서 만들기/Mac 사용자에게 보낼 PPT"도 이 스킬이다.
 ---
 
 # ppt-html — HTML ↔ PowerPoint
 
-## Mac에서 만들거나 PPTM 한 파일을 Mac과 공유할 때
+## Windows와 Mac에서 같은 PPTM (두 제작기 공통)
+
+**어느 쪽에서 만들든 결과 PPTM 하나가 Windows와 Mac에서 같은 페이지를 보여 준다.** 모든 HTML 장에 Windows 실행부(VBA + Edge WebView2)와 같은 페이지의 Microsoft 365 대화형 콘텐츠 블록이 함께 들어간다. Mac(과 매크로가 막힌 최신 Windows PowerPoint)은 블록을 돌리고, Windows에서 매크로가 돌면 실행부가 쇼 동안 블록을 숨기고 페이지를 띄운다. Windows 제작기(`html2ppt.ps1`)는 제작 PC에 Python 3.9 이상이 있으면 블록을 자동으로 넣는다(없으면 경고 — 사용자에게 Python 설치를 권한다, 끄기 `-NoMac`). Mac 제작기는 Windows 실행부를 자동으로 넣는다(끄기 `--no-windows-host`). `scripts/vba`를 고치면 Windows에서 `dev/make-vba-asset.ps1`로 `assets/vbaProject.bin`을 다시 만든다. 두 운영체제의 차이(페이지 안 넘기기·`saveState`·장 고르기는 Windows 실행부에서만)는 [호환 안내](references/mac-powerpoint.md) 표에 있다.
+
+## Mac에서 만들 때
 
 이 요청에는 [Mac용 제작·검증 절차](references/mac-powerpoint.md)를 먼저 적용한다. 작성 기기가 Mac이면 Python 3.9 이상에서 다음 명령을 실행한다. 받는 사람은 PowerPoint에서 결과 파일만 연다.
 
@@ -19,7 +23,7 @@ Mac 공유본 페이지에서 **iframe은 쓰지 않는다**(PowerPoint for Mac�
 
 선택, 비교, 정답 확인처럼 결과가 정해져 있고 수신자의 버전이나 인터넷 연결을 모르면, 각 상태를 한 장씩 만들고 `--static-slide`와 `--links`로 기본 PowerPoint 단추를 연결한다. 임의의 JavaScript 입력은 Microsoft 365 대화형 콘텐츠 장에 넣는다. 이 형식의 자동 작성은 실험적이다. 같은 파일에 두 방식을 넣은 [동작 예제](examples/mac/Workshop-Mac.pptm)가 있다.
 
-Windows에서 기존 발표에 HTML을 배치해 Mac과 공유할 때는 `html2ppt.ps1 -Portable` 또는 job의 `"portable": true`를 사용한다. Mac에서는 아래의 Windows용 초기 점검, Star 스크립트, 숨은 PowerPoint 검사를 건너뛴다. 수신자에게는 **슬라이드 쇼 → 처음부터**, 기본 단추의 이름, Microsoft 365가 필요한 조작을 알려 준다. 실제 Mac 재생과 파일·브라우저 검증 결과를 구분해 전달한다.
+Windows에서 만든 발표는 따로 옵션 없이 Mac과 공유할 수 있다(위). VBA가 전혀 없는 파일이 필요할 때만 `html2ppt.ps1 -Portable` 또는 job의 `"portable": true`를 쓴다. Mac에서는 아래의 Windows용 초기 점검, Star 스크립트, 숨은 PowerPoint 검사를 건너뛴다. 수신자에게는 **슬라이드 쇼 → 처음부터**, 기본 단추의 이름, Microsoft 365가 필요한 조작을 알려 준다. 실제 Mac 재생과 파일·브라우저 검증 결과를 구분해 전달한다.
 
 ## Windows용 VBA 제작 경로
 

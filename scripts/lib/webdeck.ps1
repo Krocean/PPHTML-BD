@@ -92,7 +92,7 @@ function New-WebDeck {
 # A folder (and a zip of it) to hand to other people: the .pptm, the web version and a read-me that says how
 # to allow the macros of a received file and what to use when that is not possible.
 function New-ShareBundle {
-  param([Parameter(Mandatory)][string]$Pptm, [Parameter(Mandatory)][string]$Web, [Parameter(Mandatory)][string]$WorkDir, [Parameter(Mandatory)]$Strings, [switch]$Portable)
+  param([Parameter(Mandatory)][string]$Pptm, [Parameter(Mandatory)][string]$Web, [Parameter(Mandatory)][string]$WorkDir, [Parameter(Mandatory)]$Strings, [switch]$Portable, [switch]$Mac)
   Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
   $name = [IO.Path]::GetFileNameWithoutExtension($Pptm) + [string]$Strings.shareSuffix
   $stageRoot = Join-Path $WorkDir 'share'
@@ -103,6 +103,8 @@ function New-ShareBundle {
   [IO.File]::Copy($Web, (Join-Path $stage ([IO.Path]::GetFileName($Web))), $true)
   $instructions = if ($Portable) { $Strings.portableReadme } else { $Strings.readme }
   $readme = (@($instructions) -join "`r`n").Replace('{pptm}', [IO.Path]::GetFileName($Pptm)).Replace('{html}', [IO.Path]::GetFileName($Web)) + "`r`n"
+  # the pages are also in the file for PowerPoint for Mac (html2ppt.ps1 without -NoMac)
+  if ($Mac -and $Strings.readmeWinNote) { $readme = $readme.Replace([string]$Strings.readmeWinNote, [string]$Strings.readmeBothNote) }
   [IO.File]::WriteAllText((Join-Path $stage ([string]$Strings.readmeName)), $readme, (New-Object Text.UTF8Encoding($true)))
   # The zip is written entry by entry with "/" in the names: the one-call method of this .NET version writes
   # "\" there, which other systems (macOS, Linux) do not read as folders.
