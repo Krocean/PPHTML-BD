@@ -46,8 +46,11 @@ done
 shot 02-read-only
 ui dump
 
-log 'workshop deck: Slide Show > Play from Start in the opened file (macros disabled), as a person does'
-log "$(osascript -l JavaScript "$here/ui.js" show 2>&1)"
+# Run 16: a show started from the menu did not reach the screen of the runner (black, then the desktop): the
+# show is opened as a .ppsm, which PowerPoint runs without asking about the macros.
+log 'workshop deck as a slide show (.ppsm)'
+$tools ppsm "$deck" "$out/workshop.ppsm"
+open -a "$app" "$out/workshop.ppsm"
 sleep 40
 shot 10-workshop-slide1
 point="$($tools button "$deck" "$out/10-workshop-slide1.png" 2)"
@@ -60,9 +63,15 @@ click "$(at 462 653)" 'calculator slider, right end (8 teams = 58 min)'
 # Run 11: the first click into a block that does not have the focus yet may only focus it.
 sleep 1; click "$(at 462 653)" 'calculator slider again'
 sleep 3; shot 12b-calculator-8-teams
-# The slider keeps the focus, so the arrow keys move it (run 10); go on with the native button instead.
-click "$($tools button "$deck" "$out/12b-calculator-8-teams.png" 4 3)" 'native button on slide 3 to slide 4'
-sleep 25; shot 13-workshop-slide4-simulator
+# Run 17: the page now lets the slider's focus go, so Esc + right arrow should reach the show.
+key esc; sleep 2; key arrow-right; sleep 25; shot 13-workshop-slide4-simulator
+if cmp -s "$out/12b-calculator-8-teams.png" "$out/13-workshop-slide4-simulator.png"; then
+  log 'after the slider, Esc + right arrow did not change the slide: the native button instead'
+  click "$($tools button "$deck" "$out/12b-calculator-8-teams.png" 4 3)" 'native button on slide 3 to slide 4'
+  sleep 25; shot 13-workshop-slide4-simulator
+else
+  log 'after the slider, Esc + right arrow went on to slide 4'
+fi
 read -r fl ft fw fh <<<"$($tools frame "$deck" "$out/13-workshop-slide4-simulator.png" 4)"
 log "slide 4 frame on screen: left $fl top $ft size ${fw}x${fh}"
 click "$(at 1081 579)" 'simulator: fit the budget (66 min, 10:36, 4 min left)'
@@ -115,11 +124,12 @@ if [ -n "$hybrid" ] && [ -f "$hybrid" ]; then
   i=3
   for mode in disable enable; do
     killall "Microsoft PowerPoint" >/dev/null 2>&1; sleep 6
-    # Run 16: open the .pptm as a person does (the macro question comes up), answer it, then the menu.
-    defaults write com.microsoft.PowerPoint VisualBasicMacroExecutionState -string DisabledWithWarnings
-    log "Windows-built deck opened as .pptm, macro answer: $mode"
-    cp "$hybrid" "$out/hybrid-$mode.pptm"
-    open -a "$app" "$out/hybrid-$mode.pptm"
+    # Run 17: the macros certainly off (no question) or certainly on, then the deck as a .ppsm.
+    if [ "$mode" = enable ]; then setting=EnabledAll; else setting=DisabledWithoutWarnings; fi
+    defaults write com.microsoft.PowerPoint VisualBasicMacroExecutionState -string "$setting"
+    log "Windows-built deck, macro setting $setting"
+    $tools ppsm "$hybrid" "$out/hybrid-$mode.ppsm"
+    open -a "$app" "$out/hybrid-$mode.ppsm"
     sleep 35; shot "${i}0-hybrid-$mode-opened"
     for k in 1 2 3 4 5 6 7 8; do
       log "macro sheet: $(osascript -l JavaScript "$here/ui.js" macros $mode 2>&1 | tr '\n' ' ' | cut -c1-600)"
@@ -128,11 +138,8 @@ if [ -n "$hybrid" ] && [ -f "$hybrid" ]; then
       log "state: $state"
       case "$state" in dialog*) ui dismiss; sleep 6 ;; *) break ;; esac
     done
-    sleep 5; shot "${i}0b-hybrid-$mode-after-answer"
     ui dump
-    log "$(osascript -l JavaScript "$here/ui.js" show 2>&1)"
-    sleep 30; shot "${i}1-hybrid-$mode-slide1"
-    ui dump
+    sleep 10; shot "${i}1-hybrid-$mode-slide1"
     read -r fl ft fw fh <<<"$($tools frame "$hybrid" "$out/${i}1-hybrid-$mode-slide1.png" 1)"
     log "hybrid slide 1 frame: left $fl top $ft size ${fw}x${fh}"
     click "$(at 462 653)" 'hybrid calculator slider, right end (8 teams = 58 min)'
