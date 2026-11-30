@@ -56,6 +56,8 @@ key arrow-right; sleep 25; shot 12-workshop-slide3-calculator
 read -r fl ft fw fh <<<"$($tools frame "$deck" "$out/12-workshop-slide3-calculator.png" 3)"
 log "slide 3 frame on screen: left $fl top $ft size ${fw}x${fh}"
 click "$(at 462 653)" 'calculator slider, right end (8 teams = 58 min)'
+# Run 11: the first click into a block that does not have the focus yet may only focus it.
+sleep 1; click "$(at 462 653)" 'calculator slider again'
 sleep 3; shot 12b-calculator-8-teams
 # The slider keeps the focus, so the arrow keys move it (run 10); go on with the native button instead.
 click "$($tools button "$deck" "$out/12b-calculator-8-teams.png" 4 3)" 'native button on slide 3 to slide 4'
@@ -63,6 +65,7 @@ sleep 25; shot 13-workshop-slide4-simulator
 read -r fl ft fw fh <<<"$($tools frame "$deck" "$out/13-workshop-slide4-simulator.png" 4)"
 log "slide 4 frame on screen: left $fl top $ft size ${fw}x${fh}"
 click "$(at 1081 579)" 'simulator: fit the budget (66 min, 10:36, 4 min left)'
+sleep 1; click "$(at 1081 579)" 'simulator: fit the budget again (it is idempotent)'
 sleep 3; shot 13b-simulator-fit-budget
 click "$(at 240 236)" 'simulator tab A/B'
 sleep 4; shot 14-simulator-after-tab
@@ -86,7 +89,12 @@ log 'typing into the probe'
 cliclick t:abc >>"$out/steps.log" 2>&1
 sleep 3; shot 22-probe-after-typing
 log 'slide 2 of the probe deck: the kit blank page (body grid, PH.deck)'
+# Run 11: with the focus in the block the arrow keys stay in the page; Esc gives it back to PowerPoint.
+key esc; sleep 2
 key arrow-right; sleep 25; shot 23-kit-page
+log 'pointer to the bottom-right corner (the kit tool bar shows there)'
+cliclick "m:$((fl + fw - 8)),$((ft + fh - 8))" >>"$out/steps.log" 2>&1
+sleep 3; shot 24-kit-page-toolbar
 ui dump
 
 log 'processes at the end'

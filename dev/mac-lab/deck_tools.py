@@ -25,8 +25,9 @@ def button_point(deck, screenshot, target, on='1'):
     x, y, sw, sh = map(int, next(s for s in shapes if s[0] == target)[1:])
     scale = min(w / cx, h / cy)
     left, top = (w - cx * scale) / 2, (h - cy * scale) / 2
-    # GitHub's macOS runners have a 1024 x 768 non-Retina screen: pixels are points.
-    return f'{round(left + (x + sw / 2) * scale)},{round(top + (y + sh / 2) * scale)}'
+    # GitHub's macOS runners have a 1024 x 768 non-Retina screen: pixels are points. The right part of the
+    # button: the slide show's own tool bar (back, pen, zoom, menu, next) covers the bottom-left corner.
+    return f'{round(left + (x + sw * 0.85) * scale)},{round(top + (y + sh / 2) * scale)}'
 
 
 def frame(deck, screenshot, slide):
