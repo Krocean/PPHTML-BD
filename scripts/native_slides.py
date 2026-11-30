@@ -164,7 +164,7 @@ return u?"(min-width:0px)":"(min-width:100000px)";}));};}
 // scrolls (scrollTo / scrollBy / scrollTop, scrollIntoView past the canvas, a wheel the page leaves alone), the body
 // scrolls instead, inside the canvas, and window.scrollY, the root's scrollTop / scrollHeight and the document's
 // scroll events go to and come from it. Pages that never scroll are left as they are.
-var sheet=document.currentScript&&document.currentScript.previousElementSibling,want="",cls="",mo,seen=0,wt=0,fixedAt=0,lh=location.hash;
+var sheet=document.currentScript&&document.currentScript.previousElementSibling,want="",cls="",mo,seen=0,wt=0,fixedAt=0,lh=location.hash,gx=0,gy=null,gt=0;
 var rsx=real("scrollX"),rsy=real("scrollY"),wto=window.scrollTo,EP=Element.prototype,nat={};
 for(i=0;i<2;i++){nat[["scrollHeight","scrollWidth"][i]]=(Object.getOwnPropertyDescriptor(EP,["scrollHeight","scrollWidth"][i])||{}).get;}
 function on(){return d.hasAttribute("data-pphtml-scroll");}
@@ -210,7 +210,12 @@ if(dx&&/auto|scroll/.test(cs.overflowX)&&(dx>0?el.scrollLeft+el.clientWidth<el.s
 function wheel(e){var b=document.body,t,k=e.deltaMode===1?16:e.deltaMode===2?H:1,dx,dy;if(!b||e.defaultPrevented||e.ctrlKey){return;}
 if(!on()){if(Date.now()-wt<1000){return;}wt=Date.now();if(!wish()){return;}enter();}
 t=" "+(d.getAttribute("data-pphtml-scroll")||"")+" ";dx=t.indexOf(" x ")>=0?e.deltaX*k:0;dy=t.indexOf(" y ")>=0?e.deltaY*k:0;
-if(!(dx||dy)||inner(e.target,dx,dy)){return;}e.preventDefault();b.scrollBy(dx,dy);}
+if(!(dx||dy)||inner(e.target,dx,dy)){return;}e.preventDefault();
+// A mouse wheel notch glides, as the Windows host scrolls it (a page that snaps to sections reads the glide), and
+// notches in a row add up to one glide; a trackpad's small steps follow the finger.
+var now=Date.now();if(Math.max(Math.abs(dx),Math.abs(dy))<50){gy=null;b.scrollBy(dx,dy);return;}
+if(gy===null||now-gt>450){gx=b.scrollLeft;gy=b.scrollTop;}gt=now;gx=Math.max(0,Math.min(b.scrollWidth-b.clientWidth,gx+dx));
+gy=Math.max(0,Math.min(b.scrollHeight-b.clientHeight,gy+dy));b.scrollTo({left:gx,top:gy,behavior:"smooth"});}
 var wadd=window.addEventListener,wrm=window.removeEventListener;wadd.call(window,"wheel",wheel,{passive:false});
 window.addEventListener=function(type,fn){var r=wadd.apply(window,arguments);if(type==="wheel"&&fn!==wheel){
 wrm.call(window,"wheel",wheel,{passive:false});wadd.call(window,"wheel",wheel,{passive:false});}return r;};
