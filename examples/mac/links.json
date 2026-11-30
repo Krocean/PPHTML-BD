@@ -1,0 +1,11 @@
+[
+  { "slide": 1, "to": 4, "label": "워크숍 시뮬레이터 열기" },
+  { "slide": 1, "to": 2, "label": "6팀 기준안 보기" },
+  { "slide": 1, "to": 3, "label": "팀 수 직접 조절 · Microsoft 365" },
+  { "slide": 2, "to": 4, "label": "워크숍 시뮬레이터 열기" },
+  { "slide": 2, "to": 1, "label": "3팀 기준안 보기" },
+  { "slide": 2, "to": 3, "label": "팀 수 직접 조절 · Microsoft 365" },
+  { "slide": 3, "to": 4, "label": "워크숍 시뮬레이터 열기" },
+  { "slide": 3, "to": 1, "label": "3팀 기준안으로 돌아가기" },
+  { "slide": 4, "to": 1, "label": "3팀 기준안으로 돌아가기" }
+]
