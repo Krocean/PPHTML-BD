@@ -73,15 +73,22 @@ FIT_MARK = "ppt-html fit stage"
 FIT_HEAD = ("<style>/* ppt-html fit stage */html{width:%(w)dpx!important;height:%(h)dpx!important;"
             "min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;"
             "margin:0!important;overflow:hidden!important;transform-origin:0 0!important}</style>"
-            "<script>/* ppt-html fit stage */(function(){var W=%(w)d,H=%(h)d,d=document.documentElement;"
-            # The page sees its canvas, as in the Windows host. The root's client size is still the real viewport.
+            "<script>/* ppt-html fit stage */(function(){var W=%(w)d,H=%(h)d,d=document.documentElement,last=\"\";"
+            # The real viewport from the getters saved before the page is shown its canvas (as in the Windows
+            # host). In PowerPoint for Mac 16.115 the root's clientWidth/Height gave a wrong scale (run 8).
+            "function real(n){var o=Object.getOwnPropertyDescriptor(window,n)||Object.getOwnPropertyDescriptor(Window.prototype,n);"
+            "return o&&o.get?function(){return o.get.call(window);}:function(){return 0;};}"
+            "var rw=real(\"innerWidth\"),rh=real(\"innerHeight\");"
             "try{Object.defineProperty(window,\"innerWidth\",{configurable:true,get:function(){return W;}});"
             "Object.defineProperty(window,\"innerHeight\",{configurable:true,get:function(){return H;}});}catch(e){}"
-            # PowerPoint for Mac reports a viewport taller than the visible area: trust the width and the aspect.
-            "function fit(){var vw=d.clientWidth,vh=d.clientHeight;if(!vw){return;}var h=Math.min(vh||vw*H/W,vw*H/W),"
-            "s=Math.min(vw/W,h/H);d.style.setProperty(\"transform\",\"translate(\"+(vw-W*s)/2+\"px,\"+(h-H*s)/2+\"px) "
-            "scale(\"+s+\")\",\"important\");}fit();addEventListener(\"resize\",fit);"
-            "document.addEventListener(\"DOMContentLoaded\",fit);})();</script>")
+            # PowerPoint for Mac reports a viewport taller than the visible area (967 x 742 for 1024 x 576 on
+            # screen): the width decides, the height only when it is shorter than the canvas aspect.
+            "function fit(){var vw=rw(),vh=rh();if(!vw){return;}var s=vw/W;if(vh&&vh<H*s){s=vh/H;}"
+            "var t=\"translate(\"+(vw-W*s)/2+\"px,0px) scale(\"+s+\")\";window.__pphtmlFit=[vw,vh,s];"
+            "if(t!==last){last=t;d.style.setProperty(\"transform\",t,\"important\");}}"
+            "fit();addEventListener(\"resize\",fit);if(window.visualViewport){visualViewport.addEventListener(\"resize\",fit);}"
+            "document.addEventListener(\"DOMContentLoaded\",fit);addEventListener(\"load\",fit);setInterval(fit,500);"
+            "})();</script>")
 # CSS tokens: comments, url(...), strings, or a length in viewport units (lvh, svw, dvh and the like included).
 _VIEWPORT_LENGTH = re.compile(r'/\*[\s\S]*?\*/|url\([^)]*\)|"(?:\\.|[^"\\])*"|' r"'(?:\\.|[^'\\])*'"
                               r'|(?<![\w.#-])(-?(?:\d+\.\d*|\.\d+|\d+))[sld]?(vw|vh|vmin|vmax|vi|vb)\b', re.I)
