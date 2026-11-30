@@ -12,13 +12,13 @@ def png_size(path):
     return struct.unpack('>II', head[16:24])
 
 
-def button_point(deck, screenshot, target):
-    """Screen point of the native button on slide 1 that jumps to slide <target>,
+def button_point(deck, screenshot, target, on='1'):
+    """Screen point of the native button on slide <on> that jumps to slide <target>,
     for a slide show that fills the screen keeping the slide's aspect ratio."""
     w, h = png_size(screenshot)
     with zipfile.ZipFile(deck) as z:
         pres = z.read('ppt/presentation.xml').decode()
-        slide = z.read('ppt/slides/slide1.xml').decode()
+        slide = z.read(f'ppt/slides/slide{on}.xml').decode()
     cx, cy = map(int, re.search(r'sldSz cx="(\d+)" cy="(\d+)"', pres).groups())
     shapes = re.findall(r'name="Go to slide (\d+)".*?<a:off x="(\d+)" y="(\d+)"\s*/>\s*<a:ext cx="(\d+)" cy="(\d+)"',
                         slide, re.S)

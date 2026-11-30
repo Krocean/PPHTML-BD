@@ -57,7 +57,9 @@ read -r fl ft fw fh <<<"$($tools frame "$deck" "$out/12-workshop-slide3-calculat
 log "slide 3 frame on screen: left $fl top $ft size ${fw}x${fh}"
 click "$(at 462 653)" 'calculator slider, right end (8 teams = 58 min)'
 sleep 3; shot 12b-calculator-8-teams
-key arrow-right; sleep 25; shot 13-workshop-slide4-simulator
+# The slider keeps the focus, so the arrow keys move it (run 10); go on with the native button instead.
+click "$($tools button "$deck" "$out/12b-calculator-8-teams.png" 4 3)" 'native button on slide 3 to slide 4'
+sleep 25; shot 13-workshop-slide4-simulator
 read -r fl ft fw fh <<<"$($tools frame "$deck" "$out/13-workshop-slide4-simulator.png" 4)"
 log "slide 4 frame on screen: left $fl top $ft size ${fw}x${fh}"
 click "$(at 1081 579)" 'simulator: fit the budget (66 min, 10:36, 4 min left)'
@@ -83,7 +85,8 @@ click "$(at 1159 47)" 'probe Press again'
 log 'typing into the probe'
 cliclick t:abc >>"$out/steps.log" 2>&1
 sleep 3; shot 22-probe-after-typing
-key arrow-right; sleep 6; shot 23-probe-after-arrow-right
+log 'slide 2 of the probe deck: the kit blank page (body grid, PH.deck)'
+key arrow-right; sleep 25; shot 23-kit-page
 ui dump
 
 log 'processes at the end'
