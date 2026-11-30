@@ -20,6 +20,13 @@ import portable_pptm as build
 BROWSER_TESTS = os.environ.get('PPHTML_TEST_BROWSER') == '1'
 
 
+def unstage(stage):
+    """The page inside a fit stage (native_slides.fit_stage)."""
+    import html as markup
+    import re
+    return markup.unescape(re.search(r'<iframe id="stage"[^>]*\ssrcdoc="([^"]*)"', stage)[1])
+
+
 class PortableDeckTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -68,7 +75,10 @@ class PortableDeckTests(unittest.TestCase):
             rels = ET.fromstring(package.read('ppt/slides/_rels/slide1.xml.rels'))
             self.assertEqual(rels.find('*[@Id="rIdLink1"]').get('Target'), 'slide2.xml')
             web = ET.fromstring(package.read('ppt/webextensions/webextension1.xml'))
-            doc = json.loads(web.find('.//*[@name="contentBlockHtml"]').get('value'))
+            stage = json.loads(web.find('.//*[@name="contentBlockHtml"]').get('value'))
+            self.assertIn(native_slides.FIT_MARK, stage)
+            self.assertIn('width:1280px;height:720px', stage)
+            doc = unstage(stage)
             self.assertIn('const x="<\\/script>"', doc)
             self.assertIn(' 실험', doc)
             self.assertNotIn('ignored()', doc)
@@ -138,6 +148,17 @@ class PortableDeckTests(unittest.TestCase):
         self.assertTrue(shim('<!doctype html><p>x').startswith('<!doctype html><script>'))
         self.assertTrue(shim('<p>x</p>').endswith('</script>'))
         self.assertEqual(shim(page), page)
+
+    def test_fit_stage_keeps_the_page_byte_for_byte(self):
+        page = '<!doctype html><title>A &amp; "B"</title><p class="x" data-v=\'1\'>&lt;tag&gt; 100% 한글</p>'
+        stage = native_slides.fit_stage(page, 1280, 468, 'A & "B"')
+        self.assertEqual(unstage(stage), page)
+        self.assertIn('width:1280px;height:468px', stage)
+        self.assertIn('W=1280,H=468', stage)
+        self.assertIn('<title>A &amp; &quot;B&quot;</title>', stage)
+        self.assertEqual(native_slides.fit_stage(stage), stage)
+        page = native_slides.add_shim(page)
+        self.assertEqual(unstage(native_slides.fit_stage(page)).count(native_slides.SHIM_MARK), 1)
 
     def test_font_stacks_choose_pack_faces_up_to_hangul(self):
         def names(css):

@@ -355,12 +355,13 @@ try {
       $nativeFile = Join-Path $work ("native-{0}.html" -f $p.n)
       $prepared = [IO.File]::ReadAllText([string]$p.fileM, [Text.Encoding]::UTF8)
       [IO.File]::WriteAllText($nativeFile, [PptHtml.HtmlPrep]::StripHarness($prepared), $script:Utf8NoBom)
-      $nativePages += @{ slide = [int]$p.slide; html = $nativeFile }
+      $nativePages += @{ slide = [int]$p.slide; html = $nativeFile; canvas = @([int]$p.canvasW, [int]$p.canvasH) }
     }
     $manifest = Join-Path $work 'native-pages.json'
     [IO.File]::WriteAllText($manifest, (ConvertTo-Json -InputObject $nativePages -Compress), $script:Utf8NoBom)
     # --shim: pages written for the Windows host keep a pptHtml object (navigation is a no-op in a content block)
-    & $python @pyArgs (Join-Path $PSScriptRoot 'native_slides.py') $stage $final --pages $manifest --shim
+    # --fit: each page runs in an iframe of its canvas size, scaled to the block (see native_slides.fit_stage)
+    & $python @pyArgs (Join-Path $PSScriptRoot 'native_slides.py') $stage $final --pages $manifest --shim --fit
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $final)) { Fail 3 'Could not package and verify the native content blocks. See the Python diagnostic above.' }
     $Res.engine = 'native-content-block'
     $Res.portable = [ordered]@{ blocks = $nativePages.Count; slideShowVerified = $false }
