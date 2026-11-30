@@ -136,7 +136,8 @@ def corner_color(png):
 
 def host_data(pages):
     """The custom XML part of the Windows host. pages: (OLE background colour, modern-engine document) in page order."""
-    root = ET.Element('inlineHtml', xmlns=HOST_NS)
+    # generator: where the deck came from, as in a Windows build (readers only look at the <page> children)
+    root = ET.Element('inlineHtml', xmlns=HOST_NS, generator='PPHTML-BD https://github.com/Krocean/PPHTML-BD')
     for bg, doc in pages:
         page = ET.SubElement(root, 'page')
         for name, value in (('bg', str(bg)), ('w', '1280'), ('h', '720'), ('settle', '1500'), ('html', ''),

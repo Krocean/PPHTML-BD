@@ -1,3 +1,6 @@
+' PPHTML-BD  https://github.com/Krocean/PPHTML-BD
+' Copyright (c) 2026 Krocean and PPHTML-BD contributors. MIT License.
+
 Option Explicit
 
 ' Windows only: in PowerPoint for Mac nothing here is compiled (see modInline).

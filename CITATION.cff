@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "PPHTML-BD 를 쓰셨다면 아래처럼 출처를 남겨 주세요. If you use PPHTML-BD, please credit it as below."
+title: "PPHTML-BD"
+type: software
+authors:
+  - name: "Krocean"
+    website: "https://github.com/Krocean"
+repository-code: "https://github.com/Krocean/PPHTML-BD"
+url: "https://github.com/Krocean/PPHTML-BD"
+abstract: "Agent skill for Claude Code, Codex and Gemini CLI that runs live HTML inside PowerPoint slide shows (Edge WebView2 in a .pptm) and turns a .pptx into a single HTML file."
+keywords:
+  - powerpoint
+  - html
+  - webview2
+  - presentation
+  - claude-code
+  - agent-skills
+license: MIT
