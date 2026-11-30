@@ -85,7 +85,11 @@ FIT_HEAD = ("<style>/* ppt-html fit stage */html{width:%(w)dpx!important;height:
             # screen): the width decides, the height only when it is shorter than the canvas aspect.
             "function fit(){var vw=rw(),vh=rh();if(!vw){return;}var s=vw/W;if(vh&&vh<H*s){s=vh/H;}"
             "var t=\"translate(\"+(vw-W*s)/2+\"px,0px) scale(\"+s+\")\";window.__pphtmlFit=[vw,vh,s];"
-            "if(t!==last){last=t;d.style.setProperty(\"transform\",t,\"important\");}}"
+            # Inline !important: a page rule such as html.html-style{width:100%!important} outranks the
+            # style element above by specificity (the Mac example had one; run 9 scaled it twice).
+            "if(t!==last){last=t;var p={width:W+\"px\",height:H+\"px\",\"min-width\":\"0\",\"max-width\":\"none\","
+            "\"min-height\":\"0\",\"max-height\":\"none\",margin:\"0\",overflow:\"hidden\",\"transform-origin\":\"0 0\",transform:t};"
+            "for(var k in p){d.style.setProperty(k,p[k],\"important\");}}}"
             "fit();addEventListener(\"resize\",fit);if(window.visualViewport){visualViewport.addEventListener(\"resize\",fit);}"
             "document.addEventListener(\"DOMContentLoaded\",fit);addEventListener(\"load\",fit);setInterval(fit,500);"
             "})();</script>")
