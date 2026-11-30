@@ -1,5 +1,7 @@
 # PPHTML-BD
 
+**한국어** · [English](README-EN.md)
+
 <h2>PPT 를 HTML 로 바꿔 봐도 영 밤티나서,<br>그냥 HTML 을 PPT 에 쑤셔 넣었습니다.</h2>
 
 <h3>편집은 엄청 쉽게.</h3>
