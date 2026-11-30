@@ -3,4 +3,5 @@ dev/out/
 *.bak
 *.tmp
 *.log
+__pycache__/
 Thumbs.db

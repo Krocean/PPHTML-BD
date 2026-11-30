@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>워크숍 시간표 · 3팀</title>
+  <link rel="stylesheet" href="workshop.css">
+</head>
+<body>
+  <main class="board" style="--total:28; --talk:12; --qa:6">
+    <header class="mast">
+      <div class="identity"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>워크숍 플래너</div>
+      <span class="view-name">3팀 기준안</span>
+    </header>
+    <div class="spread">
+      <section class="summary" aria-labelledby="title">
+        <h1 id="title">워크숍 시간표</h1>
+        <div class="dial"><div><span>총 소요 시간</span>
+          <div class="reading"><output id="total">28</output><b>분</b></div>
+          <small>60분 기준</small>
+        </div></div>
+        <div class="allocation"><span>팀당 진행 시간</span><strong>발표 4분 <i></i> 질의 2분</strong></div>
+      </section>
+      <section class="schedule" aria-labelledby="agenda">
+        <div class="agenda-head"><h2 id="agenda">진행 순서</h2><span>시작 후 경과 시간</span></div>
+        <div class="timeline" aria-hidden="true">
+          <i class="intro"></i><i class="talk"></i><i class="qa"></i><i class="outro"></i>
+        </div>
+        <div class="axis" aria-hidden="true"><span>0분</span><span id="endpoint">28분</span></div>
+        <ol>
+          <li class="intro">
+            <div class="phase"><i aria-hidden="true"></i><div><strong>시작 안내</strong><small>목표와 진행 방식 공유</small></div></div>
+            <span class="interval">0–5분</span><b>5분</b>
+          </li>
+          <li class="talk">
+            <div class="phase"><i aria-hidden="true"></i><div><strong>팀별 발표</strong><small>팀당 4분</small></div></div>
+            <span class="interval" id="talkRange">5–17분</span><b id="talk">12분</b>
+          </li>
+          <li class="qa">
+            <div class="phase"><i aria-hidden="true"></i><div><strong>질의응답</strong><small>팀당 2분</small></div></div>
+            <span class="interval" id="qaRange">17–23분</span><b id="questions">6분</b>
+          </li>
+          <li class="outro">
+            <div class="phase"><i aria-hidden="true"></i><div><strong>마무리</strong><small>핵심 정리와 다음 단계</small></div></div>
+            <span class="interval" id="closingRange">23–28분</span><b>5분</b>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

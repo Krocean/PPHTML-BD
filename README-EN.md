@@ -27,7 +27,7 @@ If it is useful to you, a GitHub ⭐ helps other people find it.
 
 **[▶ Live demo in your browser](https://krocean.github.io/ppt-html-examples/)** · [한국어](README.md) · [18 example decks](https://github.com/Krocean/ppt-html-examples) · [Install](#install) · [Changelog](CHANGELOG.md) · [How it works](references/how-it-works.md) · [Share your results](https://github.com/Krocean/PPHTML-BD/discussions)
 
-> Building decks needs **Windows 10/11 + the PowerPoint desktop app** for now. The web version `.html` opens anywhere, including Mac and phones. macOS support is planned.
+> **One .pptm for Windows and Mac.** Whether a deck is built on Windows or on a Mac, every HTML slide carries both the Windows host (a macro that hosts Edge) and the same page as a Microsoft 365 interactive content block. On real PowerPoint for Mac 16.115 and PowerPoint for Windows 16.0.20625, decks built on Windows ran live on the Mac and decks built on the Mac ran live on Windows. On a Mac, opening a `.pptm` asks once about macros: either answer works (when unsure, **Disable Macros**). After clicking into an HTML slide, press **Esc** once, then the arrow keys. The web version `.html` also opens on phones. **[Workshop example](examples/mac/Workshop-Mac.pptm)** · [Windows and Mac: compatibility and verification](references/mac-powerpoint.md)
 
 ![Starting the slide show on a plain slide: the slide burns away and a rocket lifts off in place (real screen recording)](assets/spacex.gif)
 
@@ -74,13 +74,15 @@ If it is useful to you, a GitHub ⭐ helps other people find it.
 
 - When the slide show starts, a small macro in the file hosts **Microsoft Edge's engine (WebView2)** inside the slide-show window, exactly over the HTML area. The page lives inside the file.
 - On a PC without WebView2 it falls back to the Internet Explorer 11 engine with an automatically converted copy, and failing that to a still picture in the same place. The file never breaks.
-- Where macros cannot run (Mac, PowerPoint for the web, companies that block macros), share the **web version `.html`** that is built alongside.
+- The same HTML area also holds the page as a Microsoft 365 **interactive content block**. PowerPoint for Mac, and current Windows PowerPoint with macros blocked, run that one without macros. When the macro runs on Windows, it hides the block during the show so the page runs once; on a Mac the macro does nothing.
+- Where neither can run (PowerPoint for the web, older Office with macros blocked), share the **web version `.html`** that is built alongside.
 
 Details: [references/how-it-works.md](references/how-it-works.md).
 
 ## Requirements
 
-- A Windows 10 / 11 PC. Mac is not supported yet.
+- **Building on Windows**: Windows 10 / 11. For the Mac copy of each page, also **Python 3.9+** (without it you get a warning and the slides show pictures on a Mac).
+- **Building on a Mac**: Python 3.9+ (`/usr/bin/python3` will do) and, for rendered previews, Chrome or Edge: `python3 scripts/portable_pptm.py -o deck.pptm first.html second.html`. The Windows host goes in automatically.
 - The PowerPoint desktop app (Microsoft 365 or Office 2013 or later). PowerPoint for the web cannot build decks.
 - One of these coding agents:
 
@@ -190,11 +192,11 @@ The first time you ask it to build something, the agent asks **once**, before st
 
 | Situation | Try this |
 |---|---|
-| I'm on a Mac | Not yet (planned). The web version `.html` built on a Windows PC opens on a Mac. |
+| I'm on a Mac | Build with `python3 scripts/portable_pptm.py -o deck.pptm first.html second.html`, or open a deck built on Windows: both run on a Mac. [Windows and Mac](references/mac-powerpoint.md) |
 | It doesn't work in the web chat (claude.ai, ChatGPT, Gemini) | It runs only in Claude Code, Codex and Gemini CLI. See Requirements. |
 | The agent doesn't seem to know the skill | Check that `SKILL.md` is at `%USERPROFILE%\.claude\skills\ppt-html\SKILL.md` (Claude Code) or `%USERPROFILE%\.agents\skills\ppt-html\SKILL.md` (Codex, Gemini CLI), then restart the agent. |
 | The HTML shows as a still picture | Make sure you are in the slide show (F5) and pressed [Enable Content]. For files received by mail or messenger, use [Unblock] in Properties. |
-| Macros are blocked on my work PC | Company policy can't be bypassed. Use the web version `.html` built alongside. |
+| Macros are blocked on my work PC | Company policy can't be bypassed. A current Microsoft 365 PowerPoint still runs the pages as interactive content blocks (when Python was on the build PC); otherwise use the web version `.html` built alongside. |
 | Still stuck | Open an [issue](https://github.com/Krocean/PPHTML-BD/issues) and paste the check result under "PC result". Asking the agent "run a full check with the ppt-html skill" produces it. Remove user names and paths. |
 
 ## Where it stands (honestly)

@@ -1,0 +1,67 @@
+:root {
+  color-scheme: light;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --ink: #171d30; --muted: #586172; --rule: #d9dbe0; --surface: #f8f7f3;
+  --navy: #151b32; --blue: #455bdd; --iris: #a79def; --apricot: #f3ad79;
+}
+* { box-sizing: border-box; }
+/* PowerPoint supplies an inline fit-content width to the hosted document. */
+body { margin: 0; color: var(--ink); background: var(--surface); font-variant-numeric: tabular-nums; word-break: keep-all; }
+h1, h2, p, ol { margin: 0; }
+.board { min-height: 100vh; display: flex; flex-direction: column; }
+.mast { padding: clamp(12px, 2.2vh, 26px) 4.6vw; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--rule); }
+.identity { display: flex; align-items: center; gap: .7em; font-size: clamp(17px, 1.8vw, 31px); font-weight: 760; letter-spacing: -.055em; }
+.mark { display: inline-flex; gap: .11em; align-items: flex-end; width: 1.45em; height: 1.45em; padding: .36em .28em; border-radius: .35em; background: #a5a5fc; }
+.mark i { flex: 1; height: 57%; background: var(--navy); }
+.mark i:nth-child(2) { height: 100%; }
+.mark i:last-child { height: 80%; }
+.view-name { color: var(--muted); font-weight: 650; font-size: clamp(14px, 1.45vw, 24px); }
+.spread { flex: 1; display: grid; grid-template-columns: minmax(0,.88fr) minmax(0,1.26fr); }
+.summary { color: #fff; background: var(--navy); padding: clamp(20px, 4.7vh, 56px) 4.6vw; display: flex; flex-direction: column; align-items: flex-start; }
+h1 { font-size: clamp(25px, 3.45vw, 63px); line-height: 1.18; letter-spacing: -.065em; }
+.dial { --arc: calc(var(--total) * 6deg); width: min(24vw, 43vh); height: min(24vw, 43vh); margin: auto; padding: clamp(8px, 1.15vw, 21px); border-radius: 50%;
+  background: conic-gradient(from 0deg, #acbaff 0deg, #7195ff var(--arc), #344566 var(--arc)); }
+.dial > div { background: var(--navy); border-radius: 50%; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.dial span, .dial small, .allocation > span, .ends { color: #c4d1e9; font-weight: 570; }
+.dial span { font-size: clamp(14px, 1.55vw, 29px); }
+.dial small { font-size: clamp(11px, 1.1vw, 21px); margin-top: .55em; }
+.reading { display: flex; align-items: baseline; gap: .3em; }
+.reading output { font: 650 clamp(48px, 6.4vw, 126px)/1 system-ui, sans-serif; letter-spacing: -.075em; }
+.reading b { font-size: clamp(19px, 2.25vw, 44px); }
+.allocation, .adjust { width: 100%; border-top: 1px solid #53627e; padding-top: clamp(10px, 2.3vh, 25px); }
+.allocation { display: flex; gap: .7em; align-items: baseline; justify-content: space-between; }
+.allocation > span, .adjust label { font-size: clamp(14px, 1.4vw, 27px); }
+.allocation strong, .adjust label strong { font-size: clamp(17px, 1.66vw, 30px); white-space: nowrap; }
+.allocation i { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: #98acd6; vertical-align: middle; margin: 0 .23em; }
+.adjust label, .ends { display: flex; justify-content: space-between; }
+.adjust input { margin: 6px 0 0; width: 100%; height: clamp(22px, 3.8vh, 38px); accent-color: #adc0ff; cursor: pointer; }
+.adjust input:focus-visible { outline: 3px solid #ffce87; outline-offset: 3px; border-radius: 4px; }
+.ends { font-size: clamp(12px, 1vw, 20px); }
+.schedule { padding: clamp(22px, 5vh, 60px) 4.6vw; display: flex; flex-direction: column; }
+.agenda-head, .axis { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; }
+h2 { font-size: clamp(24px, 3vw, 55px); letter-spacing: -.06em; }
+.agenda-head > span, .axis { font-size: clamp(12px, 1.25vw, 24px); color: var(--muted); }
+.timeline { display: flex; gap: 3px; height: clamp(20px, 4.4vh, 51px); margin-top: clamp(15px, 3.6vh, 44px); border-radius: 5px; overflow: hidden; }
+.intro { --color: #536885; } .talk { --color: var(--blue); } .qa { --color: var(--iris); } .outro { --color: var(--apricot); }
+.timeline i { background: var(--color); flex: 5 1 0; }
+.timeline .talk { flex-grow: var(--talk); } .timeline .qa { flex-grow: var(--qa); }
+.axis { margin: .32em 0 clamp(5px, 2.4vh, 28px); }
+ol { list-style: none; padding: 0; flex: 1; display: flex; flex-direction: column; }
+li { flex: 1; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(2.9em,auto); gap: 1.6vw; align-items: center; border-bottom: 1px solid var(--rule); padding: .65em 0; }
+li:last-child { border: 0; }
+.phase { display: flex; align-items: flex-start; gap: .85em; }
+.phase i { width: clamp(8px,.8vw,16px); height: clamp(8px,.8vw,16px); margin-top: .55em; background: var(--color); border-radius: 3px; flex: none; }
+.phase strong, li > b { display: block; font-size: clamp(19px, 2.04vw, 40px); line-height: 1.28; letter-spacing: -.045em; }
+.phase small, .interval { display: block; font-size: clamp(13px, 1.28vw, 25px); color: var(--muted); }
+.phase small { margin-top: .25em; }
+li > b { text-align: right; }
+@media (max-width: 610px) and (max-aspect-ratio: 6/5) {
+  .spread { grid-template-columns: 1fr; }
+  .mast, .summary, .schedule { padding: 18px 6%; }
+  .summary { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+  .dial { width: 125px; height: 125px; grid-column: 2; grid-row: 1 / span 2; padding: 7px; }
+  .dial span { font-size: 12px; } .dial small { font-size: 10px; }
+  .reading output { font-size: 37px; }
+  .allocation { display: grid; gap: 3px; } .adjust { padding-top: 7px; }
+  .schedule { padding-bottom: 22px; } li { min-height: 58px; }
+}

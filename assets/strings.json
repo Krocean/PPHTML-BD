@@ -2,6 +2,13 @@
   "areaAlt": "HTML 영역 ({file}) - 슬라이드 쇼에서는 이 자리에 대화형 화면이 바로 표시됩니다. / Interactive HTML area, live during the slide show.",
   "shareSuffix": "_공유",
   "readmeName": "먼저 읽어주세요.txt",
+  "readmeWinNote": "   (Windows용 PowerPoint 데스크톱 앱 + 매크로 허용 필요)",
+  "readmeBothNote": "   (Windows: PowerPoint 데스크톱 앱 + 매크로 허용 / Mac: PowerPoint for Mac에서 슬라이드 쇼를 시작하면 매크로 없이 움직입니다)",
+  "portableReadme": [
+    "{pptm} 파일 하나를 보내면 됩니다. PowerPoint 데스크톱 앱에서 열고 슬라이드 쇼를 시작하세요.",
+    "대화형 콘텐츠 블록을 지원하고 해당 기능이 허용된 PowerPoint에서는 슬라이드 안에서 HTML을 조작할 수 있습니다. 이 발표는 VBA 매크로를 사용하지 않습니다.",
+    "슬라이드가 그림으로만 보이면 같은 폴더의 {html} 파일을 브라우저에서 열어 보세요. 웹 버전에서는 ←/→ 키로 슬라이드를 이동합니다."
+  ],
   "readme": [
     "■ 이 폴더에 들어 있는 것",
     "",
@@ -47,7 +54,14 @@
     "보낸 사람에게 스킬 폴더의 같은 위치에 있는 파일을 따로 받아 넣으면 채워집니다."
   ],
   "install": [
-    "■ ppt-html 스킬 설치 방법 (Windows)",
+    "■ Mac에서 PPTM 열기",
+    "받는 사람에게는 완성된 PPTM 하나만 보냅니다. 예제는 examples/mac/Workshop-Mac.pptm입니다. PowerPoint에서 슬라이드 쇼를 시작하고 6팀 기준안 보기를 누르세요.",
+    "",
+    "■ Mac에서 만들기",
+    "압축을 풀고 ppt-html 폴더에서 python3 scripts/portable_pptm.py -o 발표.pptm 첫장.html 둘째장.html 을 실행합니다. Python 3.9 이상이 필요합니다. 상세 제작법은 references/mac-powerpoint.md에 있습니다.",
+    "AI로 제작할 때는 ppt-html 폴더를 Claude Code의 ~/.claude/skills/ 또는 Codex·Gemini의 ~/.agents/skills/에 넣습니다.",
+    "",
+    "■ Windows에서 스킬 설치하기",
     "",
     "ppt-html 은 AI(Claude, GPT, Gemini)가 내 내용을 HTML 화면으로 만들어 PowerPoint 슬라이드 안에서 바로 움직이게 해 주는 스킬입니다.",
     "정해진 템플릿 없이 자유롭게 만들고, 참고할 HTML·PPT·사이트의 디자인이나 디자인 문서(design.md)를 따라 만들 수도 있습니다.",
@@ -68,14 +82,14 @@
     "     \"이 HTML(또는 이 PPT, 이 사이트) 디자인으로 내 내용을 슬라이드에 올려 줘\"",
     "     \"이 design.md 대로 발표 자료를 만들어 줘\"",
     "",
-    "■ 필요한 것",
+    "■ Windows VBA 제작에 필요한 것",
     "- Windows 10 또는 11",
     "- PowerPoint 데스크톱 앱 (2013 이상)",
     "- Microsoft Edge (Windows 에 기본으로 들어 있습니다. 최신 문법 HTML 자동 변환, 글꼴 내장, 웹 버전 확인에 씁니다.)",
     "- 따로 설치할 프로그램은 없습니다. 인터넷 연결 없이도 동작합니다.",
     "",
     "■ 참고",
-    "- 만든 발표 파일(.pptm)은 매크로가 들어 있어, 처음 열 때 노란 줄의 [콘텐츠 사용]을 눌러야 화면이 움직입니다.",
+    "- Windows VBA 제작본은 매크로를 사용합니다. 휴대용 공유본(-Portable)은 Python 3.9 이상으로 만들며 받는 사람이 매크로를 허용할 필요가 없습니다.",
     "- 회사 정책으로 매크로를 쓸 수 없는 PC에서는 함께 만들어지는 웹 버전(.html)을 쓰면 됩니다.",
     "- 스킬을 지우려면 ppt-html 폴더를 지우면 됩니다. 다른 곳에 남는 것은 임시 작업 폴더(%LOCALAPPDATA%\\ppt-html)뿐입니다.",
     "- 이 스킬은 이 문서를 쓴 PC 한 대(Windows 11, PowerPoint LTSC 2024)에서 확인한 것입니다. 다른 PC에서는 먼저 점검을 돌려 보세요."

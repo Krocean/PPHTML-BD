@@ -299,6 +299,27 @@ function Add-VbaToPackage([string]$Base, [string]$Vba, [string]$Out) {
   return $notes
 }
 
+# The macro-free copy of an earlier Windows build can keep RibbonX. Remove just our callback.
+function Remove-InlineRibbonHook([string]$File) {
+  Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+  $archive = [IO.Compression.ZipFile]::Open($File, [IO.Compression.ZipArchiveMode]::Update)
+  try {
+    foreach ($entry in @($archive.Entries | Where-Object { $_.FullName -like 'customUI/*.xml' })) {
+      $xml = New-Object Xml.XmlDocument
+      $xml.PreserveWhitespace = $true
+      $stream = $entry.Open()
+      try { $xml.Load($stream) } finally { $stream.Dispose() }
+      $root = $xml.DocumentElement
+      if ($root.LocalName -ne 'customUI' -or $root.GetAttribute('onLoad') -ne 'InlineHtml_OnLoad') { continue }
+      $root.RemoveAttribute('onLoad')
+      $name = $entry.FullName
+      $entry.Delete()
+      $stream = $archive.CreateEntry($name).Open()
+      try { $xml.Save($stream) } finally { $stream.Dispose() }
+    }
+  } finally { $archive.Dispose() }
+}
+
 # Reads a text file the user points at. Security software on some PCs refuses script hosts access to files in
 # Desktop / Documents: say so plainly instead of failing with a bare "access denied".
 function Read-UserBytes([string]$Path) {

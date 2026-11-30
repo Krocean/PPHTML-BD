@@ -21,6 +21,7 @@ PPHTML-BD 에 관심 가져 주셔서 고맙습니다. 목표는 **누구나 Pow
 
 - `.ps1`, `.cs`, `scripts/vba/*` 는 **ASCII 만** 씁니다(Windows PowerShell 5.1 이 BOM 없는 파일을 PC 의 옛 코드 페이지로 읽기 때문). 한글 문구는 `assets/strings.json` 에 둡니다.
 - VBA 한 줄은 1000자 이하.
+- 발표 파일은 Windows 와 Mac 에서 함께 열립니다. VBA 는 `#If Mac Then`(빈 진입점) / `#Else`(Windows 코드)로 나뉘어 있으니 Windows API 를 쓰는 코드는 Windows 쪽에만 둡니다. `scripts/vba` 를 고치면 Windows 에서 `dev\make-vba-asset.ps1` 을 돌려 `assets/vbaProject.bin`(Mac 제작기가 넣는 Windows 실행부)을 다시 만듭니다. 안 하면 Mac 제작기와 테스트가 멈춥니다.
 - 사용자의 PowerPoint 창, 레지스트리, 보안 설정을 건드리는 코드는 받지 않습니다. 모든 PowerPoint 작업은 숨은 별도 인스턴스에서 합니다.
 - 보안 프로그램이 막는 것을 우회하는 코드는 받지 않습니다(막히면 건너뛰고 알리는 방식).
 - 키트(`assets/kit`)는 기존 엔진(IE11)에서도 변환 없이 돌아야 합니다(ES5, flex, grid·gap 없음).

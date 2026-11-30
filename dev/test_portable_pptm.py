@@ -1,0 +1,388 @@
+"""Check the recipient package, including the PowerPoint-only navigation path."""
+import base64
+import io
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+import xml.etree.ElementTree as ET
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+import font_pack
+import native_slides
+import portable_pptm as build
+BROWSER_TESTS = os.environ.get('PPHTML_TEST_BROWSER') == '1'
+
+
+class PortableDeckTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.page = self.root / '한글 재무.html'
+        self.preview = self.root / 'poster.png'
+        self.preview.write_bytes(build.TRANSPARENT)
+        (self.root / 'style.css').write_text(
+            '/* url(removed.png) */ article {background-image:url("poster.png")} '
+            'article::after {content:"url(example)"}', encoding='utf-8')
+        (self.root / 'page.js').write_text(
+            'const x="</script>"; document.title += " 실험";', encoding='utf-8')
+        self.page.write_text(
+            '<!DOCTYPE html><title>비교 &amp; 결정</title><link rel="stylesheet" href="style.css">'
+            '<article>확인</article><script src="page.js">ignored()</script>', encoding='utf-8')
+        self.links = self.root / 'links.json'
+        self.links.write_text(json.dumps([{'slide': 1, 'to': 2, 'label': '결과 보기'},
+                                          {'slide': 2, 'to': 1, 'label': '다시 선택'}]), encoding='utf-8')
+        self.out = self.root / '이동.pptm'
+
+    def run_cli(self, *extra):
+        return subprocess.run(
+            [sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+             str(self.page), str(self.page), '--preview', str(self.preview), '--preview', str(self.preview),
+             '--links', str(self.links), '--no-check', *extra],
+            capture_output=True, check=False)
+
+    def test_native_buttons_and_embedded_interactive_slide(self):
+        run = self.run_cli('--static-slide', '1')
+        self.assertEqual(run.returncode, 0, run.stderr)
+        with ZipFile(self.out) as package:
+            self.assertIsNone(package.testzip())
+            self.assertIn(b'<Types xmlns=', package.read('[Content_Types].xml'))
+            self.assertIn(b'<Relationships xmlns=', package.read('_rels/.rels'))
+            package_rels = ET.fromstring(package.read('_rels/.rels'))
+            self.assertFalse(any(r.get('Type').endswith('/thumbnail') for r in package_rels))
+            self.assertFalse(any(part.startswith('docProps/thumbnail.') for part in package.namelist()))
+            self.assertEqual(ET.fromstring(package.read('docProps/app.xml')).find('{*}Slides').text, '2')
+            first = ET.fromstring(package.read('ppt/slides/slide1.xml'))
+            second = ET.fromstring(package.read('ppt/slides/slide2.xml'))
+            self.assertIsNone(first.find('.//{*}AlternateContent'))
+            self.assertIsNotNone(second.find('.//{*}AlternateContent'))
+            self.assertEqual(first.find('.//{*}hlinkClick').get('action'), 'ppaction://hlinksldjump')
+            self.assertIn('결과 보기', [t.text for t in first.findall('.//{*}t')])
+            rels = ET.fromstring(package.read('ppt/slides/_rels/slide1.xml.rels'))
+            self.assertEqual(rels.find('*[@Id="rIdLink1"]').get('Target'), 'slide2.xml')
+            web = ET.fromstring(package.read('ppt/webextensions/webextension1.xml'))
+            doc = json.loads(web.find('.//*[@name="contentBlockHtml"]').get('value'))
+            self.assertIn(native_slides.FIT_MARK, doc)
+            self.assertIn('width:1280px!important;height:720px!important', doc)
+            self.assertNotIn('<iframe', doc)
+            self.assertIn('const x="<\\/script>"', doc)
+            self.assertIn(' 실험', doc)
+            self.assertNotIn('ignored()', doc)
+            self.assertIn('/* url(removed.png) */', doc)
+            self.assertIn('data:image/png;base64,' + base64.b64encode(build.TRANSPARENT).decode(), doc)
+            self.assertNotIn('href="style.css"', doc)
+            self.assertNotIn('src="page.js"', doc)
+            self.assertEqual(doc.count(native_slides.SHIM_MARK), 1)
+            self.assertLess(doc.index(native_slides.SHIM_MARK), doc.index(' 실험'))
+            self.assertEqual(package.read('ppt/media/portable-preview-2.png'), self.preview.read_bytes())
+            for name in package.namelist():
+                if name.endswith('.rels'):
+                    self.assertNotIn(b'TargetMode="External"', package.read(name))
+
+    def test_the_deck_also_carries_the_windows_host(self):
+        # PowerPoint for Windows runs the same pages with the VBA host of the Windows builder (scripts/vba).
+        self.assertEqual(build.vba_sources_hash(), (ROOT / 'assets' / 'vbaProject.sources.txt').read_text().split()[-1],
+                         'scripts/vba changed: run dev/make-vba-asset.ps1 on Windows')
+        run = self.run_cli('--static-slide', '1')
+        self.assertEqual(run.returncode, 0, run.stderr)
+        with ZipFile(self.out) as package:
+            names = package.namelist()
+            self.assertEqual(package.read('ppt/vbaProject.bin'), (ROOT / 'assets' / 'vbaProject.bin').read_bytes())
+            self.assertIn(b'onLoad="InlineHtml_OnLoad"', package.read('customUI/customUI14.xml'))
+            self.assertIn(b'customUI/customUI14.xml', package.read('_rels/.rels'))
+            types = package.read('[Content_Types].xml')
+            self.assertIn(b'Extension="bin" ContentType="application/vnd.ms-office.vbaProject"', types)
+            data = ET.fromstring(package.read('customXml/item1.xml'))
+            self.assertEqual(data.tag, '{urn:ppt-html:inline:v1}inlineHtml')
+            pages = data.findall('{*}page')
+            self.assertEqual(len(pages), 1)
+            doc = pages[0].find('{*}htmlm').text
+            self.assertTrue(doc.startswith('<!DOCTYPE html>\n<html'))
+            self.assertIn('<!--ih:head--><script>window.__ihErr=[]', doc)
+            self.assertIn('<!--/ih:head--><script>window.__ihDeck={"id":', doc)
+            self.assertIn('"n": 2, "total": 2', doc)
+            self.assertIn('<!--ih:tail-->', doc)
+            self.assertNotIn(native_slides.SHIM_MARK, doc)
+            self.assertNotIn(native_slides.FIT_MARK, doc)
+            self.assertIn(b'name="INLINEHTML" val="1"', package.read('ppt/tags/tag1.xml'))
+            self.assertIn(b'name="HTMLPAGE" val="1"', package.read('ppt/tags/tag3.xml'))
+            self.assertNotIn('ppt/tags/tag2.xml', names)
+            pres = package.read('ppt/presentation.xml').decode()
+            self.assertLess(pres.index('<p:notesSz'), pres.index('<p:custDataLst>'))
+            static, live = (ET.fromstring(package.read(f'ppt/slides/slide{n}.xml')) for n in (1, 2))
+            self.assertIsNone(static.find('.//{*}custDataLst'))
+            self.assertIsNotNone(live.find('{*}cSld/{*}custDataLst'))
+            # The macro starts the host from the picture (Windows); the content block itself has no macro action.
+            frame = live.find('.//{*}Choice/{*}graphicFrame')
+            self.assertIsNone(frame.find('.//{*}hlinkClick'))
+            picture = live.find('.//{*}Fallback/{*}pic')
+            self.assertEqual(picture.find('.//{*}hlinkClick').get('action'), 'ppaction://macro?name=InlineHtml_Activate')
+        self.assertEqual(self.run_cli('--static-slide', '1', '--no-windows-host').returncode, 0)
+        with ZipFile(self.out) as package:
+            self.assertFalse(any(n.startswith(('customXml/', 'customUI/', 'ppt/tags/')) or n.endswith('vbaProject.bin')
+                                 for n in package.namelist()))
+        self.assertEqual(build.corner_color(self.preview.read_bytes()), 0xFFFFFF)
+
+    def test_korean_names_on_a_console_that_cannot_show_them(self):
+        # Windows with a Western code page: printing the finished path used to crash after the file was written.
+        env = dict(os.environ, PYTHONIOENCODING='cp1252')
+        run = subprocess.run(
+            [sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out), str(self.page),
+             '--preview', str(self.preview), '--no-check'], capture_output=True, check=False, env=env)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(run.stdout.decode('utf-8').strip(), str(self.out.resolve()))
+
+    def test_all_native_and_rebuild_failure(self):
+        run = self.run_cli('--static-slide', '1', '--static-slide', '2')
+        self.assertEqual(run.returncode, 0, run.stderr)
+        with ZipFile(self.out) as pkg:
+            self.assertFalse(any('/webextensions/' in n or n.endswith('vbaProject.bin') for n in pkg.namelist()))
+            self.assertIn(b'presentation.macroEnabled.main+xml', pkg.read('[Content_Types].xml'))
+        original = self.out.read_bytes()
+        (self.root / 'style.css').unlink()
+        run = self.run_cli()
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn(b'missing resource', run.stderr)
+        self.assertEqual(self.out.read_bytes(), original)
+
+    def test_readable_static_fallback(self):
+        page = build.PageReader(self.page)
+        self.assertEqual(''.join(page.title), '비교 & 결정')
+        slide = ET.fromstring(build.slide_content(12192000, 6858000, '비교', '두 시나리오', False, []))
+        self.assertEqual([t.text for t in slide.findall('.//{*}t')], ['비교', '두 시나리오'])
+        self.assertEqual(slide.find('.//{*}pic/{*}nvPicPr/{*}cNvPr').get('name'), 'htmlArea')
+
+    def test_repeated_captures_isolate_browser_files(self):
+        with patch.object(build.subprocess, 'Popen') as launch:
+            for page in ('first', 'second'):
+                self.assertIsNone(build.capture('browser', page, self.root))
+        profiles = []
+        snapshots = []
+        for call in launch.call_args_list:
+            args = call.args[0]
+            profiles.append(next(a for a in args if a.startswith('--user-data-dir=')))
+            snapshots.append(next(a for a in args if a.startswith('--screenshot=')))
+            self.assertEqual(call.kwargs['stderr'], subprocess.DEVNULL)
+        self.assertEqual(len(set(profiles)), 2)
+        self.assertEqual(len(set(snapshots)), 2)
+
+    def test_shim_goes_before_the_first_script_without_moving_the_doctype(self):
+        shim = native_slides.add_shim
+        page = shim('<!DOCTYPE html><html><head><meta charset="utf-8"><script>a()</script>')
+        self.assertTrue(page.startswith('<!DOCTYPE html><html><head><meta charset="utf-8"><script>/* ' +
+                                        native_slides.SHIM_MARK))
+        self.assertLess(page.index(native_slides.SHIM_MARK), page.index('a()'))
+        # A script before <meta charset> keeps the shim ahead of it.
+        page = shim('<!doctype html><head><script>b()</script><meta charset="utf-8">')
+        self.assertLess(page.index(native_slides.SHIM_MARK), page.index('b()'))
+        self.assertTrue(shim('<!doctype html><p>x').startswith('<!doctype html><script>'))
+        self.assertTrue(shim('<p>x</p>').endswith('</script>'))
+        self.assertEqual(shim(page), page)
+
+    def test_fit_stage_holds_the_canvas_without_an_iframe(self):
+        # PowerPoint replaces a content block that adds an iframe ("Simulated crash due to iframe addition.").
+        page = ('<!doctype html><html><head><meta charset="utf-8"><style>.d{width:min(24vw,43vh)} /* 5vw */'
+                '.f{src:url(data:font/ttf;base64,AB+12vw/9vh==)} .s::after{content:"10vw"} #x12vw{top:3dvh}</style>'
+                '</head><body style="height:100vh"><p style=\'width:50vw\'>x</p><script>go()</script>')
+        stage = native_slides.fit_stage(page, 1280, 468)
+        self.assertNotIn('<iframe', stage)
+        self.assertIn('.d{width:min(307.2px,201.24px)} /* 5vw */', stage)
+        self.assertIn('base64,AB+12vw/9vh==', stage)
+        self.assertIn('content:"10vw"', stage)
+        self.assertIn('#x12vw{top:14.04px}', stage)
+        self.assertIn('<body style="height:468px">', stage)
+        self.assertIn("<p style='width:640px'>", stage)
+        self.assertIn('var W=1280,H=468', stage)
+        self.assertLess(stage.index(native_slides.FIT_MARK), stage.index('go()'))
+        self.assertTrue(stage.startswith('<!doctype html><html><head><meta charset="utf-8"><style>/* '
+                                         + native_slides.FIT_MARK))
+        self.assertEqual(native_slides.fit_stage(stage), stage)
+        # A page that merely mentions the marks still gets both (the lab probe filtered on them).
+        talker = '<!doctype html><script>var x=/ppt-html fit stage|ppt-html portable shim/;</script>'
+        both = native_slides.fit_stage(native_slides.add_shim(talker))
+        self.assertIn('var W=1280,H=720', both)
+        self.assertIn('pptHtml={host:"native"', both)
+        self.assertIn('.parent-iframe-html-style', both)
+
+    def test_fit_stage_answers_size_media_queries_for_the_canvas(self):
+        # A big Mac screen gives the block more than 1450 CSS px: the page must still get its 1280x720 layout.
+        yes, no = native_slides.MEDIA_TRUE, native_slides.MEDIA_FALSE
+        media = lambda q: native_slides.canvas_media(q, 1280, 720)  # noqa: E731
+        self.assertEqual(media('(min-width: 1450px) and (min-height:850px)'), no + ' and ' + no)
+        self.assertEqual(media('screen and (max-width: 80rem)'), 'screen and ' + yes)
+        self.assertEqual(media('(400px < width <= 900px), (orientation: landscape)'), no + ', ' + yes)
+        self.assertEqual(media('not screen and (max-aspect-ratio: 6/5)'), 'not screen and ' + no)
+        for kept in ('(prefers-reduced-motion: reduce)', '(min-device-width: 100px)', '(max-width: 600)',
+                     '(-webkit-min-device-pixel-ratio: 2)', '(resolution: 2dppx)'):
+            self.assertEqual(media(kept), kept)
+        page = ('<!doctype html><link rel=stylesheet media="(max-width: 960px)" href=x>'
+                "<style media='(orientation:portrait)'>@media (min-width:1450px){a{}} @container (max-width:400px){b{}}"
+                ' /* @media (width) */ .c{content:"@media (width)"}</style>')
+        stage = native_slides.fit_stage(page)
+        self.assertIn(f'<link rel=stylesheet media="{no}" href=x>', stage)
+        self.assertIn(f'<style media="{no}">@media {no}{{a{{}}}} @container (max-width:400px){{b{{}}}}', stage)
+        self.assertIn('/* @media (width) */ .c{content:"@media (width)"}', stage)
+
+    def test_fit_stage_rewrites_only_style_sheets_and_style_attributes(self):
+        css = base64.b64encode(b'b{width:10vw}').decode()
+        page = ('<!doctype html><!-- <meta charset="utf-8"> goes first --><html><head><meta charset="utf-8">'
+                f'<style>@import "data:text/css;base64,{css}";</style></head><body>'
+                '<pre>&lt;div style="width:50vw"&gt;</pre><p>100vw is the width</p>'
+                '<script>var s="<style>";var w="10vw";</script><p style="width:50vw">x</p>'
+                '<textarea>@media (max-width:1px){}</textarea></body>')
+        stage = native_slides.fit_stage(page)
+        self.assertIn('<pre>&lt;div style="width:50vw"&gt;</pre><p>100vw is the width</p>', stage)
+        self.assertIn('var s="<style>";var w="10vw";', stage)
+        self.assertIn('<p style="width:640px">', stage)
+        self.assertIn('<textarea>@media (max-width:1px){}</textarea>', stage)
+        imported = re.search(r'base64,([A-Za-z0-9+/=]+)', stage[stage.index('@import'):])[1]
+        self.assertEqual(base64.b64decode(imported), b'b{width:128px}')
+        # Nothing goes into the comment at the top.
+        self.assertIn('<!-- <meta charset="utf-8"> goes first --><html><head><meta charset="utf-8"><style>/* '
+                      + native_slides.FIT_MARK, stage)
+        keyed = native_slides.add_shim('<p>x', 'deck1:3')
+        self.assertIn('K="ppthtml:"+"deck1:3"', keyed)
+        self.assertEqual(native_slides.add_shim(keyed, 'deck1:4'), keyed)
+
+    def test_pages_that_would_break_a_content_block_are_refused_or_cleaned(self):
+        def build_deck(*pages):
+            return subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+                                   '--no-check', *map(str, pages)], capture_output=True, check=False)
+        frame = self.root / 'frame.html'
+        frame.write_text('<!doctype html><title>x</title><iframe srcdoc="<p>x"></iframe>', encoding='utf-8')
+        run = build_deck(frame)
+        self.assertEqual(run.returncode, 1)
+        self.assertIn(b'Simulated crash due to iframe addition', run.stderr)
+        (self.root / 'a.js').write_text('window.A=1;', encoding='utf-8')
+        page = self.root / 'odd.html'
+        page.write_text('<!doctype html><title>Plan\x0bB</title><script src="a.js"/></script>'
+                        '<script>document.title=String(window.A)</script><p>Body\x0c text</p>', encoding='utf-8')
+        doc = build.PageReader(page).document()
+        self.assertIn('<script>window.A=1;</script><script>document.title', doc)
+        self.assertEqual(build_deck(page).returncode, 0)
+        with ZipFile(self.out) as deck:
+            slide = deck.read('ppt/slides/slide1.xml').decode('utf-8')
+        self.assertIn('descr="PlanB"', slide)
+
+    @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser test')
+    def test_fit_stage_page_reads_its_canvas_in_a_smaller_block(self):
+        # PowerPoint for Mac gave a full-slide block a 967x742 viewport. Boxes, hit tests, the viewport size
+        # and size media queries read in canvas px, as in the Windows host (pointer input: dev/mac-lab).
+        page = native_slides.fit_stage(
+            '<!doctype html><style>#b{position:absolute;left:640px;top:360px;width:100px;height:50px}'
+            '@media (max-width:1000px){#b{background:red}}</style><div id=b></div><script>'
+            'addEventListener("load",function(){setTimeout(function(){var b=document.getElementById("b"),'
+            'r=b.getBoundingClientRect(),d=document.documentElement;d.setAttribute("data-r",[r.left,r.top,r.width].map(Math.round));'
+            'd.setAttribute("data-hit",document.elementFromPoint(r.left+5,r.top+5)===b);'
+            'd.setAttribute("data-mq",matchMedia("(min-width: 1000px)").matches);'
+            'd.setAttribute("data-bg",getComputedStyle(b).backgroundColor);'
+            'd.setAttribute("data-size",[innerWidth,d.clientWidth,document.body.clientWidth]);'
+            'd.setAttribute("data-scale",window.__pphtmlFit[2].toFixed(3));d.style.cssText="--accent:red";'
+            'setTimeout(function(){d.setAttribute("data-refit",d.style.transform.indexOf("scale")>=0);},700);},200)})'
+            '</script>')
+        source = self.root / 'canvas.html'
+        source.write_text(page, encoding='utf-8')
+        browser = build.chrome_path()
+        self.assertIsNotNone(browser, 'Install Chrome or Edge to run the browser test')
+        args = [a if not a.startswith('--window-size=') else '--window-size=967,742'
+                for a in build.browser_args(browser, self.root, '--dump-dom', source.as_uri())]
+        dom = build.run_browser(args, output=True).decode('utf-8')
+        # Headless window sizes are not exact viewports; the page only has to be scaled down.
+        self.assertLess(float(re.search(r'data-scale="([\d.]+)"', dom)[1]), 0.8)
+        self.assertIn('data-r="640,360,100"', dom)
+        self.assertIn('data-hit="true"', dom)
+        self.assertIn('data-mq="true"', dom)
+        self.assertIn('data-bg="rgba(0, 0, 0, 0)"', dom)
+        self.assertIn('data-size="1280,1280,', dom)
+        # The page rewrote the root's inline style: the stage is set again.
+        self.assertIn('data-refit="true"', dom)
+
+    def test_font_stacks_choose_pack_faces_up_to_hangul(self):
+        def names(css):
+            faces, installed = font_pack.plan(css)
+            return sorted({face['family'] for face in faces}), installed
+        self.assertEqual(names('h1{font: 600 clamp(40px, 6vw, 84px)/1.1 "Inter", "Pretendard", "Noto Sans KR", sans-serif}'),
+                         (['Inter', 'Pretendard'], []))
+        self.assertEqual(names(':root{--ph-body: "Segoe UI", "Noto Sans KR", sans-serif}'),
+                         (['Noto Sans KR'], ['Segoe UI']))
+        self.assertEqual(names('body{font-family:-apple-system, "Segoe UI", sans-serif}'), ([], []))
+        self.assertEqual(names('@font-face{font-family:Mine;src:url(a.woff2)} p{font-family:Mine,"Inter"}'), ([], []))
+        self.assertEqual(names(':root{--gutter: clamp(14px,4vw,24px); --label: "6"}'), ([], []))
+        # Family names without quotes, in font-family and in the font: shorthand.
+        self.assertEqual(names('p{font-family: Pretendard !important} b{font: italic 600 16px/1.4 Noto Sans KR, serif}'
+                               ' i{font: inherit} u{font-family: var(--ph-body)}'),
+                         (['Noto Sans KR', 'Pretendard'], []))
+        faces, _ = font_pack.plan('p{font-family:"Pretendard",sans-serif}')
+        page = font_pack.embed('<!doctype html><head><style>p{}</style>', faces, native_slides.insert_early)
+        self.assertIn('@font-face{font-family:"Pretendard";src:url(data:font/ttf;base64,', page)
+        self.assertLess(page.index('@font-face'), page.index('p{}'))
+
+    def test_check_reads_the_problems_from_the_loaded_page(self):
+        dom = (b'<html data-pphtml-check="[&quot;error: Uncaught ReferenceError: x (line 2)&quot;,'
+               b'&quot;fetch: data.json&quot;]" data-pphtml-ready="1"><head></head></html>')
+        with patch.object(build, 'run_browser', return_value=dom) as run:
+            problems = build.check_page('browser', '<p>x', self.root)
+        self.assertIn('--dump-dom', run.call_args.args[0])
+        self.assertEqual(problems[0], 'script error: Uncaught ReferenceError: x (line 2)')
+        self.assertTrue(problems[1].startswith('requests a file or network address'))
+        with patch.object(build, 'run_browser', return_value=b'<html><body></body></html>'):
+            self.assertEqual(build.check_page('browser', '<p>x', self.root),
+                             ['the page did not finish loading within 1.8 seconds'])
+        with patch.object(build, 'run_browser', return_value=None):
+            self.assertIsNone(build.check_page('browser', '<p>x', self.root))
+
+    @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser test')
+    def test_checked_build_stops_on_page_errors_and_keeps_windows_pages_working(self):
+        broken = self.root / 'broken.html'
+        broken.write_text('<!doctype html><title>t</title><script>pptHtml.next();'
+                          'fetch("data.json").catch(function(){});setTimeout(function(){nope()},100)</script>',
+                          encoding='utf-8')
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+                              str(broken)], capture_output=True, check=False)
+        self.assertEqual(run.returncode, 2, run.stderr)
+        self.assertIn(b'nope is not defined', run.stderr)
+        self.assertIn(b'data.json', run.stderr)
+        self.assertNotIn(b'pptHtml is not defined', run.stderr)
+        self.assertFalse(self.out.exists())
+        page = native_slides.add_shim('<!doctype html><body><script>addEventListener("pptshow",function(){'
+                                      'document.body.dataset.shown=pptHtml.host})</script>')
+        source = self.root / 'shown.html'
+        source.write_text(page, encoding='utf-8')
+        dom = build.run_browser(build.browser_args(build.chrome_path(), self.root, '--dump-dom', source.as_uri()),
+                                output=True)
+        self.assertIn(b'data-shown="native"', dom)
+
+    @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser rendering test')
+    def test_capture_preserves_css_viewport_at_4k(self):
+        from PIL import Image
+        browser = build.chrome_path()
+        self.assertIsNotNone(browser, 'Install Chrome or Edge to run the browser rendering test')
+        page = """<!doctype html><style>
+            html { background: black }
+            @media (width:1280px) and (height:720px) and (resolution:3dppx) {
+              html { background: #11cc44 }
+            }
+            i { position:fixed; top:50px; left:20px; width:15px; height:10px; background:#0022ee }
+            b { position:fixed; bottom:0; right:0; width:2px; height:2px; background:#aabbcc }
+            </style><i></i><b></b>"""
+        poster = build.capture(browser, page, self.root)
+        self.assertIsNotNone(poster)
+        with Image.open(io.BytesIO(poster)) as image:
+            self.assertEqual(image.size, (3840, 2160))
+            for xy in ((0, 0), (59, 150), (105, 179), (3833, 2159)):
+                self.assertEqual(image.getpixel(xy)[:3], (17, 204, 68))
+            for xy in ((60, 150), (104, 179)):
+                self.assertEqual(image.getpixel(xy)[:3], (0, 34, 238))
+            self.assertEqual(image.getpixel((3839, 2159))[:3], (170, 187, 204))
+
+
+if __name__ == '__main__':
+    unittest.main()

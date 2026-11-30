@@ -19,8 +19,12 @@ param(
   [switch]$TestFallback,   # engine auto: run the slide show test a second time with the classic engine (job file: testFallback)
   [string]$Convert = '',   # classic engine: auto (default): pages that use modern CSS / JavaScript are converted for IE11 automatically; always; never (job file: convert)
   [string]$Fonts = '',     # auto (default): the fonts a page uses are embedded in it; off (job file: fonts)
-  [string]$Images = ''     # auto (default): large pictures are scaled down / stored as JPEG while they are pulled in; keep (job file: images)
+  [string]$Images = '',    # auto (default): large pictures are scaled down / stored as JPEG while they are pulled in; keep (job file: images)
+  [switch]$Portable,       # embed native interactive content blocks only, no macros (job file: portable)
+  [switch]$NoMac           # do not add the copy of each page for PowerPoint for Mac (job file: "mac": false)
 )
+# Every .pptm also carries each page as an interactive content block on the same htmlArea (needs Python 3.9+
+# on the build PC): PowerPoint for Mac shows that one live, the Windows host below serves Windows.
 # HTML -> PowerPoint: puts HTML pages on slides so that they are live (clickable, animated) during the slide show.
 # The result is one self-contained .pptm; nothing is installed and no server runs. In the show the pages run in
 # the engine of Microsoft Edge (WebView2, part of Windows 11 and of current Windows 10 / Office), so a page may
@@ -67,6 +71,8 @@ try {
     if ($jobObj.testFallback) { $TestFallback = $true }
     if ($jobObj.web) { $Web = $true }
     if ($jobObj.share) { $Share = $true }
+    if ($jobObj.portable) { $Portable = $true }
+    if ($jobObj.mac -eq $false) { $NoMac = $true }
   }
   if ($SettleMs -lt 0) { $SettleMs = 1500 }
   if (-not $Convert) { $Convert = 'auto' }; if ($Convert -eq 'True') { $Convert = 'auto' }; if ($Convert -eq 'False') { $Convert = 'never' }
@@ -75,6 +81,24 @@ try {
   if (-not $Engine) { $Engine = 'auto' }; $Engine = $Engine.ToLowerInvariant()
   if ($Engine -eq 'webview2' -or $Engine -eq 'edge') { $Engine = 'modern' }; if ($Engine -eq 'ie11' -or $Engine -eq 'ie') { $Engine = 'classic' }
   if (@('auto', 'modern', 'classic') -notcontains $Engine) { Fail 3 "Unknown -Engine value '$Engine' (use auto, modern or classic)." }
+  if ($Portable) {
+    if ($Engine -eq 'classic' -or $TestFallback) { Fail 3 'Portable presentations use native content blocks. Use modern HTML and omit -TestFallback.' }
+    $Engine = 'modern'
+  }
+  $python = $null; $pyArgs = @()
+  if ($Portable -or (-not $NoMac -and $Engine -ne 'classic')) {
+    foreach ($name in 'py.exe', 'python.exe', 'python3.exe') {
+      $candidate = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+      if (-not $candidate) { continue }
+      $tryArgs = @(); if ($name -eq 'py.exe') { $tryArgs = @('-3') }
+      $global:LASTEXITCODE = 1
+      try { & $candidate.Source @tryArgs -c 'import sys; sys.exit(sys.version_info < (3, 9))' | Out-Null } catch {}
+      if ($LASTEXITCODE -eq 0) { $python = $candidate.Source; $pyArgs = $tryArgs; break }
+    }
+    if (-not $python -and $Portable) { Fail 3 'Install Python 3.9+ on the build computer to create a portable PPTM. Viewers do not need Python.' }
+  }
+  # the copy of each page for PowerPoint for Mac (an interactive content block on the same htmlArea)
+  $macCopy = [bool]$python -and -not $Portable -and -not $NoMac -and $Engine -ne 'classic'
   if ($Share) { $Web = $true }
   $deckPath = Resolve-UserPath $Deck $base
   if ($deckPath -and -not (Test-Path -LiteralPath $deckPath)) { Fail 3 "Presentation not found: $deckPath" }
@@ -104,7 +128,7 @@ try {
     if (-not $run.Ok) { Fail 3 (Format-ChildFailure $run 'Reading the presentation') }
     $info = $run.Result
     Note "$($info.name): $($info.slideCount) slides, $($info.slideWidth) x $($info.slideHeight) pt"
-    if ($info.hasVba -and -not $info.inlineDeck) { Fail 3 'This presentation already contains macros of its own. Adding the HTML host would replace them, so nothing was changed. Use a copy without macros.' }
+    if ($info.hasVba -and -not $info.inlineDeck) { Fail 3 'This presentation already contains macros of its own. Use a copy without macros to preserve the original project.' }
   } else {
     Say "[1/6] New presentation ..."
     $sw = 960.0; $sh = 540.0
@@ -183,7 +207,7 @@ try {
   $problem = $false
   if ($Engine -ne 'classic') {
     Say "[2/6] Preparing $($pages.Count) page(s) for the modern engine (Edge WebView2: pages run as written; fonts: $Fonts) ..."
-    $mRun = Invoke-ModernPrep -Pages $pages -WorkDir $work -SettleMs $SettleMs -Scale $PictureScale -Fonts $Fonts -Images $Images
+    $mRun = Invoke-ModernPrep -Pages $pages -WorkDir $work -SettleMs $SettleMs -Scale $PictureScale -Fonts $Fonts -Images $Images -Portable:$Portable
     if ($mRun.Fatal) { Fail $mRun.FatalCode $mRun.Fatal }
     if (-not $mRun.Ok) {
       if ($Engine -eq 'modern') { Fail 3 "The modern engine was asked for, but Edge cannot be used as the build tool on this PC: $($mRun.Why)" }
@@ -316,7 +340,8 @@ try {
     $ap += @{ n = $p.n; slide = $p.slide; shapeId = $p.shapeId; left = $p.left; top = $p.top; width = $p.width; height = $p.height; png = $p.png; bg = $p.bg; alt = $alt }
   }
   $stage = Join-Path $work 'stage.pptm'
-  $run = Invoke-HdChild -Script 'deck_apply.ps1' -WorkDir $work -Params @{ deck = $deckCopy; slideWidth = $SW; slideHeight = $SH; xmlFile = $xmlFile; stageOut = $stage; pages = $ap }
+  $removeInlineHost = ($Portable -and $info.hasVba)
+  $run = Invoke-HdChild -Script 'deck_apply.ps1' -WorkDir $work -Params @{ deck = $deckCopy; slideWidth = $SW; slideHeight = $SH; xmlFile = $xmlFile; stageOut = $stage; pages = $ap; portable = [bool]$Portable; removeInlineHost = $removeInlineHost }
   if (-not $run.Ok) { Fail 3 (Format-ChildFailure $run 'Putting the pages on the slides') }
   foreach ($pl in @($run.Result.placed)) {
     ($pages | Where-Object { $_.n -eq $pl.n }).slide = [int]$pl.slide
@@ -329,18 +354,68 @@ try {
     }
   }
 
-  Say "[4/6] Adding the host code ..."
-  $vbaBin = Join-Path $work 'vbaProject.bin'
-  [void](New-VbaProject $vbaBin)
-  $staged2 = Join-Path $work 'stage_vba.pptm'
-  foreach ($x in (Add-VbaToPackage $stage $vbaBin $staged2)) { if ($x -like 'WARNING:*') { Warn $x.Substring(8).Trim() } else { Note $x } }
   $final = Join-Path $work 'final.pptm'
-  $run = Invoke-HdChild -Script 'deck_finalize.ps1' -WorkDir $work -Params @{ file = $staged2; saveTo = $final }
-  if (-not $run.Ok) { Fail 3 (Format-ChildFailure $run 'Finishing the presentation') }
-  if (-not $run.Result.hasVba) { Fail 1 'PowerPoint did not accept the host code (the saved file has no macro project).' }
+  if ($Portable) {
+    Say "[4/6] Embedding native interactive content and preview pictures ..."
+    if ($removeInlineHost) { Remove-InlineRibbonHook $stage }
+    $nativePages = @()
+    foreach ($p in $pages) {
+      # The prepared file predates the slide-picker manifest. The sandbox hosts each page independently.
+      $nativeFile = Join-Path $work ("native-{0}.html" -f $p.n)
+      $prepared = [IO.File]::ReadAllText([string]$p.fileM, [Text.Encoding]::UTF8)
+      [IO.File]::WriteAllText($nativeFile, [PptHtml.HtmlPrep]::StripHarness($prepared), $script:Utf8NoBom)
+      $nativePages += @{ slide = [int]$p.slide; html = $nativeFile; canvas = @([int]$p.canvasW, [int]$p.canvasH) }
+    }
+    $manifest = Join-Path $work 'native-pages.json'
+    [IO.File]::WriteAllText($manifest, (ConvertTo-Json -InputObject $nativePages -Compress), $script:Utf8NoBom)
+    # --shim: pages written for the Windows host keep a pptHtml object (navigation is a no-op in a content block)
+    # --fit: each page keeps its canvas size and is scaled to the block, without an iframe (see native_slides.fit_stage)
+    & $python @pyArgs (Join-Path $PSScriptRoot 'native_slides.py') $stage $final --pages $manifest --shim --fit
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $final)) { Fail 3 'Could not package and verify the native content blocks. See the Python diagnostic above.' }
+    $Res.engine = 'native-content-block'
+    $Res.portable = [ordered]@{ blocks = $nativePages.Count; slideShowVerified = $false }
+  } else {
+    Say "[4/6] Adding the host code ..."
+    $vbaBin = Join-Path $work 'vbaProject.bin'
+    [void](New-VbaProject $vbaBin)
+    $staged2 = Join-Path $work 'stage_vba.pptm'
+    foreach ($x in (Add-VbaToPackage $stage $vbaBin $staged2)) { if ($x -like 'WARNING:*') { Warn $x.Substring(8).Trim() } else { Note $x } }
+    $run = Invoke-HdChild -Script 'deck_finalize.ps1' -WorkDir $work -Params @{ file = $staged2; saveTo = $final }
+    if (-not $run.Ok) { Fail 3 (Format-ChildFailure $run 'Finishing the presentation') }
+    if (-not $run.Result.hasVba) { Fail 1 'PowerPoint did not accept the host code (the saved file has no macro project).' }
+  }
+  $finalWin = $final
+  if ($macCopy) {
+    # The same page as an interactive content block on the same htmlArea: PowerPoint for Mac runs that one (the
+    # host code stays idle there), PowerPoint for Windows hides it while the host code shows the page.
+    Say "      ... and each page for PowerPoint for Mac (interactive content blocks) ..."
+    $macPages = @(); $macSkipped = @()
+    foreach ($p in $pages) {
+      if (-not $p.fileM -or -not (Test-Path -LiteralPath ([string]$p.fileM))) { $macSkipped += "slide $($p.slide) (the page has no modern-engine version)"; continue }
+      $macDoc = [PptHtml.HtmlPrep]::StripHarness([IO.File]::ReadAllText([string]$p.fileM, [Text.Encoding]::UTF8))
+      if ($macDoc -match '<(iframe|frame)\b') { $macSkipped += "slide $($p.slide) (the page has an iframe; PowerPoint for Mac replaces such a slide with an error line)"; continue }
+      $macFile = Join-Path $work ("mac-{0}.html" -f $p.n)
+      [IO.File]::WriteAllText($macFile, $macDoc, $script:Utf8NoBom)
+      $macPages += @{ slide = [int]$p.slide; html = $macFile; canvas = @([int]$p.canvasW, [int]$p.canvasH) }
+    }
+    $macCount = 0
+    if ($macPages.Count -gt 0) {
+      $macManifest = Join-Path $work 'mac-pages.json'
+      [IO.File]::WriteAllText($macManifest, (ConvertTo-Json -InputObject $macPages -Compress), $script:Utf8NoBom)
+      $finalMac = Join-Path $work 'final_mac.pptm'
+      & $python @pyArgs (Join-Path $PSScriptRoot 'native_slides.py') $final $finalMac --pages $macManifest --shim --fit
+      if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $finalMac)) { $final = $finalMac; $macCount = $macPages.Count; Note "PowerPoint for Mac: $macCount page(s) are also in the file as interactive content blocks." }
+      else { Warn 'The pages could not also be stored for PowerPoint for Mac (see the Python message above). On a Mac the slides show their pictures.' }
+    }
+    foreach ($x in $macSkipped) { Warn "On a Mac this slide shows its picture: $x." }
+    $Res.mac = [ordered]@{ blocks = $macCount; skipped = @($macSkipped) }
+  } elseif (-not $Portable -and -not $NoMac -and $Engine -ne 'classic') {
+    Warn 'Python 3.9 or later was not found on this PC, so the pages were not also stored for PowerPoint for Mac: on a Mac the slides show their pictures. Install Python and build again to make the file live on a Mac as well.'
+  }
 
   $testFailed = $false
-  if ($NoTest) { Say "[5/6] Slide show test skipped (-NoTest)." }
+  if ($Portable) { Say '[5/6] Prepared pages rendered in Edge. Native slide show interaction requires a compatible PowerPoint client and has not been tested by this build.' }
+  elseif ($NoTest) { Say "[5/6] Slide show test skipped (-NoTest)." }
   else {
     $click = @(); if ($jobObj -and $jobObj.testClicks) { $click = @($jobObj.testClicks) }
     $passes = @('')     # '' = the engine the show picks by itself; 'classic' = the fallback, when asked for
@@ -398,7 +473,11 @@ try {
   $outPath = Resolve-UserPath $Out $base
   if ([IO.Path]::GetExtension($outPath).ToLowerInvariant() -ne '.pptm') { $outPath = [IO.Path]::ChangeExtension($outPath, '.pptm'); Note 'The result has to be a .pptm (macro-enabled presentation); the extension was changed.' }
   $written = Copy-Deliver $final $outPath
-  if (-not $written) {
+  if (-not $written -and $Portable) {
+    # Re-saving on an Office release that does not support the block can change the embedded object.
+    Warn "Could not copy the portable deck to $outPath. The original finished file is here: $final"
+    $written = $final
+  } elseif (-not $written) {
     # PowerShell may not write there (protected folder): let PowerPoint save the copy
     $run = Invoke-HdChild -Script 'deck_savecopy.ps1' -WorkDir $work -Params @{ file = $final; saveTo = $outPath }
     if ($run.Ok) { $written = $outPath } else { Warn "Could not write $outPath. The finished file is here: $final" ; $written = $final }
@@ -416,7 +495,8 @@ try {
       $webOut = Join-Path (Split-Path -Parent $webOut) ([IO.Path]::GetFileNameWithoutExtension($webOut) + '_web.html')
       Note 'The web version is named ..._web.html because a page source already has the plain name.'
     }
-    $wd = New-WebDeck -Source $final -OutFile $webOut -WorkDir $work -Title ([IO.Path]::GetFileNameWithoutExtension($written))
+    $webSource = if ($Portable) { $stage } else { $finalWin }
+    $wd = New-WebDeck -Source $webSource -OutFile $webOut -WorkDir $work -Title ([IO.Path]::GetFileNameWithoutExtension($written))
     foreach ($x in $wd.warnings) { Warn $x }
     $Res.web = $wd.out
     Say "  $($wd.out)   (web version for any browser)"
@@ -430,7 +510,7 @@ try {
       foreach ($s in @($wc.shots)) { Say "    picture: $s" }
     }
     if ($Share) {
-      $sb = New-ShareBundle -Pptm $written -Web $wd.out -WorkDir $work -Strings $strings
+      $sb = New-ShareBundle -Pptm $written -Web $wd.out -WorkDir $work -Strings $strings -Portable:$Portable -Mac:($Res.mac -and $Res.mac.blocks -gt 0)
       $Res.shareFolder = $sb.folder; $Res.shareZip = $sb.zip
       Say "  $($sb.zip)   (share bundle: the .pptm, the web version and a read-me)"
     }
@@ -443,6 +523,7 @@ try {
   if ($testFailed) { $exit = 4 }
   Say ''
   if ($testFailed) { Say 'DONE, but the slide show test did not confirm every live page (see warnings).' }
+  elseif ($Portable) { Say 'DONE. The PPTM contains the interactive pages. Native playback depends on the PowerPoint client and its settings.' }
   elseif ($NoTest) { Say 'DONE (not tested in a slide show).' }
   else { Say 'DONE. The .pptm was run as a real (hidden) slide show on this PC and every page was live: loaded, script running, no script errors. Look at the pictures to judge the layout.' }
 } catch {

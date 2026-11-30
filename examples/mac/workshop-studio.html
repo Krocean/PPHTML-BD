@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>워크숍 운영 시뮬레이터</title>
+  <style>
+    html, body { margin: 0; min-height: 100%; background: #f8f7f3; }
+    #workshop-studio {
+      --ink: #171d30; --muted: #586172; --rule: #d9dbe0; --paper: #f8f7f3;
+      --navy: #151b32; --blue: #3e51d5; --guide: #424c64; --talk: #455bdd;
+      --qa: #a79def; --break: #f3ad79;
+      --gutter: clamp(22px,3.55vw,64px);
+      color: var(--ink); background: var(--paper); min-height: 100vh; width: 100%;
+      font: 16px/1.4 "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+      font-variant-numeric: tabular-nums; word-break: keep-all; text-align: left;
+      -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+    }
+    #workshop-studio *, #workshop-studio *::before, #workshop-studio *::after { box-sizing: border-box; }
+    #workshop-studio [hidden] { display: none !important; }
+    #workshop-studio :is(h1,h2,h3,p) { margin: 0; }
+    #workshop-studio button, #workshop-studio input, #workshop-studio select { font: inherit; color: inherit; }
+    #workshop-studio button, #workshop-studio select, #workshop-studio input[type=range] { cursor: pointer; }
+    #workshop-studio button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: none; white-space: nowrap; }
+    #workshop-studio button:active:not(:disabled) { transform: translateY(1px); }
+    #workshop-studio :is(button,input,select,.block):focus-visible { outline: 3px solid #e7823b; outline-offset: 3px; }
+    #workshop-studio :disabled { opacity: .45; cursor: default; }
+    #workshop-studio .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    #workshop-studio .hero { position: relative; isolation: isolate; overflow: hidden; background: var(--navy); color: white; }
+    #workshop-studio .contours { position: absolute; inset: 0 0 0 auto; width: 40%; height: 100%; z-index: -1; pointer-events: none; }
+    #workshop-studio .mast, #workshop-studio .readout, #workshop-studio .editor { width: 100%; max-width: 1660px; margin-inline: auto; padding-inline: var(--gutter); }
+    #workshop-studio .mast { display: flex; align-items: center; justify-content: space-between; padding-top: 19px; gap: 12px; }
+    #workshop-studio .identity { display: flex; align-items: center; gap: 11px; }
+    #workshop-studio .mark { width: 34px; height: 34px; flex: none; }
+    #workshop-studio h1 { font-weight: 740; font-size: clamp(20px,1.75vw,29px); letter-spacing: -.065em; }
+    #workshop-studio #reset { color: #e4e8f5; font-size: 13px; font-weight: 600; padding: 6px 10px; border: 1px solid #525a72; border-radius: 7px; background: #182038; }
+    #workshop-studio #reset:hover { background: #2e3858; border-color: #a7b3da; }
+    #workshop-studio #reset .icon { width: 15px; height: 15px; }
+    #workshop-studio .readout { display: grid; grid-template-columns: minmax(150px,.86fr) minmax(155px,1fr) minmax(210px,1.45fr); align-items: center; padding-block: 17px 26px; padding-right: max(var(--gutter), 24%); }
+    #workshop-studio .metric { min-width: 0; }
+    #workshop-studio .metric + .metric { border-left: 1px solid #40465d; padding-left: clamp(16px,3vw,50px); }
+    #workshop-studio .metric-title { font-size: 14px; font-weight: 600; color: #bdc5dc; letter-spacing: -.03em; }
+    #workshop-studio .metric-figure { display: flex; align-items: baseline; gap: 5px; }
+    #workshop-studio #total, #workshop-studio #endTime { font-family: "Inter", "Helvetica Neue", Arial, sans-serif; font-weight: 555; line-height: 1.02; letter-spacing: -.066em; }
+    #workshop-studio #total { font-size: clamp(50px,5.7vw,82px); }
+    #workshop-studio #endTime { font-size: clamp(42px,4.2vw,67px); }
+    #workshop-studio .unit { margin-left: 2px; color: #c5cde1; font-size: 24px; font-weight: 550; }
+    #workshop-studio #endDay:not(:empty) { display: inline-block; color: #fcba88; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    #workshop-studio #budgetMetric { max-width: 335px; }
+    #workshop-studio #slack { display: block; margin-block: 1px 8px; font-size: clamp(23px,2.45vw,38px); line-height: 1.17; letter-spacing: -.055em; color: #eeeefe; }
+    #workshop-studio .meter { height: 7px; max-width: 205px; position: relative; overflow: hidden; border-radius: 2px; background: #404961; }
+    #workshop-studio .meter::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg,transparent 0,transparent calc(8.333% - 2px),#1e263f calc(8.333% - 2px),#1e263f 8.333%); }
+    #workshop-studio #budgetBar { display:block; height: 100%; background: #a9a8ff; transition: width .16s ease; }
+    #workshop-studio .over #slack { color: #ffbb8d; }
+    #workshop-studio .over #budgetBar { background: #ffae79; }
+    #workshop-studio .editor { display: grid; grid-template-columns: minmax(0, 2.38fr) minmax(253px,1fr); gap: clamp(22px,3vw,52px); padding-block: 26px 24px; align-items: start; }
+    #workshop-studio .workspace, #workshop-studio .settings { min-width: 0; }
+    #workshop-studio .settings { border-left: 1px solid var(--rule); padding-left: clamp(20px,2.6vw,44px); }
+    #workshop-studio .tabbar { display: flex; gap: 5px; padding: 4px; width: fit-content; max-width: 100%; border-radius: 10px; background: #e7e7e6; }
+    #workshop-studio .tabbar button { min-height: 34px; padding: 5px 15px; border-radius: 7px; color: #52596a; font-weight: 650; font-size: 14px; }
+    #workshop-studio .tabbar button:hover { background: #d9dbe2; }
+    #workshop-studio .tabbar button[aria-pressed=true] { background: #fff; color: #222c53; box-shadow: 0 1px 4px #151b3225; }
+    #workshop-studio .tabbar .icon { width: 16px; height: 16px; }
+    #workshop-studio .section-title { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 17px 0 9px; }
+    #workshop-studio .section-title h2, #workshop-studio .settings h2, #workshop-studio #diff { font-size: clamp(22px,2.1vw,32px); line-height: 1.28; font-weight: 750; letter-spacing: -.065em; }
+    #workshop-studio .boundaries { font: 600 14px/1.3 "Inter", "Helvetica Neue", Arial, sans-serif; color: var(--muted); letter-spacing: -.02em; }
+    #workshop-studio #timeline { display: block; width: 100%; height: clamp(164px,23.5vh,245px); overflow: visible; touch-action: manipulation; }
+    #workshop-studio .axis { stroke: #bdc3cf; stroke-width: 1; }
+    #workshop-studio .guide-line { stroke: #bdc3cf; stroke-width: 1; stroke-dasharray: 2 4; }
+    #workshop-studio .tick-label { font: 600 12px/1 "Inter","Helvetica Neue",Arial,sans-serif; fill: #515a6b; }
+    #workshop-studio .track-label { fill: #333c50; font-size: 14px; font-weight: 700; }
+    #workshop-studio .block { cursor: pointer; }
+    #workshop-studio .block-label { fill: white; font-size: 12px; font-weight: 700; pointer-events: none; }
+    #workshop-studio .block[aria-pressed=true] rect, #workshop-studio .block:hover rect { stroke: var(--ink); stroke-width: 2; }
+    #workshop-studio .block:focus-visible { outline: none; }
+    #workshop-studio .block:focus-visible rect { stroke: #bd500b; stroke-width: 3; }
+    #workshop-studio .detail { --selection: var(--talk); display:flex; gap: 10px 15px; justify-content: space-between; align-items:center;
+      background: #efeff8; border: 1px solid #d7daeb; border-left: 4px solid var(--selection);
+      border-radius: 3px 10px 10px 3px; padding: 12px 14px; margin-top: 8px; }
+    #workshop-studio .detail-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0 7px; color: #515970; font-size: 12px; font-weight: 650; }
+    #workshop-studio .detail-top output { font-family: "Inter",Arial,sans-serif; letter-spacing: .02em; }
+    #workshop-studio .detail-info { display:flex; align-items: baseline; flex-wrap: wrap; gap: 1px 11px; }
+    #workshop-studio #detailName { font-weight: 750; font-size: 21px; letter-spacing: -.06em; }
+    #workshop-studio #detailRange { color: #4b5367; font-size: 14px; font-weight: 550; }
+    #workshop-studio .seek { display: flex; align-items: center; gap: 5px; }
+    #workshop-studio .seek button, #workshop-studio .segment-chooser select { height: 34px; background-color: #fff; border: 1px solid #bdc2d5; border-radius: 6px; }
+    #workshop-studio .seek button { width: 34px; padding: 0; color: #414967; }
+    #workshop-studio .seek button:hover:not(:disabled) { background-color: #e1e4fd; border-color: var(--blue); }
+    #workshop-studio .segment-chooser select { max-width: 145px; padding: 0 5px; font-size: 13px; color: #37405c; }
+    #workshop-studio .mix { margin-top: 18px; }
+    #workshop-studio .mix-head { display: flex; gap: 12px 18px; flex-wrap: wrap; align-items: baseline; justify-content: space-between; }
+    #workshop-studio .mix-head h3 { font-size: 16px; font-weight: 700; letter-spacing: -.04em; }
+    #workshop-studio .legend { display: flex; flex-wrap: wrap; gap: 4px 15px; color: #454c60; font-size: 13px; font-weight: 600; }
+    #workshop-studio .legend span { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
+    #workshop-studio .legend i { width: 8px; height: 8px; border-radius: 2px; }
+    #workshop-studio .mixbar { display: flex; gap: 2px; margin-top: 8px; height: 9px; border-radius: 3px; overflow: hidden; }
+    #workshop-studio .settings-head { display: flex; justify-content: space-between; align-items: center; min-height: 42px; }
+    #workshop-studio .settings-head .icon { width: 23px; height: 23px; color: #6b7181; }
+    #workshop-studio .ranges { margin-top: 10px; }
+    #workshop-studio .range-row { margin: 0 0 6px; }
+    #workshop-studio .label-pair { display: flex; justify-content: space-between; align-items: baseline; }
+    #workshop-studio .label-pair label, #workshop-studio .field { font-weight: 630; font-size: 15px; letter-spacing: -.035em; }
+    #workshop-studio .value { color: var(--blue); font-size: 19px; font-weight: 750; letter-spacing: -.04em; }
+    #workshop-studio input[type=range] { display: block; appearance: none; -webkit-appearance: none; width: 100%; margin: 0; height: 18px; border: none; background: transparent; }
+    #workshop-studio input[type=range]::-webkit-slider-runnable-track { height: 5px; border-radius: 4px; background: linear-gradient(to right,var(--blue) 0 var(--fill),#d9dbe3 var(--fill) 100%); }
+    #workshop-studio input[type=range]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 16px; height:16px; margin-top: -5.5px; border: 3px solid var(--blue); border-radius:50%; background:#fff; }
+    #workshop-studio input[type=range]::-moz-range-track { height: 5px; border-radius: 4px; background: #d9dbe3; }
+    #workshop-studio input[type=range]::-moz-range-progress { height: 5px; background:var(--blue); }
+    #workshop-studio input[type=range]::-moz-range-thumb { width:10px; height:10px; border:3px solid var(--blue); border-radius:50%; background:white; }
+    #workshop-studio .settings-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px 12px; padding-top: 10px; border-top: 1px solid var(--rule); margin-top: 11px; }
+    #workshop-studio .field { display:flex; flex-direction: column; gap: 4px; font-size:13px; color:var(--muted); }
+    #workshop-studio .field input, #workshop-studio .field select { width:100%; min-width:0; min-height: 35px; padding: 4px 7px; background: #fff; border-radius:6px; border:1px solid #bac0ce; color:var(--ink); font-size:15px; font-weight:600; }
+    #workshop-studio #fitBudget { width: 100%; min-height: 38px; border-radius:7px; margin-top: 14px; background: var(--blue); color: white; font-size:15px; font-weight:660; }
+    #workshop-studio #fitBudget:hover { background: #2c3ebd; }
+    #workshop-studio .footnote { color: var(--muted); font-size: 12px; margin-top: 7px; }
+    #workshop-studio .announcer { color: #263a99; font-weight: 650; font-size: 14px; }
+    #workshop-studio .announcer:not(:empty) { margin-top: 12px; border-left: 3px solid var(--blue); padding-left: 8px; }
+    #workshop-studio #diff { margin: 16px 0 10px; }
+    #workshop-studio .slots { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; }
+    #workshop-studio .slot { --slot-color: var(--talk); min-width: 0; border-top: 3px solid var(--slot-color); background: #eeeff8; border-radius: 2px 2px 7px 7px; padding: 10px 12px; }
+    #workshop-studio .slot-b { --slot-color: #c7784d; background: #f8eee5; }
+    #workshop-studio .slot h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; font-size: 15px; font-weight: 750; }
+    #workshop-studio .slot-total { font-size: 25px; letter-spacing: -.06em; line-height: 1.1; }
+    #workshop-studio .slot-meter { margin-block: 7px; background: #19213c16; height: 5px; border-radius: 2px; overflow:hidden; }
+    #workshop-studio .slot-meter span { display: block; height: 100%; background: var(--slot-color); }
+    #workshop-studio .cell-actions { display: flex; gap:5px; flex-wrap:wrap; }
+    #workshop-studio .cell-actions button { min-height: 29px; padding: 4px 8px; border: 1px solid #3945654d; border-radius: 5px; background: #ffffffa8; font-weight: 650; font-size: 12px; }
+    #workshop-studio .cell-actions button:hover { background: #fff; border-color: var(--slot-color); }
+    #workshop-studio table { border-collapse: collapse; table-layout: fixed; width: 100%; margin-top: 12px; font-size:14px; }
+    #workshop-studio th, #workshop-studio td { border-bottom: 1px solid var(--rule); text-align: right; padding: 5px 3px; overflow-wrap: anywhere; }
+    #workshop-studio th:first-child { text-align: left; width: 27%; }
+    #workshop-studio tbody th { font-weight: 600; color: var(--muted); }
+    #workshop-studio thead th { font-size: 12px; color: var(--muted); }
+    #workshop-studio tr.different td { font-weight: 700; }
+    #workshop-studio tr.different td:nth-child(2) { color: #3648b6; }
+    #workshop-studio tr.different td:nth-child(3) { color: #955327; }
+    #workshop-studio .visually-hidden { position: absolute; width:1px; height:1px; overflow:hidden; clip-path: inset(50%); white-space:nowrap; }
+    @media (min-width: 1450px) and (min-height:850px) {
+      #workshop-studio .editor { padding-top: 36px; }
+      #workshop-studio .mast { padding-top: 25px; }
+      #workshop-studio .readout { padding-block: 25px 36px; }
+      #workshop-studio .range-row { margin-bottom: 14px; }
+      #workshop-studio .settings-grid { gap: 15px; }
+    }
+    @media (max-width: 960px) {
+      #workshop-studio { --gutter: 22px; }
+      #workshop-studio .editor { grid-template-columns: minmax(0,1.95fr) minmax(214px,1fr); gap: 18px; padding-top: 17px; }
+      #workshop-studio .settings { padding-left: 16px; }
+      #workshop-studio .field input[type=time] { padding-inline: 4px; font-size: 14px; }
+      #workshop-studio .field input[type=time]::-webkit-calendar-picker-indicator { width: 13px; margin: 0; padding: 0; }
+      #workshop-studio .readout { padding-right: 15%; }
+      #workshop-studio .detail { flex-wrap: wrap; }
+      #workshop-studio .detail-info { gap: 2px 7px; }
+      #workshop-studio .tabbar button { padding-inline: 12px; }
+      #workshop-studio .section-title { margin-top: 14px; }
+    }
+    @media (max-height: 610px) and (min-width: 701px) {
+      #workshop-studio .mast { padding-top: 9px; }
+      #workshop-studio .mark { width: 27px; height: 27px; }
+      #workshop-studio .readout { padding-block: 6px 12px; }
+      #workshop-studio #total { font-size: 43px; }
+      #workshop-studio #endTime { font-size: 35px; }
+      #workshop-studio .editor { padding-block: 12px; }
+      #workshop-studio .section-title { margin: 10px 0 3px; }
+      #workshop-studio #timeline { height: 138px; }
+      #workshop-studio .detail { padding: 7px 9px; margin-top: 4px; }
+      #workshop-studio .mix { margin-top: 10px; }
+      #workshop-studio .ranges { margin-top: 3px; }
+      #workshop-studio .range-row { margin-bottom: 1px; }
+      #workshop-studio .settings-grid { margin-top: 4px; padding-top: 5px; gap: 4px 8px; }
+      #workshop-studio #fitBudget { margin-top: 8px; }
+    }
+    @media (max-width: 700px) {
+      #workshop-studio { --gutter: clamp(14px,4vw,24px); }
+      #workshop-studio .mast { padding-top: 13px; }
+      #workshop-studio .identity { gap: 7px; }
+      #workshop-studio .mark { width: 28px; height: 28px; }
+      #workshop-studio h1 { font-size: 19px; }
+      #workshop-studio #reset { padding: 5px 7px; font-size: 12px; }
+      #workshop-studio .readout { grid-template-columns: .8fr .95fr 1.2fr; padding: 18px var(--gutter); }
+      #workshop-studio .metric + .metric { padding-left: 9px; }
+      #workshop-studio .metric-title { font-size: 12px; }
+      #workshop-studio #total { font-size: 39px; }
+      #workshop-studio #endTime { font-size: 29px; }
+      #workshop-studio .unit { font-size: 15px; }
+      #workshop-studio #slack { font-size: 20px; margin-block: 3px; }
+      #workshop-studio .metric-figure { flex-wrap: wrap; gap: 0 2px; }
+      #workshop-studio .contours { opacity: .3; }
+      #workshop-studio .editor { display: flex; flex-direction: column; gap: 21px; }
+      #workshop-studio .workspace, #workshop-studio .settings { width: 100%; }
+      #workshop-studio .settings { padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--rule); }
+      #workshop-studio .detail { row-gap: 7px; }
+      #workshop-studio .legend { gap: 3px 9px; }
+      #workshop-studio .ranges { margin-top: 4px; }
+      #workshop-studio #timeline { height: 153px; }
+      #workshop-studio .range-row { margin-bottom:9px; }
+    }
+    @media (prefers-reduced-motion: reduce) { #workshop-studio * { transition: none !important; } }
+  </style>
+</head>
+<body>
+<main id="workshop-studio">
+  <div class="hero">
+    <svg class="contours" aria-hidden="true" viewBox="0 0 460 180" preserveAspectRatio="xMaxYMid slice">
+      <defs><linearGradient id="studio-wave" x2="1" y2=".35" gradientUnits="objectBoundingBox"><stop stop-color="#485275" stop-opacity=".08"/><stop offset=".35" stop-color="#8589ec" stop-opacity=".5"/><stop offset=".72" stop-color="#ada7ed" stop-opacity=".82"/><stop offset="1" stop-color="#e8ad98" stop-opacity=".75"/></linearGradient></defs>
+      <g fill="none" stroke="url(#studio-wave)" stroke-width="1.05"><path d="M-75 179 C90 190 106 92 201 97 S306 176 455 -72"/><path d="M-72 181 C95 187 104.5 88.2 204.5 95.6 S308 172.4 458 -70.8"/><path d="M-69 183 C100 184 103 84.4 208 94.2 S310 168.8 461 -69.6"/><path d="M-66 185 C105 181 101.5 80.6 211.5 92.8 S312 165.2 464 -68.4"/><path d="M-63 187 C110 178 100 76.8 215 91.4 S314 161.6 467 -67.2"/><path d="M-60 189 C115 175 98.5 73 218.5 90 S316 158 470 -66"/><path d="M-57 191 C120 172 97 69.2 222 88.6 S318 154.4 473 -64.8"/><path d="M-54 193 C125 169 95.5 65.4 225.5 87.2 S320 150.8 476 -63.6"/><path d="M-51 195 C130 166 94 61.6 229 85.8 S322 147.2 479 -62.4"/><path d="M-48 197 C135 163 92.5 57.800000000000004 232.5 84.4 S324 143.6 482 -61.2"/><path d="M-45 199 C140 160 91 54 236 83 S326 140 485 -60"/><path d="M-42 201 C145 157 89.5 50.2 239.5 81.6 S328 136.4 488 -58.8"/><path d="M-39 203 C150 154 88 46.400000000000006 243 80.2 S330 132.8 491 -57.6"/><path d="M-36 205 C155 151 86.5 42.6 246.5 78.8 S332 129.2 494 -56.4"/><path d="M-33 207 C160 148 85 38.800000000000004 250 77.4 S334 125.6 497 -55.2"/><path d="M-30 209 C165 145 83.5 35 253.5 76 S336 122 500 -54"/><path d="M-27 211 C170 142 82 31.200000000000003 257 74.6 S338 118.4 503 -52.8"/><path d="M-24 213 C175 139 80.5 27.400000000000006 260.5 73.2 S340 114.8 506 -51.6"/><path d="M-21 215 C180 136 79 23.60000000000001 264 71.8 S342 111.2 509 -50.400000000000006"/><path d="M-18 217 C185 133 77.5 19.799999999999997 267.5 70.4 S344 107.6 512 -49.2"/><path d="M-15 219 C190 130 76 16 271 69 S346 104 515 -48"/><path d="M-12 221 C195 127 74.5 12.200000000000003 274.5 67.6 S348 100.39999999999999 518 -46.8"/><path d="M-9 223 C200 124 73 8.400000000000006 278 66.2 S350 96.8 521 -45.6"/><path d="M-6 225 C205 121 71.5 4.6000000000000085 281.5 64.80000000000001 S352 93.2 524 -44.400000000000006"/></g>
+    </svg>
+    <header class="mast">
+      <div class="identity">
+        <svg viewBox="0 0 36 36" class="mark" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#a5a5fc"/><path d="M8 24V15h5v9zm7 0V9h5v15zm7 0V12h5v12z" fill="#161c32"/></svg>
+        <h1>워크숍 운영 시뮬레이터</h1>
+      </div>
+      <button type="button" id="reset"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 9a8 8 0 1 1 0 6m0-11v5h5"/></svg>입력 초기화</button>
+    </header>
+    <section class="readout" aria-label="현재 운영안 결과">
+      <div class="metric"><div class="metric-title">총 소요 시간</div><div class="metric-figure"><strong id="total">60</strong><span class="unit">분</span></div></div>
+      <div class="metric"><div class="metric-title">종료 시각</div><div class="metric-figure"><strong id="endTime">10:30</strong><span id="endDay"></span></div></div>
+      <div class="metric" id="budgetMetric"><div class="metric-title" id="budgetLabel">배정 시간 70분</div><strong id="slack">10분 여유</strong><div class="meter" aria-hidden="true"><span id="budgetBar"></span></div></div>
+    </section>
+  </div>
+  <div class="editor">
+    <section class="workspace" aria-label="진행 시간표와 운영안 비교">
+      <nav class="tabbar" aria-label="보기 선택">
+        <button type="button" id="view-schedule" aria-controls="schedule-panel" aria-pressed="true"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 6h11M7 12h13M4 18h10"/></svg>진행 시간표</button>
+        <button type="button" id="view-compare" aria-controls="compare-panel" aria-pressed="false"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 20V9h6v11zm10 0V4h6v16z"/></svg>A·B안 비교</button>
+      </nav>
+      <div id="schedule-panel">
+        <div class="section-title"><h2>시간대별 진행 순서</h2><span id="bounds" class="boundaries">09:30 – 10:30</span></div>
+        <svg id="timeline" role="group" aria-label="구간을 선택할 수 있는 워크숍 시간표"></svg>
+        <div class="detail">
+          <div>
+            <div class="detail-top">선택 구간 <output id="selectionCount"></output></div>
+            <div class="detail-info"><strong id="detailName">1팀 발표</strong><p id="detailRange">09:35 – 09:40 · 5분</p></div>
+          </div>
+          <div class="seek">
+            <label class="segment-chooser" for="segment"><span class="visually-hidden">구간 선택</span><select id="segment"></select></label>
+            <button type="button" id="previous" aria-label="이전 구간" title="이전 구간"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><button type="button" id="next" aria-label="다음 구간" title="다음 구간"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <section class="mix" aria-labelledby="mix-title">
+          <div class="mix-head"><h3 id="mix-title">활동별 소요 시간</h3><div id="mixLegend" class="legend"></div></div>
+          <div class="mixbar" id="mixBar" aria-hidden="true"></div>
+        </section>
+      </div>
+      <div id="compare-panel" hidden>
+        <h2 id="diff"></h2>
+        <div class="slots">
+            <article class="slot slot-a"><h3>A안 <span id="totalA" class="slot-total"></span></h3>
+              <div class="slot-meter" aria-hidden="true"><span id="meterA"></span></div>
+              <div class="cell-actions"><button type="button" id="saveA" aria-label="현재 설정을 A안에 저장">현재안 저장</button><button type="button" id="loadA" aria-label="A안 적용">적용</button></div></article>
+            <article class="slot slot-b"><h3>B안 <span id="totalB" class="slot-total"></span></h3>
+              <div class="slot-meter" aria-hidden="true"><span id="meterB"></span></div>
+              <div class="cell-actions"><button type="button" id="saveB" aria-label="현재 설정을 B안에 저장">현재안 저장</button><button type="button" id="loadB" aria-label="B안 적용">적용</button></div></article>
+        </div>
+        <table aria-label="두 운영안의 배정 내역"><thead><tr><th scope="col">운영 조건</th><th scope="col">A안</th><th scope="col">B안</th></tr></thead><tbody id="comparison"></tbody></table>
+      </div>
+      <p id="actionFeedback" class="announcer" aria-live="polite" role="status"></p>
+    </section>
+    <section class="settings" aria-labelledby="settings-title">
+      <div class="settings-head"><h2 id="settings-title">운영 조건</h2><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 7h6m5 0h7M3 17h10m5 0h3M9 4v6m5 4v6"/></svg></div>
+      <div class="ranges">
+          <div class="range-row">
+            <div class="label-pair"><label for="teams">참여 팀</label><output class="value" for="teams" id="teamsValue">6팀</output></div>
+            <input id="teams" type="range" min="1" max="12" value="6">
+          </div>
+          <div class="range-row">
+            <div class="label-pair"><label for="talk">팀당 발표</label><output class="value" for="talk" id="talkValue">5분</output></div>
+            <input id="talk" type="range" min="1" max="15" value="5">
+          </div>
+          <div class="range-row">
+            <div class="label-pair"><label for="qa">팀당 질의응답</label><output class="value" for="qa" id="qaValue">2분</output></div>
+            <input id="qa" type="range" min="0" max="8" value="2">
+          </div>
+      </div>
+      <div class="settings-grid">
+        <label class="field" for="pause">휴식 길이<select id="pause"><option value="0">휴식 없음</option><option value="3">3분</option><option value="5">5분</option><option value="8" selected>8분</option><option value="10">10분</option><option value="15">15분</option></select></label>
+        <label class="field" for="batch">휴식 간격<select id="batch"></select></label>
+        <label class="field" for="start">시작 시각<input id="start" type="time" value="09:30" required></label>
+        <label class="field" for="budget">배정 시간(분)<input id="budget" type="number" min="1" max="600" step="1" value="70" required></label>
+      </div>
+      <button id="fitBudget" type="button" title="배정 시간에 맞춰 팀당 발표 시간 조정"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="m4 18 6-7 4 3 6-9m-5 0h5v5"/></svg>발표 시간 맞추기</button>
+      <p class="footnote">시작 안내와 마무리에 각각 5분을 배정합니다.</p>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  "use strict";
+  const root = document.getElementById("workshop-studio");
+  const el = id => root.querySelector("#" + id);
+  const initial = {teams: 6, talk: 5, qa: 2, batch: 3, pause: 8, start: "09:30", budget: 70};
+  const snapshots = {A: {...initial}, B: {...initial, teams: 8, talk: 4, batch: 4, pause: 5}};
+  const tracks = [
+    {key: "guide", label: "안내", color: "#424c64"},
+    {key: "talk", label: "발표", color: "#455bdd"},
+    {key: "qa", label: "질의", color: "#a79def"},
+    {key: "break", label: "휴식", color: "#f3ad79"}
+  ];
+  const svgNamespace = "http://www.w3.org/2000/svg";
+  let current = {...initial};
+  let activeKey = "talk-1";
+  let schedule = [];
+
+  function timeParts(minutes) {
+    const day = Math.floor(minutes / 1440);
+    return {
+      clock: String(Math.floor(minutes / 60) % 24).padStart(2,"0") + ":" + String(minutes % 60).padStart(2,"0"),
+      day: day ? "다음 날" : ""
+    };
+  }
+  function timeLabel(minutes) {
+    const parts = timeParts(minutes);
+    return [parts.day, parts.clock].filter(Boolean).join(" ");
+  }
+  function makeSchedule(plan) {
+    const [h,m] = plan.start.split(":").map(Number);
+    let minute = h * 60 + m;
+    const segments = [];
+    function add(key, name, track, length, shortLabel) {
+      segments.push({key, name, track, start: minute, end: minute + length, length, shortLabel});
+      minute += length;
+    }
+    add("open", "시작 안내", 0, 5, "시작");
+    for (let team = 1; team <= plan.teams; team++) {
+      add("talk-" + team, team + "팀 발표", 1, plan.talk, team + "팀");
+      if (plan.qa) add("qa-" + team, team + "팀 질의응답", 2, plan.qa, team + "팀");
+      if (plan.pause && team < plan.teams && team % plan.batch === 0) {
+        add("break-" + team, team + "팀 진행 후 휴식", 3, plan.pause, "휴식");
+      }
+    }
+    add("close", "마무리", 0, 5, "마침");
+    return segments;
+  }
+  function summarize(segments) {
+    const start = segments[0].start;
+    const end = segments[segments.length - 1].end;
+    return {start, end, total: end - start};
+  }
+  function marginLabel(value) { return value > 0 ? value + "분 여유" : value < 0 ? -value + "분 초과" : "정시 종료"; }
+
+  function svgNode(tag, attributes, text) {
+    const node = document.createElementNS(svgNamespace, tag);
+    for (const [key,value] of Object.entries(attributes)) node.setAttribute(key, value);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function drawTimeline(summary) {
+    const chart = el("timeline");
+    if (!chart.clientWidth || !chart.clientHeight) return;
+    const width = chart.clientWidth, height = chart.clientHeight;
+    chart.setAttribute("viewBox", "0 0 " + width + " " + height);
+    const drawing = document.createDocumentFragment();
+    const left = width < 460 ? 39 : 51, right = width - 3, span = right - left;
+    const rowHeight = (height - 33) / tracks.length;
+    const barHeight = Math.min(30, rowHeight - 7);
+    const x = minute => left + span * (minute - summary.start) / summary.total;
+    const rowY = index => 27 + index * rowHeight;
+    tracks.forEach((track,i) => {
+      const y = rowY(i);
+      drawing.append(svgNode("rect", {x: left, y, width: span, height: barHeight, rx: 3, fill: "#eaeaf0"}));
+      drawing.append(svgNode("text", {x: 0, y: y + barHeight / 2 + 5, class: "track-label"}, track.label));
+    });
+    const desiredStep = summary.total / Math.max(2, Math.floor(span / 87));
+    const step = [1,2,5,10,15,20,30,60,120,180,240].find(value => value >= desiredStep) || 300;
+    const ticks = [summary.start];
+    for (let tick = Math.ceil((summary.start + 1) / step) * step; tick < summary.end; tick += step) {
+      if (x(tick) - left > 43 && right - x(tick) > 43) ticks.push(tick);
+    }
+    ticks.push(summary.end);
+    drawing.append(svgNode("path", {d: "M" + left + " 20H" + right, class: "axis"}));
+    ticks.forEach((tick,index) => {
+      const tx = x(tick);
+      drawing.append(svgNode("path", {d: "M" + tx + " 18v5", class: "axis"}));
+      drawing.append(svgNode("path", {d: "M" + tx + " 25V" + (height - 3), class: "guide-line"}));
+      drawing.append(svgNode("text", {x: tx, y: 13, class: "tick-label",
+        "text-anchor": index === 0 ? "start" : index === ticks.length - 1 ? "end" : "middle"}, timeParts(tick).clock));
+    });
+    for (const seg of schedule) {
+      const y = rowY(seg.track), barX = x(seg.start);
+      const blockWidth = Math.max(.8, x(seg.end) - barX - .8);
+      const g = svgNode("g", {class: "block", "data-key": seg.key, role: "button", tabindex: "-1",
+        "aria-label": seg.name + " " + timeLabel(seg.start) + ", " + seg.length + "분", "aria-pressed": String(seg.key === activeKey)});
+      g.setAttribute("tabindex", seg.key === activeKey ? "0" : "-1");
+      g.append(svgNode("title", {}, seg.name + " · " + timeLabel(seg.start) + " – " + timeLabel(seg.end)));
+      g.append(svgNode("rect", {x: barX + .4, y, width: blockWidth, height: barHeight, rx: Math.min(4,blockWidth/2), fill: tracks[seg.track].color}));
+      if (blockWidth >= 32) {
+        const label = svgNode("text", {x: barX + blockWidth/2, y: y + barHeight/2 + 4.5, class: "block-label", "text-anchor": "middle"}, seg.shortLabel);
+        if (seg.track === 2 || seg.track === 3) label.style.fill = "#27243b";
+        g.append(label);
+      }
+      drawing.append(g);
+    }
+    chart.replaceChildren(drawing);
+  }
+  function updateSegmentOptions() {
+    const options = schedule.map(seg => {
+      const option = document.createElement("option");
+      option.value = seg.key;
+      option.textContent = timeLabel(seg.start) + "  ·  " + seg.name;
+      return option;
+    });
+    el("segment").replaceChildren(...options);
+  }
+  function updateMix() {
+    const totals = tracks.map(() => 0);
+    schedule.forEach(segment => { totals[segment.track] += segment.length; });
+    const legend = document.createDocumentFragment(), bars = document.createDocumentFragment();
+    tracks.forEach((track,i) => {
+      const label = document.createElement("span"), swatch = document.createElement("i");
+      swatch.style.backgroundColor = track.color;
+      label.append(swatch, track.label + " " + totals[i] + "분");
+      legend.append(label);
+      if (totals[i]) {
+        const bar = document.createElement("span");
+        bar.style.flex = totals[i] + " 1 0";
+        bar.style.backgroundColor = track.color;
+        bars.append(bar);
+      }
+    });
+    el("mixLegend").replaceChildren(legend);
+    el("mixBar").replaceChildren(bars);
+  }
+
+  function selectSegment(key, focusChart = false) {
+    const index = Math.max(0, schedule.findIndex(seg => seg.key === key));
+    const seg = schedule[index];
+    activeKey = seg.key;
+    el("segment").value = activeKey;
+    el("selectionCount").textContent = (index + 1) + " / " + schedule.length;
+    root.querySelector(".detail").style.setProperty("--selection", tracks[seg.track].color);
+    el("detailName").textContent = seg.name;
+    el("detailRange").textContent = timeLabel(seg.start) + " – " + timeLabel(seg.end) + " · " + seg.length + "분";
+    el("previous").disabled = index === 0;
+    el("next").disabled = index === schedule.length - 1;
+    for (const node of el("timeline").querySelectorAll("[data-key]")) {
+      const selected = node.dataset.key === activeKey;
+      node.setAttribute("aria-pressed", selected ? "true" : "false");
+      node.setAttribute("tabindex", selected ? "0" : "-1");
+      if (selected && focusChart) node.focus();
+    }
+  }
+  function moveSegment(step, focusChart) {
+    const index = schedule.findIndex(seg => seg.key === activeKey);
+    const target = schedule[Math.max(0,Math.min(schedule.length - 1, index + step))];
+    selectSegment(target.key, focusChart);
+  }
+  function comparePlans() {
+    const plans = [snapshots.A, snapshots.B];
+    const measures = plans.map(plan => summarize(makeSchedule(plan)));
+    const diff = measures[1].total - measures[0].total;
+    el("totalA").textContent = measures[0].total + "분";
+    el("totalB").textContent = measures[1].total + "분";
+    const longest = Math.max(measures[0].total, measures[1].total);
+    el("meterA").style.width = (100 * measures[0].total / longest) + "%";
+    el("meterB").style.width = (100 * measures[1].total / longest) + "%";
+    el("diff").textContent = diff ? "B안이 A안보다 " + Math.abs(diff) + "분 " + (diff > 0 ? "더 걸립니다." : "짧습니다.") : "두 안의 소요 시간이 같습니다.";
+    const rows = [
+      ["참여 팀", ...plans.map(p => p.teams + "팀")],
+      ["팀당 발표 / 질의", ...plans.map(p => p.talk + "분 / " + p.qa + "분")],
+      ["휴식", ...plans.map(p => p.pause ? p.batch + "팀마다 " + p.pause + "분" : "없음")],
+      ["시작 → 종료", ...measures.map(s => timeLabel(s.start) + " → " + timeLabel(s.end))],
+      ["배정 대비", ...plans.map((p,i) => marginLabel(p.budget - measures[i].total))]
+    ];
+    const body = document.createDocumentFragment();
+    for (const row of rows) {
+      const tr = document.createElement("tr");
+      tr.classList.toggle("different", row[1] !== row[2]);
+      row.forEach((value,i) => {
+        const cell = document.createElement(i === 0 ? "th" : "td");
+        if (i === 0) cell.scope = "row";
+        cell.textContent = value;
+        tr.append(cell);
+      });
+      body.append(tr);
+    }
+    el("comparison").replaceChildren(body);
+  }
+  function render() {
+    schedule = makeSchedule(current);
+    const summary = summarize(schedule);
+    const end = timeParts(summary.end);
+    const slack = current.budget - summary.total;
+    el("total").textContent = summary.total;
+    el("endTime").textContent = end.clock;
+    el("endDay").textContent = end.day;
+    el("budgetLabel").textContent = "배정 시간 " + current.budget + "분";
+    el("slack").textContent = marginLabel(slack);
+    el("budgetMetric").classList.toggle("over",slack < 0);
+    el("budgetBar").style.width = Math.min(100,100 * summary.total / current.budget) + "%";
+    el("bounds").textContent = timeLabel(summary.start) + " – " + timeLabel(summary.end);
+    for (const field of ["teams","talk","qa"]) {
+      const control = el(field);
+      const unit = field === "teams" ? "팀" : "분";
+      el(field + "Value").textContent = current[field] + unit;
+      control.setAttribute("aria-valuetext", current[field] + unit);
+      control.style.setProperty("--fill", 100 * (current[field] - control.min) / (control.max - control.min) + "%");
+    }
+    el("batch").disabled = current.pause === 0;
+    updateSegmentOptions();
+    updateMix();
+    drawTimeline(summary);
+    selectSegment(activeKey);
+    comparePlans();
+  }
+  function refill(plan) {
+    current = {...plan};
+    Object.keys(current).forEach(key => { el(key).value = current[key]; });
+    activeKey = "talk-1";
+    render();
+  }
+  function showView(view) {
+    for (const name of ["schedule","compare"]) {
+      el(name + "-panel").hidden = name !== view;
+      el("view-" + name).setAttribute("aria-pressed", String(name === view));
+    }
+    if (view === "schedule") drawTimeline(summarize(schedule));
+    el("actionFeedback").textContent = "";
+  }
+  for (let n = 1; n <= 12; n++) {
+    const option = document.createElement("option");
+    option.value = n; option.textContent = n + "팀마다"; el("batch").append(option);
+  }
+  for (const key of Object.keys(initial)) {
+    const field = el(key);
+    const update = () => {
+      if (!field.value || !field.validity.valid) return;
+      const value = key === "start" ? field.value : Number(field.value);
+      if (current[key] === value) return;
+      current[key] = value;
+      el("actionFeedback").textContent = "";
+      render();
+    };
+    field.addEventListener("input", update);
+    field.addEventListener("change", update);
+    field.addEventListener("blur", () => { if (!field.value || !field.validity.valid) field.value = current[key]; });
+  }
+  el("timeline").addEventListener("click", event => {
+    const block = event.target.closest("[data-key]");
+    if (block) selectSegment(block.dataset.key);
+  });
+  el("timeline").addEventListener("keydown", event => {
+    const block = event.target.closest("[data-key]");
+    if (!block) return;
+    if (event.key === "Enter" || event.key === " ") selectSegment(block.dataset.key, true);
+    else if (event.key === "ArrowRight" || event.key === "ArrowDown") moveSegment(1, true);
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") moveSegment(-1, true);
+    else return;
+    event.preventDefault();
+  });
+  el("previous").addEventListener("click",() => moveSegment(-1, false));
+  el("next").addEventListener("click",() => moveSegment(1, false));
+  el("segment").addEventListener("change", event => selectSegment(event.target.value));
+  ["schedule","compare"].forEach(view => el("view-" + view).addEventListener("click",() => showView(view)));
+  for (const slot of ["A","B"]) {
+    el("save" + slot).addEventListener("click",() => {
+      snapshots[slot] = {...current}; comparePlans();
+      el("actionFeedback").textContent = "현재 설정을 " + slot + "안에 저장했습니다.";
+    });
+    el("load" + slot).addEventListener("click",() => {
+      refill(snapshots[slot]); el("actionFeedback").textContent = slot + "안을 운영 조건에 적용했습니다.";
+    });
+  }
+  el("reset").addEventListener("click",() => {
+    refill(initial); el("actionFeedback").textContent = "운영 조건을 처음 값으로 돌렸습니다.";
+  });
+  el("fitBudget").addEventListener("click",() => {
+    const otherMinutes = summarize(schedule).total - current.teams * current.talk;
+    const minimum = Number(el("talk").min);
+    const minimumTotal = otherMinutes + current.teams * minimum;
+    if (minimumTotal > current.budget) {
+      el("actionFeedback").textContent = "팀당 최소 발표 " + minimum + "분을 배정하려면 전체 시간이 " + (minimumTotal - current.budget) + "분 더 필요합니다.";
+      return;
+    }
+    current.talk = Math.min(Number(el("talk").max), Math.floor((current.budget - otherMinutes) / current.teams));
+    el("talk").value = current.talk;
+    render();
+    el("actionFeedback").textContent = "팀당 발표를 " + current.talk + "분으로 맞췄습니다.";
+  });
+  refill(initial);
+  if ("ResizeObserver" in window) {
+    const observer = new ResizeObserver(() => {
+      if (!el("schedule-panel").hidden) drawTimeline(summarize(schedule));
+    });
+    observer.observe(el("timeline"));
+  } else {
+    window.addEventListener("resize", () => drawTimeline(summarize(schedule)));
+  }
+})();
+</script>
+</body>
+</html>

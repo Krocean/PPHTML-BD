@@ -18,7 +18,7 @@ try {
   if (-not (Test-Path -LiteralPath $dest)) { New-Item -ItemType Directory -Force $dest | Out-Null }
   $work = New-WorkDir 'pack'
   $zipTmp = Join-Path $work 'ppt-html.zip'
-  $skip = @('(^|\\)\.git(\\|$)', '^dev\\(node_modules|out)\\', '^dev\\package-lock\.json$', '\.(bak|tmp|log)$')
+  $skip = @('(^|\\)\.git(\\|$)', '(^|\\)__pycache__\\', '^dev\\(node_modules|out)\\', '^dev\\package-lock\.json$', '\.(bak|tmp|log)$')
   if ($NoFonts) { $skip += '^assets\\fonts\\.*\.(ttf|otf)$' }
   $files = @(Get-ChildItem -LiteralPath $skill -Recurse -File | Where-Object {
     $rel = $_.FullName.Substring($skill.Length).TrimStart('\')
@@ -52,7 +52,7 @@ try {
   if ($note) { Say $note }
   foreach ($x in $skipped) { Say "WARNING: not packed, because PowerShell may not read it on this PC (security software): $x" }
   Say ''
-  Say 'To install on another PC: unzip so that %USERPROFILE%\.claude\skills\ppt-html\SKILL.md (Claude Code) or %USERPROFILE%\.agents\skills\ppt-html\SKILL.md (Codex, Gemini CLI) exists, then run scripts\doctor.ps1 there.'
+  Say 'Unzip the skill and follow the Mac or Windows instructions in the install note. To view a finished presentation, share just its portable .pptm.'
 } catch {
   $exit = 1
   Say "FAILED: $($_.Exception.Message)"

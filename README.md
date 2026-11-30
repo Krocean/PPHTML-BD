@@ -27,7 +27,7 @@ AI(Claude Code·Codex·Gemini CLI)에게 "이 내용을 눌러 볼 수 있는 �
 
 **[▶ 브라우저로 바로 보기](https://krocean.github.io/ppt-html-examples/)** · [English](README-EN.md) · [예시 덱 18개](https://github.com/Krocean/ppt-html-examples) · [설치](#설치) · [변경 이력](CHANGELOG.md) · [동작 원리](references/how-it-works.md) · [써 본 결과 나누기](https://github.com/Krocean/PPHTML-BD/discussions)
 
-> 지금은 **Windows 10/11 + PowerPoint 데스크톱 앱** 에서 만듭니다. 만든 웹 버전 `.html` 은 Mac·휴대폰에서도 열립니다. Mac 지원은 추가할 예정입니다.
+> **Windows에서 만들든 Mac에서 만들든 `.pptm` 한 파일이 Windows와 Mac에서 같은 화면으로 움직입니다.** 모든 HTML 장에 Windows 실행부(매크로 + Edge)와 Mac·Microsoft 365용 대화형 콘텐츠가 함께 들어갑니다. 실제 PowerPoint for Mac 16.115와 Windows PowerPoint 16.0.20625에서 Windows 제작본은 Mac에서, Mac 제작본은 Windows에서 HTML 장째로 움직였습니다. Mac에서 `.pptm`을 열면 매크로 질문이 한 번 나오는데, 어느 쪽을 눌러도 HTML 장은 움직입니다(모르면 **Disable Macros**). HTML 장을 누른 뒤에는 **Esc**를 한 번 누르고 방향키로 넘깁니다. 웹 버전 `.html`은 휴대폰에서도 열립니다. **[워크숍 예제](examples/mac/Workshop-Mac.pptm)** · [Windows·Mac 호환과 검증](references/mac-powerpoint.md)
 
 ![평범한 슬라이드에서 슬라이드 쇼를 시작하면 슬라이드가 타 들어가며 로켓이 발사되는 실제 녹화 화면](assets/spacex.gif)
 
@@ -72,15 +72,16 @@ AI(Claude Code·Codex·Gemini CLI)에게 "이 내용을 눌러 볼 수 있는 �
 
 - 슬라이드 쇼가 시작되면 파일 안의 작은 매크로가 **Microsoft Edge 의 엔진(WebView2)** 을 슬라이드 쇼 창 안, HTML 자리 위에 정확히 띄웁니다. 페이지는 파일 안에 들어 있습니다.
 - WebView2 가 없는 PC 에서는 Internet Explorer 11 엔진과 자동 변환한 사본으로 내려가고, 그것도 안 되면 같은 자리의 정지 그림이 보입니다. 파일이 깨지지 않습니다.
-- 매크로를 쓸 수 없는 곳(Mac, 웹 PowerPoint, 매크로 금지 회사)에는 함께 만들어지는 **웹 버전 `.html`** 을 주면 됩니다.
+- 같은 HTML 자리에 페이지를 Microsoft 365 **대화형 콘텐츠**로도 담습니다. PowerPoint for Mac과 매크로가 막힌 최신 Windows PowerPoint는 이것을 매크로 없이 돌립니다. Windows에서 매크로가 돌면 쇼 동안 이것을 숨겨 페이지가 한 번만 돕니다. Mac에서는 매크로가 아무 일도 하지 않습니다.
+- Microsoft 365에서 HTML을 재생할 수 없는 수신자에게도 선택지를 주려면 기본 슬라이드 이동 단추와 결과 장을 함께 만드세요. 브라우저용 단일 HTML도 따로 만들 수 있습니다.
 
 자세한 원리는 [references/how-it-works.md](references/how-it-works.md).
 
 ## 필요한 것
 
-- Windows 10 / 11 PC. Mac 은 아직 안 됩니다.
-- PowerPoint 데스크톱 앱(Microsoft 365 또는 Office 2013 이상). 웹 PowerPoint 로는 만들 수 없습니다.
-- 스킬을 쓸 수 있는 AI 에이전트 중 하나.
+- **Mac에서 제작**하려면 Python 3.9 이상이 필요합니다. Python 패키지를 설치할 필요는 없습니다. 예제처럼 PNG 미리보기를 자동 생성하려면 Chrome 또는 Edge를 사용합니다. PNG를 직접 지정할 수도 있습니다. Windows 실행부도 자동으로 들어갑니다.
+- **Windows에서 제작**하려면 Windows 10 / 11과 PowerPoint 데스크톱 앱(Microsoft 365 또는 Office 2013 이상)이 필요합니다. 같은 파일을 Mac에서도 움직이게 하려면 **Python 3.9 이상**도 설치해 두세요. 없으면 경고가 나오고 Mac에서는 그림으로 보입니다.
+- AI에 제작을 맡기려면 아래 에이전트 중 하나를 사용합니다. 두 제작 경로 모두 터미널에서 직접 실행할 수 있습니다.
 
 | AI | 쓰는 프로그램 |
 |---|---|
@@ -88,12 +89,11 @@ AI(Claude Code·Codex·Gemini CLI)에게 "이 내용을 눌러 볼 수 있는 �
 | GPT | OpenAI Codex (Codex 앱, 또는 터미널의 `codex`) |
 | Gemini | Gemini CLI (터미널의 `gemini`) |
 
-claude.ai·ChatGPT·Gemini 의 웹 채팅창에서는 동작하지 않습니다. 그쪽 환경에는 Windows 와 PowerPoint 가 없기 때문입니다.
-- Microsoft Edge 는 Windows 에 기본으로 들어 있습니다. 그 밖에 따로 설치할 프로그램은 없고, 만들 때 인터넷도 필요 없습니다.
+기존 Windows VBA 제작기는 로컬 PowerPoint와 Windows에 들어 있는 Edge를 사용합니다.
 
 ## 설치
 
-아래 방법 중 하나만 하면 됩니다.
+아래 방법 중 하나만 하면 됩니다. Mac은 [Mac에서 만들기](#mac에서-만들기)를 보세요.
 
 ### 방법 1. AI 에게 맡기기 (가장 쉬움)
 
@@ -144,6 +144,14 @@ Claude Code 에 이 한 줄을 입력합니다(Claude Code 2.1.275 이상). 새 
 npx skills add Krocean/PPHTML-BD -g
 ```
 
+### Mac에서 만들기
+
+Mac에서 **보기만 할 때**는 위의 PPTM 예제를 바로 열면 됩니다. **만들 때**는 Python 3.9 이상(macOS에 들어 있는 `/usr/bin/python3`도 됩니다)으로, 이 저장소 폴더의 터미널에서 다음을 실행합니다. AI 스킬로 쓰려면 Codex·Gemini는 `~/.agents/skills/ppt-html`, Claude Code는 `~/.claude/skills/ppt-html`에 저장소를 둡니다. Windows 실행부도 자동으로 들어가서, 만든 파일은 Windows PowerPoint에서도 그대로 움직입니다.
+
+```sh
+python3 scripts/portable_pptm.py -o 발표.pptm 첫장.html 둘째장.html
+```
+
 ### 설치 확인
 
 쓰는 AI 를 다시 시작하고 이렇게 말합니다.
@@ -172,7 +180,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\html2ppt.ps1 -Job C:
 
 ### 처음 쓸 때 Star 를 한 번 여쭤봅니다
 
-처음으로 무언가를 만들어 달라고 하면, AI 가 시작하기 전에 이 저장소에 Star(★)를 눌러도 되는지 **한 번** 묻습니다.
+Windows 제작 경로를 처음 쓸 때 AI가 이 저장소에 Star(★)를 눌러도 되는지 **한 번** 묻습니다.
 
 - "예"라고 하면: [GitHub CLI](https://cli.github.com/)(`gh`)로 로그인돼 있으면 그 계정으로 바로 누르고, 아니면 저장소 페이지를 브라우저로 열어 드립니다(직접 누릅니다).
 - "아니요"라고 하면: 그냥 넘어가고 다시 묻지 않습니다. **기능은 똑같습니다.**
@@ -181,23 +189,25 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\html2ppt.ps1 -Job C:
 
 ## 만든 파일을 열 때
 
-- 처음 열면 노란 줄의 **[콘텐츠 사용]** 을 눌러야 움직입니다(매크로). **슬라이드 쇼(F5)** 에서만 움직이고 편집 화면에서는 정지 그림입니다.
-- 메일로 받은 파일은 Windows 가 매크로를 막습니다. 파일 속성에서 **[차단 해제]** 후 엽니다.
+- **Mac**에서는 슬라이드 쇼로 엽니다. HTML 장은 매크로를 허용하지 않아도 움직입니다. 청중에게 보이는 슬라이드 쇼 화면에서 조작합니다.
+- **Windows**에서는 처음 열 때 노란 줄의 **[콘텐츠 사용]** 을 누르면 모든 기능(페이지 안의 장 넘기기, 파일에 남는 저장, 장 고르기)이 움직입니다. 매크로가 막혀 있어도 대화형 콘텐츠를 지원하는 Microsoft 365 PowerPoint에서는 HTML 장이 움직입니다. **슬라이드 쇼(F5)** 에서만 움직이고 편집 화면에서는 정지 그림입니다.
+- Windows에서 메일로 받은 파일에는 매크로 차단이 적용될 수 있습니다.
 
 ## 자주 막히는 곳
 
 | 상황 | 이렇게 해 보세요 |
 |---|---|
-| Mac 이에요 | 아직 안 됩니다(추가 예정). Windows PC 에서 만든 웹 버전 `.html` 은 Mac 에서도 열립니다. |
+| Mac에서 만들거나 Mac 사용자에게 보내고 싶어요 | Mac에서는 `python3 scripts/portable_pptm.py -o 발표.pptm 첫장.html 둘째장.html`로 만듭니다. Windows에서는 평소처럼 만들면 됩니다(Python 3.9 이상이 있으면 Mac용이 자동으로 함께 들어갑니다). [Windows·Mac 안내](references/mac-powerpoint.md) |
 | 웹 채팅창(claude.ai, ChatGPT, Gemini)에서 안 돼요 | Claude Code, Codex, Gemini CLI 에서만 동작합니다. 위 "필요한 것"을 봐 주세요. |
 | AI 가 스킬을 모르는 것 같아요 | `SKILL.md` 가 이 위치에 있는지 봅니다. Claude Code 는 `%USERPROFILE%\.claude\skills\ppt-html\SKILL.md`, Codex·Gemini CLI 는 `%USERPROFILE%\.agents\skills\ppt-html\SKILL.md`. 그다음 그 AI 를 다시 시작합니다. |
-| HTML 이 안 움직이고 그림만 보여요 | 슬라이드 쇼(F5)인지, 노란 줄의 [콘텐츠 사용]을 눌렀는지 봅니다. 메일·메신저로 받은 파일이면 속성에서 [차단 해제]를 합니다. |
-| 회사 PC 라 매크로가 막혀 있어요 | 회사 정책은 풀 수 없습니다. 함께 만들어지는 웹 버전 `.html` 을 쓰세요. |
+| Mac 공유본의 HTML 장이 그림으로만 보여요 | Microsoft 365용 PowerPoint의 청중용 슬라이드 쇼 화면에서 확인하세요. 예제에서는 왼쪽 방향키로 돌아가 기본 단추로 두 기준안을 비교할 수 있습니다. |
+| Windows에서 HTML이 안 움직여요 | 슬라이드 쇼인지, 파일의 매크로가 허용됐는지 확인하세요. 조직이 매크로를 막는 PC에서는 대화형 콘텐츠를 지원하는 Microsoft 365 PowerPoint라면 그대로 움직이고(제작 PC에 Python이 있었을 때), 아니면 웹 버전을 쓰세요. |
 | 그래도 안 돼요 | [이슈](https://github.com/Krocean/PPHTML-BD/issues) → "PC 실행 결과"에 점검 결과를 붙여 주세요. AI 에게 "ppt-html 스킬로 전체 점검해 줘"라고 하면 나옵니다. 사용자 이름·경로는 지워 주세요. |
 
 ## 지금 상태 (정직하게)
 
 - 개발한 PC 한 대(Windows 11, PowerPoint LTSC 2024 64비트, Edge 157)의 숨은 슬라이드 쇼에서 확인했습니다. 다른 PC·다른 Office 버전은 아직 확인하지 못했습니다. `doctor.ps1 -Full` 이 그 PC 에서 직접 시험합니다.
+- Mac은 GitHub의 macOS 러너에 설치한 PowerPoint for Mac 16.115.1(Microsoft 365 로그인 없음)에서 실제 마우스·키 입력으로 확인했습니다([실험 기록](references/mac-powerpoint.md#실제-mac에서-확인한-것-2026-11-30)). 로그인한 Mac, Retina 화면, 발표자 보기는 아직입니다.
 - 실제 모니터에서 사람이 눌러 보는 것, 한글 입력기 조합, 터치, 소리·동영상 재생은 아직 확인 못 했습니다.
 - 확인 범위와 한계는 [SKILL.md](SKILL.md) 의 "한계" 와 [references/how-it-works.md](references/how-it-works.md) 끝에 자세히 적어 두었습니다.
 

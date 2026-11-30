@@ -3,6 +3,9 @@
 
 Option Explicit
 
+' Windows only: in PowerPoint for Mac nothing here is compiled (see modInline).
+#If Not Mac Then
+
 ' ---------------------------------------------------------------------------
 '  Modern page engine for the slide show: Microsoft Edge WebView2.
 '
@@ -659,3 +662,5 @@ Public Sub WvStop()
     mQHead = 0
     mQTail = 0
 End Sub
+
+#End If

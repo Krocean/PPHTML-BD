@@ -51,7 +51,7 @@ window.addEventListener("pptshow", fn);                 // 이 장이 화면에 
 window.addEventListener("ppthide", fn);                 // 화면에서 나갈 때
 pptHtml.saveState(text); pptHtml.loadState();           // 발표 자료 안에 남길 글자(고친 내용, 고른 값). 저장하면 파일에 남는다
 pptHtml.engine;                                         // "modern" | (기존 엔진에서는 없음)
-pptHtml.host;                                           // "powerpoint" | "web"(웹 버전) | "preview"(빌드 중)
+pptHtml.host;                                           // "powerpoint" | "web"(웹 버전) | "preview"(빌드 중) | "native"(Mac 공유본: 넘기기는 아무 일도 안 함, mac-powerpoint.md)
 pptHtml.deck;                                           // { n, total, slides: [{ n, title, thumb }] }
 pptHtml.keepKeys = true;                                // 아래의 키·휠 전달을 끈다(게임, 단축키가 많은 화면)
 ```

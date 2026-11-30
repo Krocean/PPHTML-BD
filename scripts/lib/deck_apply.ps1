@@ -81,6 +81,25 @@ try {
   [void]$pres.Tags.Add('InlineHtml', '1')
   $xml = [IO.File]::ReadAllText([string]$A.xmlFile, [Text.Encoding]::UTF8)
   [void]$pres.CustomXMLParts.Add($xml)
+  if ($A.removeInlineHost) {
+    # A previous Windows build may still contain its VBA and actions on slides that now show only a still.
+    foreach ($sl in $pres.Slides) {
+      $oldArea = $null
+      try { $oldArea = $sl.Shapes.Item('htmlArea') } catch {}
+      if ($oldArea) {
+        foreach ($k in 1, 2) {
+          $action = $oldArea.ActionSettings.Item($k)
+          if ($action.Action -eq 8 -and $action.Run -eq 'InlineHtml_Activate') { $action.Action = 0 }
+        }
+      }
+    }
+    $clean = [IO.Path]::ChangeExtension([string]$A.stageOut, '.pptx')
+    $pres.SaveCopyAs($clean, 24)
+    $pres.Saved = -1
+    $pres.Close()
+    $pres = $app.Presentations.Open($clean, 0, 0, 0)
+  }
+  if ($A.portable -and $pres.HasVBProject) { throw 'The portable working copy still contains a VBA project.' }
   if (Test-Path -LiteralPath ([string]$A.stageOut)) { Remove-Item -LiteralPath ([string]$A.stageOut) -Force }
   $pres.SaveAs([string]$A.stageOut, 25)
   L "saved $($A.stageOut) slides=$($pres.Slides.Count)"

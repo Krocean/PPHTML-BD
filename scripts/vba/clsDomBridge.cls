@@ -3,6 +3,9 @@
 
 Option Explicit
 
+' Windows only: in PowerPoint for Mac nothing here is compiled (see modInline).
+#If Not Mac Then
+
 ' Bridge object handed to a page: it becomes the onclick handler of the page's hidden #ihCmd
 ' element. The browser invokes the default member (DISPID 0) when the page "clicks" that element.
 
@@ -14,3 +17,5 @@ Attribute Fire.VB_UserMemId = 0
     InlineBridge Page
     Fire = False
 End Function
+
+#End If
