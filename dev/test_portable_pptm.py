@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -167,6 +168,99 @@ class PortableDeckTests(unittest.TestCase):
         self.assertIn('pptHtml={host:"native"', both)
         self.assertIn('.parent-iframe-html-style', both)
 
+    def test_fit_stage_answers_size_media_queries_for_the_canvas(self):
+        # A big Mac screen gives the block more than 1450 CSS px: the page must still get its 1280x720 layout.
+        yes, no = native_slides.MEDIA_TRUE, native_slides.MEDIA_FALSE
+        media = lambda q: native_slides.canvas_media(q, 1280, 720)  # noqa: E731
+        self.assertEqual(media('(min-width: 1450px) and (min-height:850px)'), no + ' and ' + no)
+        self.assertEqual(media('screen and (max-width: 80rem)'), 'screen and ' + yes)
+        self.assertEqual(media('(400px < width <= 900px), (orientation: landscape)'), no + ', ' + yes)
+        self.assertEqual(media('not screen and (max-aspect-ratio: 6/5)'), 'not screen and ' + no)
+        for kept in ('(prefers-reduced-motion: reduce)', '(min-device-width: 100px)', '(max-width: 600)',
+                     '(-webkit-min-device-pixel-ratio: 2)', '(resolution: 2dppx)'):
+            self.assertEqual(media(kept), kept)
+        page = ('<!doctype html><link rel=stylesheet media="(max-width: 960px)" href=x>'
+                "<style media='(orientation:portrait)'>@media (min-width:1450px){a{}} @container (max-width:400px){b{}}"
+                ' /* @media (width) */ .c{content:"@media (width)"}</style>')
+        stage = native_slides.fit_stage(page)
+        self.assertIn(f'<link rel=stylesheet media="{no}" href=x>', stage)
+        self.assertIn(f'<style media="{no}">@media {no}{{a{{}}}} @container (max-width:400px){{b{{}}}}', stage)
+        self.assertIn('/* @media (width) */ .c{content:"@media (width)"}', stage)
+
+    def test_fit_stage_rewrites_only_style_sheets_and_style_attributes(self):
+        css = base64.b64encode(b'b{width:10vw}').decode()
+        page = ('<!doctype html><!-- <meta charset="utf-8"> goes first --><html><head><meta charset="utf-8">'
+                f'<style>@import "data:text/css;base64,{css}";</style></head><body>'
+                '<pre>&lt;div style="width:50vw"&gt;</pre><p>100vw is the width</p>'
+                '<script>var s="<style>";var w="10vw";</script><p style="width:50vw">x</p>'
+                '<textarea>@media (max-width:1px){}</textarea></body>')
+        stage = native_slides.fit_stage(page)
+        self.assertIn('<pre>&lt;div style="width:50vw"&gt;</pre><p>100vw is the width</p>', stage)
+        self.assertIn('var s="<style>";var w="10vw";', stage)
+        self.assertIn('<p style="width:640px">', stage)
+        self.assertIn('<textarea>@media (max-width:1px){}</textarea>', stage)
+        imported = re.search(r'base64,([A-Za-z0-9+/=]+)', stage[stage.index('@import'):])[1]
+        self.assertEqual(base64.b64decode(imported), b'b{width:128px}')
+        # Nothing goes into the comment at the top.
+        self.assertIn('<!-- <meta charset="utf-8"> goes first --><html><head><meta charset="utf-8"><style>/* '
+                      + native_slides.FIT_MARK, stage)
+        keyed = native_slides.add_shim('<p>x', 'deck1:3')
+        self.assertIn('K="ppthtml:"+"deck1:3"', keyed)
+        self.assertEqual(native_slides.add_shim(keyed, 'deck1:4'), keyed)
+
+    def test_pages_that_would_break_a_content_block_are_refused_or_cleaned(self):
+        def build_deck(*pages):
+            return subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+                                   '--no-check', *map(str, pages)], capture_output=True, check=False)
+        frame = self.root / 'frame.html'
+        frame.write_text('<!doctype html><title>x</title><iframe srcdoc="<p>x"></iframe>', encoding='utf-8')
+        run = build_deck(frame)
+        self.assertEqual(run.returncode, 1)
+        self.assertIn(b'Simulated crash due to iframe addition', run.stderr)
+        (self.root / 'a.js').write_text('window.A=1;', encoding='utf-8')
+        page = self.root / 'odd.html'
+        page.write_text('<!doctype html><title>Plan\x0bB</title><script src="a.js"/></script>'
+                        '<script>document.title=String(window.A)</script><p>Body\x0c text</p>', encoding='utf-8')
+        doc = build.PageReader(page).document()
+        self.assertIn('<script>window.A=1;</script><script>document.title', doc)
+        self.assertEqual(build_deck(page).returncode, 0)
+        with ZipFile(self.out) as deck:
+            slide = deck.read('ppt/slides/slide1.xml').decode('utf-8')
+        self.assertIn('descr="PlanB"', slide)
+
+    @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser test')
+    def test_fit_stage_page_reads_its_canvas_in_a_smaller_block(self):
+        # PowerPoint for Mac gave a full-slide block a 967x742 viewport. Boxes, hit tests, the viewport size
+        # and size media queries read in canvas px, as in the Windows host (pointer input: dev/mac-lab).
+        page = native_slides.fit_stage(
+            '<!doctype html><style>#b{position:absolute;left:640px;top:360px;width:100px;height:50px}'
+            '@media (max-width:1000px){#b{background:red}}</style><div id=b></div><script>'
+            'addEventListener("load",function(){setTimeout(function(){var b=document.getElementById("b"),'
+            'r=b.getBoundingClientRect(),d=document.documentElement;d.setAttribute("data-r",[r.left,r.top,r.width].map(Math.round));'
+            'd.setAttribute("data-hit",document.elementFromPoint(r.left+5,r.top+5)===b);'
+            'd.setAttribute("data-mq",matchMedia("(min-width: 1000px)").matches);'
+            'd.setAttribute("data-bg",getComputedStyle(b).backgroundColor);'
+            'd.setAttribute("data-size",[innerWidth,d.clientWidth,document.body.clientWidth]);'
+            'd.setAttribute("data-scale",window.__pphtmlFit[2].toFixed(3));d.style.cssText="--accent:red";'
+            'setTimeout(function(){d.setAttribute("data-refit",d.style.transform.indexOf("scale")>=0);},700);},200)})'
+            '</script>')
+        source = self.root / 'canvas.html'
+        source.write_text(page, encoding='utf-8')
+        browser = build.chrome_path()
+        self.assertIsNotNone(browser, 'Install Chrome or Edge to run the browser test')
+        args = [a if not a.startswith('--window-size=') else '--window-size=967,742'
+                for a in build.browser_args(browser, self.root, '--dump-dom', source.as_uri())]
+        dom = build.run_browser(args, output=True).decode('utf-8')
+        # Headless window sizes are not exact viewports; the page only has to be scaled down.
+        self.assertLess(float(re.search(r'data-scale="([\d.]+)"', dom)[1]), 0.8)
+        self.assertIn('data-r="640,360,100"', dom)
+        self.assertIn('data-hit="true"', dom)
+        self.assertIn('data-mq="true"', dom)
+        self.assertIn('data-bg="rgba(0, 0, 0, 0)"', dom)
+        self.assertIn('data-size="1280,1280,', dom)
+        # The page rewrote the root's inline style: the stage is set again.
+        self.assertIn('data-refit="true"', dom)
+
     def test_font_stacks_choose_pack_faces_up_to_hangul(self):
         def names(css):
             faces, installed = font_pack.plan(css)
@@ -178,6 +272,10 @@ class PortableDeckTests(unittest.TestCase):
         self.assertEqual(names('body{font-family:-apple-system, "Segoe UI", sans-serif}'), ([], []))
         self.assertEqual(names('@font-face{font-family:Mine;src:url(a.woff2)} p{font-family:Mine,"Inter"}'), ([], []))
         self.assertEqual(names(':root{--gutter: clamp(14px,4vw,24px); --label: "6"}'), ([], []))
+        # Family names without quotes, in font-family and in the font: shorthand.
+        self.assertEqual(names('p{font-family: Pretendard !important} b{font: italic 600 16px/1.4 Noto Sans KR, serif}'
+                               ' i{font: inherit} u{font-family: var(--ph-body)}'),
+                         (['Noto Sans KR', 'Pretendard'], []))
         faces, _ = font_pack.plan('p{font-family:"Pretendard",sans-serif}')
         page = font_pack.embed('<!doctype html><head><style>p{}</style>', faces, native_slides.insert_early)
         self.assertIn('@font-face{font-family:"Pretendard";src:url(data:font/ttf;base64,', page)

@@ -1,5 +1,8 @@
 Option Explicit
 
+' Windows only: in PowerPoint for Mac nothing here is compiled (see modInline).
+#If Not Mac Then
+
 ' ---------------------------------------------------------------------------
 '  frmInline : chromeless host for the interactive pages.
 '  It is never shown as a dialog. Attach strips its title bar and border and
@@ -573,3 +576,5 @@ Private Sub UserForm_Terminate()
         mBox = 0
     End If
 End Sub
+
+#End If

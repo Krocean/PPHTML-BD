@@ -19,7 +19,10 @@ GENERIC = {'serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui'
 # reaches one of these is drawn there without embedding anything.
 COMMON = {'arial', 'helvetica', 'helvetica neue', 'times', 'times new roman', 'georgia', 'verdana', 'courier',
           'courier new', 'tahoma', 'trebuchet ms', 'apple sd gothic neo', 'applegothic', 'menlo', 'monaco'}
-DECLARATION = re.compile(r'(?<![\w-])(?:font-family|font|--[\w-]+)\s*:\s*([^;{}<>]+)', re.I)
+DECLARATION = re.compile(r'(?<![\w-])(font-family|font|--[\w-]+)\s*:\s*([^;{}<>]+)', re.I)
+# Values of font / font-family that name no family.
+KEYWORDS = {'inherit', 'initial', 'unset', 'revert', 'revert-layer', 'caption', 'icon', 'menu', 'message-box',
+            'small-caption', 'status-bar'}
 FACE = re.compile(r'@font-face\s*\{[^}]*?font-family\s*:\s*([^;}]+)', re.I)
 _index = None
 
@@ -120,9 +123,14 @@ def index(folder=FONTS):
     return found
 
 
-def _names(value):
+# The size of a font: shorthand ("16px", "1.1em/1.4", "x-large"): the family follows it.
+_SIZE = re.compile(r'[\d.]|.*/|(?:xx?-)?(?:small|large)$|medium$|smaller$|larger$', re.I)
+
+
+def _names(value, shorthand=False):
     """The family names of a CSS value, in order. Commas inside clamp() and the
-    like do not separate families; a name has to start with a letter."""
+    like do not separate families; a name has to start with a letter. In a font:
+    shorthand the first family follows the size ("650 clamp(48px, 6vw, 99px)/1 Noto Sans KR")."""
     value = re.sub(r'!important\s*$', '', value, flags=re.I)
     items, depth, start = [], 0, 0
     for i, char in enumerate(value):
@@ -131,15 +139,19 @@ def _names(value):
             items.append(value[start:i])
             start = i + 1
     items.append(value[start:])
-    for item in items:
+    for n, item in enumerate(items):
         item = item.strip()
+        if 'var(' in item.lower():
+            continue
         quoted = re.fullmatch(r'[^"\']*(?:"([^"]+)"|\'([^\']+)\')', item)
         if quoted:
             name = (quoted[1] or quoted[2]).strip()
         else:
-            # The family of a font: shorthand is its last word ("650 clamp(48px, 6vw, 99px)/1 Inter").
             words = re.sub(r'\([^()]*\)', '', item).split()
-            name = words[-1] if words else ''
+            if shorthand and n == 0:
+                sizes = [i for i, word in enumerate(words) if _SIZE.match(word)]
+                words = words[sizes[-1] + 1:] if sizes else words[-1:]
+            name = ' '.join(words)
         if re.fullmatch(r'-?[^\W\d_][\w .-]*', name):
             yield name
 
@@ -150,10 +162,11 @@ def plan(document, pack=None):
     defined = {name.lower() for m in FACE.finditer(document) for name in _names(m[1])}
     chosen, missing = {}, set()
     for m in DECLARATION.finditer(document):
-        stack = list(_names(m[1]))
-        # "--ph-accent: #354dcb" or "font: inherit" is not a font stack: a stack
-        # names a family in quotes or ends with a generic family.
-        if not stack or not (re.search(r'["\']', m[1]) or stack[-1].lower() in GENERIC):
+        value = m[2]
+        stack = [name for name in _names(value, m[1].lower() == 'font') if name.lower() not in KEYWORDS]
+        # font and font-family always name families ("font-family: Pretendard"). A custom property such as
+        # "--ph-accent: #354dcb" is a font stack only when it names a family in quotes or ends with a generic one.
+        if not stack or (m[1].startswith('--') and not (re.search(r'["\']', value) or stack[-1].lower() in GENERIC)):
             continue
         for name in stack:
             key = name.lower()

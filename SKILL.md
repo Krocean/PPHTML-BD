@@ -13,7 +13,7 @@ description: HTML과 PowerPoint를 잇는 스킬. (1) 사용자의 내용을 요
 python3 scripts/portable_pptm.py -o 발표.pptm 첫장.html 둘째장.html
 ```
 
-제작기는 Chrome·Edge로 각 장을 미리 불러 스크립트 오류와 실행 중 파일·네트워크 요청을 `ERROR`로 알리고(종료 코드 2, 파일을 만들지 않음), 스킬 글꼴 묶음의 글꼴을 페이지에 넣고, `pptHtml`을 넣어 Windows용으로 쓴 페이지가 깨지지 않게 한다(넘기기는 아무 일도 하지 않는다). 페이지는 Windows처럼 1280×720으로 쓰면 된다: 제작기가 그 화면을 슬라이드 너비에 맞춰 축소하고, PowerPoint가 넣는 스타일(body를 `display:block`으로 바꾸는 것 등)을 끈다. 줄의 뜻과 옵션(`--no-check`, `--fonts off`, `--no-fit`)은 Mac 안내에 있다.
+제작기는 Chrome·Edge로 각 장을 미리 불러 스크립트 오류와 실행 중 파일·네트워크 요청을 `ERROR`로 알리고(종료 코드 2, 파일을 만들지 않음), 스킬 글꼴 묶음의 글꼴을 페이지에 넣고, `pptHtml`을 넣어 Windows용으로 쓴 페이지가 깨지지 않게 한다(넘기기는 아무 일도 하지 않는다). 페이지는 Windows처럼 1280×720으로 쓰면 된다: 제작기가 그 화면을 슬라이드 너비에 맞춰 축소하고(미디어 쿼리·마우스 좌표도 1280×720 기준으로 읽힌다), PowerPoint가 넣는 스타일(body를 `display:block`으로 바꾸는 것 등)을 끈다. 줄의 뜻과 옵션(`--no-check`, `--fonts off`, `--no-fit`)은 Mac 안내에 있다.
 
 Mac 공유본 페이지에서 **iframe은 쓰지 않는다**(PowerPoint for Mac이 그 장을 "Simulated crash due to iframe addition."으로 바꾼다). 사용자에게는 "HTML 장을 누른 뒤에는 **Esc**를 한 번 눌러야 방향키·리모컨으로 넘어간다"고 알린다.
 

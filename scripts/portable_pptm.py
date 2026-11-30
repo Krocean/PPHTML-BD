@@ -16,11 +16,12 @@ import sys
 import tempfile
 import unicodedata
 from urllib.parse import unquote, urlsplit
+import uuid
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED
 
 import font_pack
-from native_slides import add_native_slides, add_shim, fit_stage, insert_early, safe_output
+from native_slides import add_native_slides, add_shim, fit_stage, insert_early, keep_permissions, safe_output
 
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets'
@@ -33,6 +34,10 @@ for prefix, uri in [('p', P), ('a', A), ('r', R)]:
     ET.register_namespace(prefix, uri)
 
 PNG = b'\x89PNG\r\n\x1a\n'
+# Characters XML 1.0 does not allow: a title with one would make PowerPoint repair the file.
+NOT_XML = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]')
+FRAME_TEXT = ('PowerPoint for Mac replaces a slide whose page has an iframe with "Simulated crash due to iframe '
+              'addition."; put that content in the page itself')
 # A transparent pixel lets a readable native PowerPoint text box below it show through.
 TRANSPARENT = base64.b64decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMA'
@@ -122,6 +127,8 @@ class PageReader(HTMLParser):
             self.context = tag
         if tag == 'base' and fields.get('href'):
             raise ValueError(f'{self.path}: flatten <base href> before building')
+        if tag in ('iframe', 'frame', 'frameset'):
+            raise ValueError(f'{self.path.name}: <{tag}>: {FRAME_TEXT}')
         text = self.get_starttag_text()
         start = self.source_offset()
         rel = (fields.get('rel') or '').lower().split()
@@ -159,7 +166,7 @@ class PageReader(HTMLParser):
             if name == 'style':
                 new = bundle_css(orig, self.path, trail)
             elif name in ('src', 'poster') or (name == 'data' and tag == 'object'):
-                if tag in ('iframe', 'object') and not orig.startswith('data:'):
+                if tag == 'object' and not orig.startswith('data:'):
                     raise ValueError(f'{self.path.name}: embed nested documents as data URLs')
                 mime = 'text/javascript' if tag == 'script' else None
                 new = resource(orig, self.path, trail, mime)
@@ -185,6 +192,14 @@ class PageReader(HTMLParser):
                 if group == 4:
                     value = '"' + value + '"'
                 self.edits.append((start + m.start(group), start + m.end(group), value))
+
+    def handle_startendtag(self, tag, attrs):
+        # "<script src=a.js/>" is an ordinary start tag in HTML: its text runs to </script>.
+        self.handle_starttag(tag, attrs)
+        if tag == 'script':
+            self.set_cdata_mode(tag)
+        else:
+            self.handle_endtag(tag)
 
     def handle_endtag(self, tag):
         if tag == 'script' and self.script_body is not None:
@@ -302,11 +317,13 @@ CHECK = ('<script>/* ppt-html check */(function(){var r=[],d=document.documentEl
          'var s=u&&u.url?u.url:u;if(remote(s)){put("fetch",s);}return f.apply(this,arguments);};}'
          'var o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){if(remote(u)){'
          'put("fetch",u);}return o.apply(this,arguments);};window.addEventListener("load",function(){'
-         'setTimeout(function(){d.setAttribute("data-pphtml-ready","1");},0);});})();</script>')
+         'setTimeout(function(){if(document.querySelector("iframe,frame")){put("frame","a script adds one");}'
+         'd.setAttribute("data-pphtml-ready","1");},0);});})();</script>')
 CHECK_TEXT = {
     'error': 'script error',
     'load': 'could not load',
     'fetch': 'requests a file or network address while it runs (a content block has neither; put the data in the page)',
+    'frame': FRAME_TEXT,
 }
 
 
@@ -496,6 +513,7 @@ def deliver_static(base, output):
     try:
         shutil.copyfile(base, pending)
         os.replace(pending, output)
+        keep_permissions(output)
     finally:
         pending.unlink(missing_ok=True)
 
@@ -531,6 +549,8 @@ def main():
         if not browser and not args.no_check:
             print('Note: no Chrome or Edge was found, so the pages were not loaded to look for script errors.',
                   file=sys.stderr)
+        # Every content block of PowerPoint for Mac shares one localStorage: saved state is kept per deck and slide.
+        deck = uuid.uuid4().hex[:12]
         with tempfile.TemporaryDirectory(prefix='pphtml-') as temp:
             folder = Path(temp).resolve()
             for n, source in enumerate(args.pages, 1):
@@ -546,11 +566,11 @@ def main():
                     if installed:
                         print(f'Slide {n}: note: shown only where installed: {", ".join(installed)}', file=sys.stderr)
                 # Pages written for the Windows host call pptHtml.next() or wait for "pptshow".
-                doc = add_shim(doc)
+                doc = add_shim(doc, f'{deck}:{n}')
                 if not args.no_fit:
                     # Checked and captured as shipped (at 1280x720 the stage is not scaled).
                     doc = fit_stage(doc)
-                title = ''.join(page.title or page.headline).strip() or source.stem
+                title = NOT_XML.sub('', ''.join(page.title or page.headline)).strip() or source.stem
                 if args.preview:
                     image = args.preview[n-1].read_bytes()
                     if not image.startswith(PNG):
@@ -566,7 +586,7 @@ def main():
                     problems += [f'Slide {n} ({source.name}): ERROR {p}' for p in found or []]
                 if n not in args.static_slide:
                     documents[n] = doc
-                pages.append((title, ' '.join(page.body_text), image))
+                pages.append((title, NOT_XML.sub('', ' '.join(page.body_text)), image))
             if problems:
                 print('\n'.join(problems), file=sys.stderr)
                 parser.exit(2, f'{parser.prog}: fix the pages above (or pass --no-check); nothing was written.\n')
