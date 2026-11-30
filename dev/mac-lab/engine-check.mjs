@@ -74,16 +74,16 @@ for (const name of engines) {
       });
       await page.goto('https://content-block.test/', { waitUntil: 'load' });
       await page.waitForTimeout(900);
-      const stageHandle = await page.$('#stage');
-      const t = stageHandle ? await stageHandle.contentFrame() : page.mainFrame();
-      const stage = stageHandle ? await page.$eval('#stage', (el) => { const r = el.getBoundingClientRect(); return { left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) }; }) : null;
+      // The fit stage holds the root element at 1280x720 and scales it (no iframe: PowerPoint rejects them).
+      const t = page.mainFrame();
+      const stage = await page.evaluate(() => { const r = document.documentElement.getBoundingClientRect(); return { left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) }; });
       const env = await t.evaluate(() => ({
         host: window.pptHtml && window.pptHtml.host,
         viewport: [innerWidth, innerHeight],
         fonts: document.fonts ? [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family) : [],
       }));
       // The stage fills the width and keeps the canvas aspect (16:9 here), from the top.
-      const fits = !stage || (Math.abs(stage.width - viewport.width) <= 1 && Math.abs(stage.height - Math.round(viewport.width * 9 / 16)) <= 1);
+      const fits = Math.abs(stage.width - viewport.width) <= 1 && Math.abs(stage.height - Math.round(viewport.width * 9 / 16)) <= 1;
       const row = { engine: name, viewport, file, problems, stage, fits, ...env, scenarios: [] };
       for (const s of scenarios.filter((x) => x.applies(html))) {
         try {
