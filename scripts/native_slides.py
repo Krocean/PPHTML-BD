@@ -83,7 +83,12 @@ FIT_HEAD = ("<style>/* ppt-html fit stage */html{width:%(w)dpx!important;height:
             "Object.defineProperty(window,\"innerHeight\",{configurable:true,get:function(){return H;}});}catch(e){}"
             # PowerPoint for Mac reports a viewport taller than the visible area (967 x 742 for 1024 x 576 on
             # screen): the width decides, the height only when it is shorter than the canvas aspect.
-            "function fit(){var vw=rw(),vh=rh();if(!vw){return;}var s=vw/W;if(vh&&vh<H*s){s=vh/H;}"
+            # PowerPoint adds a style element (.html-style, .no-body-styles, .parent-iframe-*-style,
+            # :root{color-scheme:light dark}) that sizes html and body to fit-content and makes body
+            # display:block, which breaks a body grid (read in run 10). The page is drawn as written.
+            "function plain(){var l=document.getElementsByTagName(\"style\");for(var i=0;i<l.length;i++){"
+            "if(!l[i].__pphtml&&l[i].textContent.indexOf(\".parent-iframe-html-style\")>=0){l[i].__pphtml=1;l[i].disabled=true;}}}"
+            "function fit(){plain();var vw=rw(),vh=rh();if(!vw){return;}var s=vw/W;if(vh&&vh<H*s){s=vh/H;}"
             "var t=\"translate(\"+(vw-W*s)/2+\"px,0px) scale(\"+s+\")\";window.__pphtmlFit=[vw,vh,s];"
             # Inline !important: a page rule such as html.html-style{width:100%!important} outranks the
             # style element above by specificity (the Mac example had one; run 9 scaled it twice).
@@ -123,7 +128,8 @@ def fit_stage(html, width=1280, height=720):
     sheets and style attributes become px of the canvas, and innerWidth/innerHeight
     report the canvas. Media queries still see the real block.
     """
-    if FIT_MARK in html:
+    # Look for the inserted element itself: a page may mention the mark in its own text (the lab probe did).
+    if "<style>/* " + FIT_MARK + " */html{" in html:
         return html
     html = _STYLE_BLOCK.sub(lambda m: m[1] + canvas_units(m[2], width, height) + m[3], html)
 
@@ -140,9 +146,10 @@ def add_shim(html):
     In a content block navigation is a no-op, pptshow fires once the page has
     loaded and saveState lasts while the page is open.
     """
-    if SHIM_MARK in html:
+    shim = SHIM_FILE.read_text(encoding="utf-8").strip()
+    if shim in html:
         return html
-    return insert_early(html, SHIM_FILE.read_text(encoding="utf-8").strip())
+    return insert_early(html, shim)
 
 
 def _children(parent, ns, name):
