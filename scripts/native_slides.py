@@ -14,6 +14,7 @@ import os
 import posixpath
 import re
 import shutil
+import sys
 import tempfile
 import uuid
 from collections.abc import Mapping
@@ -36,6 +37,20 @@ WEB_TYPE = "application/vnd.ms-office.webextension+xml"
 CATALOG_ID = "fa000000210"
 SHIM_FILE = Path(__file__).resolve().parents[1] / "assets" / "harness-native.txt"
 SHIM_MARK = "ppt-html portable shim"
+
+
+def safe_output():
+    """Keep a Korean file name from crashing a finished build: piped output (an
+    agent, a CI log) is written as UTF-8, and nothing raises on a character the
+    console cannot show."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            if stream.isatty():
+                stream.reconfigure(errors="backslashreplace")
+            else:
+                stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+        except (AttributeError, OSError, ValueError):
+            pass
 
 
 def insert_early(html, snippet):
@@ -339,6 +354,7 @@ def add_native_slides(source, output, pages):
 
 
 def main():
+    safe_output()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)

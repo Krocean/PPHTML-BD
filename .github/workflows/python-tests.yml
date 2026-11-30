@@ -15,15 +15,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, python: "3.9" }
-          - { os: ubuntu-latest, python: "3.13" }
+          # What a Mac has out of the box: /usr/bin/python3 (3.9) from the command line tools.
+          - { os: macos-latest, python: system }
           - { os: macos-latest, python: "3.13" }
+          - { os: ubuntu-latest, python: "3.13" }
+          # A Western code page: Korean names must not break the console output.
           - { os: windows-latest, python: "3.13" }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        if: matrix.python != 'system'
         with:
           python-version: ${{ matrix.python }}
-      - run: python -B dev/test_native_slides.py -v
-      - run: python -B dev/test_portable_pptm.py -v
+      - name: Tests
+        shell: bash
+        run: |
+          py=python
+          if [ "${{ matrix.python }}" = system ]; then py=/usr/bin/python3; fi
+          "$py" --version
+          "$py" -B dev/test_native_slides.py -v
+          "$py" -B dev/test_portable_pptm.py -v

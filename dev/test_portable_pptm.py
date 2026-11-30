@@ -83,6 +83,15 @@ class PortableDeckTests(unittest.TestCase):
                 if name.endswith('.rels'):
                     self.assertNotIn(b'TargetMode="External"', package.read(name))
 
+    def test_korean_names_on_a_console_that_cannot_show_them(self):
+        # Windows with a Western code page: printing the finished path used to crash after the file was written.
+        env = dict(os.environ, PYTHONIOENCODING='cp1252')
+        run = subprocess.run(
+            [sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out), str(self.page),
+             '--preview', str(self.preview), '--no-check'], capture_output=True, check=False, env=env)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(run.stdout.decode('utf-8').strip(), str(self.out.resolve()))
+
     def test_all_native_and_rebuild_failure(self):
         run = self.run_cli('--static-slide', '1', '--static-slide', '2')
         self.assertEqual(run.returncode, 0, run.stderr)
