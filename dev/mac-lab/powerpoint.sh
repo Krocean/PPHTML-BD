@@ -41,7 +41,8 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
   ui dismiss
   sleep 6
   shot "02-dismiss-$i"
-  if osascript -e 'with timeout of 10 seconds' -e 'tell application "Microsoft PowerPoint" to get name' -e 'end timeout' >/dev/null 2>&1; then
+  # "get name" is answered by macOS itself; counting presentations needs PowerPoint's own event loop.
+  if osascript -e 'with timeout of 10 seconds' -e 'tell application "Microsoft PowerPoint" to count presentations' -e 'end timeout' >/dev/null 2>&1; then
     log "PowerPoint answers AppleEvents again after $i step(s)"; break
   fi
 done
