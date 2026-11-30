@@ -9,6 +9,10 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-D97757)](#3-claude-code-plugin)
 
+![Starting the slide show from the PowerPoint editor: every slide becomes a live web page in place (real screen recording)](assets/demo.gif)
+
+<sub>A real PowerPoint slide show recording. The decks shown are unofficial design homages with no relation to the companies named; all 18 are in [ppt-html-examples](https://github.com/Krocean/ppt-html-examples).</sub>
+
 Modern web pages run live inside a PowerPoint slide show: scrolling, animation, glass effects, 3D, canvas/WebGL, forms, View Transitions. If a current browser can do it, the slide can do it.
 Tell your coding agent (Claude Code, OpenAI Codex or Gemini CLI) "turn this into a deck people can click through" and you get a `.pptm`.
 
@@ -23,7 +27,9 @@ If it is useful to you, a GitHub ⭐ helps other people find it.
 
 > Building decks needs **Windows 10/11 + the PowerPoint desktop app** for now. The web version `.html` opens anywhere, including Mac and phones. macOS support is planned.
 
-![The 23 example pages included](assets/templates/gallery.png)
+![Starting the slide show on a plain slide: the slide burns away and a rocket lifts off in place (real screen recording)](assets/spacex.gif)
+
+<sub>Start the slide show on a plain slide: it burns away and a rocket lifts off right there. A real PowerPoint slide show recording. An unofficial design homage with no relation to SpaceX; get the deck from [ppt-html-examples](https://github.com/Krocean/ppt-html-examples).</sub>
 
 > Most of the docs (`SKILL.md`, `references/`) are in Korean for now. Your agent reads them either way; translations are welcome.
 
