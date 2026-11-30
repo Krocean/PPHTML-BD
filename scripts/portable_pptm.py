@@ -720,7 +720,10 @@ def main():
                   file=sys.stderr)
         # Every content block of PowerPoint for Mac shares one localStorage: saved state is kept per deck and slide.
         deck = uuid.uuid4().hex[:12]
-        with tempfile.TemporaryDirectory(prefix='pphtml-') as temp:
+        # A headless browser's helper processes can hold a profile file for a moment after it quits (Windows,
+        # WinError 32 on a busy PC): the deck is written by then, so a leftover temp folder is no failure.
+        keep = {'ignore_cleanup_errors': True} if sys.version_info >= (3, 10) else {}
+        with tempfile.TemporaryDirectory(prefix='pphtml-', **keep) as temp:
             folder = Path(temp).resolve()
             for n, source in enumerate(args.pages, 1):
                 page = PageReader(source.resolve())

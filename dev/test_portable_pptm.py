@@ -252,6 +252,57 @@ class PortableDeckTests(unittest.TestCase):
         self.assertIn('K="ppthtml:"+"deck1:3"', keyed)
         self.assertEqual(native_slides.add_shim(keyed, 'deck1:4'), keyed)
 
+    def test_fit_stage_keeps_the_page_attributes_of_html_and_body(self):
+        # PowerPoint for Mac writes the page into its own document and drops them (lab run 18).
+        page = ('<!doctype html><!-- <html class="no"> --><html lang="ko" class="ph-free dark" style="--a:1vw">'
+                '<head></head><body class=\'x\' data-k="a&amp;b</script>"><p>x</p><body class="late">')
+        stage = native_slides.fit_stage(page)
+        data = json.loads(re.search(r'A=(\{.*?\}),bo;', stage)[1])
+        self.assertEqual(data, {'html': [['lang', 'ko'], ['class', 'ph-free dark'], ['style', '--a:12.8px']],
+                                'body': [['class', 'x'], ['data-k', 'a&b</script>']]})
+        self.assertNotIn('a&b</script>', stage[stage.index('A={'):stage.index(',bo;')])
+        self.assertEqual(native_slides.tag_attributes('<body hidden data-x=1 data-x=2/>'),
+                         [['hidden', ''], ['data-x', '1']])
+
+    @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser test')
+    def test_fit_stage_scrolls_the_body_and_shows_modal_dialogs_in_the_canvas(self):
+        # As PowerPoint for Mac hands the page over: its own classes on html and body, its style element.
+        page = native_slides.fit_stage(
+            '<!doctype html><html class="ph-free"><head><style>html{overflow:hidden}html.ph-free{overflow-y:auto}'
+            'body{margin:0}body.dark{background:rgb(0,0,0)}#stage{position:fixed;left:0;top:0;width:1280px;height:720px}'
+            '#spacer{height:7200px}#g{box-sizing:border-box;padding:0;border:0;width:400px;height:200px}'
+            '#g::backdrop{background:rgb(1,2,3)}</style></head><body class="dark"><div id=stage></div>'
+            '<div id=spacer></div><dialog id=g><button>ok</button></dialog><script>'
+            'var d=document.documentElement,n=0,g=document.getElementById("g");function put(k,v){d.setAttribute("data-t-"+k,v);}'
+            'addEventListener("scroll",function(){n++;});'
+            'addEventListener("load",function(){put("own",[d.classList.contains("ph-free"),document.body.classList.contains("dark")]);'
+            'put("bg",getComputedStyle(document.body).backgroundColor);'
+            'scrollTo(0,1440);setTimeout(function(){var r=document.getElementById("stage").getBoundingClientRect();'
+            'put("scroll",[scrollY,Math.round(r.top),d.scrollHeight>=7200,n>0,d.getAttribute("data-pphtml-scroll")]);'
+            'g.showModal();var b=g.getBoundingClientRect(),k=document.querySelector("[data-pphtml-backdrop]");'
+            'put("modal",[Math.round(b.left),Math.round(b.top),getComputedStyle(k).backgroundColor,document.elementFromPoint(10,10)===g]);'
+            'document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));'
+            'setTimeout(function(){put("closed",[g.open,!!document.querySelector("[data-pphtml-backdrop]")]);},50);},100);});'
+            '</script></body></html>')
+        page = re.sub(r'<html\b[^>]*>', '<html class="html-style">', page, count=1)
+        page = re.sub(r'<body\b[^>]*>', '<body class="no-body-styles">', page, count=1)
+        page = page.replace('<head>', '<head><style>.parent-iframe-html-style{}.no-body-styles{display:block;'
+                                      'width:fit-content;height:fit-content}</style>', 1)
+        source = self.root / 'scroll.html'
+        source.write_text(page, encoding='utf-8')
+        browser = build.chrome_path()
+        self.assertIsNotNone(browser, 'Install Chrome or Edge to run the browser test')
+        args = [a if not a.startswith('--window-size=') else '--window-size=967,742'
+                for a in build.browser_args(browser, self.root, '--dump-dom', source.as_uri())]
+        dom = build.run_browser(args, output=True).decode('utf-8')
+        self.assertIn('data-t-own="true,true"', dom)
+        self.assertIn('data-t-bg="rgb(0, 0, 0)"', dom)
+        # The fixed stage stays in the canvas while the body scrolls under it.
+        self.assertIn('data-t-scroll="1440,0,true,true,on y rel"', dom)
+        # The dialog is centred on the 1280 x 720 canvas, with the page's backdrop that answers as the dialog.
+        self.assertIn('data-t-modal="440,260,rgb(1, 2, 3),true"', dom)
+        self.assertIn('data-t-closed="false,false"', dom)
+
     def test_pages_that_would_break_a_content_block_are_refused_or_cleaned(self):
         def build_deck(*pages):
             return subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),

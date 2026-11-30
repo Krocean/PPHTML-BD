@@ -10,6 +10,7 @@ https://support.microsoft.com/en-us/powerpoint/copilot/create-interactive-slides
 
 import argparse
 import base64
+import html as html_text
 import json
 import os
 import posixpath
@@ -77,10 +78,36 @@ FIT_MARK = "ppt-html fit stage"
 # replaces a block that adds one with "Simulated crash due to iframe addition." (mac-lab run 7).
 FIT_STYLE = ("<style>/* ppt-html fit stage */html{width:%(w)dpx!important;height:%(h)dpx!important;"
              "min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;"
-             "margin:0!important;overflow:hidden!important;transform-origin:0 0!important}</style>")
+             "margin:0!important;overflow:hidden!important;transform-origin:0 0!important}"
+             # A page that scrolls the document scrolls its body inside the canvas (data-pphtml-scroll, set by the
+             # script below): x / y when the page lets the reader scroll that way, rel for boxes placed on the canvas.
+             "html[data-pphtml-scroll] body{height:%(h)dpx!important;min-height:0!important;max-height:none!important;"
+             "box-sizing:border-box!important;overflow:hidden!important;scrollbar-width:none;"
+             "overscroll-behavior:none!important;scroll-behavior:inherit!important;scroll-snap-type:inherit!important;"
+             "scroll-padding:inherit!important}html[data-pphtml-scroll~=x] body{overflow-x:auto!important}"
+             "html[data-pphtml-scroll~=y] body{overflow-y:auto!important}"
+             "html[data-pphtml-scroll~=rel] body{position:relative!important}"
+             "html[data-pphtml-scroll] body::-webkit-scrollbar{display:none}"
+             # Modal dialogs shown in the canvas: the browser's own look for :modal and ::backdrop, under the page's.
+             ":where(dialog[data-pphtml-modal]){position:fixed;inset-block:0;max-width:calc(100%% - 6px - 2em);"
+             "max-height:calc(100%% - 6px - 2em);overflow:auto}dialog[data-pphtml-modal]{z-index:2147483647!important}"
+             ":where([data-pphtml-backdrop]){position:fixed;inset:0;background:rgba(0,0,0,.1)}"
+             "[data-pphtml-backdrop]{z-index:2147483646!important}</style>")
 # The page script, joined line by line (every line ends a statement or opens / closes a block); "//" lines are notes.
 FIT_SCRIPT = r"""
-(function(){var W=%(w)d,H=%(h)d,d=document.documentElement,last="",S=1,X=0,i;
+(function(){var W=%(w)d,H=%(h)d,d=document.documentElement,last="",S=1,X=0,i,A=%(a)s,bo;
+// PowerPoint for Mac writes the page into its own document, whose html already has a class ("html-style"):
+// the page's own attributes of <html> and <body> are dropped where one of that name is there (HTML parser
+// rule), so a free page (<html class="ph-free">) got the kit's frame rules back and the kit's white
+// background over its own black one (lab run 18). They are put back: class names and style declarations
+// added, the other attributes set to the page's values.
+function own(e,l){var k,j,n,v,c;if(!e||!l||e.__pphtmlOwn){return;}e.__pphtmlOwn=1;for(k=0;k<l.length;k++){n=l[k][0];v=l[k][1];
+try{if(n==="class"){c=v.split(/\s+/);for(j=0;j<c.length;j++){if(c[j]){e.classList.add(c[j]);}}}
+else if(n==="style"){if(e.getAttribute("style")!==v){e.style.cssText+=";"+v;}}
+else if(e.getAttribute(n)!==v){e.setAttribute(n,v);}}catch(x){}}}
+own(d,A.html);own(document.body,A.body);
+if(!document.body&&window.MutationObserver){bo=new MutationObserver(function(){if(document.body){own(document.body,A.body);bo.disconnect();}});bo.observe(d,{childList:true});}
+document.addEventListener("DOMContentLoaded",function(){own(document.body,A.body);});
 // The real viewport from the getters saved before the page is shown its canvas (as in the Windows host).
 // In PowerPoint for Mac 16.115 the root's clientWidth/Height gave a wrong scale (run 8).
 function real(n){var o=Object.getOwnPropertyDescriptor(window,n)||Object.getOwnPropertyDescriptor(Window.prototype,n);
@@ -95,16 +122,22 @@ Object.defineProperty(o,n,{configurable:true,enumerable:p.enumerable,get:functio
 function call(o,n,f){var m=o&&o[n];if(typeof m==="function"){o[n]=function(){return f(m,this,arguments);};}}
 function cx(v,t){return t.isTrusted===false?v:(v-X)/S;}
 function cy(v,t){return t.isTrusted===false?v:v/S;}
+// pageX / pageY add the body's scroll when the body scrolls in the canvas (below).
+function px(v,t){return t.isTrusted===false?v:cx(v,t)+sl("scrollLeft");}
+function py(v,t){return t.isTrusted===false?v:cy(v,t)+sl("scrollTop");}
 var M=window.MouseEvent&&MouseEvent.prototype,T=window.Touch&&Touch.prototype;
-for(i=0;i<3;i++){get(M,["clientX","pageX","x"][i],cx);get(M,["clientY","pageY","y"][i],cy);}
-get(M,"movementX",cy);get(M,"movementY",cy);
-for(i=0;i<2;i++){get(T,["clientX","pageX"][i],cx);get(T,["clientY","pageY"][i],cy);}
+for(i=0;i<2;i++){get(M,["clientX","x"][i],cx);get(M,["clientY","y"][i],cy);}
+get(M,"pageX",px);get(M,"pageY",py);get(M,"movementX",cy);get(M,"movementY",cy);
+get(T,"clientX",cx);get(T,"clientY",cy);get(T,"pageX",px);get(T,"pageY",py);
 function box(r){if(S===1&&X===0){return r;}var x=(r.left-X)/S,y=r.top/S,w=r.width/S,h=r.height/S;
 return window.DOMRect?new DOMRect(x,y,w,h):{x:x,y:y,left:x,top:y,width:w,height:h,right:x+w,bottom:y+h};}
 function rect(m,t,a){return box(m.apply(t,a));}
 function rects(m,t,a){var l=m.apply(t,a),o=[],k;if(S===1&&X===0){return l;}
 for(k=0;k<l.length;k++){o.push(box(l[k]));}o.item=function(k){return o[k]||null;};return o;}
-function at(m,t,a){var q=[].slice.call(a);q[0]=q[0]*S+X;q[1]=q[1]*S;return m.apply(t,q);}
+function at(m,t,a){var q=[].slice.call(a);q[0]=q[0]*S+X;q[1]=q[1]*S;return lift(m.apply(t,q));}
+// A modal dialog's backdrop (below) answers as its dialog, as ::backdrop does.
+function lift(r){var o,k,e;if(r&&r.__pphtmlDialog){return r.__pphtmlDialog;}if(!Array.isArray(r)){return r;}
+o=[];for(k=0;k<r.length;k++){e=r[k]&&r[k].__pphtmlDialog||r[k];if(o.indexOf(e)<0){o.push(e);}}return o;}
 var P=[Element.prototype,window.Range&&Range.prototype];
 for(i=0;i<2;i++){call(P[i],"getBoundingClientRect",rect);call(P[i],"getClientRects",rects);}
 P=["elementFromPoint","elementsFromPoint","caretRangeFromPoint","caretPositionFromPoint"];
@@ -124,6 +157,90 @@ else{if(a==="aspect-ratio"){u=v.split("/");u=parseFloat(u[0])/(u.length>1?parseF
 else{u=/^(-?[\d.]+)\s*(px|r?em)?$/.exec(v);if(!u){return f;}u=parseFloat(u[1])*(u[2]&&u[2]!=="px"?16:1);}
 if(!isFinite(u)){return f;}u=p==="min"?c>=u-1e-9:p==="max"?c<=u+1e-9:Math.abs(c-u)<1e-9;}
 return u?"(min-width:0px)":"(min-width:100000px)";}));};}
+// A page that scrolls the document (a scroll-driven slide: window.scrollTo over a tall spacer under a fixed stage).
+// The root's transform holds position:fixed boxes, so a scrolled viewport would carry the stage away. The body
+// scrolls instead, inside the canvas: window.scrollTo / scrollBy / scrollY, the root's scrollTop and the
+// document's scroll events go to and come from it. The reader may scroll it as far as the page lets the document
+// scroll (overflow auto or scroll on the root, read with the stage's own rules off for a moment).
+var sheet=document.currentScript&&document.currentScript.previousElementSibling,want="",cls="",mo;
+var rsx=real("scrollX"),rsy=real("scrollY"),wto=window.scrollTo;
+function on(){return d.hasAttribute("data-pphtml-scroll");}
+function quirks(){return document.compatMode==="BackCompat";}
+function sl(n){var b=document.body;return b&&on()?b[n]:0;}
+function wish(){var b=document.body,o,p,h,c,x,y;if(!b||!sheet||sheet.tagName!=="STYLE"){return "";}
+o=d.style.getPropertyValue("overflow");p=d.style.getPropertyPriority("overflow");sheet.disabled=true;
+if(p){d.style.removeProperty("overflow");}h=getComputedStyle(d);x=h.overflowX;y=h.overflowY;
+if(x==="visible"&&y==="visible"){c=getComputedStyle(b);x=c.overflowX;y=c.overflowY;}
+sheet.disabled=false;if(p){d.style.setProperty("overflow",o,p);}
+return (/auto|scroll/.test(x)?" x":"")+(/auto|scroll/.test(y)?" y":"");}
+function relay(e){if(e.target===document.body){try{document.dispatchEvent(new Event(e.type,{bubbles:true}));}catch(x){}}}
+function enter(){var b=document.body,r,x=0,y=0;if(!b){return false;}
+r=(" "+(d.getAttribute("data-pphtml-scroll")||"")+" ").indexOf(" rel ")>=0;
+if(!on()){x=rsx();y=rsy();r=getComputedStyle(b).position==="static";b.addEventListener("scroll",relay);b.addEventListener("scrollend",relay);}
+d.setAttribute("data-pphtml-scroll","on"+want+(r?" rel":""));
+if(x||y){wto.call(window,0,0);b.scrollLeft=x/S;b.scrollTop=y/S;}return true;}
+function check(){var w=wish();if(w!==want){want=w;if(w||on()){enter();}}}
+function watch(){var b=document.body,c=d.className+"|"+(b?b.className:"");if(c!==cls){cls=c;check();}}
+function moved(a){var o=a[0];if(a.length===1&&o&&typeof o==="object"){return !!(+o.top||+o.left);}return !!(+a[0]||+a[1]);}
+function pass(o,n,is){var m=o&&o[n];if(typeof m!=="function"){return;}
+o[n]=function(){var b=document.body,t=this===undefined||this===null?window:this;
+if(b&&is(t)&&(on()||moved(arguments)&&enter())){return b[n].apply(b,arguments);}return m.apply(t,arguments);};}
+P=["scrollTo","scroll","scrollBy"];
+for(i=0;i<3;i++){pass(window,P[i],function(){return true;});
+pass(Element.prototype,P[i],function(t){return t===d||t===document.body&&quirks()&&!on();});}
+function sv(n,a){var g=real(n);try{Object.defineProperty(window,n,{configurable:true,get:function(){var b=document.body;return b&&on()?b[a]:g()/S;}});}catch(e){}}
+sv("scrollX","scrollLeft");sv("pageXOffset","scrollLeft");sv("scrollY","scrollTop");sv("pageYOffset","scrollTop");
+function sp(n){var p=Object.getOwnPropertyDescriptor(Element.prototype,n);if(!p||!p.get||!p.set||!p.configurable){return;}
+Object.defineProperty(Element.prototype,n,{configurable:true,enumerable:p.enumerable,
+get:function(){var b=document.body;return b&&this===d&&on()?p.get.call(b):p.get.call(this);},
+set:function(v){var b=document.body;if(b&&(this===d||this===b&&quirks()&&!on())&&(on()||+v&&enter())){p.set.call(b,v);}else{p.set.call(this,v);}}});}
+sp("scrollTop");sp("scrollLeft");
+// The document's scroll size in canvas px, as the Windows host reports it before and after the body scrolls.
+function size(n,c,v,t){var b=document.body,r,e;if(!b||!(t===d||t===b&&quirks()&&!on())){return v;}
+if(on()){return Math.max(c,b[n]);}e=n==="scrollHeight"?rh():rw();if(v>e+1){return n==="scrollHeight"?v/S:(v-X)/S;}
+r=b.getBoundingClientRect();return Math.max(c,Math.ceil(n==="scrollHeight"?r.bottom:r.right));}
+get(Element.prototype,"scrollHeight",function(v,t){return size("scrollHeight",H,v,t);});
+get(Element.prototype,"scrollWidth",function(v,t){return size("scrollWidth",W,v,t);});
+get(Document.prototype,"scrollingElement",function(v){return v||(on()&&quirks()?document.body:v);});
+// The viewport scrolled all the same (scrollIntoView, focus, a #fragment): the offset goes to the body.
+addEventListener("scroll",function(e){var b=document.body,x=rsx(),y=rsy();if(e.target!==document||!b||!(x||y)){return;}
+if(on()){wto.call(window,0,0);b.scrollLeft+=x/S;b.scrollTop+=y/S;}else{enter();}},true);
+if(window.MutationObserver){mo=new MutationObserver(watch);mo.observe(d,{attributes:true,attributeFilter:["class"]});}
+document.addEventListener("DOMContentLoaded",function(){watch();if(mo&&document.body){mo.observe(document.body,{attributes:true,attributeFilter:["class"]});}});
+addEventListener("load",watch);
+// The top layer is drawn outside the root's transform: a modal dialog would come up at the block's own size.
+// It is shown in the canvas instead (show() and data-pphtml-modal) with an element after it for ::backdrop, and
+// the page's :modal and ::backdrop rules are copied for them next to the originals. A click on the backdrop goes
+// to the dialog and Esc cancels it, as for a modal dialog.
+var DP=window.HTMLDialogElement&&HTMLDialogElement.prototype,mods=[],sm;
+function cut(s){var o=[],p=[],k,c,z=0,a=0;for(k=0;k<s.length;k++){c=s.charAt(k);if(c==="("||c==="["){z++;}
+else if(c===")"||c==="]"){z--;}else if(c===","&&!z){p.push(s.slice(a,k));a=k+1;}}p.push(s.slice(a));
+for(k=0;k<p.length;k++){c=p[k].trim();if(/::?backdrop\b|:modal\b/i.test(c)){o.push(c.replace(/(^|[\s>+~(,])(::?backdrop\b)/gi,"$1*$2")
+.replace(/:modal\b/gi,"[data-pphtml-modal]").replace(/::?backdrop\b/gi,"+[data-pphtml-backdrop]"));}}return o.join(",");}
+function rules(l){var k,r,q;for(k=0;k<l.length;k++){r=l[k];if(r.cssRules&&!r.selectorText){try{rules(r.cssRules);}catch(e){}continue;}
+if(r.__pphtml||!r.selectorText||!/backdrop|:modal/i.test(r.selectorText)){continue;}r.__pphtml=1;q=cut(r.selectorText);
+if(q){try{(r.parentRule||r.parentStyleSheet).insertRule(q+"{"+r.style.cssText+"}",k+1);k++;}catch(e){}}}}
+function mirror(){var l=document.styleSheets,k;for(k=0;k<l.length;k++){try{if(l[k].ownerNode!==sheet){rules(l[k].cssRules);}}catch(e){}}}
+function back(dl){var b=dl.__pphtmlBack,k=mods.indexOf(dl);dl.__pphtmlBack=null;dl.removeAttribute("data-pphtml-modal");
+if(b&&b.parentNode){b.parentNode.removeChild(b);}if(k>=0){mods.splice(k,1);}}
+function sweep(){for(var k=mods.length-1;k>=0;k--){if(!mods[k].open||!mods[k].isConnected){back(mods[k]);}}}
+function fwd(e){var dl=this.__pphtmlDialog,C,o;if(!dl||!e.isTrusted){return;}e.stopPropagation();
+C=window.PointerEvent&&e instanceof PointerEvent?PointerEvent:MouseEvent;
+o={bubbles:true,cancelable:e.cancelable,composed:true,view:window,detail:e.detail,screenX:e.screenX,screenY:e.screenY,
+clientX:e.clientX,clientY:e.clientY,ctrlKey:e.ctrlKey,shiftKey:e.shiftKey,altKey:e.altKey,metaKey:e.metaKey,button:e.button,
+buttons:e.buttons,pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:e.isPrimary,width:e.width,height:e.height,pressure:e.pressure};
+if(!dl.dispatchEvent(new C(e.type,o))){e.preventDefault();}}
+var mw=window.MutationObserver&&new MutationObserver(function(l){for(var k=0;k<l.length;k++){if(!l[k].target.open){back(l[k].target);}}});
+if(DP&&DP.showModal&&DP.show){sm=DP.showModal;
+DP.showModal=function(){var b,k,E=["pointerdown","pointerup","mousedown","mouseup","click","dblclick","auxclick","contextmenu"];
+if(!this.isConnected||this.open&&!this.hasAttribute("data-pphtml-modal")){return sm.call(this);}if(this.open){return;}
+mirror();this.setAttribute("data-pphtml-modal","");b=document.createElement("div");b.setAttribute("data-pphtml-backdrop","");
+b.__pphtmlDialog=this;for(k=0;k<E.length;k++){b.addEventListener(E[k],fwd);}this.parentNode.insertBefore(b,this.nextSibling);
+this.__pphtmlBack=b;mods.push(this);if(mw){mw.observe(this,{attributes:true,attributeFilter:["open"]});}this.show();};}
+addEventListener("keydown",function(e){var dl=null,k;if(e.key!=="Escape"&&e.keyCode!==27){return;}
+for(k=mods.length-1;k>=0&&!dl;k--){if(mods[k].open&&mods[k].isConnected){dl=mods[k];}}if(!dl){return;}
+setTimeout(function(){var c;if(e.defaultPrevented||!dl.open){return;}try{c=new Event("cancel",{cancelable:true});}catch(x){return;}
+if(dl.dispatchEvent(c)){dl.close();}},0);});
 // PowerPoint for Mac reports a viewport taller than the visible area (967 x 742 for 1024 x 576 on
 // screen): the width decides, the height only when it is shorter than the canvas aspect.
 // PowerPoint adds a style element (.html-style, .no-body-styles, .parent-iframe-*-style,
@@ -140,7 +257,7 @@ if(t!==last||d.style.getPropertyPriority("transform")!=="important"){last=t;var 
 "min-height":"0","max-height":"none",margin:"0",overflow:"hidden","transform-origin":"0 0",transform:t};
 for(var k in p){d.style.setProperty(k,p[k],"important");}}}
 fit();addEventListener("resize",fit);if(window.visualViewport){visualViewport.addEventListener("resize",fit);}
-document.addEventListener("DOMContentLoaded",fit);addEventListener("load",fit);setInterval(fit,500);
+document.addEventListener("DOMContentLoaded",fit);addEventListener("load",fit);setInterval(function(){fit();sweep();},500);
 })();
 """
 FIT_HEAD = (FIT_STYLE + "<script>/* ppt-html fit stage */"
@@ -281,15 +398,38 @@ def fit_stage(html, width=1280, height=720):
     def tag(text):
         return _MEDIA_ATTR.sub(media, _STYLE_ATTR.sub(attribute, text))
 
+    own = {}
+
     def token(m):
         if m[0].startswith("<!--"):
             return m[0]
         if m[1] is None:
-            return tag(m[0])
+            text = tag(m[0])
+            name = _TAG_NAME.match(text)[1].lower()
+            if name in ("html", "body") and name not in own:
+                own[name] = tag_attributes(text)
+            return text
         body = sheet(m[3]) if m[2].lower() == "style" else m[3]
         return tag(m[1]) + body + m[4]
     html = _HTML_TOKEN.sub(token, html)
-    return insert_early(html, FIT_HEAD % {"w": width, "h": height})
+    # The attributes go into a script: no "</script" or "<!--" in it.
+    data = json.dumps(own, ensure_ascii=True).replace("<", "\\u003c")
+    return insert_early(html, FIT_HEAD % {"w": width, "h": height, "a": data})
+
+
+_TAG_NAME = re.compile(r"<([a-zA-Z][\w:-]*)")
+_ATTRIBUTE = re.compile(r'([^\s"\'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+)))?')
+
+
+def tag_attributes(tag):
+    """[[name, value], ...] of a start tag, first of each name, values unescaped."""
+    inner = tag[_TAG_NAME.match(tag).end():].rstrip(">")
+    found = []
+    for m in _ATTRIBUTE.finditer(inner):
+        name = m[1].lower()
+        if all(name != n for n, _ in found):
+            found.append([name, html_text.unescape(next((v for v in m.groups()[1:] if v is not None), ""))])
+    return found
 
 
 def add_shim(html, key=None):
