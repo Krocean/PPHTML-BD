@@ -87,6 +87,50 @@ class PortableDeckTests(unittest.TestCase):
                 if name.endswith('.rels'):
                     self.assertNotIn(b'TargetMode="External"', package.read(name))
 
+    def test_the_deck_also_carries_the_windows_host(self):
+        # PowerPoint for Windows runs the same pages with the VBA host of the Windows builder (scripts/vba).
+        self.assertEqual(build.vba_sources_hash(), (ROOT / 'assets' / 'vbaProject.sources.txt').read_text().split()[-1],
+                         'scripts/vba changed: run dev/make-vba-asset.ps1 on Windows')
+        run = self.run_cli('--static-slide', '1')
+        self.assertEqual(run.returncode, 0, run.stderr)
+        with ZipFile(self.out) as package:
+            names = package.namelist()
+            self.assertEqual(package.read('ppt/vbaProject.bin'), (ROOT / 'assets' / 'vbaProject.bin').read_bytes())
+            self.assertIn(b'onLoad="InlineHtml_OnLoad"', package.read('customUI/customUI14.xml'))
+            self.assertIn(b'customUI/customUI14.xml', package.read('_rels/.rels'))
+            types = package.read('[Content_Types].xml')
+            self.assertIn(b'Extension="bin" ContentType="application/vnd.ms-office.vbaProject"', types)
+            data = ET.fromstring(package.read('customXml/item1.xml'))
+            self.assertEqual(data.tag, '{urn:ppt-html:inline:v1}inlineHtml')
+            pages = data.findall('{*}page')
+            self.assertEqual(len(pages), 1)
+            doc = pages[0].find('{*}htmlm').text
+            self.assertTrue(doc.startswith('<!DOCTYPE html>\n<html'))
+            self.assertIn('<!--ih:head--><script>window.__ihErr=[]', doc)
+            self.assertIn('<!--/ih:head--><script>window.__ihDeck={"id":', doc)
+            self.assertIn('"n": 2, "total": 2', doc)
+            self.assertIn('<!--ih:tail-->', doc)
+            self.assertNotIn(native_slides.SHIM_MARK, doc)
+            self.assertNotIn(native_slides.FIT_MARK, doc)
+            self.assertIn(b'name="INLINEHTML" val="1"', package.read('ppt/tags/tag1.xml'))
+            self.assertIn(b'name="HTMLPAGE" val="1"', package.read('ppt/tags/tag3.xml'))
+            self.assertNotIn('ppt/tags/tag2.xml', names)
+            pres = package.read('ppt/presentation.xml').decode()
+            self.assertLess(pres.index('<p:notesSz'), pres.index('<p:custDataLst>'))
+            static, live = (ET.fromstring(package.read(f'ppt/slides/slide{n}.xml')) for n in (1, 2))
+            self.assertIsNone(static.find('.//{*}custDataLst'))
+            self.assertIsNotNone(live.find('{*}cSld/{*}custDataLst'))
+            # The macro starts the host from the picture (Windows); the content block itself has no macro action.
+            frame = live.find('.//{*}Choice/{*}graphicFrame')
+            self.assertIsNone(frame.find('.//{*}hlinkClick'))
+            picture = live.find('.//{*}Fallback/{*}pic')
+            self.assertEqual(picture.find('.//{*}hlinkClick').get('action'), 'ppaction://macro?name=InlineHtml_Activate')
+        self.assertEqual(self.run_cli('--static-slide', '1', '--no-windows-host').returncode, 0)
+        with ZipFile(self.out) as package:
+            self.assertFalse(any(n.startswith(('customXml/', 'customUI/', 'ppt/tags/')) or n.endswith('vbaProject.bin')
+                                 for n in package.namelist()))
+        self.assertEqual(build.corner_color(self.preview.read_bytes()), 0xFFFFFF)
+
     def test_korean_names_on_a_console_that_cannot_show_them(self):
         # Windows with a Western code page: printing the finished path used to crash after the file was written.
         env = dict(os.environ, PYTHONIOENCODING='cp1252')
