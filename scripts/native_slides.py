@@ -162,12 +162,15 @@ return u?"(min-width:0px)":"(min-width:100000px)";}));};}
 // scrolls instead, inside the canvas: window.scrollTo / scrollBy / scrollY, the root's scrollTop and the
 // document's scroll events go to and come from it. The reader may scroll it as far as the page lets the document
 // scroll (overflow auto or scroll on the root, read with the stage's own rules off for a moment).
-var sheet=document.currentScript&&document.currentScript.previousElementSibling,want="",cls="",mo;
+var sheet=document.currentScript&&document.currentScript.previousElementSibling,want="",cls="",mo,seen=0;
 var rsx=real("scrollX"),rsy=real("scrollY"),wto=window.scrollTo;
 function on(){return d.hasAttribute("data-pphtml-scroll");}
 function quirks(){return document.compatMode==="BackCompat";}
 function sl(n){var b=document.body;return b&&on()?b[n]:0;}
-function wish(){var b=document.body,o,p,h,c,x,y;if(!b||!sheet||sheet.tagName!=="STYLE"){return "";}
+// The stage's own style element (found again by its mark if PowerPoint moved it).
+function mine(){var l,k;if(sheet&&sheet.tagName==="STYLE"&&sheet.textContent.indexOf("/* ppt-html fit stage */")===0){return sheet;}
+l=document.getElementsByTagName("style");for(k=0;k<l.length;k++){if(l[k].textContent.indexOf("/* ppt-html fit stage */")===0){return (sheet=l[k]);}}return null;}
+function wish(){var b=document.body,o,p,h,c,x,y;if(!b||!mine()){return "";}
 o=d.style.getPropertyValue("overflow");p=d.style.getPropertyPriority("overflow");sheet.disabled=true;
 if(p){d.style.removeProperty("overflow");}h=getComputedStyle(d);x=h.overflowX;y=h.overflowY;
 if(x==="visible"&&y==="visible"){c=getComputedStyle(b);x=c.overflowX;y=c.overflowY;}
@@ -180,7 +183,9 @@ if(!on()){x=rsx();y=rsy();r=getComputedStyle(b).position==="static";b.addEventLi
 d.setAttribute("data-pphtml-scroll","on"+want+(r?" rel":""));
 if(x||y){wto.call(window,0,0);b.scrollLeft=x/S;b.scrollTop=y/S;}return true;}
 function check(){var w=wish();if(w!==want){want=w;if(w||on()){enter();}}}
-function watch(){var b=document.body,c=d.className+"|"+(b?b.className:"");if(c!==cls){cls=c;check();}}
+// PowerPoint inserts the page with readyState already "complete" and no DOMContentLoaded or load: the timer below looks too.
+function watch(){var b=document.body,c;if(mo&&b&&!seen){seen=1;mo.observe(b,{attributes:true,attributeFilter:["class"]});}
+c=d.className+"|"+(b?"b "+b.className:"");if(c!==cls){cls=c;check();}}
 function moved(a){var o=a[0];if(a.length===1&&o&&typeof o==="object"){return !!(+o.top||+o.left);}return !!(+a[0]||+a[1]);}
 function pass(o,n,is){var m=o&&o[n];if(typeof m!=="function"){return;}
 o[n]=function(){var b=document.body,t=this===undefined||this===null?window:this;
@@ -206,8 +211,7 @@ get(Document.prototype,"scrollingElement",function(v){return v||(on()&&quirks()?
 addEventListener("scroll",function(e){var b=document.body,x=rsx(),y=rsy();if(e.target!==document||!b||!(x||y)){return;}
 if(on()){wto.call(window,0,0);b.scrollLeft+=x/S;b.scrollTop+=y/S;}else{enter();}},true);
 if(window.MutationObserver){mo=new MutationObserver(watch);mo.observe(d,{attributes:true,attributeFilter:["class"]});}
-document.addEventListener("DOMContentLoaded",function(){watch();if(mo&&document.body){mo.observe(document.body,{attributes:true,attributeFilter:["class"]});}});
-addEventListener("load",watch);
+document.addEventListener("DOMContentLoaded",watch);addEventListener("load",watch);setTimeout(watch,0);
 // The top layer is drawn outside the root's transform: a modal dialog would come up at the block's own size.
 // It is shown in the canvas instead (show() and data-pphtml-modal) with an element after it for ::backdrop, and
 // the page's :modal and ::backdrop rules are copied for them next to the originals. A click on the backdrop goes
@@ -220,7 +224,7 @@ for(k=0;k<p.length;k++){c=p[k].trim();if(/::?backdrop\b|:modal\b/i.test(c)){o.pu
 function rules(l){var k,r,q;for(k=0;k<l.length;k++){r=l[k];if(r.cssRules&&!r.selectorText){try{rules(r.cssRules);}catch(e){}continue;}
 if(r.__pphtml||!r.selectorText||!/backdrop|:modal/i.test(r.selectorText)){continue;}r.__pphtml=1;q=cut(r.selectorText);
 if(q){try{(r.parentRule||r.parentStyleSheet).insertRule(q+"{"+r.style.cssText+"}",k+1);k++;}catch(e){}}}}
-function mirror(){var l=document.styleSheets,k;for(k=0;k<l.length;k++){try{if(l[k].ownerNode!==sheet){rules(l[k].cssRules);}}catch(e){}}}
+function mirror(){var l=document.styleSheets,k;for(k=0;k<l.length;k++){try{if(l[k].ownerNode!==mine()){rules(l[k].cssRules);}}catch(e){}}}
 function back(dl){var b=dl.__pphtmlBack,k=mods.indexOf(dl);dl.__pphtmlBack=null;dl.removeAttribute("data-pphtml-modal");
 if(b&&b.parentNode){b.parentNode.removeChild(b);}if(k>=0){mods.splice(k,1);}}
 function sweep(){for(var k=mods.length-1;k>=0;k--){if(!mods[k].open||!mods[k].isConnected){back(mods[k]);}}}
@@ -257,7 +261,7 @@ if(t!==last||d.style.getPropertyPriority("transform")!=="important"){last=t;var 
 "min-height":"0","max-height":"none",margin:"0",overflow:"hidden","transform-origin":"0 0",transform:t};
 for(var k in p){d.style.setProperty(k,p[k],"important");}}}
 fit();addEventListener("resize",fit);if(window.visualViewport){visualViewport.addEventListener("resize",fit);}
-document.addEventListener("DOMContentLoaded",fit);addEventListener("load",fit);setInterval(function(){fit();sweep();},500);
+document.addEventListener("DOMContentLoaded",fit);addEventListener("load",fit);setInterval(function(){fit();sweep();watch();},500);
 })();
 """
 FIT_HEAD = (FIT_STYLE + "<script>/* ppt-html fit stage */"

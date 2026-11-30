@@ -17,9 +17,9 @@ description: HTML과 PowerPoint를 잇는 스킬. (1) 사용자의 내용을 요
 python3 scripts/portable_pptm.py -o 발표.pptm 첫장.html 둘째장.html
 ```
 
-제작기는 Chrome·Edge로 각 장을 미리 불러 스크립트 오류와 실행 중 파일·네트워크 요청을 `ERROR`로 알리고(종료 코드 2, 파일을 만들지 않음), 스킬 글꼴 묶음의 글꼴을 페이지에 넣고, `pptHtml`을 넣어 Windows용으로 쓴 페이지가 깨지지 않게 한다(넘기기는 아무 일도 하지 않는다). 페이지는 Windows처럼 1280×720으로 쓰면 된다: 제작기가 그 화면을 슬라이드 너비에 맞춰 축소하고(미디어 쿼리·마우스 좌표도 1280×720 기준으로 읽힌다), PowerPoint가 넣는 스타일(body를 `display:block`으로 바꾸는 것 등)을 끈다. 줄의 뜻과 옵션(`--no-check`, `--fonts off`, `--no-fit`)은 Mac 안내에 있다.
+제작기는 Chrome·Edge로 각 장을 미리 불러 스크립트 오류와 실행 중 파일·네트워크 요청을 `ERROR`로 알리고(종료 코드 2, 파일을 만들지 않음), 스킬 글꼴 묶음의 글꼴을 페이지에 넣고, `pptHtml`을 넣어 Windows용으로 쓴 페이지가 깨지지 않게 한다(넘기기는 "Esc를 누른 뒤 →" 안내만 띄운다). 페이지는 Windows처럼 1280×720으로 쓰면 된다: 제작기가 그 화면을 슬라이드 너비에 맞춰 축소하고(미디어 쿼리·마우스 좌표도 1280×720 기준으로 읽힌다), PowerPoint가 넣는 스타일(body를 `display:block`으로 바꾸는 것 등)을 끄고 PowerPoint가 버리는 `<html>`·`<body>`의 class·lang·style을 되살린다. `window.scrollTo`로 문서를 넘기는 장(고정 무대 + 긴 여백)과 모달 `<dialog>`도 Windows와 같게 돈다. `popover`는 Mac에서 블록 크기로 뜨므로 겹쳐 띄울 창은 `<dialog>`로 쓴다. 줄의 뜻과 옵션(`--no-check`, `--fonts off`, `--no-fit`)은 Mac 안내에 있다.
 
-Mac 공유본 페이지에서 **iframe은 쓰지 않는다**(PowerPoint for Mac이 그 장을 "Simulated crash due to iframe addition."으로 바꾼다). 사용자에게는 "HTML 장을 누른 뒤에는 **Esc**를 한 번 눌러야 방향키·리모컨으로 넘어간다", "Mac에서 `.pptm`을 열면 매크로 질문이 한 번 나오는데 어느 쪽을 눌러도 HTML 장은 움직인다(질문 없이 열려면 `.ppsm`으로 저장해 보낸다)"고 알린다. Mac의 HTML 장 안에서는 페이지가 장을 넘길 수 없다(`pptHtml.next()`는 아무 일도 하지 않음): 장 이동은 PowerPoint 단추(`--links`)나 방향키로 한다.
+Mac 공유본 페이지에서 **iframe은 쓰지 않는다**(PowerPoint for Mac이 그 장을 "Simulated crash due to iframe addition."으로 바꾼다). 사용자에게는 "HTML 장을 누른 뒤에는 **Esc**를 한 번 눌러야 방향키·리모컨으로 넘어간다", "Mac에서 `.pptm`을 열면 매크로 질문이 한 번 나오는데 어느 쪽을 눌러도 HTML 장은 움직인다(질문 없이 열려면 `.ppsm`으로 저장해 보낸다)"고 알린다. Mac의 HTML 장 안에서는 페이지가 장을 넘길 수 없다(`pptHtml.next()`는 안내만 띄움): 장 이동은 PowerPoint 단추(`--links`)나 방향키로 한다.
 
 선택, 비교, 정답 확인처럼 결과가 정해져 있고 수신자의 버전이나 인터넷 연결을 모르면, 각 상태를 한 장씩 만들고 `--static-slide`와 `--links`로 기본 PowerPoint 단추를 연결한다. 임의의 JavaScript 입력은 Microsoft 365 대화형 콘텐츠 장에 넣는다. 이 형식의 자동 작성은 실험적이다. 같은 파일에 두 방식을 넣은 [동작 예제](examples/mac/Workshop-Mac.pptm)가 있다.
 
