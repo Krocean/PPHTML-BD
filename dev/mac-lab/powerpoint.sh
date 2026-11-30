@@ -106,37 +106,57 @@ cliclick "dd:$(at 300 200)" "dm:$(at 375 250)" "dm:$(at 450 300)" "dm:$(at 525 3
 sleep 2; shot 25-kit-pen-stroke
 ui dump
 
-# Run 14: a deck built on Windows (VBA host + the same pages as content blocks), once with the macros
-# disabled and once enabled: the blocks have to run either way, and the VBA must stay quiet on a Mac.
+# Runs 14-15: a deck built on Windows (VBA host + the same pages as content blocks), in a fresh PowerPoint
+# with the macro setting of Preferences > Security (read at start): "warn" and "enable all". The blocks have
+# to run either way, and the VBA must stay quiet on a Mac (no compile error, no Visual Basic window).
 hybrid="${4:-}"
 if [ -n "$hybrid" ] && [ -f "$hybrid" ]; then
-  key esc; sleep 2; key esc; sleep 5
   i=3
   for mode in disable enable; do
-    log "Windows-built deck with the macros: $mode"
+    killall "Microsoft PowerPoint" >/dev/null 2>&1; sleep 6
+    if [ "$mode" = enable ]; then setting=EnabledAll; else setting=DisabledWithWarnings; fi
+    defaults write com.microsoft.PowerPoint VisualBasicMacroExecutionState -string "$setting"
+    log "Windows-built deck, macro setting $setting"
     $tools ppsm "$hybrid" "$out/hybrid-$mode.ppsm"
     open -a "$app" "$out/hybrid-$mode.ppsm"
-    sleep 25; shot "${i}0-hybrid-$mode-opened"
-    log "macro sheet: $(osascript -l JavaScript "$here/ui.js" macros $mode 2>&1 | tr '\n' ' ' | cut -c1-900)"
-    sleep 35; shot "${i}1-hybrid-$mode-slide1"
+    sleep 35; shot "${i}0-hybrid-$mode-opened"
+    for k in 1 2 3 4 5 6 7 8; do
+      log "macro sheet: $(osascript -l JavaScript "$here/ui.js" macros $mode 2>&1 | tr '\n' ' ' | cut -c1-600)"
+      state="$(osascript -l JavaScript "$here/ui.js" state 2>&1)"
+      log "state: $state"
+      case "$state" in dialog*) ui dismiss; sleep 6 ;; *) break ;; esac
+    done
+    ui dump
+    sleep 20; shot "${i}1-hybrid-$mode-slide1"
     read -r fl ft fw fh <<<"$($tools frame "$hybrid" "$out/${i}1-hybrid-$mode-slide1.png" 1)"
     log "hybrid slide 1 frame: left $fl top $ft size ${fw}x${fh}"
     click "$(at 462 653)" 'hybrid calculator slider, right end (8 teams = 58 min)'
     sleep 1; click "$(at 462 653)" 'hybrid calculator slider again'
     sleep 3; shot "${i}2-hybrid-$mode-8-teams"
-    key esc; sleep 2; key arrow-right; sleep 25; shot "${i}3-hybrid-$mode-slide2"
+    # Run 14: after the slider, Esc and the right arrow did not change the slide. Try it, then the show's own
+    # tool bar (its right arrow, bottom left).
+    key esc; sleep 2; key arrow-right; sleep 8; shot "${i}3a-hybrid-$mode-esc-arrow"
+    if cmp -s "$out/${i}2-hybrid-$mode-8-teams.png" "$out/${i}3a-hybrid-$mode-esc-arrow.png"; then
+      log 'Esc + right arrow left the slide as it was: the tool bar arrow instead'
+      click '155,656' 'slide show tool bar: next'
+      sleep 25
+    else
+      log 'Esc + right arrow changed the picture'
+      sleep 18
+    fi
+    shot "${i}3-hybrid-$mode-slide2"
     read -r fl ft fw fh <<<"$($tools frame "$hybrid" "$out/${i}3-hybrid-$mode-slide2.png" 2)"
     click "$(at 1081 579)" 'hybrid simulator: fit the budget'
     sleep 1; click "$(at 1081 579)" 'hybrid simulator: fit the budget again'
     sleep 3; shot "${i}4-hybrid-$mode-fit-budget"
     ui dump
-    key esc; sleep 2; key esc; sleep 6
-    shot "${i}5-hybrid-$mode-closed"
-    ui dump
+    # A click on the slide outside the block (the black band below it) is PowerPoint's: next = end of show.
+    click '512,730' 'black band below the slide'
+    sleep 4; shot "${i}5-hybrid-$mode-after-band-click"
+    key esc; sleep 2; key esc; sleep 4
     i=$((i + 1))
   done
 fi
-
 log 'processes at the end'
 ps -axo pid,comm | grep -iE 'powerpoint|webkit|webcontent|addin|webview' | grep -v grep | tee -a "$out/steps.log"
 log 'done'

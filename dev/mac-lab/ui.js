@@ -9,13 +9,21 @@ function run(argv) {
   const out = [];
   let p;
   try { p = se.processes.byName('Microsoft PowerPoint'); p.name(); } catch (e) { return 'PowerPoint is not running'; }
+  // Only dialogs are read in full: the slide show window holds the whole page of a content block, which took
+  // System Events 15 minutes to list (run 14).
+  const isDialog = (w) => { try { return /Dialog/.test(w.subrole()); } catch (e) { return false; } };
+  const shallow = (w) => {
+    const els = [];
+    for (const kind of ['buttons', 'staticTexts', 'sheets']) { try { els.push(...w[kind]()); } catch (e) { /* none */ } }
+    return els;
+  };
   if (mode === 'macros') {
     // The macro warning of a .pptm with a VBA project: press "Enable Macros" or "Disable Macros" (argv[1]).
     const want = new RegExp('^' + (argv[1] === 'enable' ? 'enable' : 'disable') + ' macros', 'i');
     const seen = [];
     for (const w of p.windows()) {
       let els = [];
-      try { els = w.entireContents(); } catch (e) { continue; }
+      try { els = isDialog(w) ? w.entireContents() : shallow(w); } catch (e) { continue; }
       for (const el of els) {
         let role = '', text = '';
         try { role = el.role(); } catch (e) { continue; }
@@ -49,9 +57,9 @@ function run(argv) {
   const wins = p.windows();
   out.push(`${wins.length} window(s)`);
   for (const w of wins) {
-    out.push('window: ' + label(w));
+    out.push('window: ' + label(w) + (isDialog(w) ? ' (dialog)' : ''));
     let els = [];
-    try { els = w.entireContents(); } catch (e) { out.push('  (contents not readable: ' + e + ')'); }
+    try { els = isDialog(w) ? w.entireContents() : shallow(w); } catch (e) { out.push('  (contents not readable: ' + e + ')'); }
     const controls = [];
     for (const el of els) {
       let role = '';

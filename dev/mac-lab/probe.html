@@ -28,7 +28,9 @@
 </div>
 <div id="css"></div>
 <script>
-  var shown = 0, keys = [], readyAtScript = document.readyState, loaded = false;
+  var shown = 0, keys = [], readyAtScript = document.readyState, loaded = false, agaveIn = [];
+  // Whatever the host frame says to this page (Office add-in hosts talk with postMessage).
+  addEventListener('message', function (e) { try { agaveIn.push(String(e.origin).slice(0, 40) + ' ' + (typeof e.data === 'string' ? e.data : JSON.stringify(e.data)).slice(0, 80)); } catch (x) { agaveIn.push('?'); } });
   addEventListener('load', function () { loaded = true; render(); });
   addEventListener('pptshow', function () { shown++; render(); });
   function test(fn) { try { return fn(); } catch (e) { return 'ERR ' + e.name; } }
@@ -65,6 +67,10 @@
       // Is there a way back to PowerPoint (slide navigation) from a content block? Office.js, a WebKit message handler ...
       'bridge     Office ' + typeof window.Office + ' OSF ' + typeof window.OSF + ' parent ' + test(function () { return window.parent !== window; }) + ' chrome.webview ' + !!(window.chrome && window.chrome.webview) + ' external ' + typeof window.external,
       'handlers   ' + test(function () { var h = window.webkit && window.webkit.messageHandlers; return h ? (Object.getOwnPropertyNames(h).concat(Object.keys(h)).join(',') || '(none listed)') + ' agave ' + typeof h.Agave : '-'; }),
+      // Run 14: there is a parent frame and window.webkit.messageHandlers.Agave. Can this page reach either?
+      'parent     ' + test(function () { var p = window.parent; return 'same-origin ' + test(function () { return !!p.document; }) + ' url ' + test(function () { return String(p.location.href).slice(0, 90); }) + ' top=parent ' + (window.top === p); }),
+      'parent js  ' + test(function () { var p = window.parent; return 'Office ' + typeof p.Office + ' OSF ' + typeof p.OSF + ' ' + Object.getOwnPropertyNames(p).filter(function (k) { return /office|osf|agave|microsoft|ppt|copilot|content|host|bridge/i.test(k); }).join(' ').slice(0, 160); }),
+      'agave      ' + test(function () { var a = window.webkit.messageHandlers.Agave; return typeof a.postMessage + ' ' + Object.getOwnPropertyNames(Object.getPrototypeOf(a)).join(','); }) + '  msgs ' + agaveIn.length + ' ' + agaveIn.join(' | ').slice(0, 120),
       'globals    ' + test(function () { return Object.getOwnPropertyNames(window).filter(function (k) { return /office|osf|agave|ppt|host|bridge|native|webkit|microsoft|msft|copilot/i.test(k); }).join(' ').slice(0, 200); }),
     ];
     document.getElementById('facts').textContent = lines.join('\n');
