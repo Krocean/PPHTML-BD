@@ -4,7 +4,7 @@
 
 [![release](https://img.shields.io/github/v/release/Krocean/PPHTML-BD?label=release)](https://github.com/Krocean/PPHTML-BD/releases)
 [![GitHub stars](https://img.shields.io/github/stars/Krocean/PPHTML-BD?style=flat)](https://github.com/Krocean/PPHTML-BD/stargazers)
-[![license](https://img.shields.io/github/license/Krocean/PPHTML-BD)](LICENSE)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-D97757)](#3-claude-code-plugin)
 
 Modern web pages run live inside a PowerPoint slide show: scrolling, animation, glass effects, 3D, canvas/WebGL, forms, View Transitions. If a current browser can do it, the slide can do it.
