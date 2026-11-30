@@ -9,9 +9,9 @@
     {
       "name": "ppt-html",
       "source": "./",
-      "description": "HTML을 PowerPoint 슬라이드 쇼 안에서 그대로 움직이게 하는 스킬. 내 내용으로 눌러 보는 .pptm 만들기, 레퍼런스 디자인 따라 하기, PPT를 웹 페이지로 바꾸기. Windows + PowerPoint 데스크톱 필요.",
+      "description": "HTML을 PowerPoint 슬라이드 쇼 안에서 그대로 움직이게 하는 스킬. 내 내용으로 눌러 보는 .pptm 만들기, 레퍼런스 디자인 따라 하기, PPT를 웹 페이지로 바꾸기. 만든 .pptm 하나가 Windows와 Mac PowerPoint에서 함께 움직임(Windows 또는 Mac에서 제작).",
       "category": "productivity",
-      "tags": ["powerpoint", "pptx", "html", "presentation", "slides", "webview2", "windows"],
+      "tags": ["powerpoint", "pptx", "html", "presentation", "slides", "webview2", "windows", "mac"],
       "homepage": "https://github.com/Krocean/PPHTML-BD",
       "repository": "https://github.com/Krocean/PPHTML-BD",
       "license": "MIT",
