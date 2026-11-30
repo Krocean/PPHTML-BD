@@ -1,0 +1,67 @@
+# The 18 example decks of Krocean/ppt-html-examples (release v1, built on Windows before 3.2) upgraded with
+# scripts/upgrade_pptm.py on a Mac, then every slide on real PowerPoint for Mac. Lives only on the mac-lab branch.
+name: Mac examples
+
+on:
+  push:
+    branches: [mac-lab]
+    paths: ['dev/mac-lab/examples.sh', '.github/workflows/mac-examples.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the release and upgrade every deck with the Mac's own Python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p ex decks
+          gh release download v1 --repo Krocean/ppt-html-examples --pattern 'ppt-html-examples-v1.zip' --dir ex
+          /usr/bin/python3 -m zipfile -e ex/ppt-html-examples-v1.zip ex/
+          find ex -name '*.pptm' | sort > ex/list.txt
+          cat ex/list.txt
+          i=0
+          while IFS= read -r f; do i=$((i + 1)); cp "$f" "decks/$(printf '%02d' "$i")-$(basename "$f")"; done < ex/list.txt
+          /usr/bin/python3 -B scripts/upgrade_pptm.py --in-place decks/*.pptm
+          ls -la decks
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decks
+          path: decks
+
+  powerpoint:
+    needs: upgrade
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: decks
+          path: decks
+      - name: PowerPoint for Mac, every slide
+        continue-on-error: true
+        run: |
+          picked=()
+          i=0
+          for f in decks/*.pptm; do
+            if [ $((i % 6)) -eq ${{ matrix.group }} ]; then picked+=("$f"); fi
+            i=$((i + 1))
+          done
+          printf '%s\n' "${picked[@]}"
+          bash dev/mac-lab/examples.sh pp "${picked[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pp-${{ matrix.group }}
+          path: pp

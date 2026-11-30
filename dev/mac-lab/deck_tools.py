@@ -64,3 +64,6 @@ if __name__ == '__main__':
         print(frame(*args))
     elif command == 'ppsm':
         as_slideshow(*args)
+    elif command == 'slides':
+        with zipfile.ZipFile(args[0]) as z:
+            print(len(re.findall(r'<p:sldId\b', z.read('ppt/presentation.xml').decode())))

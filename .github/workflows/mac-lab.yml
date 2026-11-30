@@ -7,6 +7,7 @@ name: Mac lab
 on:
   push:
     branches: [mac-lab]
+    paths-ignore: ['dev/mac-lab/examples.sh', '.github/workflows/mac-examples.yml']
   workflow_dispatch:
 
 permissions:
