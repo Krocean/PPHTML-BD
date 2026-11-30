@@ -74,10 +74,12 @@ sleep 40
 shot 20-probe
 read -r fl ft fw fh <<<"$($tools frame "$probe" "$out/20-probe.png" 1)"
 log "probe frame on screen: left $fl top $ft size ${fw}x${fh}"
-# The Press button: right column 300 px wide with 16 px padding, first row of the 1280x720 canvas.
-click "$(at 1114 54)" 'probe Press'
+# The Press button: 210 x 70 at the top right of the 1280x720 canvas.
+click "$(at 1159 47)" 'probe Press'
 sleep 3; shot 21-probe-after-press
-click "$(at 1114 54)" 'probe Press again'
+# The yellow panel lists the CSS PowerPoint adds; enlarge it so it can be read.
+sips -c 245 1024 --cropOffset 428 0 "$out/21-probe-after-press.png" --out "$out/21c-css.png" >/dev/null 2>&1 && sips -z 490 2048 "$out/21c-css.png" >/dev/null 2>&1 && log 'css panel enlarged'
+click "$(at 1159 47)" 'probe Press again'
 log 'typing into the probe'
 cliclick t:abc >>"$out/steps.log" 2>&1
 sleep 3; shot 22-probe-after-typing

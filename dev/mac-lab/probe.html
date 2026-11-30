@@ -4,61 +4,74 @@
 <meta charset="utf-8">
 <title>Content block probe</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #101828; color: #f2f4f7; font: 600 17px/1.3 ui-monospace, Menlo, Consolas, monospace; }
-  body { display: grid; grid-template-columns: 1fr 300px; gap: 16px; padding: 16px; box-sizing: border-box; }
-  #facts { white-space: pre-wrap; overflow: hidden; }
-  aside { display: grid; gap: 12px; align-content: start; }
-  button { font: inherit; font-size: 28px; padding: 18px; border: 0; border-radius: 12px; background: #4f6cff; color: #fff; }
-  #count { font-size: 56px; text-align: center; }
-  #spin { width: 60px; height: 60px; border-radius: 50%; border: 8px solid #4f6cff; border-top-color: #f2f4f7; animation: s 1s linear infinite; justify-self: center; }
+  /* Absolute layout on purpose: PowerPoint adds its own rules for html and body (run 6 and 9). */
+  html, body { margin: 0; background: #101828; color: #f2f4f7; font: 600 15px/1.3 ui-monospace, Menlo, Consolas, monospace; }
+  #facts { position: absolute; left: 16px; top: 12px; right: 250px; white-space: pre-wrap; overflow: hidden; height: 400px; }
+  #side { position: absolute; right: 16px; top: 12px; width: 210px; }
+  button { font: inherit; font-size: 26px; width: 210px; height: 70px; border: 0; border-radius: 12px; background: #4f6cff; color: #fff; }
+  #count { font-size: 48px; text-align: center; }
+  #spin { width: 50px; height: 50px; border-radius: 50%; border: 7px solid #4f6cff; border-top-color: #f2f4f7; animation: s 1s linear infinite; margin: 8px auto; }
   @keyframes s { to { transform: rotate(360deg); } }
+  #grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 8px; font-size: 13px; }
+  #grid span { background: #344054; padding: 4px; text-align: center; }
+  #css { position: absolute; left: 16px; right: 16px; top: 420px; bottom: 6px; font: 500 11px/1.25 ui-monospace, Menlo, Consolas, monospace; color: #fde68a; white-space: pre-wrap; word-break: break-all; overflow: hidden; }
 </style>
 </head>
 <body>
 <div id="facts">probe loading...</div>
-<aside>
+<div id="side">
   <button id="press" type="button">Press</button>
   <div id="count">0</div>
   <div id="spin"></div>
   <div id="last">no input yet</div>
-</aside>
+  <div id="grid"><span>grid A</span><span>grid B</span></div>
+</div>
+<div id="css"></div>
 <script>
   var shown = 0, keys = [], readyAtScript = document.readyState, loaded = false;
   addEventListener('load', function () { loaded = true; render(); });
-  setInterval(render, 1000);
   addEventListener('pptshow', function () { shown++; render(); });
   function test(fn) { try { return fn(); } catch (e) { return 'ERR ' + e.name; } }
+  function foreignCss() {
+    // Every rule that did not come from this page or the fit stage: what PowerPoint adds.
+    var out = [];
+    [].forEach.call(document.styleSheets, function (sheet) {
+      var text = '';
+      try { text = [].map.call(sheet.cssRules, function (r) { return r.cssText; }).join(' '); } catch (e) { text = 'ERR ' + e.name; }
+      if (/Absolute layout on purpose|ppt-html fit stage/.test(text) || /#facts/.test(text)) { return; }
+      out.push('[' + (sheet.ownerNode ? sheet.ownerNode.nodeName : 'none') + '] ' + text);
+    });
+    if (document.adoptedStyleSheets && document.adoptedStyleSheets.length) { out.push('[adopted x' + document.adoptedStyleSheets.length + ']'); }
+    var body = getComputedStyle(document.body);
+    out.push('body computed: display ' + body.display + ', position ' + body.position + ', width ' + body.width + ', height ' + body.height + ', overflow ' + body.overflow + ', margin ' + body.margin + ', font ' + body.fontFamily.slice(0, 40));
+    return out.join('\n');
+  }
   function render() {
+    var d = document.documentElement, c = getComputedStyle(d);
     var lines = [
-      'viewport   ' + innerWidth + ' x ' + innerHeight + '  dpr ' + devicePixelRatio,
+      'viewport   ' + innerWidth + ' x ' + innerHeight + '  dpr ' + devicePixelRatio + '  screen ' + screen.width + 'x' + screen.height,
       'fit        ' + JSON.stringify(window.__pphtmlFit) + '  ready@script ' + readyAtScript + '  load ' + loaded,
-      'root       ' + document.compatMode + ' .' + document.documentElement.className + '  client ' + document.documentElement.clientWidth + 'x' + document.documentElement.clientHeight + '  vv ' + (window.visualViewport ? Math.round(visualViewport.width) + 'x' + Math.round(visualViewport.height) : '-'),
-      'html css   ' + (function () { var c = getComputedStyle(document.documentElement); return c.width + ' ' + c.height + ' ' + c.transform.slice(0, 40); })(),
-      'sheets     ' + [].map.call(document.styleSheets, function (x) { var r = ''; try { r = x.cssRules[0] ? x.cssRules[0].cssText.slice(0, 48) : '(empty)'; } catch (e) { r = 'ERR'; } return (x.ownerNode ? x.ownerNode.nodeName : 'none') + ':' + r; }).join(' || ').slice(0, 230),
+      'root       ' + document.compatMode + ' .' + d.className + '  client ' + d.clientWidth + 'x' + d.clientHeight + '  vv ' + (window.visualViewport ? Math.round(visualViewport.width) + 'x' + Math.round(visualViewport.height) : '-'),
+      'html css   ' + c.width + ' ' + c.height + ' ' + c.transform.slice(0, 44),
       'visibility ' + document.visibilityState + '  focus ' + document.hasFocus(),
-      'screen     ' + screen.width + ' x ' + screen.height,
-      'origin     ' + test(function () { return location.origin || '(opaque)'; }),
-      'protocol   ' + location.protocol,
-      'top frame  ' + test(function () { return window.top === window; }),
+      'origin     ' + test(function () { return location.origin || '(opaque)'; }) + '  top ' + test(function () { return window.top === window; }),
       'lang       ' + navigator.language + '  tz ' + test(function () { return Intl.DateTimeFormat().resolvedOptions().timeZone; }),
-      'localStore ' + test(function () { localStorage.setItem('p', '1'); return localStorage.getItem('p') === '1'; }),
-      'session    ' + test(function () { sessionStorage.setItem('p', '1'); return true; }),
-      'cookie     ' + test(function () { document.cookie = 'p=1'; return document.cookie.indexOf('p=1') >= 0; }),
+      'storage    local ' + test(function () { localStorage.setItem('p', '1'); return localStorage.getItem('p') === '1'; }) + '  session ' + test(function () { sessionStorage.setItem('p', '1'); return true; }) + '  cookie ' + test(function () { document.cookie = 'p=1'; return document.cookie.indexOf('p=1') >= 0; }),
       'pptHtml    ' + (window.pptHtml ? pptHtml.host : 'none') + '  pptshow x' + shown,
-      'dark       ' + matchMedia('(prefers-color-scheme: dark)').matches,
-      'pointer    ' + matchMedia('(pointer: fine)').matches + '  hover ' + matchMedia('(hover: hover)').matches,
-      'fonts      ' + (document.fonts ? document.fonts.size : '?') + '  Apple SD Gothic ' + test(function () { return document.fonts.check('16px "Apple SD Gothic Neo"'); }),
-      'engine     ' + navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 150),
+      'media      dark ' + matchMedia('(prefers-color-scheme: dark)').matches + '  pointer ' + matchMedia('(pointer: fine)').matches + '  w>=1000 ' + matchMedia('(min-width: 1000px)').matches,
+      'fonts      Apple SD Gothic ' + test(function () { return document.fonts.check('16px "Apple SD Gothic Neo"'); }),
+      'engine     ' + navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 110),
       'keys       ' + keys.join(' '),
     ];
     document.getElementById('facts').textContent = lines.join('\n');
+    document.getElementById('css').textContent = foreignCss();
   }
   document.getElementById('press').addEventListener('click', function () {
     var c = document.getElementById('count'); c.textContent = String(Number(c.textContent) + 1);
-    document.getElementById('last').textContent = 'click at ' + new Date().toISOString().slice(11, 19);
+    document.getElementById('last').textContent = 'click ' + new Date().toISOString().slice(11, 19);
   });
   addEventListener('keydown', function (e) { keys.push(e.key); if (keys.length > 8) keys.shift(); render(); });
-  addEventListener('resize', render);
+  setInterval(render, 1000);
   render();
 </script>
 </body>
