@@ -29,6 +29,8 @@
   function render() {
     var lines = [
       'viewport   ' + innerWidth + ' x ' + innerHeight + '  dpr ' + devicePixelRatio,
+      'outer      ' + test(function () { return parent === window ? 'none' : parent.innerWidth + ' x ' + parent.innerHeight + '  stage ' + JSON.stringify(parent.document.getElementById('stage').getBoundingClientRect()).replace(/"/g, '').slice(0, 70); }),
+      'visibility ' + document.visibilityState + '  focus ' + document.hasFocus(),
       'screen     ' + screen.width + ' x ' + screen.height,
       'origin     ' + test(function () { return location.origin || '(opaque)'; }),
       'protocol   ' + location.protocol,

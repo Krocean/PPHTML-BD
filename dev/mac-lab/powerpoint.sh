@@ -15,6 +15,8 @@ shot() { if screencapture -x "$out/$1.png" 2>>"$out/steps.log"; then log "shot $
 ui() { log "ui.js $1"; osascript -l JavaScript "$here/ui.js" "$1" >>"$out/steps.log" 2>&1; log "  -> exit $?"; }
 click() { log "click $1 ($2)"; cliclick "c:$1" >>"$out/steps.log" 2>&1; }
 key() { log "key $1"; cliclick "kp:$1" >>"$out/steps.log" 2>&1; }
+# Screen point of a point given in the page's 1280x720 canvas: the fit stage scales by the frame width.
+at() { awk -v l="$fl" -v t="$ft" -v w="$fw" -v x="$1" -v y="$2" 'BEGIN { s = w / 1280; printf "%d,%d", l + x * s, t + y * s }'; }
 
 log "macOS $(sw_vers -productVersion), $(uname -m)"
 log 'installing PowerPoint (Homebrew cask)'
@@ -51,11 +53,16 @@ point="$($tools button "$deck" "$out/10-workshop-slide1.png" 2)"
 click "$point" 'native button to slide 2'
 sleep 6; shot 11-workshop-slide2
 key arrow-right; sleep 25; shot 12-workshop-slide3-calculator
+read -r fl ft fw fh <<<"$($tools frame "$deck" "$out/12-workshop-slide3-calculator.png" 3)"
+log "slide 3 frame on screen: left $fl top $ft size ${fw}x${fh}"
+click "$(at 462 653)" 'calculator slider, right end (8 teams = 58 min)'
+sleep 3; shot 12b-calculator-8-teams
 key arrow-right; sleep 25; shot 13-workshop-slide4-simulator
 read -r fl ft fw fh <<<"$($tools frame "$deck" "$out/13-workshop-slide4-simulator.png" 4)"
 log "slide 4 frame on screen: left $fl top $ft size ${fw}x${fh}"
-# The "A·B안 비교" tab sat at (212, 219) inside the frame in run 5 (frame 958 px wide).
-click "$((fl + 212)),$((ft + 219))" 'simulator tab A/B'
+click "$(at 1081 579)" 'simulator: fit the budget (66 min, 10:36, 4 min left)'
+sleep 3; shot 13b-simulator-fit-budget
+click "$(at 240 236)" 'simulator tab A/B'
 sleep 4; shot 14-simulator-after-tab
 key esc; sleep 4; key esc; sleep 4
 shot 15-after-esc
@@ -67,10 +74,10 @@ sleep 40
 shot 20-probe
 read -r fl ft fw fh <<<"$($tools frame "$probe" "$out/20-probe.png" 1)"
 log "probe frame on screen: left $fl top $ft size ${fw}x${fh}"
-# The Press button: right column 300 px wide with 16 px padding, first row (CSS px = screen points here).
-click "$((fl + fw - 16 - 150)),$((ft + 16 + 38))" 'probe Press'
+# The Press button: right column 300 px wide with 16 px padding, first row of the 1280x720 canvas.
+click "$(at 1114 54)" 'probe Press'
 sleep 3; shot 21-probe-after-press
-click "$((fl + fw - 16 - 150)),$((ft + 16 + 38))" 'probe Press again'
+click "$(at 1114 54)" 'probe Press again'
 log 'typing into the probe'
 cliclick t:abc >>"$out/steps.log" 2>&1
 sleep 3; shot 22-probe-after-typing
