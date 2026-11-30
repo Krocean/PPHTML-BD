@@ -17,7 +17,7 @@ Tell your coding agent (Claude Code, OpenAI Codex or Gemini CLI) "turn this into
 
 If it is useful to you, a GitHub ⭐ helps other people find it.
 
-[한국어](README.md) · [18 example decks](https://github.com/Krocean/ppt-html-examples) · [Install](#install) · [Changelog](CHANGELOG.md) · [How it works](references/how-it-works.md) · [Share your results](https://github.com/Krocean/PPHTML-BD/discussions)
+**[▶ Live demo in your browser](https://krocean.github.io/ppt-html-examples/)** · [한국어](README.md) · [18 example decks](https://github.com/Krocean/ppt-html-examples) · [Install](#install) · [Changelog](CHANGELOG.md) · [How it works](references/how-it-works.md) · [Share your results](https://github.com/Krocean/PPHTML-BD/discussions)
 
 > Building decks needs **Windows 10/11 + the PowerPoint desktop app** for now. The web version `.html` opens anywhere, including Mac and phones. macOS support is planned.
 

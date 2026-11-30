@@ -17,7 +17,7 @@ AI(Claude Code·Codex·Gemini CLI)에게 "이 내용을 눌러 볼 수 있는 �
 
 쓸모 있었다면 GitHub ⭐ 하나 눌러 주세요. 다른 사람이 이 도구를 찾는 데 도움이 됩니다.
 
-[English](README-EN.md) · [예시 덱 18개](https://github.com/Krocean/ppt-html-examples) · [설치](#설치) · [변경 이력](CHANGELOG.md) · [동작 원리](references/how-it-works.md) · [써 본 결과 나누기](https://github.com/Krocean/PPHTML-BD/discussions)
+**[▶ 브라우저로 바로 보기](https://krocean.github.io/ppt-html-examples/)** · [English](README-EN.md) · [예시 덱 18개](https://github.com/Krocean/ppt-html-examples) · [설치](#설치) · [변경 이력](CHANGELOG.md) · [동작 원리](references/how-it-works.md) · [써 본 결과 나누기](https://github.com/Krocean/PPHTML-BD/discussions)
 
 > 지금은 **Windows 10/11 + PowerPoint 데스크톱 앱** 에서 만듭니다. 만든 웹 버전 `.html` 은 Mac·휴대폰에서도 열립니다. Mac 지원은 추가할 예정입니다.
 
