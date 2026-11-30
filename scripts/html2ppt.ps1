@@ -297,7 +297,8 @@ try {
   Say "[3/6] Putting the pages on the slides ..."
   if (-not $hdStarted) { Start-Hd | Out-Null; $hdStarted = $true }
   $xml = New-Object Text.StringBuilder
-  [void]$xml.Append('<?xml version="1.0" encoding="UTF-8"?><inlineHtml xmlns="urn:ppt-html:inline:v1">')
+  # generator: where the deck came from. Readers only look at the <page> children, so it changes nothing else.
+  [void]$xml.Append('<?xml version="1.0" encoding="UTF-8"?><inlineHtml xmlns="urn:ppt-html:inline:v1" generator="PPHTML-BD https://github.com/Krocean/PPHTML-BD">')
   foreach ($p in $pages) {
     # html = the document for the classic engine, htmlm = the document for the modern engine (either may be empty)
     [void]$xml.Append("<page><bg>$(ConvertTo-OleColor $p.bg)</bg><w>$($p.canvasW)</w><h>$($p.canvasH)</h><settle>$([int]$SettleMs)</settle><html>")
