@@ -80,8 +80,8 @@ FIT_STYLE = ("<style>/* ppt-html fit stage */html{width:%(w)dpx!important;height
              "min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;"
              "margin:0!important;overflow:hidden!important;transform-origin:0 0!important}"
              # A page that scrolls the document scrolls its body inside the canvas (data-pphtml-scroll, set by the
-             # script below): x / y when the page lets the reader scroll that way, rel for boxes placed on the canvas.
-             "html[data-pphtml-scroll] body{height:%(h)dpx!important;min-height:0!important;max-height:none!important;"
+             # script below): x / y when the reader may scroll that way, rel for boxes placed on the canvas.
+             "html[data-pphtml-scroll] body{height:calc(%(h)dpx - var(--pphtml-mv,0px))!important;min-height:0!important;max-height:none!important;"
              "box-sizing:border-box!important;overflow:hidden!important;scrollbar-width:none;"
              "overscroll-behavior:none!important;scroll-behavior:inherit!important;scroll-snap-type:inherit!important;"
              "scroll-padding:inherit!important}html[data-pphtml-scroll~=x] body{overflow-x:auto!important}"
@@ -91,8 +91,9 @@ FIT_STYLE = ("<style>/* ppt-html fit stage */html{width:%(w)dpx!important;height
              # Modal dialogs shown in the canvas: the browser's own look for :modal and ::backdrop, under the page's.
              ":where(dialog[data-pphtml-modal]){position:fixed;inset-block:0;max-width:calc(100%% - 6px - 2em);"
              "max-height:calc(100%% - 6px - 2em);overflow:auto}dialog[data-pphtml-modal]{z-index:2147483647!important}"
-             ":where([data-pphtml-backdrop]){position:fixed;inset:0;background:rgba(0,0,0,.1)}"
-             "[data-pphtml-backdrop]{z-index:2147483646!important}</style>")
+             ":where([data-pphtml-backdrop]){background:rgba(0,0,0,.1)}[data-pphtml-backdrop]{position:fixed!important;"
+             "inset:0!important;display:block!important;margin:0!important;padding:0!important;border:0!important;"
+             "z-index:2147483646!important}</style>")
 # The page script, joined line by line (every line ends a statement or opens / closes a block); "//" lines are notes.
 FIT_SCRIPT = r"""
 (function(){var W=%(w)d,H=%(h)d,d=document.documentElement,last="",S=1,X=0,i,A=%(a)s,bo;
@@ -117,7 +118,8 @@ try{Object.defineProperty(window,"innerWidth",{configurable:true,get:function(){
 Object.defineProperty(window,"innerHeight",{configurable:true,get:function(){return H;}});}catch(e){}
 // The page lives in its canvas: pointer positions, element boxes, hit tests and the viewport size read in
 // canvas px, as in the Windows host (its zoom keeps CSS px). The kit's corner tool bar and pen need this.
-function get(o,n,f){var p=o&&Object.getOwnPropertyDescriptor(o,n);if(p&&p.get&&p.configurable){
+// The getter is looked up the prototype chain (WebKit keeps pageX / pageY on UIEvent) and set on o.
+function get(o,n,f){var s=o,p;while(s&&!(p=Object.getOwnPropertyDescriptor(s,n))){s=Object.getPrototypeOf(s);}if(p&&p.get&&p.configurable){
 Object.defineProperty(o,n,{configurable:true,enumerable:p.enumerable,get:function(){return f(p.get.call(this),this);}});}}
 function call(o,n,f){var m=o&&o[n];if(typeof m==="function"){o[n]=function(){return f(m,this,arguments);};}}
 function cx(v,t){return t.isTrusted===false?v:(v-X)/S;}
@@ -158,11 +160,11 @@ else{u=/^(-?[\d.]+)\s*(px|r?em)?$/.exec(v);if(!u){return f;}u=parseFloat(u[1])*(
 if(!isFinite(u)){return f;}u=p==="min"?c>=u-1e-9:p==="max"?c<=u+1e-9:Math.abs(c-u)<1e-9;}
 return u?"(min-width:0px)":"(min-width:100000px)";}));};}
 // A page that scrolls the document (a scroll-driven slide: window.scrollTo over a tall spacer under a fixed stage).
-// The root's transform holds position:fixed boxes, so a scrolled viewport would carry the stage away. The body
-// scrolls instead, inside the canvas: window.scrollTo / scrollBy / scrollY, the root's scrollTop and the
-// document's scroll events go to and come from it. The reader may scroll it as far as the page lets the document
-// scroll (overflow auto or scroll on the root, read with the stage's own rules off for a moment).
-var sheet=document.currentScript&&document.currentScript.previousElementSibling,want="",cls="",mo,seen=0;
+// The root's transform holds position:fixed boxes, so a scrolled viewport would carry the stage away. Once the page
+// scrolls (scrollTo / scrollBy / scrollTop, scrollIntoView past the canvas, a wheel the page leaves alone), the body
+// scrolls instead, inside the canvas, and window.scrollY, the root's scrollTop / scrollHeight and the document's
+// scroll events go to and come from it. Pages that never scroll are left as they are.
+var sheet=document.currentScript&&document.currentScript.previousElementSibling,want="",cls="",mo,seen=0,wt=0,fixedAt=0,lh=location.hash;
 var rsx=real("scrollX"),rsy=real("scrollY"),wto=window.scrollTo,EP=Element.prototype,nat={};
 for(i=0;i<2;i++){nat[["scrollHeight","scrollWidth"][i]]=(Object.getOwnPropertyDescriptor(EP,["scrollHeight","scrollWidth"][i])||{}).get;}
 function on(){return d.hasAttribute("data-pphtml-scroll");}
@@ -171,85 +173,110 @@ function sl(n){var b=document.body;return b&&on()?b[n]:0;}
 // The stage's own style element (found again by its mark if PowerPoint moved it).
 function mine(){var l,k;if(sheet&&sheet.tagName==="STYLE"&&sheet.textContent.indexOf("/* ppt-html fit stage */")===0){return sheet;}
 l=document.getElementsByTagName("style");for(k=0;k<l.length;k++){if(l[k].textContent.indexOf("/* ppt-html fit stage */")===0){return (sheet=l[k]);}}return null;}
-// Visible on both (no overflow set) scrolls as auto, as far as the content goes past the canvas: measured with the
-// root unscaled for that moment (the viewport is 742 px high, so 720 to 742 px of content counts as fitting).
-function wish(){var b=document.body,o,p,f,q,h,c,x,y,e;if(!b||!mine()){return "";}
-o=d.style.getPropertyValue("overflow");p=d.style.getPropertyPriority("overflow");sheet.disabled=true;
-if(p){d.style.removeProperty("overflow");}h=getComputedStyle(d);x=h.overflowX;y=h.overflowY;
-if(x==="visible"&&y==="visible"){c=getComputedStyle(b);x=c.overflowX;y=c.overflowY;
-if(x==="visible"&&y==="visible"&&nat.scrollHeight&&nat.scrollWidth){f=d.style.getPropertyValue("transform");q=d.style.getPropertyPriority("transform");
-d.style.removeProperty("transform");e=quirks()?b:d;x=nat.scrollWidth.call(e)>W+1?"auto":"";y=nat.scrollHeight.call(e)>Math.max(H,rh())+1?"auto":"";
-d.style.setProperty("transform",f,q);}}
-sheet.disabled=false;if(p){d.style.setProperty("overflow",o,p);}
-return (/auto|scroll/.test(x)?" x":"")+(/auto|scroll/.test(y)?" y":"");}
+// Which ways the reader could scroll the document in the Windows host: the page's overflow there (the root's, else
+// the body's) is auto, scroll or not set, and the content goes past the canvas that way. Read with the stage's
+// rules and the root's scale off for that moment (the root's own scroll size: canvas px in quirks mode; the
+// viewport's, at least 742 px high, otherwise).
+function wish(){var b=document.body,o,p,f,q,h,c,x,y;if(!b||!mine()||!nat.scrollHeight||!nat.scrollWidth){return "";}
+o=d.style.getPropertyValue("overflow");p=d.style.getPropertyPriority("overflow");f=d.style.getPropertyValue("transform");
+q=d.style.getPropertyPriority("transform");sheet.disabled=true;if(p){d.style.removeProperty("overflow");}d.style.removeProperty("transform");
+h=getComputedStyle(d);x=h.overflowX;y=h.overflowY;if(x==="visible"&&y==="visible"){c=getComputedStyle(b);x=c.overflowX;y=c.overflowY;}
+x=/auto|scroll|visible/.test(x)&&nat.scrollWidth.call(d)>W+1;y=/auto|scroll|visible/.test(y)&&nat.scrollHeight.call(d)>(quirks()?H:Math.max(H,rh()))+1;
+if(q==="important"&&last){d.style.setProperty("transform",last,"important");}else if(f){d.style.setProperty("transform",f,q);}
+sheet.disabled=false;if(p){d.style.setProperty("overflow",o,p);}return (x?" x":"")+(y?" y":"");}
 function relay(e){if(e.target===document.body){try{document.dispatchEvent(new Event(e.type,{bubbles:true}));}catch(x){}}}
-function enter(){var b=document.body,r,x=0,y=0;if(!b){return false;}
-r=(" "+(d.getAttribute("data-pphtml-scroll")||"")+" ").indexOf(" rel ")>=0;
-if(!on()){x=rsx();y=rsy();r=getComputedStyle(b).position==="static";b.addEventListener("scroll",relay);b.addEventListener("scrollend",relay);
-wheels=1;wadd.call(window,"wheel",wheel,{passive:false});}
-d.setAttribute("data-pphtml-scroll","on"+want+(r?" rel":""));
-if(x||y){wto.call(window,0,0);b.scrollLeft=x/S;b.scrollTop=y/S;}return true;}
+// The viewport back to its corner without a smooth scroll (html{scroll-behavior:smooth} would animate it).
+function home(){var v=d.style.getPropertyValue("scroll-behavior"),p=d.style.getPropertyPriority("scroll-behavior");
+d.style.setProperty("scroll-behavior","auto","important");wto.call(window,0,0);if(v){d.style.setProperty("scroll-behavior",v,p);}else{d.style.removeProperty("scroll-behavior");}}
+// The body gets the canvas height less its margins (border-box), and boxes placed on the canvas scroll with it as
+// with the document (position:relative) when the body sits in the canvas's corner.
+function enter(){var b=document.body,cs,r,x=0,y=0;if(!b){return false;}
+if(!on()){x=rsx();y=rsy();cs=getComputedStyle(b);want=wish();
+d.style.setProperty("--pphtml-mv",((parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0))+"px");
+r=cs.position==="static"&&!(parseFloat(cs.marginTop)||parseFloat(cs.marginLeft));b.addEventListener("scroll",relay);b.addEventListener("scrollend",relay);}
+else{r=(" "+d.getAttribute("data-pphtml-scroll")+" ").indexOf(" rel ")>=0;}
+d.setAttribute("data-pphtml-scroll","on"+want+(r?" rel":""));if(x||y){home();b.scrollLeft=x/S;b.scrollTop=y/S;}return true;}
+function check(){var w;if(on()){w=wish();if(w!==want){want=w;enter();}}}
+// PowerPoint inserts the page with readyState already "complete" and no DOMContentLoaded or load: the timer looks too.
+function watch(){var b=document.body,c;if(mo&&b&&!seen){seen=1;mo.observe(b,{attributes:true,attributeFilter:["class"]});}
+c=d.className+"|"+(b?"b "+b.className:"");if(c!==cls){cls=c;check();}}
 // A wheel over a position:fixed box (the stage of a scroll-driven slide) does not reach the body: the body is not
 // in that box's containing block chain. Unless the page takes the wheel or a box inside scrolls with it, the body
-// scrolls by it, as far as the document does in the Windows host for the same wheel.
+// scrolls by it, as far as the document does in the Windows host for the same wheel. It answers after the page's
+// own wheel handlers on window, also those added later.
 function inner(el,dx,dy){var b=document.body,cs;for(;el&&el!==b&&el!==d&&el.nodeType===1;el=el.parentNode){cs=getComputedStyle(el);
 if(dy&&/auto|scroll/.test(cs.overflowY)&&(dy>0?el.scrollTop+el.clientHeight<el.scrollHeight-1:el.scrollTop>0)){return true;}
 if(dx&&/auto|scroll/.test(cs.overflowX)&&(dx>0?el.scrollLeft+el.clientWidth<el.scrollWidth-1:el.scrollLeft>0)){return true;}}return false;}
-function wheel(e){var b=document.body,t=" "+(d.getAttribute("data-pphtml-scroll")||"")+" ",k=e.deltaMode===1?16:e.deltaMode===2?H:1,dx,dy;
-if(!b||e.defaultPrevented||e.ctrlKey||!on()){return;}dx=t.indexOf(" x ")>=0?e.deltaX*k:0;dy=t.indexOf(" y ")>=0?e.deltaY*k:0;
+function wheel(e){var b=document.body,t,k=e.deltaMode===1?16:e.deltaMode===2?H:1,dx,dy;if(!b||e.defaultPrevented||e.ctrlKey){return;}
+if(!on()){if(Date.now()-wt<1000){return;}wt=Date.now();if(!wish()){return;}enter();}
+t=" "+(d.getAttribute("data-pphtml-scroll")||"")+" ";dx=t.indexOf(" x ")>=0?e.deltaX*k:0;dy=t.indexOf(" y ")>=0?e.deltaY*k:0;
 if(!(dx||dy)||inner(e.target,dx,dy)){return;}e.preventDefault();b.scrollBy(dx,dy);}
-// It answers after the page's own wheel handlers on window, also those added later.
-var wheels=0,wadd=window.addEventListener,wrm=window.removeEventListener;
-window.addEventListener=function(type,fn){var r=wadd.apply(window,arguments);if(type==="wheel"&&wheels&&fn!==wheel){
+var wadd=window.addEventListener,wrm=window.removeEventListener;wadd.call(window,"wheel",wheel,{passive:false});
+window.addEventListener=function(type,fn){var r=wadd.apply(window,arguments);if(type==="wheel"&&fn!==wheel){
 wrm.call(window,"wheel",wheel,{passive:false});wadd.call(window,"wheel",wheel,{passive:false});}return r;};
-function check(){var w=wish();if(w!==want){want=w;if(w||on()){enter();}}}
-// PowerPoint inserts the page with readyState already "complete" and no DOMContentLoaded or load: the timer below looks too.
-function watch(){var b=document.body,c;if(mo&&b&&!seen){seen=1;mo.observe(b,{attributes:true,attributeFilter:["class"]});}
-c=d.className+"|"+(b?"b "+b.className:"");if(c!==cls){cls=c;check();}}
 function moved(a){var o=a[0];if(a.length===1&&o&&typeof o==="object"){return !!(+o.top||+o.left);}return !!(+a[0]||+a[1]);}
 function pass(o,n,is){var m=o&&o[n];if(typeof m!=="function"){return;}
 o[n]=function(){var b=document.body,t=this===undefined||this===null?window:this;
 if(b&&is(t)&&(on()||moved(arguments)&&enter())){return b[n].apply(b,arguments);}return m.apply(t,arguments);};}
 P=["scrollTo","scroll","scrollBy"];
 for(i=0;i<3;i++){pass(window,P[i],function(){return true;});
-pass(Element.prototype,P[i],function(t){return t===d||t===document.body&&quirks()&&!on();});}
+pass(EP,P[i],function(t){return t===d||t===document.body&&quirks()&&!on();});}
+// scrollIntoView of an element past the canvas that only the document's scroll can bring in (not in a fixed box or
+// in a box that clips or scrolls): the body scrolls, smoothly if asked.
+function fixedIn(el){for(;el&&el.nodeType===1&&el!==document.body;el=el.parentNode){if(getComputedStyle(el).position==="fixed"){return true;}}return false;}
+function needs(el){var r=el.getBoundingClientRect(),p,cs;if(r.top>=-1&&r.bottom<=H+1&&r.left>=-1&&r.right<=W+1){return false;}
+if(getComputedStyle(el).position==="fixed"){return false;}for(p=el.parentNode;p&&p.nodeType===1&&p!==document.body;p=p.parentNode){cs=getComputedStyle(p);
+if(cs.position==="fixed"||cs.overflowX!=="visible"||cs.overflowY!=="visible"){return false;}}return true;}
+// One in a fixed box: the Windows host's document does not scroll for it (inner boxes still do).
+call(EP,"scrollIntoView",function(m,t,a){if(fixedIn(t)){fixedAt=Date.now();}else if(!on()&&document.body&&needs(t)){enter();}return m.apply(t,a);});
+// A link to #id past the canvas: the body takes the scroll before the browser does it.
+document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href^='#']"),g;if(!a||on()){return;}
+try{g=document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));}catch(x){}if(g&&needs(g)){enter();}},true);
 function sv(n,a){var g=real(n);try{Object.defineProperty(window,n,{configurable:true,get:function(){var b=document.body;return b&&on()?b[a]:g()/S;}});}catch(e){}}
 sv("scrollX","scrollLeft");sv("pageXOffset","scrollLeft");sv("scrollY","scrollTop");sv("pageYOffset","scrollTop");
-function sp(n){var p=Object.getOwnPropertyDescriptor(Element.prototype,n);if(!p||!p.get||!p.set||!p.configurable){return;}
-Object.defineProperty(Element.prototype,n,{configurable:true,enumerable:p.enumerable,
+function sp(n){var p=Object.getOwnPropertyDescriptor(EP,n);if(!p||!p.get||!p.set||!p.configurable){return;}
+Object.defineProperty(EP,n,{configurable:true,enumerable:p.enumerable,
 get:function(){var b=document.body;return b&&this===d&&on()?p.get.call(b):p.get.call(this);},
 set:function(v){var b=document.body;if(b&&(this===d||this===b&&quirks()&&!on())&&(on()||+v&&enter())){p.set.call(b,v);}else{p.set.call(this,v);}}});}
 sp("scrollTop");sp("scrollLeft");
-// The document's scroll size in canvas px, as the Windows host reports it before and after the body scrolls.
-function size(n,c,v,t){var b=document.body,r,e;if(!b||!(t===d||t===b&&quirks()&&!on())){return v;}
-if(on()){return Math.max(c,b[n]);}e=n==="scrollHeight"?rh():rw();if(v>e+1){return n==="scrollHeight"?v/S:(v-X)/S;}
-r=b.getBoundingClientRect();return Math.max(c,Math.ceil(n==="scrollHeight"?r.bottom:r.right));}
-get(Element.prototype,"scrollHeight",function(v,t){return size("scrollHeight",H,v,t);});
-get(Element.prototype,"scrollWidth",function(v,t){return size("scrollWidth",W,v,t);});
+// The document's scroll size in canvas px, as the Windows host reports it before and after the body scrolls. In
+// quirks mode the root's own size is in canvas px already; the viewport's (standards mode, or body in quirks mode)
+// is in block px and at least the block's height, so a short page is measured by its body.
+function size(n,c,v,t){var b=document.body,r,q=quirks();if(!b){return v;}if(t===d&&q){return Math.max(c,on()?b[n]:v);}
+if(!(t===d||t===b&&q&&!on())){return v;}if(on()){return Math.max(c,b[n]);}if(n==="scrollHeight"&&v>rh()+1){return Math.round(v/S);}
+r=b.getBoundingClientRect();return Math.max(c,Math.ceil((n==="scrollHeight"?r.bottom:r.right)-1e-6));}
+get(EP,"scrollHeight",function(v,t){return size("scrollHeight",H,v,t);});
+get(EP,"scrollWidth",function(v,t){return size("scrollWidth",W,v,t);});
 get(Document.prototype,"scrollingElement",function(v){return v||(on()&&quirks()?document.body:v);});
-// The viewport scrolled all the same (scrollIntoView, focus, a #fragment): the offset goes to the body.
-addEventListener("scroll",function(e){var b=document.body,x=rsx(),y=rsy();if(e.target!==document||!b||!(x||y)){return;}
-if(on()){wto.call(window,0,0);b.scrollLeft+=x/S;b.scrollTop+=y/S;}else{enter();}},true);
+// The viewport scrolled all the same (focus, location.hash): back to its corner. The offset goes to the body (for a
+// new #fragment, the body scrolls to it), unless it came from a fixed box, which the Windows host's document
+// would not scroll for.
+addEventListener("scroll",function(e){var b=document.body,x=rsx(),y=rsy(),g=null;if(e.target!==document||!b||!(x||y)){return;}
+if(fixedIn(document.activeElement)||Date.now()-fixedAt<1000){home();return;}if(location.hash!==lh){lh=location.hash;
+try{g=lh.length>1&&document.getElementById(decodeURIComponent(lh.slice(1)));}catch(z){}}
+if(on()){home();b.scrollLeft+=x/S;b.scrollTop+=y/S;}else{enter();}
+if(g){g.scrollIntoView({behavior:getComputedStyle(d).scrollBehavior==="smooth"?"smooth":"auto"});}},true);
 if(window.MutationObserver){mo=new MutationObserver(watch);mo.observe(d,{attributes:true,attributeFilter:["class"]});}
 document.addEventListener("DOMContentLoaded",watch);addEventListener("load",watch);setTimeout(watch,0);
 // The top layer is drawn outside the root's transform: a modal dialog would come up at the block's own size.
 // It is shown in the canvas instead (show() and data-pphtml-modal) with an element after it for ::backdrop, and
-// the page's :modal and ::backdrop rules are copied for them next to the originals. A click on the backdrop goes
-// to the dialog and Esc cancels it, as for a modal dialog.
+// the page's :modal and ::backdrop rules are copied for them next to the originals (in imported sheets too). A
+// click on the backdrop goes to the dialog and Esc cancels it, as for a modal dialog.
 var DP=window.HTMLDialogElement&&HTMLDialogElement.prototype,mods=[],sm;
 function cut(s){var o=[],p=[],k,c,z=0,a=0;for(k=0;k<s.length;k++){c=s.charAt(k);if(c==="("||c==="["){z++;}
 else if(c===")"||c==="]"){z--;}else if(c===","&&!z){p.push(s.slice(a,k));a=k+1;}}p.push(s.slice(a));
 for(k=0;k<p.length;k++){c=p[k].trim();if(/::?backdrop\b|:modal\b/i.test(c)){o.push(c.replace(/(^|[\s>+~(,])(::?backdrop\b)/gi,"$1*$2")
 .replace(/:modal\b/gi,"[data-pphtml-modal]").replace(/::?backdrop\b/gi,"+[data-pphtml-backdrop]"));}}return o.join(",");}
-function rules(l){var k,r,q;for(k=0;k<l.length;k++){r=l[k];if(r.cssRules&&!r.selectorText){try{rules(r.cssRules);}catch(e){}continue;}
+function rules(l){var k,r,q;for(k=0;k<l.length;k++){r=l[k];if(r.styleSheet){try{rules(r.styleSheet.cssRules);}catch(e){}continue;}
+if(r.cssRules&&!r.selectorText){try{rules(r.cssRules);}catch(e){}continue;}
 if(r.__pphtml||!r.selectorText||!/backdrop|:modal/i.test(r.selectorText)){continue;}r.__pphtml=1;q=cut(r.selectorText);
 if(q){try{(r.parentRule||r.parentStyleSheet).insertRule(q+"{"+r.style.cssText+"}",k+1);k++;}catch(e){}}}}
 function mirror(){var l=document.styleSheets,k;for(k=0;k<l.length;k++){try{if(l[k].ownerNode!==mine()){rules(l[k].cssRules);}}catch(e){}}}
-function back(dl){var b=dl.__pphtmlBack,k=mods.indexOf(dl);dl.__pphtmlBack=null;dl.removeAttribute("data-pphtml-modal");
-if(b&&b.parentNode){b.parentNode.removeChild(b);}if(k>=0){mods.splice(k,1);}}
+function back(dl){var b=dl.__pphtmlBack,k;dl.__pphtmlBack=null;dl.removeAttribute("data-pphtml-modal");
+if(b&&b.parentNode){b.parentNode.removeChild(b);}for(k=mods.length-1;k>=0;k--){if(mods[k]===dl){mods.splice(k,1);}}}
 function sweep(){for(var k=mods.length-1;k>=0;k--){if(!mods[k].open||!mods[k].isConnected){back(mods[k]);}}}
 function fwd(e){var dl=this.__pphtmlDialog,C,o;if(!dl||!e.isTrusted){return;}e.stopPropagation();
-C=window.PointerEvent&&e instanceof PointerEvent?PointerEvent:MouseEvent;
+if(!dl.open||!dl.isConnected){back(dl);return;}C=window.PointerEvent&&e instanceof PointerEvent?PointerEvent:MouseEvent;
 o={bubbles:true,cancelable:e.cancelable,composed:true,view:window,detail:e.detail,screenX:e.screenX,screenY:e.screenY,
 clientX:e.clientX,clientY:e.clientY,ctrlKey:e.ctrlKey,shiftKey:e.shiftKey,altKey:e.altKey,metaKey:e.metaKey,button:e.button,
 buttons:e.buttons,pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:e.isPrimary,width:e.width,height:e.height,pressure:e.pressure};
@@ -258,13 +285,14 @@ var mw=window.MutationObserver&&new MutationObserver(function(l){for(var k=0;k<l
 if(DP&&DP.showModal&&DP.show){sm=DP.showModal;
 DP.showModal=function(){var b,k,E=["pointerdown","pointerup","mousedown","mouseup","click","dblclick","auxclick","contextmenu"];
 if(!this.isConnected||this.open&&!this.hasAttribute("data-pphtml-modal")){return sm.call(this);}if(this.open){return;}
-mirror();this.setAttribute("data-pphtml-modal","");b=document.createElement("div");b.setAttribute("data-pphtml-backdrop","");
-b.__pphtmlDialog=this;for(k=0;k<E.length;k++){b.addEventListener(E[k],fwd);}this.parentNode.insertBefore(b,this.nextSibling);
-this.__pphtmlBack=b;mods.push(this);if(mw){mw.observe(this,{attributes:true,attributeFilter:["open"]});}this.show();};}
+if(this.__pphtmlBack){back(this);}mirror();this.setAttribute("data-pphtml-modal","");b=document.createElement("pphtml-backdrop");
+b.setAttribute("data-pphtml-backdrop","");b.__pphtmlDialog=this;for(k=0;k<E.length;k++){b.addEventListener(E[k],fwd);}
+this.parentNode.insertBefore(b,this.nextSibling);this.__pphtmlBack=b;mods.push(this);
+if(mw){mw.observe(this,{attributes:true,attributeFilter:["open"]});}this.show();};}
 addEventListener("keydown",function(e){var dl=null,k;if(e.key!=="Escape"&&e.keyCode!==27){return;}
 for(k=mods.length-1;k>=0&&!dl;k--){if(mods[k].open&&mods[k].isConnected){dl=mods[k];}}if(!dl){return;}
 setTimeout(function(){var c;if(e.defaultPrevented||!dl.open){return;}try{c=new Event("cancel",{cancelable:true});}catch(x){return;}
-if(dl.dispatchEvent(c)){dl.close();}},0);});
+if(dl.dispatchEvent(c)){dl.close();}},0);},true);
 // PowerPoint for Mac reports a viewport taller than the visible area (967 x 742 for 1024 x 576 on
 // screen): the width decides, the height only when it is shorter than the canvas aspect.
 // PowerPoint adds a style element (.html-style, .no-body-styles, .parent-iframe-*-style,
