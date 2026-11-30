@@ -94,6 +94,9 @@ jobs:
             node dev/mac-lab/engine-check.mjs "wk/blocks-$n" "wk/out-$n" webkit > "wk/$n.txt" 2>&1 || true
             grep -E 'problems=[1-9]|error|FAIL' "wk/$n.txt" | head -20 || true
           done
+          # where WebKit-only errors happen (OpenAI and Kakao pages had one each)
+          node dev/mac-lab/errors.mjs wk/blocks-03/slide-*.html wk/blocks-16/slide-*.html > wk/errors.txt 2>&1 || true
+          cat wk/errors.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
