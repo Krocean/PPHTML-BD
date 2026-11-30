@@ -1,0 +1,49 @@
+"""Small helpers for powerpoint.sh (kept out of the shell script: macOS bash 3.2
+mis-parses quotes inside a here-document within $( ))."""
+import re
+import struct
+import sys
+import zipfile
+
+
+def png_size(path):
+    with open(path, 'rb') as f:
+        head = f.read(24)
+    return struct.unpack('>II', head[16:24])
+
+
+def button_point(deck, screenshot, target):
+    """Screen point of the native button on slide 1 that jumps to slide <target>,
+    for a slide show that fills the screen keeping the slide's aspect ratio."""
+    w, h = png_size(screenshot)
+    with zipfile.ZipFile(deck) as z:
+        pres = z.read('ppt/presentation.xml').decode()
+        slide = z.read('ppt/slides/slide1.xml').decode()
+    cx, cy = map(int, re.search(r'sldSz cx="(\d+)" cy="(\d+)"', pres).groups())
+    shapes = re.findall(r'name="Go to slide (\d+)".*?<a:off x="(\d+)" y="(\d+)"\s*/>\s*<a:ext cx="(\d+)" cy="(\d+)"',
+                        slide, re.S)
+    x, y, sw, sh = map(int, next(s for s in shapes if s[0] == target)[1:])
+    scale = min(w / cx, h / cy)
+    left, top = (w - cx * scale) / 2, (h - cy * scale) / 2
+    # GitHub's macOS runners have a 1024 x 768 non-Retina screen: pixels are points.
+    return f'{round(left + (x + sw / 2) * scale)},{round(top + (y + sh / 2) * scale)}'
+
+
+def as_slideshow(deck, out):
+    """Copy a .pptm as a .ppsm, which PowerPoint opens straight into the slide show."""
+    with zipfile.ZipFile(deck) as src, zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as dst:
+        for item in src.infolist():
+            data = src.read(item)
+            if item.filename == '[Content_Types].xml':
+                data = data.replace(b'presentation.macroEnabled.main+xml', b'slideshow.macroEnabled.main+xml')
+            dst.writestr(item, data)
+
+
+if __name__ == '__main__':
+    command, *args = sys.argv[1:]
+    if command == 'size':
+        print(*png_size(args[0]))
+    elif command == 'button':
+        print(button_point(*args))
+    elif command == 'ppsm':
+        as_slideshow(*args)
