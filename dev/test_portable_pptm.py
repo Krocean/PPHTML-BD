@@ -160,6 +160,12 @@ class PortableDeckTests(unittest.TestCase):
         self.assertTrue(stage.startswith('<!doctype html><html><head><meta charset="utf-8"><style>/* '
                                          + native_slides.FIT_MARK))
         self.assertEqual(native_slides.fit_stage(stage), stage)
+        # A page that merely mentions the marks still gets both (the lab probe filtered on them).
+        talker = '<!doctype html><script>var x=/ppt-html fit stage|ppt-html portable shim/;</script>'
+        both = native_slides.fit_stage(native_slides.add_shim(talker))
+        self.assertIn('var W=1280,H=720', both)
+        self.assertIn('pptHtml={host:"native"', both)
+        self.assertIn('.parent-iframe-html-style', both)
 
     def test_font_stacks_choose_pack_faces_up_to_hangul(self):
         def names(css):
