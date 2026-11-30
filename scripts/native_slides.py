@@ -415,7 +415,11 @@ def _wrap_shape(tree, shape, props, xfrm, rid):
     choice = _add(alternate, MC, "mc:Choice", Requires="we pca")
     frame = _add(choice, P, "p:graphicFrame")
     nv = _add(frame, P, "p:nvGraphicFramePr")
-    nv.appendChild(props.cloneNode(True))
+    block_props = nv.appendChild(props.cloneNode(True))
+    # The picture of a Windows build runs the host macro on click; the block itself takes the clicks (and a
+    # macro action would only meet the macro warning on a Mac). The picture in the fallback keeps it.
+    for link in [n for n in block_props.childNodes if n.namespaceURI == A and n.localName in ("hlinkClick", "hlinkHover")]:
+        block_props.removeChild(link)
     _add(_add(nv, P, "p:cNvGraphicFramePr"), A, "a:graphicFrameLocks", noGrp="1")
     _add(nv, P, "p:nvPr")
     # graphicFrame uses p:xfrm, while a picture uses a:xfrm. Copy its

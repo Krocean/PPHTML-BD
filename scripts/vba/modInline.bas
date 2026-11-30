@@ -21,7 +21,27 @@ Option Explicit
 '    - the ribbon onLoad callback (InlineHtml_OnLoad) -> application events
 '    - PowerPoint's OnSlideShowPageChange auto macro
 '    - the action on the htmlArea picture (InlineHtml_Activate)
+'
+'  The same file also opens in PowerPoint for Mac. There the htmlArea is an
+'  interactive content block that holds a copy of the page (scripts/native_slides.py)
+'  and this host stays idle: none of the Windows code below is compiled.
 ' ---------------------------------------------------------------------------
+
+#If Mac Then
+
+Public Sub InlineHtml_OnLoad(ByVal ribbon As Object)
+End Sub
+
+Public Sub OnSlideShowPageChange(ByVal SSW As SlideShowWindow)
+End Sub
+
+Public Sub OnSlideShowTerminate(ByVal SSW As SlideShowWindow)
+End Sub
+
+Public Sub InlineHtml_Activate()
+End Sub
+
+#Else
 
 Public Type RECT_T
     Left As Long
@@ -141,6 +161,7 @@ Private mSettle() As Long       ' time the build gave each page before it took t
 Private mHow() As Long          ' how each page was loaded: 0 temp file with the Mark of the Web, 1 without it, 2 written into the control
 Private mTouched() As Boolean   ' pages that stored something during this show: their still is drawn again when the show ends
 Private mShowPres As Presentation   ' the deck of the running show
+Private mBlocks As Collection   ' htmlArea content blocks hidden while this host shows the pages (Nothing = none hidden)
 
 ' Two engines can show the pages. The modern one (Microsoft Edge WebView2, module modWv2) runs pages as they
 ' were written for a current browser; it is used when the file carries such pages and WebView2 is on the PC.
@@ -424,6 +445,48 @@ End Function
 
 ' ------------------------------------------------------------------ core
 
+' An htmlArea that is also an interactive content block (the copy of the page for PowerPoint for Mac, see
+' scripts/native_slides.py) would run the page a second time under this host's window in a PowerPoint that
+' shows such blocks: it is hidden while this host serves the show, and shown again when the show ends or
+' when this host cannot show pages here (then the block is what the audience gets).
+Private Sub HideBlocks(ByVal pres As Presentation)
+    Dim sld As Slide, shp As Shape, was As Long
+    On Error Resume Next
+    If Not mBlocks Is Nothing Or pres Is Nothing Then Exit Sub
+    Set mBlocks = New Collection
+    was = pres.Saved
+    For Each sld In pres.Slides
+        If Val(sld.Tags(TAG_PAGE)) >= 1 Then
+            Set shp = Nothing
+            Set shp = sld.Shapes(AREA_NAME)
+            If Not shp Is Nothing Then
+                If shp.Type = 27 And shp.Visible = msoTrue Then
+                    shp.Visible = msoFalse
+                    mBlocks.Add shp
+                End If
+            End If
+        End If
+    Next sld
+    pres.Saved = was
+    If mBlocks.Count > 0 Then LogIt "blocks hidden " & mBlocks.Count
+End Sub
+
+Private Sub ShowBlocks()
+    Dim shp As Variant, pres As Presentation, was As Long, k As Long
+    On Error Resume Next
+    If mBlocks Is Nothing Then Exit Sub
+    k = mBlocks.Count
+    For Each shp In mBlocks
+        Set pres = Nothing
+        Set pres = shp.Parent.Parent
+        was = pres.Saved
+        shp.Visible = msoTrue
+        If Not pres Is Nothing Then pres.Saved = was
+    Next shp
+    Set mBlocks = Nothing
+    If k > 0 Then LogIt "blocks shown " & k
+End Sub
+
 Private Function FindShow() As SlideShowWindow
     Dim i As Long, w As SlideShowWindow, mark As String
     On Error Resume Next
@@ -538,6 +601,7 @@ Public Sub InlineSync(ByVal why As String)
             Set shp = Nothing
             On Error Resume Next
             Set mShowPres = ssw.Presentation
+            If mFailed Then ShowBlocks Else HideBlocks mShowPres
             st = ssw.View.State
             If st = 1 Or st = 2 Then
                 Set sld = ssw.View.Slide
@@ -776,6 +840,7 @@ End Sub
 ' The slide show is over: take the host out of the show window and drop it.
 Public Sub InlineShowEnded(ByVal why As String)
     On Error Resume Next
+    ShowBlocks
     If Not mUp Then Exit Sub
     If mEngine = 1 Then
         EndModern why
@@ -1101,6 +1166,11 @@ Private Sub ReplaceStill(ByVal pres As Presentation, ByVal n As Long, ByVal file
     Set s = PageSlide(pres, n)
     If s Is Nothing Then Exit Sub
     Set old = s.Shapes(AREA_NAME)
+    If old.Type = 27 Then
+        ' 27 = msoContentApp: the area is also the page for PowerPoint for Mac (a content block); it stays
+        LogIt "still-keep " & n & " content block"
+        Exit Sub
+    End If
     z = old.ZOrderPosition
     l = old.Left: t = old.Top: w = old.Width: h = old.Height
     alt = old.AlternativeText
@@ -1712,3 +1782,5 @@ Private Sub RefreshStillsModern()
         End If
     Next i
 End Sub
+
+#End If

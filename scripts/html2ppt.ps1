@@ -20,8 +20,11 @@ param(
   [string]$Convert = '',   # classic engine: auto (default): pages that use modern CSS / JavaScript are converted for IE11 automatically; always; never (job file: convert)
   [string]$Fonts = '',     # auto (default): the fonts a page uses are embedded in it; off (job file: fonts)
   [string]$Images = '',    # auto (default): large pictures are scaled down / stored as JPEG while they are pulled in; keep (job file: images)
-  [switch]$Portable        # embed native interactive content blocks for compatible PowerPoint clients (job file: portable)
+  [switch]$Portable,       # embed native interactive content blocks only, no macros (job file: portable)
+  [switch]$NoMac           # do not add the copy of each page for PowerPoint for Mac (job file: "mac": false)
 )
+# Every .pptm also carries each page as an interactive content block on the same htmlArea (needs Python 3.9+
+# on the build PC): PowerPoint for Mac shows that one live, the Windows host below serves Windows.
 # HTML -> PowerPoint: puts HTML pages on slides so that they are live (clickable, animated) during the slide show.
 # The result is one self-contained .pptm; nothing is installed and no server runs. In the show the pages run in
 # the engine of Microsoft Edge (WebView2, part of Windows 11 and of current Windows 10 / Office), so a page may
@@ -69,6 +72,7 @@ try {
     if ($jobObj.web) { $Web = $true }
     if ($jobObj.share) { $Share = $true }
     if ($jobObj.portable) { $Portable = $true }
+    if ($jobObj.mac -eq $false) { $NoMac = $true }
   }
   if ($SettleMs -lt 0) { $SettleMs = 1500 }
   if (-not $Convert) { $Convert = 'auto' }; if ($Convert -eq 'True') { $Convert = 'auto' }; if ($Convert -eq 'False') { $Convert = 'never' }
@@ -80,17 +84,21 @@ try {
   if ($Portable) {
     if ($Engine -eq 'classic' -or $TestFallback) { Fail 3 'Portable presentations use native content blocks. Use modern HTML and omit -TestFallback.' }
     $Engine = 'modern'
-    $python = $null
-    foreach ($name in 'py.exe', 'python.exe') {
+  }
+  $python = $null; $pyArgs = @()
+  if ($Portable -or (-not $NoMac -and $Engine -ne 'classic')) {
+    foreach ($name in 'py.exe', 'python.exe', 'python3.exe') {
       $candidate = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
       if (-not $candidate) { continue }
-      $pyArgs = @()
-      if ($name -eq 'py.exe') { $pyArgs = @('-3') }
-      & $candidate.Source @pyArgs -c 'import sys; sys.exit(sys.version_info < (3, 9))'
-      if ($LASTEXITCODE -eq 0) { $python = $candidate.Source; break }
+      $tryArgs = @(); if ($name -eq 'py.exe') { $tryArgs = @('-3') }
+      $global:LASTEXITCODE = 1
+      try { & $candidate.Source @tryArgs -c 'import sys; sys.exit(sys.version_info < (3, 9))' | Out-Null } catch {}
+      if ($LASTEXITCODE -eq 0) { $python = $candidate.Source; $pyArgs = $tryArgs; break }
     }
-    if (-not $python) { Fail 3 'Install Python 3.9+ on the build computer to create a portable PPTM. Viewers do not need Python.' }
+    if (-not $python -and $Portable) { Fail 3 'Install Python 3.9+ on the build computer to create a portable PPTM. Viewers do not need Python.' }
   }
+  # the copy of each page for PowerPoint for Mac (an interactive content block on the same htmlArea)
+  $macCopy = [bool]$python -and -not $Portable -and -not $NoMac -and $Engine -ne 'classic'
   if ($Share) { $Web = $true }
   $deckPath = Resolve-UserPath $Deck $base
   if ($deckPath -and -not (Test-Path -LiteralPath $deckPath)) { Fail 3 "Presentation not found: $deckPath" }
@@ -375,6 +383,34 @@ try {
     if (-not $run.Ok) { Fail 3 (Format-ChildFailure $run 'Finishing the presentation') }
     if (-not $run.Result.hasVba) { Fail 1 'PowerPoint did not accept the host code (the saved file has no macro project).' }
   }
+  $finalWin = $final
+  if ($macCopy) {
+    # The same page as an interactive content block on the same htmlArea: PowerPoint for Mac runs that one (the
+    # host code stays idle there), PowerPoint for Windows hides it while the host code shows the page.
+    Say "      ... and each page for PowerPoint for Mac (interactive content blocks) ..."
+    $macPages = @(); $macSkipped = @()
+    foreach ($p in $pages) {
+      if (-not $p.fileM -or -not (Test-Path -LiteralPath ([string]$p.fileM))) { $macSkipped += "slide $($p.slide) (the page has no modern-engine version)"; continue }
+      $macDoc = [PptHtml.HtmlPrep]::StripHarness([IO.File]::ReadAllText([string]$p.fileM, [Text.Encoding]::UTF8))
+      if ($macDoc -match '<(iframe|frame)\b') { $macSkipped += "slide $($p.slide) (the page has an iframe; PowerPoint for Mac replaces such a slide with an error line)"; continue }
+      $macFile = Join-Path $work ("mac-{0}.html" -f $p.n)
+      [IO.File]::WriteAllText($macFile, $macDoc, $script:Utf8NoBom)
+      $macPages += @{ slide = [int]$p.slide; html = $macFile; canvas = @([int]$p.canvasW, [int]$p.canvasH) }
+    }
+    $macCount = 0
+    if ($macPages.Count -gt 0) {
+      $macManifest = Join-Path $work 'mac-pages.json'
+      [IO.File]::WriteAllText($macManifest, (ConvertTo-Json -InputObject $macPages -Compress), $script:Utf8NoBom)
+      $finalMac = Join-Path $work 'final_mac.pptm'
+      & $python @pyArgs (Join-Path $PSScriptRoot 'native_slides.py') $final $finalMac --pages $macManifest --shim --fit
+      if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $finalMac)) { $final = $finalMac; $macCount = $macPages.Count; Note "PowerPoint for Mac: $macCount page(s) are also in the file as interactive content blocks." }
+      else { Warn 'The pages could not also be stored for PowerPoint for Mac (see the Python message above). On a Mac the slides show their pictures.' }
+    }
+    foreach ($x in $macSkipped) { Warn "On a Mac this slide shows its picture: $x." }
+    $Res.mac = [ordered]@{ blocks = $macCount; skipped = @($macSkipped) }
+  } elseif (-not $Portable -and -not $NoMac -and $Engine -ne 'classic') {
+    Warn 'Python 3.9 or later was not found on this PC, so the pages were not also stored for PowerPoint for Mac: on a Mac the slides show their pictures. Install Python and build again to make the file live on a Mac as well.'
+  }
 
   $testFailed = $false
   if ($Portable) { Say '[5/6] Prepared pages rendered in Edge. Native slide show interaction requires a compatible PowerPoint client and has not been tested by this build.' }
@@ -458,7 +494,7 @@ try {
       $webOut = Join-Path (Split-Path -Parent $webOut) ([IO.Path]::GetFileNameWithoutExtension($webOut) + '_web.html')
       Note 'The web version is named ..._web.html because a page source already has the plain name.'
     }
-    $webSource = if ($Portable) { $stage } else { $final }
+    $webSource = if ($Portable) { $stage } else { $finalWin }
     $wd = New-WebDeck -Source $webSource -OutFile $webOut -WorkDir $work -Title ([IO.Path]::GetFileNameWithoutExtension($written))
     foreach ($x in $wd.warnings) { Warn $x }
     $Res.web = $wd.out
