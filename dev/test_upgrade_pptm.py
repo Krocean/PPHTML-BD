@@ -1,0 +1,123 @@
+"""Tests for scripts/upgrade_pptm.py: a deck from an earlier (Windows only) build gets the Mac copy and the
+current Windows host. Run: python -B dev/test_upgrade_pptm.py"""
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from xml.etree import ElementTree as ET
+from zipfile import ZIP_DEFLATED, ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+import native_slides  # noqa: E402
+import portable_pptm as build  # noqa: E402
+import upgrade_pptm as upgrade  # noqa: E402
+
+OLD_HEAD = '<script>window.oldHarness=1;</script>'
+
+
+def windows_only(deck, out):
+    """The deck as an earlier Windows build left it: the htmlArea is a plain picture again (no content block),
+    and the pages carry an older harness."""
+    with ZipFile(deck) as src, ZipFile(out, 'w', ZIP_DEFLATED) as dst:
+        for item in src.infolist():
+            name = item.filename
+            data = src.read(item)
+            if name.startswith('ppt/webextensions/'):
+                continue
+            if re.match(r'ppt/slides/slide\d+\.xml$', name):
+                data = re.sub(rb'<mc:AlternateContent\b[\s\S]*?<mc:Fallback>([\s\S]*?)</mc:Fallback></mc:AlternateContent>',
+                              rb'\1', data)
+            elif re.match(r'ppt/slides/_rels/slide\d+\.xml\.rels$', name):
+                data = re.sub(rb'<Relationship [^>]*webextension[^>]*/>', b'', data)
+            elif name == '[Content_Types].xml':
+                data = re.sub(rb'<Override [^>]*webextension[^>]*/>', b'', data)
+            elif name == 'customXml/item1.xml':
+                pages = ET.fromstring(data)
+                head = re.escape(build.HEAD_OPEN) + r'[\s\S]*?' + re.escape(build.HEAD_CLOSE)
+                for field in pages.iter('{urn:ppt-html:inline:v1}htmlm'):
+                    field.text = re.sub(head, lambda m: build.HEAD_OPEN + OLD_HEAD + build.HEAD_CLOSE, field.text or '')
+                data = ET.tostring(pages, encoding='utf-8', xml_declaration=True)
+            elif name == 'ppt/vbaProject.bin':
+                data = b'an older VBA project'
+            dst.writestr(item, data)
+
+
+class UpgradeTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        (self.root / 'cover.html').write_text('<!doctype html><title>Cover</title><p>cover', encoding='utf-8')
+        (self.root / 'live.html').write_text('<!doctype html><title>Live</title><style>p{width:50vw}</style>'
+                                             '<button onclick="pptHtml.next()">next</button><p>live</p>', encoding='utf-8')
+        (self.root / 'frame.html').write_text('<!doctype html><title>Frame</title><p>frame', encoding='utf-8')
+        self.deck = self.root / 'new.pptm'
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.deck),
+                              '--no-check', '--static-slide', '1', str(self.root / 'cover.html'), str(self.root / 'live.html'),
+                              str(self.root / 'frame.html')], capture_output=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.old = self.root / 'old.pptm'
+        windows_only(self.deck, self.old)
+
+    def test_an_old_windows_deck_gets_the_mac_copy_and_the_current_host(self):
+        with ZipFile(self.old) as deck:
+            self.assertFalse(any(n.startswith('ppt/webextensions/') for n in deck.namelist()))
+        out = self.root / 'up.pptm'
+        notes = []
+        self.assertEqual(upgrade.upgrade(self.old, out, notes=notes.append), 2)
+        with ZipFile(out) as deck:
+            self.assertIsNone(deck.testzip())
+            self.assertEqual(deck.read('ppt/vbaProject.bin'), (ROOT / 'assets' / 'vbaProject.bin').read_bytes())
+            data = deck.read('customXml/item1.xml').decode('utf-8')
+            self.assertNotIn('oldHarness', data)
+            self.assertIn('window.__ihErr=[]', data)
+            slides = {n: deck.read(f'ppt/slides/slide{n}.xml').decode('utf-8') for n in (1, 2, 3)}
+            self.assertNotIn('AlternateContent', slides[1])
+            for n in (2, 3):
+                self.assertEqual(slides[n].count('<mc:AlternateContent'), 1)
+            webs = sorted(n for n in deck.namelist() if re.match(r'ppt/webextensions/webextension\d+\.xml$', n))
+            self.assertEqual(len(webs), 2)
+            docs = [json.loads(re.search(r'name="contentBlockHtml" value="([^"]*)"', deck.read(w).decode('utf-8'))[1]
+                               .replace('&quot;', '"').replace('&lt;', '<').replace('&gt;', '>').replace('&amp;', '&'))
+                    for w in webs]
+        live = next(d for d in docs if '>live<' in d)
+        self.assertIn(native_slides.FIT_MARK, live)
+        self.assertIn('pptHtml={host:"native"', live)
+        self.assertIn('p{width:640px}', live)
+        self.assertNotIn(build.HEAD_OPEN, live)
+        self.assertNotIn('window.__ihErr', live)
+        self.assertEqual(notes, [])
+        # Again: the blocks are updated in place, not wrapped twice.
+        again = self.root / 'again.pptm'
+        self.assertEqual(upgrade.upgrade(out, again, notes=notes.append), 2)
+        with ZipFile(again) as deck:
+            self.assertEqual(len([n for n in deck.namelist() if re.match(r'ppt/webextensions/webextension\d+\.xml$', n)]), 2)
+            self.assertEqual(deck.read('ppt/slides/slide2.xml').decode('utf-8').count('<mc:AlternateContent'), 1)
+
+    def test_harness_helpers_and_the_command_line(self):
+        doc = '<head>' + build.XUA + build.HEAD_OPEN + 'x' + build.HEAD_CLOSE + '<p>a' + build.TAIL_OPEN + 'y' + build.TAIL_CLOSE
+        self.assertEqual(upgrade.strip_harness(doc), '<head><p>a')
+        head, tail = upgrade.harness('modern')
+        self.assertIn(build.HEAD_OPEN + head + build.HEAD_CLOSE, upgrade.swap_harness(doc, 'modern'))
+        self.assertIn(build.TAIL_OPEN + tail + build.TAIL_CLOSE, upgrade.swap_harness(doc, 'modern'))
+        copy = self.root / 'copy.pptm'
+        copy.write_bytes(self.old.read_bytes())
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'upgrade_pptm.py'), '--in-place', str(copy)],
+                             capture_output=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn(b'2 page(s) also for PowerPoint for Mac', run.stdout)
+        not_ours = self.root / 'plain.pptm'
+        with ZipFile(not_ours, 'w') as deck:
+            deck.writestr('ppt/presentation.xml', '<p/>')
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'upgrade_pptm.py'), '-o', str(self.root / 'x.pptm'),
+                              str(not_ours)], capture_output=True, check=False)
+        self.assertEqual(run.returncode, 1)
+        self.assertIn(b'not a deck made by ppt-html', run.stderr)
+
+
+if __name__ == '__main__':
+    unittest.main()
