@@ -21,7 +21,7 @@ h1, h2, p, ol { margin: 0; }
 .spread { flex: 1; display: grid; grid-template-columns: minmax(0,.88fr) minmax(0,1.26fr); }
 .summary { color: #fff; background: var(--navy); padding: clamp(20px, 4.7vh, 56px) 4.6vw; display: flex; flex-direction: column; align-items: flex-start; }
 h1 { font-size: clamp(25px, 3.45vw, 63px); line-height: 1.18; letter-spacing: -.065em; }
-.dial { --arc: calc(var(--total) * 6deg); width: min(24vw, 43vh); aspect-ratio: 1; margin: auto; padding: clamp(8px, 1.15vw, 21px); border-radius: 50%;
+.dial { --arc: calc(var(--total) * 6deg); width: min(24vw, 43vh); height: min(24vw, 43vh); margin: auto; padding: clamp(8px, 1.15vw, 21px); border-radius: 50%;
   background: conic-gradient(from 0deg, #acbaff 0deg, #7195ff var(--arc), #344566 var(--arc)); }
 .dial > div { background: var(--navy); border-radius: 50%; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; }
 .dial span, .dial small, .allocation > span, .ends { color: #c4d1e9; font-weight: 570; }
@@ -61,7 +61,7 @@ li > b { text-align: right; }
   .spread { grid-template-columns: 1fr; }
   .mast, .summary, .schedule { padding: 18px 6%; }
   .summary { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
-  .dial { width: 125px; grid-column: 2; grid-row: 1 / span 2; padding: 7px; }
+  .dial { width: 125px; height: 125px; grid-column: 2; grid-row: 1 / span 2; padding: 7px; }
   .dial span { font-size: 12px; } .dial small { font-size: 10px; }
   .reading output { font-size: 37px; }
   .allocation { display: grid; gap: 3px; } .adjust { padding-top: 7px; }
