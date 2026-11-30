@@ -5,7 +5,7 @@
 # No AppleEvents go to PowerPoint itself (they raise a macOS automation prompt over the screen); only
 # System Events UI scripting (ui.js) and synthetic mouse/keyboard input (cliclick) are used.
 #
-#   bash dev/mac-lab/powerpoint.sh workshop.pptm probe.pptm out-folder
+#   bash dev/mac-lab/powerpoint.sh workshop.pptm probe.pptm out-folder [windows-built.pptm]
 set -u
 deck="$1"; probe="$2"; out="$3"; mkdir -p "$out"
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -93,9 +93,49 @@ log 'slide 2 of the probe deck: the kit blank page (body grid, PH.deck)'
 key esc; sleep 2
 key arrow-right; sleep 25; shot 23-kit-page
 log 'pointer to the bottom-right corner (the kit tool bar shows there)'
-cliclick "m:$((fl + fw - 8)),$((ft + fh - 8))" >>"$out/steps.log" 2>&1
+cliclick "m:$(at 1200 650)" "m:$(at 1272 712)" >>"$out/steps.log" 2>&1
 sleep 3; shot 24-kit-page-toolbar
+# Run 14: the page reads its canvas coordinates. Focus the block on an empty spot, open the bar again,
+# switch the pen on (its button sits at about 1195,696 of the canvas) and draw from 300,200 to 600,400.
+click "$(at 100 650)" 'kit page: empty spot (focus)'
+cliclick "m:$(at 1200 650)" "m:$(at 1272 712)" >>"$out/steps.log" 2>&1
+sleep 2; click "$(at 1195 696)" 'kit tool bar: pen'
+sleep 2
+log 'drawing with the pen from canvas 300,200 to 600,400'
+cliclick "dd:$(at 300 200)" "dm:$(at 375 250)" "dm:$(at 450 300)" "dm:$(at 525 350)" "du:$(at 600 400)" >>"$out/steps.log" 2>&1
+sleep 2; shot 25-kit-pen-stroke
 ui dump
+
+# Run 14: a deck built on Windows (VBA host + the same pages as content blocks), once with the macros
+# disabled and once enabled: the blocks have to run either way, and the VBA must stay quiet on a Mac.
+hybrid="${4:-}"
+if [ -n "$hybrid" ] && [ -f "$hybrid" ]; then
+  key esc; sleep 2; key esc; sleep 5
+  i=3
+  for mode in disable enable; do
+    log "Windows-built deck with the macros: $mode"
+    $tools ppsm "$hybrid" "$out/hybrid-$mode.ppsm"
+    open -a "$app" "$out/hybrid-$mode.ppsm"
+    sleep 25; shot "${i}0-hybrid-$mode-opened"
+    log "macro sheet: $(osascript -l JavaScript "$here/ui.js" macros $mode 2>&1 | tr '\n' ' ' | cut -c1-900)"
+    sleep 35; shot "${i}1-hybrid-$mode-slide1"
+    read -r fl ft fw fh <<<"$($tools frame "$hybrid" "$out/${i}1-hybrid-$mode-slide1.png" 1)"
+    log "hybrid slide 1 frame: left $fl top $ft size ${fw}x${fh}"
+    click "$(at 462 653)" 'hybrid calculator slider, right end (8 teams = 58 min)'
+    sleep 1; click "$(at 462 653)" 'hybrid calculator slider again'
+    sleep 3; shot "${i}2-hybrid-$mode-8-teams"
+    key esc; sleep 2; key arrow-right; sleep 25; shot "${i}3-hybrid-$mode-slide2"
+    read -r fl ft fw fh <<<"$($tools frame "$hybrid" "$out/${i}3-hybrid-$mode-slide2.png" 2)"
+    click "$(at 1081 579)" 'hybrid simulator: fit the budget'
+    sleep 1; click "$(at 1081 579)" 'hybrid simulator: fit the budget again'
+    sleep 3; shot "${i}4-hybrid-$mode-fit-budget"
+    ui dump
+    key esc; sleep 2; key esc; sleep 6
+    shot "${i}5-hybrid-$mode-closed"
+    ui dump
+    i=$((i + 1))
+  done
+fi
 
 log 'processes at the end'
 ps -axo pid,comm | grep -iE 'powerpoint|webkit|webcontent|addin|webview' | grep -v grep | tee -a "$out/steps.log"

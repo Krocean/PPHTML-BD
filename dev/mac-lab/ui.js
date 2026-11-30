@@ -9,6 +9,23 @@ function run(argv) {
   const out = [];
   let p;
   try { p = se.processes.byName('Microsoft PowerPoint'); p.name(); } catch (e) { return 'PowerPoint is not running'; }
+  if (mode === 'macros') {
+    // The macro warning of a .pptm with a VBA project: press "Enable Macros" or "Disable Macros" (argv[1]).
+    const want = new RegExp('^' + (argv[1] === 'enable' ? 'enable' : 'disable') + ' macros', 'i');
+    const seen = [];
+    for (const w of p.windows()) {
+      let els = [];
+      try { els = w.entireContents(); } catch (e) { continue; }
+      for (const el of els) {
+        let role = '', text = '';
+        try { role = el.role(); } catch (e) { continue; }
+        for (const k of ['name', 'title', 'description']) { try { const v = el[k](); if (v && typeof v === 'string') { text = v; break; } } catch (e) { /* none */ } }
+        if (role === 'AXStaticText' || role === 'AXButton') seen.push(`${role}: ${text.slice(0, 140)}`);
+        if (role === 'AXButton' && want.test(text)) { el.click(); return seen.concat('clicked: ' + text).join('\n'); }
+      }
+    }
+    return seen.concat('clicked: nothing').join('\n');
+  }
   if (mode === 'state') {
     // "dialog" while a first-run, sales or privacy sheet is up (they are windows with the dialog subrole).
     const kinds = p.windows().map((w) => { try { return w.subrole(); } catch (e) { return ''; } });

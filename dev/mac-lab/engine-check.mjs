@@ -50,6 +50,32 @@ const scenarios = [
     run: async (t) => t.$eval('.dial', (el) => { const r = el.getBoundingClientRect(); return { width: Math.round(r.width), height: Math.round(r.height) }; }),
     expect: (r) => Math.abs(r.width - r.height) <= 1,
   },
+  {
+    // Real pointer input on the scaled stage: the page has to see its 1280x720 canvas coordinates
+    // (the kit tool bar opens in the bottom-right corner, the pen draws under the pointer).
+    name: 'kit: tool bar in the corner, pen under the pointer',
+    applies: (html) => html.includes('ph-dock'),
+    run: async (t, page) => {
+      const fit = await t.evaluate(() => window.__pphtmlFit);
+      const s = fit[2], x0 = (fit[0] - 1280 * s) / 2;
+      const real = (x, y) => [x0 + x * s, y * s];
+      await page.mouse.move(...real(1200, 650));
+      await page.mouse.move(...real(1272, 712), { steps: 4 });
+      await t.waitForTimeout(400);
+      const open = await t.evaluate(() => document.querySelector('.ph-dock').classList.contains('is-open'));
+      const pen = await t.evaluate(() => { const b = [...document.querySelectorAll('.ph-dock span')].find((e) => /펜/.test(e.title)); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      await page.mouse.click(...real(...pen));
+      await t.waitForTimeout(200);
+      await page.mouse.move(...real(300, 200));
+      await page.mouse.down();
+      await page.mouse.move(...real(600, 400), { steps: 10 });
+      await page.mouse.up();
+      const ends = await t.evaluate(() => { const p = document.querySelector('.ph-pen polyline'); if (!p) return null; const v = p.getAttribute('points').trim().split(/\s+/); return [v[0], v[v.length - 1]].map((q) => q.split(',').map(Number).map(Math.round)); });
+      const hit = await t.evaluate(() => { const h = document.querySelector('h1'), r = h.getBoundingClientRect(); return document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).includes(h); });
+      return { open, ends, hit, scale: s };
+    },
+    expect: (r) => r.open && r.hit && r.ends && Math.abs(r.ends[0][0] - 300) <= 3 && Math.abs(r.ends[0][1] - 200) <= 3 && Math.abs(r.ends[1][0] - 600) <= 3 && Math.abs(r.ends[1][1] - 400) <= 3,
+  },
 ];
 
 let failed = false;
@@ -75,8 +101,9 @@ for (const name of engines) {
       await page.goto('https://content-block.test/', { waitUntil: 'load' });
       await page.waitForTimeout(900);
       // The fit stage holds the root element at 1280x720 and scales it (no iframe: PowerPoint rejects them).
+      // The page sees canvas coordinates, so the real stage comes from the scale the fit script reports.
       const t = page.mainFrame();
-      const stage = await page.evaluate(() => { const r = document.documentElement.getBoundingClientRect(); return { left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) }; });
+      const stage = await page.evaluate(() => { const f = window.__pphtmlFit || [0, 0, 0]; return { left: Math.round((f[0] - 1280 * f[2]) / 2), top: 0, width: Math.round(1280 * f[2]), height: Math.round(720 * f[2]), canvas: [Math.round(document.documentElement.getBoundingClientRect().width), document.documentElement.clientWidth, innerWidth] }; });
       const env = await t.evaluate(() => ({
         host: window.pptHtml && window.pptHtml.host,
         viewport: [innerWidth, innerHeight],
@@ -87,7 +114,7 @@ for (const name of engines) {
       const row = { engine: name, viewport, file, problems, stage, fits, ...env, scenarios: [] };
       for (const s of scenarios.filter((x) => x.applies(html))) {
         try {
-          const result = await s.run(t);
+          const result = await s.run(t, page);
           const ok = s.expect(result);
           row.scenarios.push({ name: s.name, ok, result });
           if (!ok) failed = true;
