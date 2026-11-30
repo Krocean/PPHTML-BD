@@ -14,12 +14,12 @@ Windows에서 실행부가 돌면 쇼 동안 블록을 숨겨 페이지가 한 �
 | | Windows, 매크로 허용 | Windows, 매크로 막힘 | Mac |
 |---|---|---|---|
 | HTML 장 | Windows 실행부 | 대화형 블록(지원하는 빌드), 아니면 그림 | 대화형 블록 |
-| 페이지 안의 넘기기 `pptHtml.next()`·`gotoSlide()` | 됨 | 아무 일도 하지 않음 | 아무 일도 하지 않음(Esc 뒤 방향키·PowerPoint 단추) |
+| 페이지 안의 넘기기 `pptHtml.next()`·`gotoSlide()` | 됨 | 안내만 뜸 | 안내만 뜸("Esc를 누른 뒤 →로 넘기세요") |
 | `saveState` | 파일(슬라이드 태그)에 남음 | 페이지가 열려 있는 동안 | 페이지가 열려 있는 동안 |
 | 키트 도구 막대 | 장 고르기·연필·펜 | 연필·펜 | 연필·펜 |
 | 열 때 | 매크로 허용(노란 줄) | 그대로 | 매크로 질문 한 번(어느 쪽이든) |
 
-Mac의 블록 안에서는 페이지가 PowerPoint의 장을 넘길 방법이 없다. Office.js가 없고, 블록을 담은 상위 프레임은 다른 출처라 접근이 막힌다. 남은 통로는 Office 내부의 `window.webkit.messageHandlers.Agave`뿐인데, 공개되지 않은 통로라 쓰지 않는다. Mac에서 장을 넘길 때는 PowerPoint 단추(`--links`), 쇼 도구 막대의 →, 블록 바깥 클릭, 또는 Esc 뒤 방향키를 쓴다.
+Mac의 블록 안에서는 페이지가 PowerPoint의 장을 넘길 방법이 없다. Office.js가 없고, 블록을 담은 상위 프레임은 다른 출처라 접근이 막힌다. Office 추가 기능의 Mac 통로(`window.webkit.messageHandlers.Agave`)로 Office.js와 같은 `goToByIdAsync` 메시지를 보내 보았지만, PowerPoint는 응답하지 않았고 장도 넘어가지 않았다(시간이 지나 저절로 보낸 경우와 단추를 누른 경우 모두, `dev/mac-lab/agave`). 그래서 Mac 블록에서 페이지의 "다음"·"이전" 단추를 누르거나, 페이지가 쓰지 않는 →·←·PageDown을 누르면 화면 아래에 "Esc를 누른 뒤 →로 넘기세요" 안내가 2.6초 뜬다. 눌렀는데 아무 반응이 없는 일은 없다. Mac에서 장을 넘길 때는 PowerPoint 단추(`--links`), 쇼 도구 막대의 →, 블록 바깥 클릭, 또는 Esc 뒤 방향키를 쓴다.
 
 - Windows 제작기(`html2ppt.ps1`)는 제작 PC에 Python 3.9 이상이 있으면 블록을 기본으로 넣는다. 없으면 경고하고 Windows용으로만 만든다. 끄려면 `-NoMac`(job `"mac": false`).
 - Mac 제작기(`portable_pptm.py`)는 Windows 실행부를 기본으로 넣는다(`assets/vbaProject.bin`). 끄려면 `--no-windows-host`. 그러면 매크로 경고는 없지만, 대화형 콘텐츠가 없는 Windows PowerPoint에서는 그림만 보인다.
