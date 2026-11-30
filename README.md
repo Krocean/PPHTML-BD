@@ -1,13 +1,27 @@
-# PPHTML-BD — PowerPoint 안에서 움직이는 HTML
+# PPHTML-BD
 
-**지금은 Windows 전용입니다**(Windows 10/11 + PowerPoint 데스크톱 앱). Mac 지원은 추가할 예정입니다.
-만들어진 웹 버전 `.html` 은 Mac·휴대폰 등 어디서나 브라우저로 볼 수 있습니다.
+**PPT 를 HTML 로 바꿔 봐도 영 밤티나서, 그냥 HTML 을 PPT 에 쑤셔 넣었습니다.** 편집은 엄청 쉽게.
 
-**PowerPoint 슬라이드 위에서, 요즘 웹 페이지가 그대로 돌아가게 만드는 오픈소스입니다.**
-스크롤, 애니메이션, 유리 효과, 3D, 캔버스, 입력 양식, 화면 전환 — 브라우저에서 되는 것이 슬라이드 쇼 안에서도 됩니다.
-AI(Claude, GPT, Gemini)에게 "이 내용을 눌러 볼 수 있는 발표 자료로 만들어 줘"라고 말하면, 예쁘고 살아 있는 `.pptm` 이 나옵니다.
+[![release](https://img.shields.io/github/v/release/Krocean/PPHTML-BD?label=release)](https://github.com/Krocean/PPHTML-BD/releases)
+[![GitHub stars](https://img.shields.io/github/stars/Krocean/PPHTML-BD?style=flat)](https://github.com/Krocean/PPHTML-BD/stargazers)
+[![license](https://img.shields.io/github/license/Krocean/PPHTML-BD)](LICENSE)
+[![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-D97757)](#방법-3-claude-code-플러그인)
 
-> 누구나 PowerPoint 를 AI 로 쉽게, 예쁘게 쓸 수 있도록. 함께 키워 가는 프로젝트입니다.
+PowerPoint 슬라이드 쇼 안에서 요즘 웹 페이지가 그대로 움직입니다. 스크롤, 애니메이션, 유리 효과, 3D, 캔버스, 입력창까지 브라우저에서 되는 것은 슬라이드 위에서도 됩니다.
+AI(Claude Code·Codex·Gemini CLI)에게 "이 내용을 눌러 볼 수 있는 발표 자료로 만들어 줘"라고 말하면 `.pptm` 이 나옵니다.
+
+- ✏️ **편집은 말로**: "3번 장 숫자 바꿔 줘", "이 사이트 느낌으로 바꿔 줘" 하면 AI 가 고칩니다. 발표 중에도 연필로 글자를 바로 고칩니다.
+- 🎨 **바로 쓰는 재료**: 예시 페이지 23종, 테마 17종, 순서 묶음 5종(투자 피칭, 분기 보고, 제품 발표, 업무 보고, 회의).
+- 📦 **파일 하나**: 서버·애드인 없이 `.pptm` 하나. 매크로가 막힌 곳을 위해 웹 버전 `.html` 도 같이 나옵니다.
+- 🧩 **설치 한 줄**: Claude Code 에서 `/plugin install ppt-html --marketplace Krocean/PPHTML-BD`
+
+쓸모 있었다면 GitHub ⭐ 하나 눌러 주세요. 다른 사람이 이 도구를 찾는 데 도움이 됩니다.
+
+[English](README-EN.md) · [예시 덱 18개](https://github.com/Krocean/ppt-html-examples) · [설치](#설치) · [변경 이력](CHANGELOG.md) · [동작 원리](references/how-it-works.md) · [써 본 결과 나누기](https://github.com/Krocean/PPHTML-BD/discussions)
+
+> 지금은 **Windows 10/11 + PowerPoint 데스크톱 앱** 에서 만듭니다. 만든 웹 버전 `.html` 은 Mac·휴대폰에서도 열립니다. Mac 지원은 추가할 예정입니다.
+
+![들어 있는 예시 페이지 23종](assets/templates/gallery.png)
 
 ## 기능
 
@@ -15,7 +29,7 @@ AI(Claude, GPT, Gemini)에게 "이 내용을 눌러 볼 수 있는 발표 자료
 - 글·숫자·표를 웹 페이지로 만들어, 슬라이드 쇼 안에서 그 자리에서 움직이는 `.pptm` 을 만듭니다(`new-deck.ps1` → `html2ppt.ps1`).
 - 브라우저에서 되는 것은 거의 다 됩니다: 스크롤, 애니메이션, 유리 효과, 3D, 캔버스·WebGL, 입력창, 화면 전환, 외부 라이브러리.
 - 서버·팝업·별도 창 없이 파일 하나. 글꼴도 파일 안에 넣어서 받는 PC 에 글꼴이 없어도 모양이 같습니다.
-- 출발점으로 쓸 예시 페이지 23종(표지, KPI, 가격표, 타임라인, 투표 등)과 순서 묶음 5종(투자 피칭, 분기 보고, 제품 발표, 업무 보고, 회의)이 들어 있습니다. 모습은 [assets/templates/gallery.png](assets/templates/gallery.png).
+- 출발점으로 쓸 예시 페이지 23종(표지, KPI, 가격표, 타임라인, 투표 등)과 순서 묶음 5종(투자 피칭, 분기 보고, 제품 발표, 업무 보고, 회의)이 들어 있습니다. 모습은 위 그림과 [assets/templates/gallery.png](assets/templates/gallery.png).
 
 ### 2. 디자인 따라 하기
 - 웹 주소·HTML·PPT·그림을 주면 색·글꼴·모양을 읽어 테마와 `design.md` 로 만듭니다(`get-style.ps1`).
@@ -188,24 +202,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\html2ppt.ps1 -Job C:
 
 [MIT](LICENSE). 함께 들어 있는 글꼴과 빌드 도구는 각자의 공개 라이선스를 따릅니다: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
+## Star History
+
+<a href="https://star-history.com/#Krocean/PPHTML-BD&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Krocean/PPHTML-BD&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Krocean/PPHTML-BD&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Krocean/PPHTML-BD&type=Date" />
+  </picture>
+</a>
+
 ---
 
-## English (short)
-
-**Windows only for now** (Windows 10/11 + PowerPoint desktop). macOS support is planned. The web version (`.html`) it builds opens anywhere, including Mac and phones.
-
-**PPHTML-BD** puts live, modern web pages inside PowerPoint slides. During a slide show, a small macro in the `.pptm` hosts Microsoft Edge WebView2 exactly over the slide area, so anything a current browser can do works on the slide. No server, no add-in, no install — one file. Falls back to an IE11 copy, then to a still picture, where WebView2 or macros are unavailable.
-
-### Features
-
-1. **Interactive decks from your content** — turns your text, numbers and tables into web pages that run in place during the slide show (`new-deck.ps1` → `html2ppt.ps1`). Scrolling, animation, glass effects, 3D, canvas/WebGL, forms, View Transitions and libraries all work. Fonts are embedded. 23 example pages (cover, KPI, pricing, timeline, poll …) and 5 ready-made sequences (pitch, quarterly review, keynote, report, workshop) to start from.
-2. **Design from a reference** — reads colours, fonts and shapes from a web address, HTML, PPT or picture into a theme and a `design.md` (`get-style.ps1`), follows a design rules document, or builds a theme from a few values (`new-theme.ps1`). 17 themes included.
-3. **Existing HTML onto slides** — places finished HTML (React/Vue builds included) as is, one page per slide, at the end of an existing deck or in a given area of a given slide. The original deck is never changed.
-4. **PPT to a web page** — converts a `.pptx` into one `.html` file that opens anywhere (`ppt2html.ps1`): arrow keys, click or swipe, overview (G), speaker notes (N), full screen (F), print.
-5. **Presenter tools** — a toolbar that appears in the bottom-right corner: long-press the page number to jump to any slide, edit text during the show (carried into the slide picture afterwards), pen, click to zoom. Values such as poll results are kept in the file.
-6. **Automatic checking** — after building, runs a real slide show in a hidden PowerPoint instance, confirms each slide is live without script errors, and reports pictures and problems. `check-html.ps1` checks a single page in seconds without PowerPoint.
-7. **Sharing and diagnostics** — packs the `.pptm`, the web version and a read-me into a share folder and zip; `doctor.ps1` checks whether a PC can run it; `pack.ps1` zips the skill for someone else.
-
-On first use, the assistant asks once whether it may star this repository (`scripts/star.ps1`). It stars only after a clear yes, and everything works the same if you say no.
-
-It is an Agent Skill (`SKILL.md`) for Claude Code (install to `%USERPROFILE%\.claude\skills\ppt-html`), OpenAI Codex and Gemini CLI (both read `%USERPROFILE%\.agents\skills\ppt-html`); web chat apps cannot run it. In Claude Code it also installs as a plugin: `/plugin install ppt-html --marketplace Krocean/PPHTML-BD` (or `/plugin marketplace add Krocean/PPHTML-BD`, then `/plugin install ppt-html@ppt-html`). The PowerShell scripts also work on their own. Docs are in Korean for now; translations are welcome. MIT licensed.
+**English**: [README-EN.md](README-EN.md)
