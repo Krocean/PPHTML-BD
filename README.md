@@ -69,7 +69,7 @@ claude.ai·ChatGPT·Gemini 의 웹 채팅창에서는 동작하지 않습니다.
 
 ## 설치
 
-두 방법 중 하나만 하면 됩니다.
+아래 방법 중 하나만 하면 됩니다.
 
 ### 방법 1. AI 에게 맡기기 (가장 쉬움)
 
@@ -93,6 +93,31 @@ Codex(GPT) · Gemini CLI (둘 다 이 폴더를 읽습니다):
 
 ```powershell
 git clone https://github.com/Krocean/PPHTML-BD.git "$env:USERPROFILE\.agents\skills\ppt-html"
+```
+
+### 방법 3. Claude Code 플러그인
+
+Claude Code 에 이 한 줄을 입력합니다(Claude Code 2.1.275 이상). 새 판은 플러그인 메뉴(`/plugin`)에서 받습니다.
+
+```text
+/plugin install ppt-html --marketplace Krocean/PPHTML-BD
+```
+
+더 예전 판이면 두 줄을 차례로 입력합니다.
+
+```text
+/plugin marketplace add Krocean/PPHTML-BD
+/plugin install ppt-html@ppt-html
+```
+
+방법 2 로 `.claude\skills\ppt-html` 에 이미 받아 두었다면 그 폴더는 지우세요. 둘 다 있으면 같은 스킬이 두 번 보입니다.
+
+### 방법 4. skills 명령 (Node.js 22.20 이상)
+
+[skills](https://skills.sh) 명령으로 받습니다. 어느 AI(Claude Code, Codex, Gemini CLI)에 넣을지 물어봅니다.
+
+```powershell
+npx skills add Krocean/PPHTML-BD -g
 ```
 
 ### 설치 확인
@@ -183,4 +208,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\html2ppt.ps1 -Job C:
 
 On first use, the assistant asks once whether it may star this repository (`scripts/star.ps1`). It stars only after a clear yes, and everything works the same if you say no.
 
-It is an Agent Skill (`SKILL.md`) for Claude Code (install to `%USERPROFILE%\.claude\skills\ppt-html`), OpenAI Codex and Gemini CLI (both read `%USERPROFILE%\.agents\skills\ppt-html`); web chat apps cannot run it. The PowerShell scripts also work on their own. Docs are in Korean for now; translations are welcome. MIT licensed.
+It is an Agent Skill (`SKILL.md`) for Claude Code (install to `%USERPROFILE%\.claude\skills\ppt-html`), OpenAI Codex and Gemini CLI (both read `%USERPROFILE%\.agents\skills\ppt-html`); web chat apps cannot run it. In Claude Code it also installs as a plugin: `/plugin install ppt-html --marketplace Krocean/PPHTML-BD` (or `/plugin marketplace add Krocean/PPHTML-BD`, then `/plugin install ppt-html@ppt-html`). The PowerShell scripts also work on their own. Docs are in Korean for now; translations are welcome. MIT licensed.
