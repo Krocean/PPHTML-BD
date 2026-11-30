@@ -163,25 +163,45 @@ return u?"(min-width:0px)":"(min-width:100000px)";}));};}
 // document's scroll events go to and come from it. The reader may scroll it as far as the page lets the document
 // scroll (overflow auto or scroll on the root, read with the stage's own rules off for a moment).
 var sheet=document.currentScript&&document.currentScript.previousElementSibling,want="",cls="",mo,seen=0;
-var rsx=real("scrollX"),rsy=real("scrollY"),wto=window.scrollTo;
+var rsx=real("scrollX"),rsy=real("scrollY"),wto=window.scrollTo,EP=Element.prototype,nat={};
+for(i=0;i<2;i++){nat[["scrollHeight","scrollWidth"][i]]=(Object.getOwnPropertyDescriptor(EP,["scrollHeight","scrollWidth"][i])||{}).get;}
 function on(){return d.hasAttribute("data-pphtml-scroll");}
 function quirks(){return document.compatMode==="BackCompat";}
 function sl(n){var b=document.body;return b&&on()?b[n]:0;}
 // The stage's own style element (found again by its mark if PowerPoint moved it).
 function mine(){var l,k;if(sheet&&sheet.tagName==="STYLE"&&sheet.textContent.indexOf("/* ppt-html fit stage */")===0){return sheet;}
 l=document.getElementsByTagName("style");for(k=0;k<l.length;k++){if(l[k].textContent.indexOf("/* ppt-html fit stage */")===0){return (sheet=l[k]);}}return null;}
-function wish(){var b=document.body,o,p,h,c,x,y;if(!b||!mine()){return "";}
+// Visible on both (no overflow set) scrolls as auto, as far as the content goes past the canvas: measured with the
+// root unscaled for that moment (the viewport is 742 px high, so 720 to 742 px of content counts as fitting).
+function wish(){var b=document.body,o,p,f,q,h,c,x,y,e;if(!b||!mine()){return "";}
 o=d.style.getPropertyValue("overflow");p=d.style.getPropertyPriority("overflow");sheet.disabled=true;
 if(p){d.style.removeProperty("overflow");}h=getComputedStyle(d);x=h.overflowX;y=h.overflowY;
-if(x==="visible"&&y==="visible"){c=getComputedStyle(b);x=c.overflowX;y=c.overflowY;}
+if(x==="visible"&&y==="visible"){c=getComputedStyle(b);x=c.overflowX;y=c.overflowY;
+if(x==="visible"&&y==="visible"&&nat.scrollHeight&&nat.scrollWidth){f=d.style.getPropertyValue("transform");q=d.style.getPropertyPriority("transform");
+d.style.removeProperty("transform");e=quirks()?b:d;x=nat.scrollWidth.call(e)>W+1?"auto":"";y=nat.scrollHeight.call(e)>Math.max(H,rh())+1?"auto":"";
+d.style.setProperty("transform",f,q);}}
 sheet.disabled=false;if(p){d.style.setProperty("overflow",o,p);}
 return (/auto|scroll/.test(x)?" x":"")+(/auto|scroll/.test(y)?" y":"");}
 function relay(e){if(e.target===document.body){try{document.dispatchEvent(new Event(e.type,{bubbles:true}));}catch(x){}}}
 function enter(){var b=document.body,r,x=0,y=0;if(!b){return false;}
 r=(" "+(d.getAttribute("data-pphtml-scroll")||"")+" ").indexOf(" rel ")>=0;
-if(!on()){x=rsx();y=rsy();r=getComputedStyle(b).position==="static";b.addEventListener("scroll",relay);b.addEventListener("scrollend",relay);}
+if(!on()){x=rsx();y=rsy();r=getComputedStyle(b).position==="static";b.addEventListener("scroll",relay);b.addEventListener("scrollend",relay);
+wheels=1;wadd.call(window,"wheel",wheel,{passive:false});}
 d.setAttribute("data-pphtml-scroll","on"+want+(r?" rel":""));
 if(x||y){wto.call(window,0,0);b.scrollLeft=x/S;b.scrollTop=y/S;}return true;}
+// A wheel over a position:fixed box (the stage of a scroll-driven slide) does not reach the body: the body is not
+// in that box's containing block chain. Unless the page takes the wheel or a box inside scrolls with it, the body
+// scrolls by it, as far as the document does in the Windows host for the same wheel.
+function inner(el,dx,dy){var b=document.body,cs;for(;el&&el!==b&&el!==d&&el.nodeType===1;el=el.parentNode){cs=getComputedStyle(el);
+if(dy&&/auto|scroll/.test(cs.overflowY)&&(dy>0?el.scrollTop+el.clientHeight<el.scrollHeight-1:el.scrollTop>0)){return true;}
+if(dx&&/auto|scroll/.test(cs.overflowX)&&(dx>0?el.scrollLeft+el.clientWidth<el.scrollWidth-1:el.scrollLeft>0)){return true;}}return false;}
+function wheel(e){var b=document.body,t=" "+(d.getAttribute("data-pphtml-scroll")||"")+" ",k=e.deltaMode===1?16:e.deltaMode===2?H:1,dx,dy;
+if(!b||e.defaultPrevented||e.ctrlKey||!on()){return;}dx=t.indexOf(" x ")>=0?e.deltaX*k:0;dy=t.indexOf(" y ")>=0?e.deltaY*k:0;
+if(!(dx||dy)||inner(e.target,dx,dy)){return;}e.preventDefault();b.scrollBy(dx,dy);}
+// It answers after the page's own wheel handlers on window, also those added later.
+var wheels=0,wadd=window.addEventListener,wrm=window.removeEventListener;
+window.addEventListener=function(type,fn){var r=wadd.apply(window,arguments);if(type==="wheel"&&wheels&&fn!==wheel){
+wrm.call(window,"wheel",wheel,{passive:false});wadd.call(window,"wheel",wheel,{passive:false});}return r;};
 function check(){var w=wish();if(w!==want){want=w;if(w||on()){enter();}}}
 // PowerPoint inserts the page with readyState already "complete" and no DOMContentLoaded or load: the timer below looks too.
 function watch(){var b=document.body,c;if(mo&&b&&!seen){seen=1;mo.observe(b,{attributes:true,attributeFilter:["class"]});}
