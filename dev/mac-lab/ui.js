@@ -1,8 +1,8 @@
 // osascript -l JavaScript dev/mac-lab/ui.js dump|dismiss
-// dump: list the windows of PowerPoint and the controls in them.
+// dump: list the windows of PowerPoint and the controls and text in them.
 // dismiss: press one control that moves a first-run, sales or privacy sheet along without signing in,
-// buying, starting a trial, agreeing to anything or sending optional data. Preference order below;
-// the window's close button only when nothing else fits.
+// buying, starting a trial or sending optional data. "Accept" is pressed only to confirm the privacy
+// choice "No, don't send optional data" once that is selected. Close button only when nothing else fits.
 function run(argv) {
   const mode = argv[0] || 'dump';
   const se = Application('System Events');
@@ -16,10 +16,10 @@ function run(argv) {
     }
     return parts.join(' | ');
   };
-  const never = /buy|trial|subscribe|purchase|start|pay|upgrade|sign up|sign in|create|accept|agree|yes|send optional|allow/i;
+  const never = /buy|trial|subscribe|purchase|start|pay|upgrade|sign up|sign in|create|agree|allow|yes, send|yes\b/i;
   const ranks = [
     /read-only/i,                                     // "Skip to read-only mode", "Continue to read-only mode"
-    /don.t send|no, don|do not send/i,                // the privacy choice that sends nothing optional
+    /don.t send|do not send/i,                        // the privacy choice that sends nothing optional
     /^(next|done|continue|ok|got it|close)\b/i,       // move the sheet along
     /not now|maybe later|later|no thanks|skip|dismiss|cancel/i,
   ];
@@ -30,6 +30,7 @@ function run(argv) {
     out.push('window: ' + label(w));
     let els = [];
     try { els = w.entireContents(); } catch (e) { out.push('  (contents not readable: ' + e + ')'); }
+    const controls = [];
     for (const el of els) {
       let role = '';
       try { role = el.role(); } catch (e) { continue; }
@@ -39,9 +40,18 @@ function run(argv) {
       let selected = false;
       if (role === 'AXRadioButton' || role === 'AXCheckBox') { try { selected = el.value() === 1; } catch (e) { /* none */ } }
       out.push(`  ${role}${selected ? ' (selected)' : ''}: ${text}`);
-      if (!text || never.test(text) || selected || /close button|zoom|minimize|full screen|arrow button|page button/i.test(text)) continue;
-      const rank = ranks.findIndex((re) => re.test(text));
-      if (rank >= 0) candidates.push({ rank, el, text });
+      controls.push({ role, text, selected, el });
+    }
+    const noSendChosen = controls.some((c) => c.selected && /don.t send|do not send/i.test(c.text));
+    for (const c of controls) {
+      if (!c.text || c.selected || /close button|zoom|minimize|full screen|arrow button|page button/i.test(c.text)) continue;
+      if (/^accept\b/i.test(c.text)) {
+        if (noSendChosen) candidates.push({ rank: 2, el: c.el, text: c.text });
+        continue;
+      }
+      if (never.test(c.text)) continue;
+      const rank = ranks.findIndex((re) => re.test(c.text));
+      if (rank >= 0) candidates.push({ rank, el: c.el, text: c.text });
     }
   }
   if (mode !== 'dismiss') return out.join('\n');

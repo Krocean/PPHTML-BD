@@ -37,7 +37,7 @@ sleep 60
 shot 01-opened
 ui dump
 # Run 2 met: sales sheet -> "Skip/Continue to read-only mode" -> privacy notice ("Next" ...).
-for i in 1 2 3 4 5 6 7 8 9 10; do
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
   ui dismiss
   sleep 6
   shot "02-dismiss-$i"
