@@ -1,6 +1,6 @@
 # PPHTML-BD
 
-**한국어** · [English](README-EN.md)
+**한국어** · [English](README-EN.md) · [简体中文](README-ZH.md) · [日本語](README-JA.md)
 
 <h2>PPT 를 HTML 로 바꿔 봐도 영 밤티나서,<br>그냥 HTML 을 PPT 에 쑤셔 넣었습니다.</h2>
 
@@ -33,18 +33,40 @@ AI(Claude Code·Codex·Gemini CLI)에게 "이 내용을 눌러 볼 수 있는 �
 
 <sub>평범한 슬라이드에서 슬라이드 쇼를 시작하면, 슬라이드가 타 들어가고 그 자리에서 로켓이 발사됩니다. PowerPoint 슬라이드 쇼를 그대로 녹화한 화면입니다. SpaceX 와 아무 관계 없는 비공식 디자인 오마주 예시 덱이며 [ppt-html-examples](https://github.com/Krocean/ppt-html-examples) 에서 받을 수 있습니다.</sub>
 
+## 다른 방법과 무엇이 다른가요
+
+AI 로 발표 자료를 만드는 길은 크게 둘입니다. 브라우저에서 여는 HTML 슬라이드를 만들거나, 도형으로 된 PPTX 를 만들거나. ppt-html 은 그 사이에 있습니다. 파일은 PowerPoint 인데 화면은 웹 페이지입니다.
+
+| | HTML 슬라이드 | 도형으로 만든 PPTX | **ppt-html** |
+|---|---|---|---|
+| 받는 파일 | `.html` | `.pptx` | `.pptm` 하나 (+ 웹 버전 `.html`) |
+| 발표하는 곳 | 브라우저 | PowerPoint | PowerPoint 슬라이드 쇼 |
+| 스크롤·입력창·캔버스·WebGL | 됩니다 | PowerPoint 애니메이션·전환까지 | 됩니다 (슬라이드 쇼 안에서) |
+| 이미 있는 PPT 덱에 끼워 넣기 | 따로 열어야 합니다 | 됩니다 | 됩니다 (원하는 장, 원하는 자리) |
+| PowerPoint 에서 도형으로 직접 고치기 | 안 됩니다 | 됩니다 | HTML 장은 안 됩니다 (AI 에게 말로, 쇼 중에는 연필로) |
+
+회사에서 "PPT 파일로 주세요"라는 말을 듣는데 화면은 웹처럼 움직였으면 할 때 맞습니다. 도형을 하나하나 손으로 고쳐야 하는 덱이라면 도형으로 만드는 쪽이 낫습니다.
+
 ## 기능
 
 ### 1. 내 내용으로 눌러 보는 PPT 만들기
 - 글·숫자·표를 웹 페이지로 만들어, 슬라이드 쇼 안에서 그 자리에서 움직이는 `.pptm` 을 만듭니다(`new-deck.ps1` → `html2ppt.ps1`).
 - 브라우저에서 되는 것은 거의 다 됩니다: 스크롤, 애니메이션, 유리 효과, 3D, 캔버스·WebGL, 입력창, 화면 전환, 외부 라이브러리.
 - 서버·팝업·별도 창 없이 파일 하나. 글꼴도 파일 안에 넣어서 받는 PC 에 글꼴이 없어도 모양이 같습니다.
-- 출발점으로 쓸 예시 페이지 23종(표지, KPI, 가격표, 타임라인, 투표 등)과 순서 묶음 5종(투자 피칭, 분기 보고, 제품 발표, 업무 보고, 회의)이 들어 있습니다. 모습은 [assets/templates/gallery.png](assets/templates/gallery.png) 에 있습니다.
+- 출발점으로 쓸 예시 페이지 23종(표지, KPI, 가격표, 타임라인, 투표 등)과 순서 묶음 5종(투자 피칭, 분기 보고, 제품 발표, 업무 보고, 회의)이 들어 있습니다.
+
+[![예시 페이지 23종: 표지, 목차, 큰 숫자, KPI, 가격표, 타임라인, 비교, 투표 등](assets/templates/gallery.png)](assets/templates/gallery.png)
+
+<sub>들어 있는 예시 페이지 23종. 누르면 크게 보입니다. 전부 슬라이드 쇼 안에서 눌리고 움직입니다.</sub>
 
 ### 2. 디자인 따라 하기
 - 웹 주소·HTML·PPT·그림을 주면 색·글꼴·모양을 읽어 테마와 `design.md` 로 만듭니다(`get-style.ps1`).
 - `design.md` 같은 디자인 규칙 문서대로 만들거나, 값 몇 개로 테마를 새로 만듭니다(`new-theme.ps1`).
-- 바로 쓸 수 있는 테마 17종(cobalt, paper, ink, midnight, seoul 등). 모습은 [assets/kit/themes.png](assets/kit/themes.png).
+- 바로 쓸 수 있는 테마 17종(cobalt, paper, ink, midnight, seoul 등).
+
+[![같은 KPI 페이지에 테마 17종을 입힌 모습](assets/kit/themes.png)](assets/kit/themes.png)
+
+<sub>같은 페이지에 테마 17종을 입힌 모습. "테마를 ink 로 바꿔 줘" 한마디로 바뀝니다.</sub>
 
 ### 3. 이미 있는 HTML 올리기
 - 완성된 HTML 을 슬라이드 한 장씩 쓴 그대로 올립니다. React·Vue 빌드 결과물도 됩니다.
@@ -76,6 +98,13 @@ AI(Claude Code·Codex·Gemini CLI)에게 "이 내용을 눌러 볼 수 있는 �
 - Microsoft 365에서 HTML을 재생할 수 없는 수신자에게도 선택지를 주려면 기본 슬라이드 이동 단추와 결과 장을 함께 만드세요. 브라우저용 단일 HTML도 따로 만들 수 있습니다.
 
 자세한 원리는 [references/how-it-works.md](references/how-it-works.md).
+
+### 매크로가 들어 있는데 믿어도 되나요
+
+- 매크로 원본은 [scripts/vba](scripts/vba) 에 글자 그대로 있습니다. 모든 덱에 같은 코드가 들어가고, 하는 일은 [동작 원리](references/how-it-works.md)에 적어 두었습니다.
+- 레지스트리·보안 설정·신뢰 위치를 바꾸지 않습니다. 받은 파일의 차단 표식을 대신 풀지도 않습니다.
+- 매크로를 켜고 싶지 않으면 안 켜도 됩니다. Microsoft 365 PowerPoint 에서는 대화형 콘텐츠로 HTML 장이 움직이고, 같이 나오는 웹 버전 `.html` 은 브라우저에서 열립니다.
+- 보안 문제를 찾았다면 [SECURITY.md](SECURITY.md) 의 방법으로 알려 주세요.
 
 ## 필요한 것
 
@@ -217,7 +246,14 @@ Windows 제작 경로를 처음 쓸 때 AI가 이 저장소에 Star(★)를 눌�
 ## 함께 만들기
 
 누구나 코드를 보고, 고쳐서 제안(Pull Request)할 수 있습니다. 제안은 관리자가 확인하고 수락해야 반영됩니다.
-[CONTRIBUTING.md](CONTRIBUTING.md) 를 먼저 읽어 주세요.
+[CONTRIBUTING.md](CONTRIBUTING.md) 를 먼저 읽어 주세요. 서로 지킬 것은 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) 에 있습니다.
+
+이 스킬로 만든 덱이 있으면 [Discussions](https://github.com/Krocean/PPHTML-BD/discussions) 에 자랑해 주세요. 허락해 주시면 예시 모음에 싣겠습니다.
+
+## 소개된 곳
+
+- [awesome-codex-ppt-skills](https://github.com/zhuyansen/awesome-codex-ppt-skills): PPT 스킬 모음 목록
+- [agents.nix](https://github.com/sudosubin/agents.nix): Nix 용 에이전트 스킬 꾸러미
 
 ## 라이선스
 
@@ -235,4 +271,4 @@ Windows 제작 경로를 처음 쓸 때 AI가 이 저장소에 Star(★)를 눌�
 
 ---
 
-**English**: [README-EN.md](README-EN.md)
+**English**: [README-EN.md](README-EN.md) · **简体中文**: [README-ZH.md](README-ZH.md) · **日本語**: [README-JA.md](README-JA.md)

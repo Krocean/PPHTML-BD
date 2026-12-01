@@ -1,6 +1,6 @@
 # PPHTML-BD
 
-[한국어](README.md) · **English**
+[한국어](README.md) · **English** · [简体中文](README-ZH.md) · [日本語](README-JA.md)
 
 <h2>Converting PPT to HTML always came out tacky,<br>so I just crammed the HTML into the PPT.</h2>
 
@@ -35,18 +35,40 @@ If it is useful to you, a GitHub ⭐ helps other people find it.
 
 > Most of the docs (`SKILL.md`, `references/`) are in Korean for now. Your agent reads them either way; translations are welcome.
 
+## How is this different?
+
+There are two usual ways to make a deck with AI: HTML slides you open in a browser, or a PPTX built from native shapes. ppt-html sits between them. The file is PowerPoint; the screen is a web page.
+
+| | HTML slides | Native-shape PPTX | **ppt-html** |
+|---|---|---|---|
+| What you get | `.html` | `.pptx` | one `.pptm` (+ a web version `.html`) |
+| Where you present | browser | PowerPoint | PowerPoint slide show |
+| Scrolling, inputs, canvas, WebGL | yes | PowerPoint animations and transitions only | yes, inside the slide show |
+| Drop into an existing PPT deck | opens separately | yes | yes, on any slide, in any area |
+| Edit as shapes in PowerPoint | no | yes | not the HTML slides (ask the agent, or use the pencil during the show) |
+
+It fits when people ask you for "a PowerPoint file" but you want the screen to behave like the web. If the deck has to be hand-edited shape by shape, a native-shape generator is the better choice.
+
 ## Features
 
 ### 1. Interactive decks from your content
 - Turns your text, numbers and tables into web pages that run in place during the slide show (`new-deck.ps1` → `html2ppt.ps1`).
 - Nearly everything a browser does works: scrolling, animation, glass effects, 3D, canvas/WebGL, inputs, View Transitions, external libraries.
 - One file, no server, no pop-ups or extra windows. Fonts are embedded, so the deck looks the same on a PC without them.
-- 23 example pages (cover, KPI, pricing, timeline, poll …) and 5 sequences to start from. See [assets/templates/gallery.png](assets/templates/gallery.png).
+- 23 example pages (cover, KPI, pricing, timeline, poll …) and 5 sequences to start from.
+
+[![The 23 example pages: cover, agenda, big number, KPI, pricing, timeline, comparison, poll and more](assets/templates/gallery.png)](assets/templates/gallery.png)
+
+<sub>The 23 bundled example pages (sample text is Korean). Click to enlarge. Every one of them is clickable and animated inside the slide show.</sub>
 
 ### 2. Design from a reference
 - Give it a web address, HTML, PPT or picture and it reads the colours, fonts and shapes into a theme and a `design.md` (`get-style.ps1`).
 - Follows a design-rules document such as `design.md`, or builds a new theme from a few values (`new-theme.ps1`).
-- 17 ready-made themes (cobalt, paper, ink, midnight, seoul …). See [assets/kit/themes.png](assets/kit/themes.png).
+- 17 ready-made themes (cobalt, paper, ink, midnight, seoul …).
+
+[![The same KPI page in all 17 themes](assets/kit/themes.png)](assets/kit/themes.png)
+
+<sub>One page in all 17 themes. "Switch the theme to ink" is all it takes.</sub>
 
 ### 3. Existing HTML onto slides
 - Places finished HTML as is, one page per slide. React and Vue builds work too.
@@ -78,6 +100,13 @@ If it is useful to you, a GitHub ⭐ helps other people find it.
 - Where neither can run (PowerPoint for the web, older Office with macros blocked), share the **web version `.html`** that is built alongside.
 
 Details: [references/how-it-works.md](references/how-it-works.md).
+
+### It contains a macro. Can I trust it?
+
+- The macro source is in [scripts/vba](scripts/vba) as plain text. Every deck gets the same code, and what it does is written down in [how it works](references/how-it-works.md) (Korean).
+- It does not change the registry, security settings or trusted locations, and it does not remove the block mark from files you received.
+- You do not have to enable the macro. In Microsoft 365 PowerPoint the HTML slides run as interactive content, and the web version `.html` built alongside opens in any browser.
+- Found a security problem? See [SECURITY.md](SECURITY.md).
 
 ## Requirements
 
@@ -211,7 +240,14 @@ The biggest help is telling us how it went on your PC, working or not, in an iss
 ## Contributing
 
 Anyone can read the code and propose changes (pull requests). A maintainer reviews and accepts each one.
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) first, and the [code of conduct](CODE_OF_CONDUCT.md).
+
+Made a deck with this skill? Show it in [Discussions](https://github.com/Krocean/PPHTML-BD/discussions). With your permission it can go into the examples.
+
+## Featured in
+
+- [awesome-codex-ppt-skills](https://github.com/zhuyansen/awesome-codex-ppt-skills): a curated list of PPT skills
+- [agents.nix](https://github.com/sudosubin/agents.nix): agent skills packaged for Nix
 
 ## License
 
