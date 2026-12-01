@@ -324,6 +324,58 @@ class PortableDeckTests(unittest.TestCase):
         self.assertIn('descr="PlanB"', slide)
 
     @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser test')
+    def test_block_rests_in_the_editing_view_of_powerpoint_for_windows(self):
+        # PowerPoint for Windows keeps every block it drew running, in its editing view too (Windows lab,
+        # 2026-12-01). There a block drawn smaller than most of the screen rests and wakes on input; a block
+        # that fills the screen (a slide show) and a block in any other host keep running.
+        import functools
+        import http.server
+        import threading
+
+        class Quiet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(self.root)))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        browser = build.chrome_path()
+        self.assertIsNotNone(browser, 'Install Chrome or Edge to run the browser test')
+
+        def run(name, webview, outer):
+            mock = ('<script>%sObject.defineProperty(window,"outerWidth",{get:function(){return %d;}});'
+                    'Object.defineProperty(window,"outerHeight",{get:function(){return %d;}});'
+                    'Object.defineProperty(screen,"width",{get:function(){return 2000;}});'
+                    'Object.defineProperty(screen,"height",{get:function(){return 1200;}});</script>'
+                    % ('window.chrome={webview:{}};' if webview else '', outer[0], outer[1]))
+            # Resting, the page is told "ppthide" (its own loops stop on it, as when its slide goes) and its CSS
+            # animations pause; the pointer wakes it with "pptshow".
+            probe = ('<script>var d=document.documentElement,hides=0,shows=0;'
+                     'addEventListener("ppthide",function(){hides++;});addEventListener("pptshow",function(){shows++;});'
+                     'function put(k){var a=document.getElementById("a").getAnimations()[0];'
+                     'd.setAttribute("data-t-"+k,[a?a.playState:"none",hides,shows].join());}'
+                     'setTimeout(function(){put("rest");dispatchEvent(new PointerEvent("pointermove"));},5000);'
+                     'setTimeout(function(){put("woke");},5300);</script>')
+            page = native_slides.add_shim('<!doctype html><html><head><style>#a{animation:m 1s linear infinite}'
+                                          '@keyframes m{to{margin-left:100px}}</style></head><body><div id=a>x</div>'
+                                          '</body></html>')
+            page = page.replace('<head>', '<head>' + mock, 1).replace('</body>', probe + '</body>', 1)
+            (self.root / f'{name}.html').write_text(page, encoding='utf-8')
+            url = f'http://block.resources.office.net:{server.server_address[1]}/{name}.html'
+            args = [a if not a.startswith('--virtual-time-budget=') else '--virtual-time-budget=8000'
+                    for a in build.browser_args(browser, self.root, '--host-resolver-rules=MAP block.resources.office.net 127.0.0.1',
+                                                '--dump-dom', url)]
+            return build.run_browser(args, output=True).decode('utf-8')
+
+        dom = run('edit', True, (1300, 730))
+        self.assertIn('data-t-rest="paused,1,1"', dom)
+        self.assertIn('data-t-woke="running,1,2"', dom)
+        dom = run('show', True, (1990, 1120))
+        self.assertIn('data-t-rest="running,0,1"', dom)
+        dom = run('mac', False, (1300, 730))
+        self.assertIn('data-t-rest="running,0,1"', dom)
+
+    @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser test')
     def test_fit_stage_page_reads_its_canvas_in_a_smaller_block(self):
         # PowerPoint for Mac gave a full-slide block a 967x742 viewport. Boxes, hit tests, the viewport size
         # and size media queries read in canvas px, as in the Windows host (pointer input: dev/mac-lab).

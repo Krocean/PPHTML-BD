@@ -148,7 +148,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\new-deck.p
 - **길이는 자유**: 한 화면에 맞춰도 되고, 길게 써서 슬라이드 안에서 스크롤하게 해도 된다.
 - **무엇이든 쓴다**: 최신 CSS·JavaScript, 캔버스·WebGL·SVG, 입력 양식, `<dialog>`, 라이브러리(로컬 파일로). 움직임에 제한이 없다(실측 60프레임).
 - **파일 하나로 들어간다**: 로컬 CSS·JS·그림·글꼴은 빌드가 페이지 안으로 넣는다. 자료는 페이지 안에 적는다(실행 중에 로컬 파일을 `fetch` 하지 못한다). 인터넷 주소는 발표장에서 안 열릴 수 있다.
-- **슬라이드 쇼와의 약속**: `pptHtml.next()` / `prev()` / `gotoSlide(n)`, `pptshow` / `ppthide` 이벤트, `pptHtml.saveState(text)`. `←` `→` `Esc` 와 (스크롤할 것이 없을 때의) 휠·`Space` 는 슬라이드 쇼로 간다.
+- **슬라이드 쇼와의 약속**: `pptHtml.next()` / `prev()` / `gotoSlide(n)`, `pptshow` / `ppthide` 이벤트, `pptHtml.saveState(text)`. `←` `→` `Esc` 와 (스크롤할 것이 없을 때의) 휠·`Space` 는 슬라이드 쇼로 간다. 계속 도는 루프(`requestAnimationFrame`, 타이머, 캔버스)는 `ppthide` 에서 멈추고 `pptshow` 에서 다시 시작한다. Windows PowerPoint 의 편집 화면에 그려진 Mac용 블록도 이 이벤트로 쉰다([호환 안내](references/mac-powerpoint.md)).
 - **한 장에 말할 것 하나, 눌러 볼 것 하나**: 제목은 그 장의 결론을 문장으로(`storytelling.md`). 가만히 있는 화면이면 HTML 을 쓸 이유가 없다.
 - 쓰는 동안 `check-html.ps1 -Html "pages\01-blank.html"` 로 몇 초 만에 그림을 본다. `-Probe "식"` 으로 페이지 안의 값도 읽는다.
 

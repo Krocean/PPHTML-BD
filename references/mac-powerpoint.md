@@ -7,6 +7,8 @@
 
 Windows에서 실행부가 돌면 쇼 동안 블록을 숨겨 페이지가 한 번만 돈다(쇼가 끝나면 되돌림). Mac에서는 VBA가 아무 일도 하지 않는다(Windows 코드는 `#If Mac`으로 Mac에서 컴파일되지 않는다).
 
+**Windows PowerPoint의 편집 화면에서는 블록이 3초 뒤 쉰다.** 대화형 콘텐츠가 있는 Windows PowerPoint(16.0.20625에서 실측)는 편집 화면에서도 블록 페이지를 실제로 돌린다. 한 번 그린 블록은 다른 장으로 가도, 실행부가 쇼 동안 숨겨도, 쇼가 끝나도 파일을 닫을 때까지 초당 60번 그린다. 그 부하 때문에 실행부의 페이지가 쇼에서 20~100초 늦게 떴다(숨은 쇼 시험에서 8장 중 3~4장만 LIVE). 그래서 블록은 Windows PowerPoint 안에서 화면보다 작게(편집 화면에) 그려져 있으면 나타난 지 3초 뒤 쉰다. 페이지에는 장이 빠질 때처럼 `ppthide`가 가고, CSS 애니메이션과 영상·소리가 멈춘다. 마우스나 키가 닿으면 `pptshow`와 함께 다시 돈다. 화면을 채운 블록(매크로를 막은 쇼)은 그대로 돈다. 페이지가 직접 돌리는 `requestAnimationFrame`·타이머 루프는 PowerPoint의 로더가 고정해 두어 바깥에서 멈출 수 없다. 그러니 이런 루프는 `ppthide`에서 멈추고 `pptshow`에서 다시 시작하게 쓴다(키트와 Windows 실행부의 약속과 같다). Mac과 웹 브라우저의 블록은 바뀌지 않는다.
+
 **Mac에서 `.pptm`을 열면 매크로 질문이 한 번 나온다.** 질문은 "This presentation contains macros. Do you want to disable macros before opening the file?"이고, Windows 실행부가 들어 있어서 나온다(실측). **어느 쪽을 눌러도 된다.** HTML 장은 매크로와 상관없이 대화형 블록으로 돈다. 모르면 기본 단추인 **Disable Macros**를 누른다. 받는 사람에게 이것을 미리 알려 준다. 질문 없이 열리게 하려면 두 가지 방법이 있다.
 - 슬라이드 쇼 파일(`.ppsm`, PowerPoint의 "PowerPoint 쇼" 형식)로 저장해 보낸다. Mac PowerPoint는 이 파일을 질문 없이 바로 쇼로 열었다(실측).
 - Windows가 필요 없으면 VBA 없는 파일로 만든다. Mac에서는 `--no-windows-host`, Windows에서는 `-Portable`이다.
@@ -115,7 +117,8 @@ GitHub의 macOS 러너(macOS 26.7, Apple Silicon, 1024×768 화면)에 PowerPoin
 - **매크로 상태와 상관없이 동작한다.** Windows 제작 파일이 매크로를 경고 없이 모두 끈 설정(`DisabledWithoutWarnings`)에서도, 모두 허용한 설정(`EnabledAll`)에서도 VBA 오류 없이 계산기와 시뮬레이터(**66분 · 10:36 · 4분 여유**)가 돌았다. Mac 제작 예제(VBA 포함)도 열 때 매크로 질문에 **Disable Macros**를 고른 뒤 같은 결과였다(15·17회차).
 - `.pptm`을 그냥 열면 매크로 질문이 나오고, `.ppsm`은 질문 없이 쇼로 열렸다(15·16회차).
 - 슬라이더를 누른 뒤에는 처음에 Esc → 오른쪽 화살표로 다음 장에 가지 않았다. 슬라이더가 키보드 포커스를 쥐고 있었기 때문이다(14·15회차). 지금은 Mac 블록의 `pptHtml`이 마우스로 다룬 슬라이더와 Esc 때 포커스를 놓는다. 그래서 세 경우 모두 Esc + 오른쪽 화살표로 넘어갔다(17회차). 쇼 도구 막대(왼쪽 아래 →)와 블록 바깥 클릭으로도 넘어간다(15회차).
-- 확인하지 못한 것: Microsoft 365에 로그인한 Mac, Retina 화면, 발표자 보기, 실제 사람의 트랙패드·리모컨, 오프라인 첫 실행.
+- 공개 예시 덱 18개(133장)를 변환기로 바꿔 장마다 찍었다(18~20회차). PowerPoint는 다음 장의 블록을 숨긴 채(`visibilityState` hidden) 미리 불러 두고, 문서가 이미 `complete`인 채 페이지를 넣어 `load`를 보내지 않으며, 페이지의 `<html>`·`<body>` 속성을 버렸다. 이 셋을 맞춘 뒤 Windows 쇼 화면과의 평균 차이가 44.3에서 20.3으로 줄었다. 실제 클릭으로 스크롤 장의 연도 단추(고정 무대는 제자리), 모달 검색 창(캔버스 크기로 가운데에, 바깥을 누르면 닫힘), 자유 페이지의 검은 배경을 확인했다.
+- 확인하지 못한 것: Microsoft 365에 로그인한 Mac, Retina 화면, 발표자 보기, 실제 사람의 트랙패드·리모컨, 오프라인 첫 실행, 가상 Mac 화면 캡처에 검게 찍히는 WebGL(SpaceX 첫 장).
 
 Windows: 이 PC(PowerPoint 16.0.20625)의 숨긴 슬라이드 쇼 시험에서, Windows 제작본과 **Mac 제작기로 만든 예제 덱** 모두 HTML 장이 Windows 실행부(Edge 158)로 살아 돌았다. 그동안 대화형 블록은 숨겨졌다가 쇼가 끝나자 되돌아왔다(실행부 기록 `blocks hidden 2` / `blocks shown 2`). 이전 기록: 무대 축소 이전 빌드를 같은 PowerPoint에서 매크로를 차단한 채 열어 **발표 시간 맞추기**로 60분 → 66분을 확인했다. PPTM에서 꺼낸 HTML은 네트워크를 막은 Chromium과 WebKit에서 1280×720과 실측 창 크기(967×742)로 자동 검사한다(`dev/mac-lab/engine-check.mjs`).
 
