@@ -109,6 +109,7 @@ git clone https://github.com/Krocean/PPHTML-BD.git "$env:USERPROFILE\.agents\ski
 - **在 Windows 上制作**：Windows 10 / 11 和 PowerPoint 桌面版（Microsoft 365 或 Office 2013 及以上）。想让同一个文件在 Mac 上也能动，再装一个 **Python 3.9+**。
 - **在 Mac 上制作**：Python 3.9+（系统自带的 `/usr/bin/python3` 也可以）：`python3 scripts/portable_pptm.py -o deck.pptm first.html second.html`
 - Claude Code、OpenAI Codex、Gemini CLI 之一。claude.ai、ChatGPT、Gemini 的网页聊天里不能用。
+- 需要 Microsoft PowerPoint，WPS 上没有验证过。
 
 ## 原理
 
