@@ -7,6 +7,8 @@
 
 Windows에서 실행부가 돌면 쇼 동안 블록을 숨겨 페이지가 한 번만 돈다(쇼가 끝나면 되돌림). Mac에서는 VBA가 아무 일도 하지 않는다(Windows 코드는 `#If Mac`으로 Mac에서 컴파일되지 않는다).
 
+**Windows PowerPoint의 편집 화면에서는 블록이 3초 뒤 쉰다.** 대화형 콘텐츠가 있는 Windows PowerPoint(16.0.20625에서 실측)는 편집 화면에서도 블록 페이지를 실제로 돌린다. 한 번 그린 블록은 다른 장으로 가도, 실행부가 쇼 동안 숨겨도, 쇼가 끝나도 파일을 닫을 때까지 초당 60번 그린다. 그 부하 때문에 실행부의 페이지가 쇼에서 20~100초 늦게 떴다(숨은 쇼 시험에서 8장 중 3~4장만 LIVE). 그래서 블록은 Windows PowerPoint 안에서 화면보다 작게(편집 화면에) 그려져 있으면 나타난 지 3초 뒤 쉰다. 페이지에는 장이 빠질 때처럼 `ppthide`가 가고, CSS 애니메이션과 영상·소리가 멈춘다. 마우스나 키가 닿으면 `pptshow`와 함께 다시 돈다. 화면을 채운 블록(매크로를 막은 쇼)은 그대로 돈다. 페이지가 직접 돌리는 `requestAnimationFrame`·타이머 루프는 PowerPoint의 로더가 고정해 두어 바깥에서 멈출 수 없다. 그러니 이런 루프는 `ppthide`에서 멈추고 `pptshow`에서 다시 시작하게 쓴다(키트와 Windows 실행부의 약속과 같다). Mac과 웹 브라우저의 블록은 바뀌지 않는다.
+
 **Mac에서 `.pptm`을 열면 매크로 질문이 한 번 나온다.** 질문은 "This presentation contains macros. Do you want to disable macros before opening the file?"이고, Windows 실행부가 들어 있어서 나온다(실측). **어느 쪽을 눌러도 된다.** HTML 장은 매크로와 상관없이 대화형 블록으로 돈다. 모르면 기본 단추인 **Disable Macros**를 누른다. 받는 사람에게 이것을 미리 알려 준다. 질문 없이 열리게 하려면 두 가지 방법이 있다.
 - 슬라이드 쇼 파일(`.ppsm`, PowerPoint의 "PowerPoint 쇼" 형식)로 저장해 보낸다. Mac PowerPoint는 이 파일을 질문 없이 바로 쇼로 열었다(실측).
 - Windows가 필요 없으면 VBA 없는 파일로 만든다. Mac에서는 `--no-windows-host`, Windows에서는 `-Portable`이다.
