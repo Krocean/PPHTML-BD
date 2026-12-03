@@ -155,7 +155,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\new-deck.p
 - **다만 쇼는 4K 로 돈다**: 창은 1280 × 720 이지만 `devicePixelRatio` 가 3 이라 한 프레임이 830만 화소다. 넓은 면을 프레임마다 다시 칠하는 것은 끊긴다
   (`backdrop-filter`, 큰 `blur`, 마우스를 따라 다시 칠하는 그라디언트, `devicePixelRatio` 를 그대로 곱한 캔버스, 화면만 한 층 여러 장).
   움직임은 작은 요소의 `transform` · `opacity` 로, 캔버스는 `Math.min(devicePixelRatio, 2)` 배로(키트의 `PH.dpr(2)`), 루프는 `ppthide` 에서 멈춘다(`PH.loop`). 자세한 것: `smooth.md`.
-- **파일 하나로 들어간다**: 로컬 CSS·JS·그림·글꼴은 빌드가 페이지 안으로 넣는다. 자료는 페이지 안에 적는다(실행 중에 로컬 파일을 `fetch` 하지 못한다). 인터넷 주소는 발표장에서 안 열릴 수 있다.
+- **파일 하나로 들어간다**: 로컬 CSS·JS·그림·글꼴은 빌드가 페이지 안으로 넣는다. 스크립트가 실행 중에 부르는 로컬 파일(`fetch("data/a.json")`, `img.src = "img/a.png"`, 다른 파일을 `import` 하는 모듈)도 주소가 스크립트에 따옴표로 적혀 있으면 함께 넣는다(최신 엔진·웹 버전·Mac 블록. 기존 엔진은 아니다: `modern-web.md` 5장). 인터넷 주소는 발표장에서 안 열릴 수 있다.
 - **슬라이드 쇼와의 약속**: `pptHtml.next()` / `prev()` / `gotoSlide(n)`, `pptshow` / `ppthide` 이벤트, `pptHtml.saveState(text)`, `pptHtml.addShapes(설명, 어디에)`(쇼 중에 PowerPoint 도형을 만든다: `references/shapes.md` 5장). `←` `→` `Esc` 와 (스크롤할 것이 없을 때의) 휠·`Space` 는 슬라이드 쇼로 간다. 계속 도는 루프(`requestAnimationFrame`, 타이머, 캔버스)는 `ppthide` 에서 멈추고 `pptshow` 에서 다시 시작한다(두 이벤트는 Windows 의 두 엔진, Mac 의 블록, 웹 버전 모두에서 온다).
 - **보관은 한 장에 글자 하나**: `PH.deck()` 을 쓰는 장(빈 페이지의 기본)에서는 발표 도구가 `saveState` 를 쓰므로, 값은 `saveState` 를 직접 부르지 말고 `PH.keep(이름, 값)` / `PH.kept(이름)` 으로 남긴다.
 - **한 장에 말할 것 하나, 눌러 볼 것 하나**: 제목은 그 장의 결론을 문장으로(`storytelling.md`). 가만히 있는 화면이면 HTML 을 쓸 이유가 없다.

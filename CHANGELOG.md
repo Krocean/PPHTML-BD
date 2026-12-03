@@ -6,6 +6,25 @@
 
 무엇이 얼마나 나아졌는지 숫자로 적어 두면 좋습니다. 예: "확인한 PC 1대 → 3대", "예시 페이지 23종 → 30종".
 
+## 다음 판 (아직 릴리스하지 않음)
+
+**페이지가 쓰는 파일이 어떤 식으로 걸려 있든 함께 들어갑니다.** 브라우저에서는 되는데 발표 파일에 넣으면 조용히 깨지거나 빌드가 막히던 작성법을 시험 페이지 24장으로 재현해 고쳤습니다. 3.5.0 에서는 5장만 브라우저와 같게 나왔고 11장은 오류 없이 다르게 나왔으며 8장은 `ERROR` 로 빌드가 막혔습니다. 이번 판에서는 24장 모두 브라우저와 같게 나옵니다. `VERSION` 은 올리지 않았습니다.
+
+- **실행 중에 부르는 로컬 파일.** `fetch("data/items.json")`, `XMLHttpRequest`, `img.src = "img/a.png"`, `innerHTML` 로 써 넣은 `<img>`, `style` 의 `url(…)`, `new Audio(…)`, `new Worker("worker.js")`, `<img data-src>` 가 최신 엔진·웹 버전·Mac용 블록에서 됩니다. 빌드가 스크립트에 따옴표로 적힌 주소를 읽어 그 파일을 페이지 안에 넣고(`note: N file(s) that the page loads while it runs were put inside the page`), 새 연결 코드 `assets/harness-files.txt` 가 내줍니다. `"icons/" + name + ".png"` 처럼 만들어 붙이는 주소는 그 폴더의 맞는 파일을 넣습니다(페이지마다 300개·24MB 까지). 지금까지는 "자료는 페이지 안에 적는다"가 규칙이었고 이런 페이지는 `ERROR` 로 막혔습니다.
+- **다른 파일을 `import` 하는 모듈.** `import … from "./util.js"`, `export … from`, `import("./page.js")` 의 파일들을 페이지 안에 넣고 import map 으로 잇습니다(서로 부르는 파일도 됩니다). 페이지의 import map 이 로컬 파일을 가리키면 그것도 넣습니다. 번들하지 않은 모듈 페이지와 Vite 류의 빌드 결과(`/assets/…`)가 그대로 들어갑니다.
+- **`<script defer src>`** 가 문서 끝에서 순서대로 돕니다. 지금까지는 페이지 안에 넣으면서 `defer` 가 사라져, 본문보다 먼저 돌아 요소를 찾지 못했습니다(오류 없이 빈 화면).
+- **늦게 붙이는 스타일시트**(`rel="preload" as="style" onload`, `media="print" onload="this.media='all'"`)와 `alternate stylesheet` 가 들어갑니다. 지금까지는 스타일이 통째로 빠졌습니다.
+- 사이트 뿌리에서 적은 주소(`/assets/app.js`), `<base href>`, `<use href="icons.svg#id">` 의 SVG 파일, 로컬 페이지를 가리키는 `<iframe src>`, `srcset` 만 있는 `<img>`, `<object data>` 를 따라갑니다.
+- 그림·소리·동영상 종류 18가지를 더 넣습니다(AVIF, JFIF, WebM, Ogg, M4A, FLAC, `.cur`, `.vtt` 등). 넣지 않는 종류의 파일은 조용히 빠뜨리지 않고 `note: not put inside the page …` 로 알립니다.
+- UTF-8 이 아닌 페이지(EUC-KR 등)에 걸린 `.js` · `.css` 를 그 인코딩으로 읽습니다(한글이 깨져 들어갔습니다). `<script charset>` 과 `@charset` 도 따릅니다.
+- 서버용 `<meta http-equiv="Content-Security-Policy">` 를 뺍니다(안에 넣은 스크립트와 스타일을 막아 페이지가 통째로 서지 않았습니다).
+- **검사가 쇼와 같은 주소에서 돕니다.** 페이지 검사와 웹 버전 확인이 페이지를 주소 없는 곳(`about:blank`)에서 띄워서, `localStorage` · 쿠키 · IndexedDB 를 쓰는 멀쩡한 페이지가 검사에서만 `SecurityError` 로 멈추고 빌드가 막혔습니다. 이제 슬라이드 쇼와 같은 `https://ppt-html.example/` 에서 띄우고 장마다 저장소를 비웁니다.
+- 테스트: `dev/test_html_prep.py` 16개를 더했습니다(작은 페이지 14장을 준비해 나온 문서를 봅니다. Windows 에서만 돌고 PowerPoint 도 브라우저도 쓰지 않습니다). Python 테스트 34개 → 50개.
+- 문서: `references/modern-web.md` 5장(실행 중에 부르는 파일, 빌드가 맞춰 주는 것), `references/how-it-works.md`(파일 표와 import map, 검사 주소), `SKILL.md` 의 "파일 하나로 들어간다".
+- **끊김(측정).** 키트 9장 덱과 3200×1800 사진 12장 덱(문서 42MB)을 `smooth.ps1` 로 3.5.0 과 이번 판 각각 쟀습니다. 다른 프로그램이 조용한 구간에서는 두 판 모두 모든 장이 네 상황(나타날 때, 가만히, 포인터, 스크롤)에서 60.0프레임, 가장 긴 프레임 17ms 였습니다. `SLOW` 가 나온 장은 두 판 모두 같은 PC 의 다른 프로그램(숨은 Excel 등)이 3초에 CPU 4~7초를 쓰던 구간에 잰 장이었고, 같은 모양의 장이 조용한 구간에서는 60프레임이었습니다. 즉 이 두 덱에서 스킬이나 페이지 때문에 생기는 끊김은 찾지 못했고, 프레임을 올리려고 바꾼 것은 없습니다. 호스트가 덱을 읽은 뒤 첫 장이 살아 뜨기까지는 키트 덱 0.5초, 사진 덱 0.5~2.0초(두 번 잼), 장 넘김(미리 띄워 둔 다음 장으로 바꾸기)은 0.02~0.12초, 한 번 0.27초였습니다. 쇼를 시작할 때 문서를 모두 읽는 것을 필요한 장만 읽게 바꿔 보았으나 42MB 덱에서 1.19초 → 1.10초(9장짜리 작은 덱이 1.01초)로 오차 범위여서 넣지 않았습니다. 새 연결 코드(파일 표)가 프레임을 깎는지도 쟀습니다: 요소 600개를 스크립트로 매 프레임 옮기는 페이지에서 표가 없을 때와 있을 때 모두 60.0프레임(가장 긴 프레임 17ms / 33ms 한 번).
+- 확인: Windows 11, PowerPoint 16.0(64비트), Edge 158. 시험 페이지 24장을 `check-html.ps1`(최신 엔진)로, 그중 6장(fetch, 모듈, Worker, `localStorage`, 늦게 불러오기, import map)을 덱으로 만들어 숨은 슬라이드 쇼와 웹 버전 확인에서 봤습니다(모두 LIVE, 화면의 결과 값이 브라우저와 같음). 기존 엔진 검사는 5장(다중 파일, defer, preload, SVG, fetch)으로 봤고 fetch 는 전과 같이 `ERROR` 입니다. 372자 경로, 한글·공백 폴더, OneDrive 안의 스킬 폴더에서 돌았습니다.
+- 확인하지 못한 것: 실제 Mac(Windows 에서 만든 파일의 Mac용 블록에 파일 표가 들어가는 것은 문서로 확인했지만 PowerPoint for Mac 에서 돌려 보지 않았습니다), Mac 에서 직접 만드는 `portable_pptm.py`(이번 변경이 들어가지 않았습니다), WebView2 가 없는 PC 의 실제 쇼, 32비트 PowerPoint 와 다른 Office 판, 매크로가 막힌 PC. 소리·동영상은 파일이 들어가는 것까지만 봤습니다.
+
 ## 3.5.0 — 2026-12-03
 
 **HTML을 PowerPoint에서 고칠 수 있는 도형으로, 그리고 슬라이드 안에 요소 넣기.** 새 명령 1개(`html2shapes.ps1`). 슬라이드 안에 요소를 넣는 길 0가지 → 3가지(이미 있는 덱의 한 자리에, 쇼 도중에 페이지가 스스로, HTML 위에 올려 둔 PowerPoint 도형). 시험 페이지 4개에서 브라우저가 찍은 그림과 도형으로 그린 슬라이드의 평균 차이 0.89~2.82 / 255.

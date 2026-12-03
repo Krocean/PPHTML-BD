@@ -74,7 +74,7 @@ VBA는 그것을 그 슬라이드의 꼬리표 `HtmlState0`, `HtmlState1`, … (
 | 단계 | 하는 일 | 어디서 |
 |---|---|---|
 | 덱 읽기 | 원본을 읽기 전용으로 열어 작업 사본 저장, 슬라이드 크기·표식 수집 | 숨은 PowerPoint (`lib\deck_stage.ps1`) |
-| 최신 엔진용 준비 | 자료 합치기, 글꼴 내장, 연결 코드(`harness-*-wv.txt`)만 넣고 그대로. Edge 로 그려 정지 그림을 얻고 스크립트 오류·스크롤 길이를 잰다 | `lib\modern.ps1`, `HtmlPrep.FinishModern` |
+| 최신 엔진용 준비 | 자료 합치기(걸린 파일 + 스크립트가 실행 중에 부르는 파일과 모듈이 `import` 하는 파일: 아래 "실행 중에 부르는 파일"), 글꼴 내장, 연결 코드(`harness-*-wv.txt`)만 넣고 그대로. Edge 로 그려 정지 그림을 얻고 스크립트 오류·스크롤 길이를 잰다 | `lib\modern.ps1`, `HtmlPrep.FinishModern` |
 | 기존 엔진용 준비 (대비용) | 자료 합치기(큰 그림은 줄이고 사진은 JPEG로, 누운 사진은 세워서), (필요한 페이지만) 최신 CSS·JavaScript 자동 변환, 글꼴 내장, CSS 변수 치환, 보완 함수·연결 코드 삽입, 규칙 검사(성능 규칙 포함) | `cs\HtmlPrep.cs`(`Slim` 이 그림 담당) + Edge 헤드리스(`lib\edge.ps1`, `assets\tools\*.js`) |
 | 렌더 | IE11 엔진으로 불러 그림 저장, 스크립트 오류·배경색·넘침·크게 움직이는 요소 수집. 변환한 페이지는 최신 브라우저 그림과 비교 | `lib\render.ps1` (PowerPoint 불필요), `cs\ImgKit.cs` |
 | 덱 정보 | 장마다 제목과 작은 그림을 모아 모든 페이지에 넣음 | `html2ppt.ps1` |
@@ -135,6 +135,20 @@ Edge(없으면 Chrome)를 창 없이 띄워 DevTools 프로토콜(이 PC 안의 
 원래의 최신 CSS는 지우지 않고 엔진용 값을 앞에 덧붙이므로(`display: -ms-grid; display: grid;`) 같은 페이지가 웹 버전의 최신 브라우저에서는 원래대로 동작한다. 어댑터는 엔진 안에서만 움직인다.
 Edge를 쓸 수 없으면 이 단계들이 통째로 빠지고 보고에 이유가 적힌다(빌드는 계속된다).
 
+도구 페이지는 슬라이드 쇼가 페이지에 주는 것과 같은 주소 `https://ppt-html.example/` 에 산다(`EdgeKit.ServeHost`: 그 호스트로 가는 요청을 DevTools 의 Fetch 로 붙잡아 `/` 는 빈 페이지로, 나머지는 404 로 답한다. 인터넷으로 나가는 것은 없다).
+주소 없는 페이지(`about:blank`)에서는 브라우저가 `localStorage` · 쿠키 · IndexedDB 를 거절해서, 그것을 쓰는 멀쩡한 페이지가 검사에서만 `SecurityError` 로 멈췄다. 살펴볼 페이지는 그 안의 프레임(`srcdoc`)에 뜨고, 장마다 띄우기 전에 그 주소의 저장소를 비운다(`ClearStored`). 웹 버전 확인(`lib\webcheck.ps1`)도 같은 주소에서 한다.
+그 주소를 쓸 수 없으면(브라우저가 Fetch 를 받지 않을 때) 예전처럼 `about:blank` 에서 한다.
+
+### 실행 중에 부르는 파일 (`HtmlPrep.RuntimeBlock`, `assets\harness-files.txt`)
+
+최신 엔진용 문서를 만들 때(`HtmlPrep.Begin(html, 폴더, true)`) 두 가지를 더 넣는다. 기존 엔진용 사본(`Begin(html, 폴더)`)에는 넣지 않는다.
+
+- **파일 표** `window.__ihFiles = { "data/items.json": "data:…", … }`: 페이지의 스크립트(걸린 `.js` 포함)와 `data-…` 속성에서 따옴표로 적힌 글 가운데 페이지 폴더에 실제로 있는 파일의 주소인 것(`RuntimeFiles` → `RuntimeFile`). 확장자가 아는 종류(`FileMime`)여야 한다. 파일이 아니면 주소의 앞부분으로 본다: 마지막 `/` 까지가 페이지 폴더 **아래**의 폴더이면 그 폴더에서 이름이 나머지 글자로 시작하는 파일을 넣는다(`"icons/" + n + ".png"`, `` `tiles/t-${n}.png` ``). 이 길로 들어오는 것은 페이지마다 `FolderMaxFiles` 300개, `FolderMaxBytes` 24MB 까지. 글 파일은 UTF-8 로 바꿔 넣는다.
+  표 바로 뒤에 `assets\harness-files.txt`(빌드가 한 줄로 접는다: 블록 주석만, ASCII 만)가 들어가 `fetch`, `XMLHttpRequest.open`, `src` · `href` · `poster` · `data` · `srcset` 의 설정자, `setAttribute`, `innerHTML` · `insertAdjacentHTML`, `style` 의 `url(…)`, `Audio`, `Worker` 를 감싼다. 주소에서 `?…` · `#…` 를 떼고 `./` · `a/../` 를 정리한 것이 표의 열쇠와 같으면(C# 의 `FileKey` 와 그 파일의 `clean` 이 같은 일을 한다) data URI 를 대신 준다. `el.style.backgroundImage = …` 처럼 끼어들 자리가 없는 것은 `MutationObserver` 가 뒤따라 고친다(표에 그림이 있을 때만 `style` 속성을 본다).
+- **import map**: `import … from "./x.js"` · `export … from` · `import("./x.js")` 의 상대 주소가 실제 파일이면 이름(`ih-file/번호/파일이름`)으로 바꾸고, 그 파일의 글(안의 `import` 도 같은 방법으로 바꾼 것)을 data URI 로 import map 에 적는다(`ModuleLinks` → `ModuleName`). 이름으로 잇기 때문에 서로 부르는 파일도 되고 한 파일은 한 번만 들어간다. 페이지에 import map 이 이미 있으면 거기에 더하고(브라우저는 한 장만 받는다), 그 안의 로컬 주소도 파일로 바꾼다.
+
+둘 다 `<head>` 맨 앞에 들어가고 연결 코드 표식(`<!--ih:head-->`) 밖에 있으므로, 연결 코드를 갈아 끼우는 웹 버전·Mac용 블록·`upgrade_pptm.py` 에서도 그대로 남는다.
+
 VBA 개체 모델 접근은 보통 막혀 있으므로(보안 설정을 바꾸지 않는다) `vbaProject.bin` 을 파일 형식대로 직접 쓴다. 원본만 든 프로젝트이고 Office가 열 때 컴파일한다.
 
 ## 3. 숨은 PowerPoint
@@ -182,6 +196,7 @@ ppt-html/
     page-template.html      키트 없이 시작하는 빈 틀
     viewer-template.txt     웹 버전 뷰어
     harness-*.txt           페이지에 넣는 연결 코드(PowerPoint용 / 웹용)
+    harness-files.txt       페이지가 실행 중에 부르는 로컬 파일을 내주는 코드(파일 표가 있는 페이지에만 들어간다)
     perf-probe.txt          smooth.ps1 이 쇼 시험의 eval 로 페이지에 넣는 재는 코드(프레임 간격, 포인터 돌리기, 스크롤)
     polyfills-ie11.txt      IE11 보완 함수
     strings.json            한글 문구(대체 텍스트, 공유 안내문, 설치 안내)
@@ -226,6 +241,7 @@ ppt-html/
 - **무거운 작성법 검사**(`perf-…`): 3.4 의 일곱 규칙은 `cs\HtmlPrep.cs` 의 `PerfScan` 에 있다. 준비한 페이지가 아니라 **쓴 그대로의 원본**을 읽고(그래서 줄 번호가 `source line N`, 걸린 로컬 파일은 `파일이름 line N`),
   주석·문자열을 지운 글에서 찾으며, `kit` 폴더의 파일·300KB 넘는 파일·2000자 넘는 줄은 읽지 않는다. 문구 끝에 ` (references/smooth.md)` 가 붙는다. 끄는 법은 다른 규칙과 같다(`<!-- ppt-html-allow: perf-blend -->`).
   전부터 있던 `perf-transition-all` · `perf-shadow-blur` 는 `CssRules` 에, `perf-large-motion` 은 `lib\pages.ps1` 에 있다. 틀린 경고가 많으면 아무도 읽지 않으므로 확실한 것만 잡는다. 규칙을 더하면 `smooth.md` 5장의 표에도 적는다.
+- **파일 합치기를 고쳤다면**(`HtmlPrep.Begin`, `MarkupResources`, `RuntimeBlock`, `assets\harness-files.txt`) `python -B dev/test_html_prep.py` 를 돌린다(Windows 에서만 돈다: 작은 페이지 14장을 준비해 문서를 본다. PowerPoint 도 브라우저도 쓰지 않는다). 브라우저 안의 동작은 `check-html.ps1 -Html 페이지 -Probe "식"` 으로 본다.
 - **웹 뷰어**는 `assets\viewer-template.txt`. `/*__DECK__*/null` 자리에 데이터가 들어간다.
 - **키트**를 고치면 `dev\make-gallery.ps1` 을 돌린다(템플릿 전체와 테마 전체를 엔진으로 다시 그려 `assets\templates\gallery.png`, `assets\kit\themes.png` 를 바꾼다. PowerShell만 쓴다). 두 그림을 열어 본다. 키트 CSS에는 `gap`/grid 를 쓰지 않고 키트 JS는 ES5 로 쓴다(변환 없이 돌아야 한다).
   움직임을 고쳤다면 템플릿 전체를 한 덱으로 빌드해 장마다의 `fps while appearing` 을 본다(v2.1 기준 36~53, 가장 긴 프레임 35~75ms).
