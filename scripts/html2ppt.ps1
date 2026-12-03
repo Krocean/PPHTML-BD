@@ -87,15 +87,9 @@ try {
   }
   $python = $null; $pyArgs = @()
   if ($Portable -or (-not $NoMac -and $Engine -ne 'classic')) {
-    foreach ($name in 'py.exe', 'python.exe', 'python3.exe') {
-      $candidate = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-      if (-not $candidate) { continue }
-      $tryArgs = @(); if ($name -eq 'py.exe') { $tryArgs = @('-3') }
-      $global:LASTEXITCODE = 1
-      try { & $candidate.Source @tryArgs -c 'import sys; sys.exit(sys.version_info < (3, 9))' | Out-Null } catch {}
-      if ($LASTEXITCODE -eq 0) { $python = $candidate.Source; $pyArgs = $tryArgs; break }
-    }
-    if (-not $python -and $Portable) { Fail 3 'Install Python 3.9+ on the build computer to create a portable PPTM. Viewers do not need Python.' }
+    $found = Find-Python
+    if ($found) { $python = [string]$found.Exe; $pyArgs = @($found.Args) }
+    if (-not $python -and $Portable) { Fail 3 'Install Python 3.9+ on the build computer (or set the environment variable PPTHTML_PYTHON to a python.exe) to create a portable PPTM. Viewers do not need Python.' }
   }
   # the copy of each page for PowerPoint for Mac (an interactive content block on the same htmlArea)
   $macCopy = [bool]$python -and -not $Portable -and -not $NoMac -and $Engine -ne 'classic'
@@ -122,7 +116,7 @@ try {
   $deckCopy = ''
   if ($deckPath) {
     Say "[1/6] Reading the presentation (hidden PowerPoint) ..."
-    Start-Hd | Out-Null; $hdStarted = $true
+    try { Start-Hd | Out-Null } catch { Fail 3 "PowerPoint could not be started on this PC: $($_.Exception.Message)" }; $hdStarted = $true
     $deckCopy = Join-Path $work ('deck_in' + [IO.Path]::GetExtension($deckPath).ToLowerInvariant())
     $run = Invoke-HdChild -Script 'deck_stage.ps1' -WorkDir $work -Params @{ deck = $deckPath; copyTo = $deckCopy }
     if (-not $run.Ok) { Fail 3 (Format-ChildFailure $run 'Reading the presentation') }
@@ -319,7 +313,7 @@ try {
 
   # ---------------------------------------------------------------- build
   Say "[3/6] Putting the pages on the slides ..."
-  if (-not $hdStarted) { Start-Hd | Out-Null; $hdStarted = $true }
+  if (-not $hdStarted) { try { Start-Hd | Out-Null } catch { Fail 3 "PowerPoint could not be started on this PC: $($_.Exception.Message)" }; $hdStarted = $true }
   $xml = New-Object Text.StringBuilder
   # generator: where the deck came from. Readers only look at the <page> children, so it changes nothing else.
   [void]$xml.Append('<?xml version="1.0" encoding="UTF-8"?><inlineHtml xmlns="urn:ppt-html:inline:v1" generator="PPHTML-BD https://github.com/Krocean/PPHTML-BD">')
@@ -410,10 +404,10 @@ try {
     foreach ($x in $macSkipped) { Warn "On a Mac this slide shows its picture: $x." }
     $Res.mac = [ordered]@{ blocks = $macCount; skipped = @($macSkipped) }
   } elseif (-not $Portable -and -not $NoMac -and $Engine -ne 'classic') {
-    Warn 'Python 3.9 or later was not found on this PC, so the pages were not also stored for PowerPoint for Mac: on a Mac the slides show their pictures. Install Python and build again to make the file live on a Mac as well.'
+    Warn 'Python 3.9 or later was not found on this PC, so the pages were not also stored for PowerPoint for Mac: on a Mac the slides show their pictures. Install Python (or set the environment variable PPTHTML_PYTHON to a python.exe) and build again, or run scripts\upgrade_pptm.py --in-place on the file later, to make it live on a Mac as well.'
   }
 
-  $testFailed = $false
+  $testFailed = $false; $showErrors = $false
   if ($Portable) { Say '[5/6] Prepared pages rendered in Edge. Native slide show interaction requires a compatible PowerPoint client and has not been tested by this build.' }
   elseif ($NoTest) { Say "[5/6] Slide show test skipped (-NoTest)." }
   else {
@@ -452,7 +446,7 @@ try {
         $engText = if ($shown -eq 'modern') { "modern engine$(if ($run.Result.browser) { " (Edge $($run.Result.browser))" })" } else { "classic engine (document mode $($t.docMode))" }
         Say ("  slide {0}: {1}  viewport {2} px, {3}{4}{5}  picture: {6}" -f $t.slide, $state, $t.view, $engText, $(if ($t.errors) { ", script errors: $($t.errors)" } else { '' }), ($clickNote + $fpsNote), $t.shot)
         if (-not $t.live -and -not $noDoc) { $testFailed = $true }
-        if ($t.errors) { Warn "Slide $($t.slide): script error during the show: $($t.errors)" }
+        if ($t.errors) { $showErrors = $true; Warn "Slide $($t.slide): script error during the show: $($t.errors)" }
         foreach ($ev in @($t.evals)) { Say "      eval: $ev" }
         $slowest = @([int]$t.appearFps, [int]$t.actionFps | Where-Object { $_ -gt 0 } | Sort-Object | Select-Object -First 1)
         if ($slowest.Count -gt 0 -and $slowest[0] -lt 30) { Warn "Slide $($t.slide) moves at $($slowest[0]) frames per second in the slide show ($engText; below 30 looks jerky)." }
@@ -525,6 +519,7 @@ try {
   if ($testFailed) { Say 'DONE, but the slide show test did not confirm every live page (see warnings).' }
   elseif ($Portable) { Say 'DONE. The PPTM contains the interactive pages. Native playback depends on the PowerPoint client and its settings.' }
   elseif ($NoTest) { Say 'DONE (not tested in a slide show).' }
+  elseif ($showErrors) { Say 'DONE. The .pptm was run as a real (hidden) slide show on this PC and every page was live (loaded, script running), but a page reported script errors during the show (see the warnings). Look at the pictures to judge the layout.' }
   else { Say 'DONE. The .pptm was run as a real (hidden) slide show on this PC and every page was live: loaded, script running, no script errors. Look at the pictures to judge the layout.' }
 } catch {
   if ($exit -eq 0) { $exit = 1 }

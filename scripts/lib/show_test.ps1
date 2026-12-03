@@ -148,7 +148,7 @@ try {
     $appear = $null; $act = $null
     if ($perf -and $ie) {
       if ((PageEval $t.page 'window.__ihFps ? window.__ihFps(1) : ""') -eq 'started') {
-        [void](PageEval $t.page 'typeof window.pptHtmlOnShow === "function" ? (window.pptHtmlOnShow(), "ok") : "none"')
+        [void](PageEval $t.page 'window.__ihReplay ? (window.__ihReplay(), "ok") : (typeof window.pptHtmlOnShow === "function" ? (window.pptHtmlOnShow(), "ok") : "none")')
         Start-Sleep -Milliseconds 1700
         $appear = ReadFps $t.page
       }

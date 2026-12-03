@@ -74,6 +74,64 @@ function Find-PowerPointExe {
   return $null
 }
 
+# Runs one program hidden and waits for it (no console window, nothing printed, no endless wait).
+# Returns @{ Code; Out } or $null when it could not be started or did not end in time.
+function Invoke-Quiet([string]$Exe, [string]$Arguments, [int]$TimeoutMs = 20000) {
+  $p = $null
+  try {
+    $psi = New-Object Diagnostics.ProcessStartInfo
+    $psi.FileName = $Exe; $psi.Arguments = $Arguments
+    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+    $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
+    $p = [Diagnostics.Process]::Start($psi)
+    $out = $p.StandardOutput.ReadToEndAsync(); $err = $p.StandardError.ReadToEndAsync()
+    if (-not $p.WaitForExit($TimeoutMs)) { try { $p.Kill() } catch {}; return $null }
+    $p.WaitForExit()
+    return @{ Code = $p.ExitCode; Out = [string]$out.Result }
+  } catch { return $null }
+  finally { if ($p) { try { $p.Dispose() } catch {} } }
+}
+
+# Python 3.9 or later, for the scripts that also store each page for PowerPoint for Mac (native_slides.py).
+# Looked for in this order: the environment variable PPTHTML_PYTHON (full path of a python.exe); py.exe,
+# python.exe and python3.exe on PATH (every hit: the Microsoft Store alias in WindowsApps answers to the name
+# without being a Python); a Python that uv keeps ("uv python find", which downloads nothing).
+# Returns @{ Exe; Args; Version } or $null. Nothing is installed or changed.
+function Find-Python {
+  $probe = '-c "import sys; print(int(sys.version_info >= (3, 9)), sys.version.split()[0])"'
+  $candidates = @()
+  if ($env:PPTHTML_PYTHON) { $candidates += , @([string]$env:PPTHTML_PYTHON, '') }
+  foreach ($name in 'py.exe', 'python.exe', 'python3.exe') {
+    foreach ($c in @(Get-Command $name -CommandType Application -All -ErrorAction SilentlyContinue)) {
+      $candidates += , @([string]$c.Source, $(if ($name -eq 'py.exe') { '-3' } else { '' }))
+    }
+  }
+  $uv = Get-Command 'uv.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($uv) {
+    $found = Invoke-Quiet ([string]$uv.Source) 'python find --no-python-downloads ">=3.9"'
+    if ($found -and $found.Code -eq 0) {
+      $path = @(([string]$found.Out) -split "`r?`n" | Where-Object { $_.Trim() })
+      if ($path.Count -gt 0) { $candidates += , @($path[-1].Trim(), '') }
+    }
+  }
+  $seen = @{}
+  foreach ($c in $candidates) {
+    $exe = [string]$c[0]; $pre = [string]$c[1]
+    $key = ($exe + '|' + $pre).ToLowerInvariant()
+    if ($seen.ContainsKey($key)) { continue }
+    $seen[$key] = $true
+    if (-not (Test-Path -LiteralPath $exe)) { continue }
+    $run = Invoke-Quiet $exe (($pre + ' ' + $probe).Trim())
+    if (-not $run -or $run.Code -ne 0) { continue }
+    $words = @(([string]$run.Out).Trim() -split '\s+')
+    if ($words.Count -ge 2 -and $words[0] -eq '1') {
+      $pyArgs = @(); if ($pre) { $pyArgs = @($pre) }
+      return @{ Exe = $exe; Args = $pyArgs; Version = $words[1] }
+    }
+  }
+  return $null
+}
+
 # Starts the hidden PowerPoint instance (or reuses a running one). Returns 'started' or 'reused'; throws when it cannot.
 function Start-Hd([int]$WaitSec = 60) {
   if (Get-HdPid) { try { [void](Get-HdApp); return 'reused' } catch {} }

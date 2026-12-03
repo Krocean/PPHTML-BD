@@ -4,6 +4,8 @@
   "readmeName": "먼저 읽어주세요.txt",
   "readmeWinNote": "   (Windows용 PowerPoint 데스크톱 앱 + 매크로 허용 필요)",
   "readmeBothNote": "   (Windows: PowerPoint 데스크톱 앱 + 매크로 허용 / Mac: PowerPoint for Mac에서 슬라이드 쇼를 시작하면 매크로 없이 움직입니다)",
+  "readmeStillNote": "- Mac·웹·모바일용 PowerPoint에서는 정지 그림으로만 보입니다(웹 파일은 어디서나 움직입니다).",
+  "readmeBothStillNote": "- 웹·모바일용 PowerPoint에서는 정지 그림으로만 보입니다(웹 파일은 어디서나 움직입니다).\r\n- Mac에서 열 때 매크로를 묻는 창은 어느 쪽을 눌러도 됩니다. HTML 화면을 누른 뒤에는 Esc를 한 번 누르고 방향키로 넘깁니다.",
   "portableReadme": [
     "{pptm} 파일 하나를 보내면 됩니다. PowerPoint 데스크톱 앱에서 열고 슬라이드 쇼를 시작하세요.",
     "대화형 콘텐츠 블록을 지원하고 해당 기능이 허용된 PowerPoint에서는 슬라이드 안에서 HTML을 조작할 수 있습니다. 이 발표는 VBA 매크로를 사용하지 않습니다.",

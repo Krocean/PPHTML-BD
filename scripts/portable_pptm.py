@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import contextlib
 import hashlib
 import html
 from html.parser import HTMLParser
@@ -333,6 +334,18 @@ class PageReader(HTMLParser):
             chunks.extend((self.source[previous:start], value))
             previous = end
         return ''.join(chunks) + self.source[previous:]
+
+
+@contextlib.contextmanager
+def work_folder():
+    """A temporary folder for one build. A headless browser's helper processes can hold a profile file for a
+    moment after it quits (Windows, WinError 32 on a busy PC): the deck is written by then, so a folder that
+    cannot be removed is left behind instead of failing the build (Python 3.9 has no ignore_cleanup_errors)."""
+    temp = tempfile.mkdtemp(prefix='pphtml-')
+    try:
+        yield temp
+    finally:
+        shutil.rmtree(temp, ignore_errors=True)
 
 
 def chrome_path():
@@ -720,10 +733,7 @@ def main():
                   file=sys.stderr)
         # Every content block of PowerPoint for Mac shares one localStorage: saved state is kept per deck and slide.
         deck = uuid.uuid4().hex[:12]
-        # A headless browser's helper processes can hold a profile file for a moment after it quits (Windows,
-        # WinError 32 on a busy PC): the deck is written by then, so a leftover temp folder is no failure.
-        keep = {'ignore_cleanup_errors': True} if sys.version_info >= (3, 10) else {}
-        with tempfile.TemporaryDirectory(prefix='pphtml-', **keep) as temp:
+        with work_folder() as temp:
             folder = Path(temp).resolve()
             for n, source in enumerate(args.pages, 1):
                 page = PageReader(source.resolve())

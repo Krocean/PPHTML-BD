@@ -105,6 +105,7 @@ function New-ShareBundle {
   $readme = (@($instructions) -join "`r`n").Replace('{pptm}', [IO.Path]::GetFileName($Pptm)).Replace('{html}', [IO.Path]::GetFileName($Web)) + "`r`n"
   # the pages are also in the file for PowerPoint for Mac (html2ppt.ps1 without -NoMac)
   if ($Mac -and $Strings.readmeWinNote) { $readme = $readme.Replace([string]$Strings.readmeWinNote, [string]$Strings.readmeBothNote) }
+  if ($Mac -and $Strings.readmeStillNote -and $Strings.readmeBothStillNote) { $readme = $readme.Replace([string]$Strings.readmeStillNote, [string]$Strings.readmeBothStillNote) }
   [IO.File]::WriteAllText((Join-Path $stage ([string]$Strings.readmeName)), $readme, (New-Object Text.UTF8Encoding($true)))
   # The zip is written entry by entry with "/" in the names: the one-call method of this .NET version writes
   # "\" there, which other systems (macOS, Linux) do not read as folders.

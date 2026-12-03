@@ -84,6 +84,11 @@ try {
   if ($edge) { Ok "Edge works as the build tool ($($edge.Browser)): pictures of the pages as the modern engine draws them, font embedding, the converted copies for the classic engine and the check of the web version are available."; Stop-EdgeTool }
   else { Note "No build browser ($(Get-EdgeWhyNot)). Presentations can then only be built for the classic engine: pages written for IE11 (the design kit and its example pages are) build as before; modern pages are not converted, fonts are not embedded, the web version is not opened for a check." }
 
+  # ---- Python: only for the copy of each page that keeps the same .pptm live in PowerPoint for Mac
+  $py = Find-Python
+  if ($py) { Ok "Python $($py.Version) ($($py.Exe)): presentations built here are also live in PowerPoint for Mac." }
+  else { Note 'Python 3.9 or later was not found: presentations built here are live on Windows only (on a Mac the slides show their pictures). Install Python, or set the environment variable PPTHTML_PYTHON to a python.exe, to make them live on a Mac as well.' }
+
   # ---- fonts
   $idx = Get-FontIndex
   foreach ($fam in 'Noto Sans KR', 'Noto Serif KR') {
