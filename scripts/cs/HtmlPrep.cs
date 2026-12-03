@@ -35,6 +35,17 @@ namespace PptHtml
         public bool UsesViewportUnits;
         public long InlinedBytes;
         internal List<string[]> Pulled = new List<string[]>();   // local files the page links, for the performance rules: { name, "css" | "js", text, full path }
+        internal string BaseUrl;                                 // <base href> that points to a web site: relative addresses are that site's
+        internal List<string> Sprites = new List<string>();      // SVG files that <use> elements point into, put inside the page: { full path }
+        internal List<string> SpriteMarkup = new List<string>();
+        internal List<string> Unknown = new List<string>();      // files of a type that is not put inside the page (reported once each)
+        internal int Depth;                                      // 1 = a page shown in an <iframe> of the page
+        internal List<string[]> Files = new List<string[]>();    // files the page loads while it runs: { address as the page writes it, data URI }
+        internal HashSet<string> FileKeys = new HashSet<string>(StringComparer.Ordinal);
+        internal Dictionary<string, string> Tried = new Dictionary<string, string>(StringComparer.Ordinal);
+        internal int FolderFiles; internal long FolderBytes;     // what came in through a folder ("icons/" + name + ".png")
+        internal List<string[]> Modules = new List<string[]>();  // module files that scripts import: { name in the import map, data URI }
+        internal Dictionary<string, string> ModuleNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     }
 
     // A page between the steps of its preparation (Begin -> ApplyConversion -> Finish).
@@ -54,6 +65,7 @@ namespace PptHtml
         public string TableJson = "";
         public string[] Allow = new string[0];
         public string ExtraCss = "";                    // added in a style block of its own (embedded fonts)
+        public bool Modern;                             // prepared for the modern engine (Begin)
         internal string Source = "";                    // the page as it was written (the performance rules read this)
         internal string BaseDir = "";                   // the folder of the page
     }
@@ -132,16 +144,62 @@ namespace PptHtml
             if (q >= 0) u = u.Substring(0, q);
             try { u = Uri.UnescapeDataString(u); } catch { }
             u = u.Replace('/', '\\');
-            try { return Path.IsPathRooted(u) ? Path.GetFullPath(u) : Path.GetFullPath(Path.Combine(baseDir, u)); }
+            try
+            {
+                // "/assets/app.js" is an address from the root of a web site (what bundlers write by default). Here the
+                // root is the folder of the page or one of the folders above it: the nearest one that has the file.
+                if (u.Length > 1 && u[0] == '\\' && u[1] != '\\')
+                {
+                    string rest = u.TrimStart('\\'), dir = baseDir, first = null;
+                    for (int up = 0; up < 6 && !string.IsNullOrEmpty(dir); up++)
+                    {
+                        string cand = Path.GetFullPath(Path.Combine(dir, rest));
+                        if (first == null) first = cand;
+                        if (File.Exists(cand)) return cand;
+                        dir = Path.GetDirectoryName(dir);
+                    }
+                    string drive = Path.GetFullPath(u);
+                    return File.Exists(drive) ? drive : first;
+                }
+                return Path.IsPathRooted(u) ? Path.GetFullPath(u) : Path.GetFullPath(Path.Combine(baseDir, u));
+            }
             catch { return null; }
+        }
+
+        // An address that is not a file of this PC: a web address, or a relative one under a <base href> of a web site.
+        static bool Remote(string url, PrepResult r)
+        {
+            if (IsExternal(url)) return true;
+            return r.BaseUrl != null && !IsInert(url) && !Regex.IsMatch(url, @"^\s*(file:|[a-z]:[\\/])", IC);
+        }
+
+        static void NoteRemote(string url, PrepResult r)
+        {
+            string u = url.Trim();
+            if (r.BaseUrl != null && !IsExternal(u)) u = r.BaseUrl.TrimEnd('/') + "/" + u.TrimStart('/');
+            if (!r.External.Contains(u)) r.External.Add(u);
+        }
+
+        // true when the start tag has the attribute, with or without a value ("defer", "disabled")
+        static bool HasFlag(string tag, string name)
+        {
+            string bare = Regex.Replace(tag, @"""[^""]*""|'[^']*'", "\"\"");
+            return Regex.IsMatch(bare, @"\s" + name + @"(?=[\s=>/])", IC);
+        }
+
+        static string DropAttr(string tag, string name)
+        {
+            return Regex.Replace(tag, @"\s" + name + @"(?:\s*=\s*(?:""[^""]*""|'[^']*'|[^\s>]+))?(?=[\s>/])", "", IC);
         }
 
         static string Mime(string path)
         {
             switch (Path.GetExtension(path).ToLowerInvariant())
             {
-                case ".png": return "image/png";
-                case ".jpg": case ".jpeg": return "image/jpeg";
+                case ".png": case ".apng": return "image/png";
+                case ".jpg": case ".jpeg": case ".jfif": case ".pjpeg": case ".pjp": return "image/jpeg";
+                case ".avif": return "image/avif";
+                case ".cur": return "image/x-icon";
                 case ".gif": return "image/gif";
                 case ".svg": return "image/svg+xml";
                 case ".bmp": return "image/bmp";
@@ -152,19 +210,50 @@ namespace PptHtml
                 case ".ttf": return "application/x-font-ttf";
                 case ".otf": return "application/x-font-opentype";
                 case ".eot": return "application/vnd.ms-fontobject";
-                case ".mp4": return "video/mp4";
+                case ".mp4": case ".m4v": return "video/mp4";
+                case ".webm": return "video/webm";
+                case ".ogv": return "video/ogg";
+                case ".mov": return "video/quicktime";
                 case ".mp3": return "audio/mpeg";
                 case ".wav": return "audio/wav";
+                case ".ogg": case ".oga": case ".opus": return "audio/ogg";
+                case ".m4a": return "audio/mp4";
+                case ".aac": return "audio/aac";
+                case ".flac": return "audio/flac";
+                case ".weba": return "audio/webm";
+                case ".vtt": return "text/vtt";
                 default: return null;
             }
         }
 
-        static string ReadText(string path)
+        // The encoding of the page when it is not UTF-8 (ReadPage sets it): files the page links that are not valid
+        // UTF-8 are read with it, as a browser does. Without one, the code page of this PC.
+        public static Encoding LinkedFallback;
+        static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
+
+        static string ReadText(string path) { return ReadText(path, null); }
+
+        // charset: what the page says about this file (<script charset>, <link charset>), or null
+        static string ReadText(string path, string charset)
         {
             byte[] b = File.ReadAllBytes(path);
             if (b.Length >= 2 && b[0] == 0xFF && b[1] == 0xFE) return Encoding.Unicode.GetString(b, 2, b.Length - 2);
+            if (b.Length >= 2 && b[0] == 0xFE && b[1] == 0xFF) return Encoding.BigEndianUnicode.GetString(b, 2, b.Length - 2);
             if (b.Length >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF) return Encoding.UTF8.GetString(b, 3, b.Length - 3);
-            return Encoding.UTF8.GetString(b);
+            if (string.IsNullOrEmpty(charset))
+            {
+                // a style sheet may name its encoding in its first line
+                Match m = Regex.Match(Encoding.ASCII.GetString(b, 0, Math.Min(b.Length, 64)), @"^@charset\s+[""']([\w-]+)[""']", IC);
+                if (m.Success) charset = m.Groups[1].Value;
+            }
+            if (!string.IsNullOrEmpty(charset))
+            {
+                string cs = charset.Trim().ToLowerInvariant();
+                if (cs != "utf-8" && cs != "utf8") { try { return Encoding.GetEncoding(cs).GetString(b); } catch { } }
+            }
+            try { return StrictUtf8.GetString(b); }
+            catch (ArgumentException) { }
+            try { return (LinkedFallback ?? Encoding.Default).GetString(b); } catch { return Encoding.UTF8.GetString(b); }
         }
 
         // Decodes a page file: UTF-16 / UTF-8 by byte order mark, otherwise the charset the page declares, otherwise UTF-8.
@@ -174,6 +263,7 @@ namespace PptHtml
             if (b.Length >= 2 && b[0] == 0xFF && b[1] == 0xFE) return Encoding.Unicode.GetString(b, 2, b.Length - 2);
             if (b.Length >= 2 && b[0] == 0xFE && b[1] == 0xFF) return Encoding.BigEndianUnicode.GetString(b, 2, b.Length - 2);
             if (b.Length >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF) return Encoding.UTF8.GetString(b, 3, b.Length - 3);
+            LinkedFallback = null;
             string head = Encoding.ASCII.GetString(b, 0, Math.Min(b.Length, 4096));
             Match m = Regex.Match(head, @"<meta[^>]+charset\s*=\s*[""']?\s*([\w-]+)", IC);
             if (m.Success)
@@ -181,20 +271,28 @@ namespace PptHtml
                 string cs = m.Groups[1].Value.ToLowerInvariant();
                 if (cs != "utf-8" && cs != "utf8")
                 {
-                    try { return Encoding.GetEncoding(cs).GetString(b); } catch { }
+                    try { Encoding enc = Encoding.GetEncoding(cs); LinkedFallback = enc; return enc.GetString(b); } catch { }
                 }
             }
-            return Encoding.UTF8.GetString(b);
+            // no declaration and not UTF-8: an old page in the code page of its PC (a browser guesses the same way)
+            try { return StrictUtf8.GetString(b); }
+            catch (ArgumentException) { }
+            try { LinkedFallback = Encoding.Default; return Encoding.Default.GetString(b); } catch { return Encoding.UTF8.GetString(b); }
         }
 
         static string DataUri(string url, string baseDir, PrepResult r, string what)
         {
             if (IsInert(url)) return null;
-            if (IsExternal(url)) { if (!r.External.Contains(url.Trim())) r.External.Add(url.Trim()); return null; }
+            if (Remote(url, r)) { NoteRemote(url, r); return null; }
             string p = LocalPath(url, baseDir);
             if (p == null || !File.Exists(p)) { string miss = url.Trim() + " (" + what + ")"; if (!r.Missing.Contains(miss)) r.Missing.Add(miss); return null; }
             string mime = Mime(p);
-            if (mime == null) return null;
+            if (mime == null)
+            {
+                // not a picture, sound, video or font this build knows: it stays outside the page, and the report says so
+                if (!r.Unknown.Contains(p)) { r.Unknown.Add(p); r.Notes.Add("not put inside the page (a file type the build does not embed): " + url.Trim() + " (" + what + "). The slide show will not find it."); }
+                return null;
+            }
             if (mime == "image/webp") r.Issues.Add(new Issue { Severity = "error", Rule = "img-webp", Message = "WebP images do not display in IE11; convert the file to PNG or JPEG.", Snippet = url.Trim() });
             if (mime == "font/woff2") r.Issues.Add(new Issue { Severity = "warn", Rule = "font-woff2", Message = "WOFF2 fonts are ignored by IE11; add a WOFF source or rely on an installed font.", Snippet = url.Trim() });
             byte[] b = File.ReadAllBytes(p);
@@ -202,6 +300,232 @@ namespace PptHtml
             r.InlinedBytes += b.Length;
             return "data:" + mime + ";base64," + Convert.ToBase64String(b);
         }
+
+        // ------------------------------------------------------------------ files a page loads while it runs
+        // A page in a browser asks its folder for more files while it runs: fetch("data/items.json"),
+        // img.src = "img/a.png", new Audio(...), new Worker("worker.js"), "icons/" + name + ".png", and module
+        // scripts import other module files. In a presentation there is no folder, so for the modern engine (and
+        // the web version and PowerPoint for Mac, which show the same document) those files are put inside the
+        // page too: the build reads the addresses out of the page's scripts, and assets\harness-files.txt hands
+        // the files out when the page asks for them. Module files go into an import map.
+        public static string FilesShim = "";
+        public static int FolderMaxFiles = 300;
+        public static long FolderMaxBytes = 24L * 1024 * 1024;
+
+        // the text of assets\harness-files.txt, folded into one line
+        public static void SetFilesShim(string text)
+        {
+            text = Regex.Replace(text ?? "", @"/\*[\s\S]*?\*/", "");
+            FilesShim = Regex.Replace(text.Replace("\r", ""), @"\s*\n\s*", " ").Trim().Replace("</script", "<\\/script");
+        }
+
+        static string FileMime(string path)
+        {
+            string m = Mime(path);
+            if (m != null) return m;
+            switch (Path.GetExtension(path).ToLowerInvariant())
+            {
+                case ".json": return "application/json";
+                case ".geojson": return "application/geo+json";
+                case ".webmanifest": return "application/manifest+json";
+                case ".csv": return "text/csv";
+                case ".tsv": return "text/tab-separated-values";
+                case ".txt": case ".text": case ".glsl": case ".frag": case ".vert": case ".wgsl": case ".yaml": case ".yml": case ".srt": return "text/plain";
+                case ".md": case ".markdown": return "text/markdown";
+                case ".xml": case ".gpx": case ".kml": return "application/xml";
+                case ".html": case ".htm": return "text/html";
+                case ".js": case ".mjs": return "text/javascript";
+                case ".css": return "text/css";
+                case ".wasm": return "application/wasm";
+                case ".gltf": return "model/gltf+json";
+                case ".glb": return "model/gltf-binary";
+                case ".bin": case ".dat": return "application/octet-stream";
+                case ".pdf": return "application/pdf";
+                default: return null;
+            }
+        }
+
+        static bool TextMime(string mime)
+        {
+            return mime.StartsWith("text/", StringComparison.Ordinal) || mime.EndsWith("json", StringComparison.Ordinal) || mime == "application/xml";
+        }
+
+        static string FileUri(string path, PrepResult r)
+        {
+            string mime = FileMime(path);
+            if (mime == null) return null;
+            byte[] b;
+            if (TextMime(mime)) { b = new UTF8Encoding(false).GetBytes(ReadText(path)); mime += ";charset=utf-8"; }
+            else
+            {
+                b = File.ReadAllBytes(path);
+                if (mime.StartsWith("image/", StringComparison.Ordinal)) b = Slim(b, ref mime, r, Path.GetFileName(path));
+            }
+            r.InlinedBytes += b.Length;
+            return "data:" + mime + ";base64," + Convert.ToBase64String(b);
+        }
+
+        // The name of a file in the table: the address without ?query and #part, "./" and "a/../" taken out.
+        // assets\harness-files.txt brings what the page asks for into the same form (clean).
+        static string FileKey(string addr)
+        {
+            string u = addr.Trim();
+            int q = u.IndexOfAny(new[] { '?', '#' });
+            if (q >= 0) u = u.Substring(0, q);
+            try { u = Uri.UnescapeDataString(u); } catch { }
+            var parts = new List<string>();
+            foreach (string part in u.Replace('\\', '/').Split('/'))
+            {
+                if (part == "..") { if (parts.Count > 0 && parts[parts.Count - 1] != "..") parts.RemoveAt(parts.Count - 1); else parts.Add(".."); }
+                else if (part != "." && part != "") parts.Add(part);
+            }
+            return string.Join("/", parts.ToArray());
+        }
+
+        static readonly Regex StrRx = new Regex(@"""([^""\\\n]{2,260})""|'([^'\\\n]{2,260})'|`([^`\\\n]{2,260})`");
+        static readonly Regex DataAttrRx = new Regex(@"\sdata-[\w-]+\s*=\s*(?:""([^""]{2,260})""|'([^']{2,260})')", IC);
+        static readonly char[] NotAddr = { '<', '>', '"', '\'', '|', '*', ':', ';', '{', '}', '\t', '=', ',', '(', ')' };
+
+        // script: the text of a script of the page. Every text in quotes that names a file of the page's folder
+        // (or the start of such names: a folder, a folder plus the first letters) brings that file in.
+        static void RuntimeFiles(string script, string baseDir, PrepResult r)
+        {
+            if (string.IsNullOrEmpty(baseDir)) return;
+            foreach (Match m in StrRx.Matches(script))
+            {
+                string v = m.Groups[1].Success ? m.Groups[1].Value : (m.Groups[2].Success ? m.Groups[2].Value : m.Groups[3].Value);
+                if (m.Groups[3].Success)
+                {
+                    int d = v.IndexOf("${", StringComparison.Ordinal);    // `img/${name}.png`: what stands before the first value
+                    if (d == 0) continue;
+                    if (d > 0) { v = v.Substring(0, d); if (v.IndexOf('/') < 0) continue; RuntimeFile(v, baseDir, r, true); continue; }
+                }
+                RuntimeFile(v, baseDir, r, false);
+            }
+        }
+
+        static void RuntimeAttrs(string markup, string baseDir, PrepResult r)
+        {
+            if (string.IsNullOrEmpty(baseDir) || markup.IndexOf("data-", StringComparison.OrdinalIgnoreCase) < 0) return;
+            foreach (Match m in DataAttrRx.Matches(markup))
+            {
+                string v = AttrDecode(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value);
+                if (v.Length <= 260) RuntimeFile(v, baseDir, r, false);
+            }
+        }
+
+        static void RuntimeFile(string v, string baseDir, PrepResult r, bool startOnly)
+        {
+            if (r.BaseUrl != null) return;
+            string bare = v.Trim(); int q = bare.IndexOfAny(new[] { '?', '#' }); if (q >= 0) bare = bare.Substring(0, q);
+            bare = bare.Replace('\\', '/');
+            if (bare.Length < 2 || bare.IndexOfAny(NotAddr) >= 0 || bare.StartsWith("//", StringComparison.Ordinal)) return;
+            if (bare.IndexOf('.') < 0 && bare.IndexOf('/') < 0) return;
+            if (r.Tried.ContainsKey(bare)) return;
+            r.Tried[bare] = "";
+            try
+            {
+                if (!startOnly && Regex.IsMatch(bare, @"[^/]\.[A-Za-z0-9]{1,10}$") && FileMime(bare) != null)
+                {
+                    string p = LocalPath(bare, baseDir);
+                    if (p != null && File.Exists(p)) { PutFile(FileKey(bare), p, r); return; }
+                }
+                // the start of an address: "icons/" + name + ".png", "img/slide-" + n + ".jpg"
+                int sl = bare.LastIndexOf('/');
+                if (sl < 1) return;
+                string folder = bare.Substring(0, sl + 1), first = bare.Substring(sl + 1);
+                if (FileKey(folder).Length == 0 || FileKey(folder).EndsWith("..", StringComparison.Ordinal)) return;
+                string fp = LocalPath(folder + "x", baseDir);
+                if (fp == null) return;
+                string dir = Path.GetDirectoryName(fp);
+                string home = Path.GetFullPath(baseDir).TrimEnd('\\') + "\\";
+                // only a folder below the folder of the page ("./" and "../" would be everything around it)
+                if (!(dir.TrimEnd('\\') + "\\").StartsWith(home, StringComparison.OrdinalIgnoreCase) || (dir.TrimEnd('\\') + "\\").Length <= home.Length || !Directory.Exists(dir)) return;
+                string[] all = Directory.GetFiles(dir);
+                Array.Sort(all, StringComparer.OrdinalIgnoreCase);
+                int taken = 0, left = 0;
+                foreach (string f in all)
+                {
+                    string name = Path.GetFileName(f);
+                    if (first.Length > 0 && !name.StartsWith(first, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (FileMime(f) == null) continue;
+                    string key = FileKey(folder + name);
+                    if (r.FileKeys.Contains(key)) continue;
+                    long size = new FileInfo(f).Length;
+                    if (r.FolderFiles >= FolderMaxFiles || r.FolderBytes + size > FolderMaxBytes) { left++; continue; }
+                    r.FolderFiles++; r.FolderBytes += size; taken++;
+                    PutFile(key, f, r);
+                }
+                if (left > 0) r.Notes.Add("a script of the page builds addresses that start with \"" + bare + "\": " + left + " file(s) of that folder were NOT put inside the page (at most " + FolderMaxFiles + " files and " + Kb(FolderMaxBytes) + " come in this way). Write the addresses of the files the page uses in full (a list of names in the script is enough).");
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            catch (ArgumentException) { }
+            catch (NotSupportedException) { }
+        }
+
+        static void PutFile(string key, string path, PrepResult r)
+        {
+            if (key.Length == 0 || r.FileKeys.Contains(key)) return;
+            string uri = FileUri(path, r);
+            if (uri == null) return;
+            r.FileKeys.Add(key);
+            r.Files.Add(new[] { key, uri });
+        }
+
+        // Module scripts: import ... from "./util.js", export ... from, import("./page.js"). The file is given a
+        // name of its own ("ih-file/0/util.js") that an import map of the page leads to the file's text, and the
+        // files it imports in turn are handled the same way (so two files may import each other, and a file that
+        // several import exists once).
+        static readonly Regex ImpFromRx = new Regex(@"(?<![\w$.])((?:import|export)\s*[\w$*{},\s]*?\bfrom\s*)([""'])([^""'\n]+)\2");
+        static readonly Regex ImpBareRx = new Regex(@"(?<![\w$.])(import\s*)([""'])([^""'\n]+)\2");
+        static readonly Regex ImpDynRx = new Regex(@"(?<![\w$.])(import\s*\(\s*)([""'`])([^""'`\n$]+)\2(?=\s*[,)])");
+
+        static string ModuleLinks(string code, string dir, PrepResult r)
+        {
+            if (string.IsNullOrEmpty(dir) || code.IndexOf("import", StringComparison.Ordinal) < 0 && code.IndexOf("export", StringComparison.Ordinal) < 0) return code;
+            MatchEvaluator ev = delegate(Match m)
+            {
+                string name = ModuleName(m.Groups[3].Value, dir, r);
+                return name == null ? m.Value : m.Groups[1].Value + "\"" + name + "\"";
+            };
+            return ImpDynRx.Replace(ImpBareRx.Replace(ImpFromRx.Replace(code, ev), ev), ev);
+        }
+
+        static string ModuleName(string spec, string dir, PrepResult r)
+        {
+            string s = spec.Trim();
+            if (r.BaseUrl != null || s.StartsWith("//", StringComparison.Ordinal)) return null;
+            if (!(s.StartsWith("./", StringComparison.Ordinal) || s.StartsWith("../", StringComparison.Ordinal) || s.StartsWith("/", StringComparison.Ordinal))) return null;
+            string p;
+            try { p = LocalPath(s, dir); if (p == null || !File.Exists(p)) return null; } catch { return null; }
+            string name;
+            if (r.ModuleNames.TryGetValue(p, out name)) return name;
+            string mime = FileMime(p);
+            if (mime == null) return null;
+            name = "ih-file/" + r.ModuleNames.Count + "/" + Regex.Replace(Path.GetFileName(p), @"[^A-Za-z0-9.\-_]", "_");
+            r.ModuleNames[p] = name;
+            string uri;
+            if (mime == "text/javascript")
+            {
+                string code = ReadText(p);
+                NotePulled(r, p, "js", code);
+                code = ModuleLinks(code, Path.GetDirectoryName(p), r);
+                r.InlinedBytes += code.Length;
+                uri = "data:text/javascript;charset=utf-8;base64," + Convert.ToBase64String(new UTF8Encoding(false).GetBytes(code));
+            }
+            else uri = FileUri(p, r);
+            r.Modules.Add(new[] { name, uri });
+            return name;
+        }
+
+        static string ModuleUri(string name, PrepResult r)
+        {
+            foreach (string[] m in r.Modules) if (m[0] == name) return m[1];
+            return null;
+        }
+
+        static bool IsImportMap(string open) { return (Attr(open, "type") ?? "").Trim().ToLowerInvariant() == "importmap"; }
 
         // ------------------------------------------------------------------ pictures
         // A picture straight from a camera or a design tool is often several times larger than a slide can show.
@@ -315,7 +639,7 @@ namespace PptHtml
             return Regex.Replace(css, @"@import\s+(?:url\(\s*)?[""']?([^""')\s;]+)[""']?\s*\)?[^;]*;", delegate(Match m)
             {
                 string u = m.Groups[1].Value;
-                if (IsExternal(u)) { if (!r.External.Contains(u)) r.External.Add(u); return m.Value; }
+                if (Remote(u, r)) { NoteRemote(u, r); return m.Value; }
                 string p = LocalPath(u, baseDir);
                 if (p == null || !File.Exists(p) || depth > 4) { r.Missing.Add(u + " (@import)"); return m.Value; }
                 string sub = ReadText(p);
@@ -333,24 +657,117 @@ namespace PptHtml
                 string tag = m.Value;
                 string rel = (Attr(tag, "rel") ?? "").ToLowerInvariant();
                 string href = Attr(tag, "href");
-                if (rel.Contains("icon") || rel == "manifest" || rel == "preload" || rel == "prefetch" || rel == "preconnect" || rel == "dns-prefetch") return "";
-                if (!rel.Contains("stylesheet") || href == null) return tag;
-                if (IsExternal(href)) { if (!r.External.Contains(href.Trim())) r.External.Add(href.Trim()); return tag; }
+                string onload = AttrDecode(Attr(tag, "onload") ?? "");
+                bool sheet = rel.Contains("stylesheet");
+                // a style sheet that is switched on when it has loaded:
+                //   <link rel="preload" as="style" href="a.css" onload="this.rel='stylesheet'">
+                if (!sheet && rel.Contains("preload") && (Attr(tag, "as") ?? "").Trim().ToLowerInvariant() == "style" && Regex.IsMatch(onload, @"\brel\s*=\s*[""']stylesheet", IC)) sheet = true;
+                if (!sheet)
+                {
+                    if (rel.Contains("icon") || rel == "manifest" || rel == "preload" || rel == "modulepreload" || rel == "prefetch" || rel == "preconnect" || rel == "dns-prefetch") return "";
+                    return tag;
+                }
+                if (href == null) return tag;
+                if (Remote(href, r)) { NoteRemote(href, r); return tag; }
                 string p = LocalPath(href, baseDir);
                 if (p == null || !File.Exists(p)) { r.Missing.Add(href + " (style sheet)"); return tag; }
-                string css = ReadText(p);
+                string css = ReadText(p, Attr(tag, "charset"));
                 string dir = Path.GetDirectoryName(p);
                 NotePulled(r, p, "css", css);
                 css = CssUrls(CssImports(css, dir, r, 0), dir, r);
+                r.InlinedBytes += css.Length;
+                // a sheet that is off until a script of the page switches it on (another theme): it stays a <link>,
+                // with the sheet inside its address
+                if (rel.Contains("alternate") || HasFlag(tag, "disabled"))
+                {
+                    r.Notes.Add("put the style sheet " + Path.GetFileName(p) + " inside its <link> (it is off until the page switches it on)");
+                    string d = "data:text/css;charset=utf-8;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes(css));
+                    return Regex.Replace(tag, @"(\shref\s*=\s*)(?:""[^""]*""|'[^']*'|[^\s>]+)", delegate(Match a) { return a.Groups[1].Value + "\"" + d + "\""; }, IC);
+                }
                 r.Notes.Add("inlined style sheet " + Path.GetFileName(p));
                 string media = Attr(tag, "media");
+                // <link rel="stylesheet" media="print" onload="this.media='all'">: the media it gets once it has loaded
+                Match mm = Regex.Match(onload, @"\bmedia\s*=\s*[""']([^""']*)[""']", IC);
+                if (mm.Success) media = mm.Groups[1].Value;
+                if (media != null && media.Trim().ToLowerInvariant() == "all") media = null;
                 return "<style" + (string.IsNullOrEmpty(media) ? "" : " media=\"" + media + "\"") + ">\n" + css.Replace("</style", "<\\/style") + "\n</style>";
             }, IC);
-            // src / poster / href of media elements
-            markup = Regex.Replace(markup, @"<(img|source|video|audio|input|image|embed|track)\b[^>]*>", delegate(Match m)
+            // the page says where a browser would look for its files: <base href="assets/">. It is followed here
+            // (Begin reads it), and taken out: inside the presentation the page has no folder.
+            markup = Regex.Replace(markup, @"<base\b[^>]*>", "", IC);
+            // an SVG file that <use> elements point into (a sprite sheet): browsers do not follow such an address
+            // into a data URI, so the file goes into the page once and the address becomes "#id"
+            markup = Regex.Replace(markup, @"<use\b[^>]*>", delegate(Match m)
             {
                 string tag = m.Value;
-                foreach (string an in new[] { "src", "poster", "xlink:href", "href" })
+                foreach (string an in new[] { "href", "xlink:href" })
+                {
+                    string v = Attr(tag, an);
+                    if (v == null || v.TrimStart().StartsWith("#") || IsInert(v)) continue;
+                    int hash = v.IndexOf('#');
+                    if (hash < 0) continue;
+                    if (Remote(v, r)) { NoteRemote(v, r); continue; }
+                    string p = LocalPath(v, baseDir);
+                    if (p == null || !File.Exists(p)) { string miss = v.Trim() + " (<use " + an + ">)"; if (!r.Missing.Contains(miss)) r.Missing.Add(miss); continue; }
+                    if (!r.Sprites.Contains(p))
+                    {
+                        string svg = ReadText(p);
+                        svg = Regex.Replace(svg, @"<\?xml[\s\S]*?\?>|<!DOCTYPE[^>]*>|<!--[\s\S]*?-->", "", IC).Trim();
+                        r.Sprites.Add(p);
+                        r.SpriteMarkup.Add(MarkupResources(svg, Path.GetDirectoryName(p), r));
+                        r.InlinedBytes += svg.Length;
+                        r.Notes.Add("put the SVG file " + Path.GetFileName(p) + " inside the page (its <use> elements point into it)");
+                    }
+                    string frag = v.Substring(hash);
+                    tag = Regex.Replace(tag, @"(\s" + Regex.Escape(an) + @"\s*=\s*)(?:""[^""]*""|'[^']*'|[^\s>]+)", delegate(Match a) { return a.Groups[1].Value + "\"" + frag + "\""; }, IC);
+                }
+                return tag;
+            }, IC);
+            // a page of this PC shown in a frame: the frame gets the whole page, prepared the same way
+            markup = Regex.Replace(markup, @"<iframe\b[^>]*>", delegate(Match m)
+            {
+                string tag = m.Value;
+                string v = Attr(tag, "src");
+                if (v == null || IsInert(v) || Attr(tag, "srcdoc") != null || r.Depth > 0) return tag;
+                if (Remote(v, r)) { NoteRemote(v, r); return tag; }
+                string p = LocalPath(v, baseDir);
+                if (p == null || !File.Exists(p)) { string miss = v.Trim() + " (<iframe src>)"; if (!r.Missing.Contains(miss)) r.Missing.Add(miss); return tag; }
+                string ext = Path.GetExtension(p).ToLowerInvariant();
+                if (ext != ".html" && ext != ".htm" && ext != ".xhtml") { string d0 = DataUri(v, baseDir, r, "<iframe src>"); if (d0 == null) return tag; return Regex.Replace(tag, @"(\ssrc\s*=\s*)(?:""[^""]*""|'[^']*'|[^\s>]+)", delegate(Match a) { return a.Groups[1].Value + "\"" + d0 + "\""; }, IC); }
+                Encoding keep = LinkedFallback;
+                PrepState inner;
+                try { inner = Begin(ReadPage(p), Path.GetDirectoryName(p), false, 1); }
+                finally { LinkedFallback = keep; }
+                foreach (string x in inner.R.Missing) if (!r.Missing.Contains(x)) r.Missing.Add(x);
+                foreach (string x in inner.R.External) if (!r.External.Contains(x)) r.External.Add(x);
+                r.InlinedBytes += inner.Doc.Length;
+                r.Notes.Add("put the page " + Path.GetFileName(p) + " inside its <iframe> (PowerPoint for Mac cannot show a slide whose page has a frame)");
+                tag = DropAttr(tag, "src");
+                return tag.Substring(0, tag.Length - 1).TrimEnd('/') + " srcdoc=\"" + AttrEncode("<!DOCTYPE html>\n" + inner.Doc).Replace("<", "&lt;") + "\">";
+            }, IC);
+            // src / poster / href of media elements
+            markup = Regex.Replace(markup, @"<(img|source|video|audio|input|image|embed|track|object)\b[^>]*>", delegate(Match m)
+            {
+                string tag = m.Value;
+                string name = m.Groups[1].Value.ToLowerInvariant();
+                // <img srcset="a.png 1x, b.png 2x"> without src: the largest of its pictures becomes the src (srcset goes below)
+                if (name == "img" && Attr(tag, "src") == null)
+                {
+                    string set = AttrDecode(Attr(tag, "srcset") ?? "");
+                    if (set.Length > 0 && set.IndexOf("data:", StringComparison.OrdinalIgnoreCase) < 0)
+                    {
+                        string best = null; double bestN = -1;
+                        foreach (string part in set.Split(','))
+                        {
+                            string[] f = part.Trim().Split(new[] { ' ', '\t', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                            if (f.Length == 0) continue;
+                            double n = 1; if (f.Length > 1) double.TryParse(f[1].TrimEnd('x', 'w', 'X', 'W'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out n);
+                            if (n > bestN) { bestN = n; best = f[0]; }
+                        }
+                        if (best != null) tag = tag.Substring(0, tag.Length - 1).TrimEnd('/') + " src=\"" + AttrEncode(best) + "\">";
+                    }
+                }
+                foreach (string an in (name == "object" ? new[] { "data" } : new[] { "src", "poster", "xlink:href", "href" }))
                 {
                     string v = Attr(tag, an);
                     if (v == null) continue;
@@ -521,17 +938,44 @@ namespace PptHtml
         static string AttrEncode(string s) { return s.Replace("&", "&amp;").Replace("\"", "&quot;"); }
 
         // Step 1: pulls the local files into the page and lists what a converter may want to rewrite.
-        public static PrepState Begin(string html, string baseDir)
+        public static PrepState Begin(string html, string baseDir) { return Begin(html, baseDir, false, 0); }
+
+        // modern: the page is for the modern engine (and the web version and PowerPoint for Mac, which get the same document)
+        public static PrepState Begin(string html, string baseDir, bool modern) { return Begin(html, baseDir, modern, 0); }
+
+        static PrepState Begin(string html, string baseDir, bool modern, int depth)
         {
             var st = new PrepState();
             var r = st.R;
+            r.Depth = depth;
+            st.Modern = modern;
             html = html.Replace("\r\n", "\n").Replace('\r', '\n');
             html = Regex.Replace(html, @"[\x00-\x08\x0B\x0C\x0E-\x1F]", "");
             html = StripHarness(html);
             st.Source = html;
             st.BaseDir = baseDir ?? "";
             var segs = Split(html);
+            // <base href>: where the page says its files are. A folder of this PC is followed; a web site makes
+            // every relative address an address of that site (the slide show needs the internet for those).
+            foreach (var s in segs)
+            {
+                if (s.Kind != 0) continue;
+                Match bm = Regex.Match(s.Text, @"<base\b[^>]*>", IC);
+                if (!bm.Success) continue;
+                string bh = Attr(bm.Value, "href");
+                if (!string.IsNullOrEmpty(bh) && !IsInert(bh))
+                {
+                    if (IsExternal(bh)) { r.BaseUrl = bh.Trim(); r.Notes.Add("the page has <base href=\"" + bh.Trim() + "\">: its relative addresses are addresses of that web site"); }
+                    else
+                    {
+                        string bp = LocalPath(bh.Trim().EndsWith("/") || bh.Trim().EndsWith("\\") ? bh.Trim() + "x" : bh, baseDir ?? "");
+                        if (bp != null) { baseDir = Path.GetDirectoryName(bp); r.Notes.Add("the page has <base href=\"" + bh.Trim() + "\">: its files were taken from there"); }
+                    }
+                }
+                break;
+            }
             var outSegs = new List<Seg>();
+            var deferred = new List<Seg>();
             foreach (var s in segs)
             {
                 if (s.Kind == 1)
@@ -542,22 +986,39 @@ namespace PptHtml
                 else if (s.Kind == 2)
                 {
                     string src = Attr(s.Open, "src");
-                    if (src != null && !IsExternal(src))
+                    if (src != null && IsInert(src)) src = null;
+                    bool isModule = (Attr(s.Open, "type") ?? "").Trim().ToLowerInvariant() == "module";
+                    // <script defer src>: runs when the page has been read, in the order of the page. A script that is
+                    // written into the page runs where it stands, so these are moved to the end of the body (below).
+                    bool defer = src != null && !isModule && IsJsType(s.Open) && HasFlag(s.Open, "defer");
+                    if (src != null && !Remote(src, r))
                     {
                         string p = LocalPath(src, baseDir);
                         if (p != null && File.Exists(p))
                         {
-                            string code = ReadText(p);
+                            string code = ReadText(p, Attr(s.Open, "charset"));
                             NotePulled(r, p, "js", code);
+                            if (modern) code = ModuleLinks(code, Path.GetDirectoryName(p), r);
                             r.InlinedBytes += code.Length;
                             s.Text = "\n" + Regex.Replace(code, @"</script", "<\\/script", IC) + "\n";
-                            s.Open = Regex.Replace(s.Open, @"\ssrc\s*=\s*(?:""[^""]*""|'[^']*'|[^\s>]+)", "", IC);
+                            s.Open = DropAttr(DropAttr(DropAttr(DropAttr(s.Open, "src"), "charset"), "integrity"), "crossorigin");
                             r.Notes.Add("inlined script " + Path.GetFileName(p));
                         }
                         else r.Missing.Add(src + " (script)");
                     }
-                    else if (src != null) { if (!r.External.Contains(src.Trim())) r.External.Add(src.Trim()); }
-                    outSegs.Add(s);
+                    else if (src != null) NoteRemote(src, r);
+                    else if (modern && IsJsType(s.Open)) s.Text = ModuleLinks(s.Text, baseDir, r);
+                    else if (modern && IsImportMap(s.Open))
+                    {
+                        // the page's own import map: addresses of files of this PC become the files themselves
+                        s.Text = Regex.Replace(s.Text, @"(:\s*)""((?:\.{0,2}/)[^""\n]+)""", delegate(Match m)
+                        {
+                            string nm = ModuleName(m.Groups[2].Value, baseDir, r);
+                            return nm == null ? m.Value : m.Groups[1].Value + "\"" + ModuleUri(nm, r) + "\"";
+                        });
+                    }
+                    if (defer) { s.Open = DropAttr(s.Open, "defer"); deferred.Add(s); }
+                    else outSegs.Add(s);
                 }
                 else if (s.Kind == 3)
                 {
@@ -570,11 +1031,52 @@ namespace PptHtml
                     t = Regex.Replace(t, @"<!DOCTYPE[^>]*>", "", IC);
                     t = Regex.Replace(t, @"<meta\b[^>]*\bcharset\s*=[^>]*>", "", IC);
                     t = Regex.Replace(t, @"<meta\b[^>]*http-equiv\s*=\s*[""']?(content-type|x-ua-compatible)[^>]*>", "", IC);
+                    // A content security policy is written for the server the page came from ("only files of my own
+                    // site"). Here the files are inside the page, which such a policy forbids: styles, scripts and
+                    // pictures would all be refused. The page is a file of this presentation now, so the policy goes.
+                    string noCsp = Regex.Replace(t, @"<meta\b[^>]*http-equiv\s*=\s*[""']?content-security-policy(-report-only)?\b[^>]*>", "", IC);
+                    if (noCsp.Length != t.Length) { t = noCsp; r.Notes.Add("took out the page's Content-Security-Policy <meta> (written for a web server: it would refuse the files that are now inside the page)"); }
                     t = MarkupResources(t, baseDir, r);
                     s.Text = t;
                     outSegs.Add(s);
                 }
             }
+            if (deferred.Count > 0)
+            {
+                // before the last </body>, in their order; a page without one gets them at its end
+                int at = -1, cut = -1;
+                for (int i = outSegs.Count - 1; i >= 0 && at < 0; i--)
+                {
+                    if (outSegs[i].Kind != 0) continue;
+                    MatchCollection mc = Regex.Matches(outSegs[i].Text, @"</body\s*>", IC);
+                    if (mc.Count > 0) { at = i; cut = mc[mc.Count - 1].Index; }
+                }
+                if (at < 0) outSegs.AddRange(deferred);
+                else
+                {
+                    string all = outSegs[at].Text;
+                    outSegs[at].Text = all.Substring(0, cut);
+                    outSegs.InsertRange(at + 1, deferred);
+                    outSegs.Insert(at + 1 + deferred.Count, new Seg { Kind = 0, Text = all.Substring(cut) });
+                }
+                r.Notes.Add(deferred.Count + " deferred script(s) (<script defer src>) run at the end of the page, in their order");
+            }
+            if (r.SpriteMarkup.Count > 0)
+            {
+                // the SVG files that <use> elements point into: at the start of the body, taking no room
+                string box = "<div style=\"position:absolute;width:0;height:0;overflow:hidden\" aria-hidden=\"true\" data-noshape>" + string.Join("", r.SpriteMarkup.ToArray()) + "</div>";
+                bool put = false;
+                foreach (var s in outSegs)
+                {
+                    if (s.Kind != 0) continue;
+                    Match bm = Regex.Match(s.Text, @"<body\b[^>]*>", IC);
+                    if (!bm.Success) continue;
+                    s.Text = s.Text.Substring(0, bm.Index + bm.Length) + box + s.Text.Substring(bm.Index + bm.Length);
+                    put = true; break;
+                }
+                if (!put) outSegs.Insert(0, new Seg { Kind = 0, Text = box });
+            }
+            if (modern && depth == 0) RuntimeBlock(outSegs, baseDir, r);
             // style blocks produced from <link> live inside markup text now: split again so they are handled as CSS
             segs = Split(Join(outSegs));
             st.Segs = segs;
@@ -615,6 +1117,76 @@ namespace PptHtml
             }
             st.OptOut = Regex.IsMatch(html, @"<!--\s*ppt-html-convert\s*:\s*(off|no|false)\s*-->", IC);
             return st;
+        }
+
+        // Modern engine: the files the page loads while it runs, and the module files its scripts import.
+        static void RuntimeBlock(List<Seg> outSegs, string baseDir, PrepResult r)
+        {
+            foreach (var s in outSegs)
+            {
+                if (s.Kind == 2 && IsJsType(s.Open)) RuntimeFiles(s.Text, baseDir, r);
+                else if (s.Kind == 0) RuntimeAttrs(s.Text, baseDir, r);
+            }
+            var sb = new StringBuilder();
+            if (r.Files.Count > 0 && FilesShim.Length > 0)
+            {
+                var names = new List<string>();
+                sb.Append("<script>window.__ihFiles={");
+                for (int i = 0; i < r.Files.Count; i++)
+                {
+                    if (i > 0) sb.Append(',');
+                    sb.Append(JsString(r.Files[i][0])).Append(':').Append(JsString(r.Files[i][1]));
+                    if (names.Count < 12) names.Add(r.Files[i][0]);
+                }
+                sb.Append("};</script><script>").Append(FilesShim).Append("</script>");
+                r.Notes.Add(r.Files.Count + " file(s) that the page loads while it runs were put inside the page: " + string.Join(", ", names.ToArray()) + (r.Files.Count > names.Count ? ", ..." : ""));
+            }
+            if (r.Modules.Count > 0)
+            {
+                var entries = new StringBuilder();
+                for (int i = 0; i < r.Modules.Count; i++)
+                {
+                    if (i > 0) entries.Append(',');
+                    entries.Append(JsString(r.Modules[i][0])).Append(':').Append(JsString(r.Modules[i][1]));
+                }
+                // one import map per page: the page's own one takes the entries, otherwise a new one is written
+                bool merged = false;
+                foreach (var s in outSegs)
+                {
+                    if (s.Kind != 2 || !IsImportMap(s.Open) || Attr(s.Open, "src") != null) continue;
+                    Match im = Regex.Match(s.Text, @"""imports""\s*:\s*\{(\s*\})?");
+                    if (im.Success) s.Text = s.Text.Substring(0, im.Index) + "\"imports\":{" + entries + (im.Groups[1].Success ? "}" : ",") + s.Text.Substring(im.Index + im.Length);
+                    else
+                    {
+                        Match open = Regex.Match(s.Text, @"^\s*\{(\s*\})?");
+                        if (!open.Success) continue;
+                        s.Text = "{\"imports\":{" + entries + "}" + (open.Groups[1].Success ? "}" : ",") + s.Text.Substring(open.Index + open.Length);
+                    }
+                    merged = true; break;
+                }
+                if (!merged) sb.Append("<script type=\"importmap\">{\"imports\":{").Append(entries).Append("}}</script>");
+                r.Notes.Add(r.Modules.Count + " module file(s) that the page's scripts import were put inside the page (an import map leads to them)");
+            }
+            if (sb.Length == 0) return;
+            // before everything of the page: at the start of <head>, or of the page when it has none
+            string block = sb.ToString();
+            foreach (var s in outSegs)
+            {
+                if (s.Kind != 0) continue;
+                Match hm = Regex.Match(s.Text, @"<head\b[^>]*>", IC);
+                if (!hm.Success) continue;
+                s.Text = s.Text.Substring(0, hm.Index + hm.Length) + block + s.Text.Substring(hm.Index + hm.Length);
+                return;
+            }
+            foreach (var s in outSegs)
+            {
+                if (s.Kind != 0) continue;
+                Match hm = Regex.Match(s.Text, @"<html\b[^>]*>", IC);
+                if (!hm.Success) continue;
+                s.Text = s.Text.Substring(0, hm.Index + hm.Length) + block + s.Text.Substring(hm.Index + hm.Length);
+                return;
+            }
+            outSegs.Insert(0, new Seg { Kind = 0, Text = block });
         }
 
         // Step 2 (optional): takes what the converter produced. A null entry means "leave as it is".

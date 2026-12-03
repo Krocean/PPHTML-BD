@@ -38,3 +38,5 @@ jobs:
           "$py" -B dev/test_portable_pptm.py -v
           "$py" -B dev/test_upgrade_pptm.py -v
           "$py" -B dev/test_docs.py -v
+          # the page preparation of the Windows build (compiled by Windows PowerShell; skipped elsewhere)
+          "$py" -B dev/test_html_prep.py -v
