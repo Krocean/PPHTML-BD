@@ -61,6 +61,11 @@ function Start-EdgeTool([Parameter(Mandatory)][string]$WorkDir, [switch]$NoTools
     $prof = Join-Path $WorkDir ('edge_' + [Guid]::NewGuid().ToString('N').Substring(0, 6))
     $s = New-Object EdgeKit.Session($exe, $prof, 1280, 720, 25000)
     try {
+      # the tool page lives at the address the slide show gives its pages (see EdgeKit.cs, ServeHost); if the
+      # browser will not have it, the page without an address that was used before
+      $served = $false
+      try { $served = [bool]$s.ServeHost('ppt-html.example', 15000) } catch { $served = $false }
+      if (-not $served -or [string]$s.Eval('location.origin', $false, 5000) -ne 'https://ppt-html.example') { $s.ServedHost = $null; [void]$s.Navigate('about:blank', 10000) }
       if ($NoTools) { $script:EdgeSession = $s; return $s }
       $s.LoadScript((Join-Path $tools 'babel.min.js'), 60000)
       $s.LoadScript((Join-Path $tools 'convert.js'), 60000)
@@ -115,6 +120,7 @@ function ConvertFrom-BigJson([string]$Text) {
 
 # Calls a function of the tool page with string arguments; returns its (string) result. Promises are awaited.
 function Invoke-EdgeTool($Session, [string]$Function, [object[]]$Arguments = @(), [int]$TimeoutMs = 120000) {
+  if ($Function -eq 'IHTool.show') { $Session.ClearStored() }    # every page starts with empty browser storage
   $names = @()
   for ($i = 0; $i -lt $Arguments.Count; $i++) {
     $a = $Arguments[$i]

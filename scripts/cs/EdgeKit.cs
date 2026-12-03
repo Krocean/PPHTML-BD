@@ -154,6 +154,19 @@ namespace EdgeKit
                     }
                     Errors.Add(sb.ToString());
                 }
+                else if (method == "Fetch.requestPaused")
+                {
+                    // an address of the host this session serves (ServeHost): "/" is the empty tool page, nothing else is there
+                    var rq = p["request"] as Dictionary<string, object>;
+                    string url = rq != null ? Convert.ToString(rq["url"]) : "";
+                    bool root = ServedHost != null && url == "https://" + ServedHost + "/";
+                    bool icon = ServedHost != null && url == "https://" + ServedHost + "/favicon.ico";    // the browser asks for it by itself
+                    var type = new Dictionary<string, object>(); type["name"] = "Content-Type"; type["value"] = icon ? "image/x-icon" : "text/html; charset=utf-8";
+                    var a = new Dictionary<string, object>();
+                    a["requestId"] = p["requestId"]; a["responseCode"] = root || icon ? 200 : 404; a["responseHeaders"] = new object[] { type };
+                    a["body"] = Convert.ToBase64String(Encoding.UTF8.GetBytes(root ? "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>ppt-html tool</title></head><body></body></html>" : ""));
+                    Post("Fetch.fulfillRequest", a);
+                }
                 else if (method == "Log.entryAdded")
                 {
                     var e = p["entry"] as Dictionary<string, object>;
@@ -174,6 +187,39 @@ namespace EdgeKit
             var first = text.Split('\n')[0];
             object line; if (d.TryGetValue("lineNumber", out line)) first += " (line " + (Convert.ToInt32(line) + 1) + ")";
             return first;
+        }
+
+        // Sends a command without waiting for its answer (from HandleEvent, which runs while Send waits for another one).
+        void Post(string method, object prm)
+        {
+            var msg = new Dictionary<string, object>(); msg["id"] = ++nextId; msg["method"] = method; if (prm != null) msg["params"] = prm;
+            var bytes = Encoding.UTF8.GetBytes(json.Serialize(msg));
+            ws.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None).GetAwaiter().GetResult();
+        }
+
+        // The slide show gives its pages an address of their own, https://ppt-html.example/... (modInline.bas: WV_HOST,
+        // a name that only works inside this PC). ServeHost makes the tool page live at that address too, so that a
+        // page under test finds what it finds in the show: an origin of its own with localStorage, cookies and
+        // IndexedDB (a page without an address is refused all three, and a page that uses them stops with a script
+        // error that the show would never have), and relative addresses that lead to that host and are not there.
+        public string ServedHost;
+
+        public bool ServeHost(string host, int timeoutMs)
+        {
+            var pat = new Dictionary<string, object>(); pat["urlPattern"] = "https://" + host + "/*";
+            var prm = new Dictionary<string, object>(); prm["patterns"] = new object[] { pat };
+            Send("Fetch.enable", prm, 10000);
+            ServedHost = host;
+            return Navigate("https://" + host + "/", timeoutMs);
+        }
+
+        // What pages stored at the served address (localStorage, cookies, IndexedDB ...): gone, so that every page
+        // that is shown starts as it starts in a show on a PC that has never seen it.
+        public void ClearStored()
+        {
+            if (ServedHost == null) return;
+            var prm = new Dictionary<string, object>(); prm["origin"] = "https://" + ServedHost; prm["storageTypes"] = "all";
+            try { Send("Storage.clearDataForOrigin", prm, 10000); } catch (TimeoutException) { throw; } catch { }
         }
 
         public Dictionary<string, object> Send(string method, object prm, int timeoutMs)
@@ -238,10 +284,11 @@ namespace EdgeKit
             Send("Emulation.setDeviceMetricsOverride", prm, 10000);
         }
 
-        // Replaces the page with the given document (scripts run) and waits until it has loaded.
+        // Replaces the page with the given document (scripts run) and waits until it has loaded. The document gets the
+        // address of the served host when there is one (a web version that people open has an address too: its file's).
         public bool SetContent(string html, int timeoutMs)
         {
-            var nav = new Dictionary<string, object>(); nav["url"] = "about:blank";
+            var nav = new Dictionary<string, object>(); nav["url"] = ServedHost != null ? "https://" + ServedHost + "/" : "about:blank";
             Send("Page.navigate", nav, 10000);
             WaitReady(5000);
             var tree = Send("Page.getFrameTree", null, 10000);
