@@ -37,3 +37,4 @@ jobs:
           "$py" -B dev/test_native_slides.py -v
           "$py" -B dev/test_portable_pptm.py -v
           "$py" -B dev/test_upgrade_pptm.py -v
+          "$py" -B dev/test_docs.py -v
