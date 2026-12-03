@@ -2,6 +2,17 @@
 
 이 문서는 Windows VBA 제작 경로를 설명한다. Mac 공유본은 PowerPoint 기본 슬라이드 이동과 Microsoft 365 대화형 콘텐츠를 사용한다. [Mac 파일 형식과 검증 범위](mac-powerpoint.md)
 
+## 목차
+
+1. 슬라이드 위에서 HTML이 도는 원리: 두 엔진, 페이지와 VBA가 주고받는 약속
+2. 빌드 파이프라인: `html2ppt.ps1` 의 여섯 단계
+3. 숨은 PowerPoint: 사용자의 PowerPoint 를 건드리지 않는 방법
+4. 폴더 구성: 어느 파일이 무슨 일을 하나
+5. 다른 PC로 스킬 옮기기
+6. 이 스킬이 조심하는 것
+7. 유지보수: 스크립트·VBA·하네스를 고칠 때 함께 고칠 것
+8. 실측한 것 / 못 한 것
+
 ## 1. 슬라이드 위에서 HTML이 도는 원리
 
 **엔진이 둘이다(v3).** 쇼가 시작되면 호스트 코드가 먼저 **최신 엔진**(Edge WebView2: 페이지를 쓴 그대로 돌린다)을 띄워 보고, 그 PC 에 없거나 뜨지 않으면 **기존 엔진**(Internet Explorer 11 브라우저 컨트롤: 빌드가 변환해 둔 사본)으로 내려간다.
@@ -54,7 +65,7 @@ VBA는 그것을 그 슬라이드의 꼬리표 `HtmlState0`, `HtmlState1`, … (
 - 엔진 고르기: 프레젠테이션 꼬리표 `HtmlEngine=classic` 이면 기존 엔진. 쇼 시작 전에 매크로를 부르면(PowerPoint 가 코드를 읽는 중) 그 뒤의 모든 `Application.Run` 이 실패하는 것을 봤다. 그래서 시험 도구는 매크로가 아니라 꼬리표로 엔진을 고른다.
 
 **덱 정보** (v2.1). 빌드가 각 페이지의 머리에 `window.__ihDeck = { id, n, total, slides: [{ n, title, thumb }] }` 를 넣는다(`html2ppt.ps1`).
-`title` 은 페이지의 `<title>`, `thumb` 은 정지 그림을 줄인 JPEG(data URI, 장이 15개를 넘으면 더 작게)다. 슬라이드 고르기 화면이 이것으로 그려진다.
+`title` 은 페이지의 `<title>`, `thumb` 은 정지 그림을 줄인 JPEG(data URI, 장이 16개를 넘으면 더 작게, 40개를 넘으면 넣지 않는다)다. 슬라이드 고르기 화면이 이것으로 그려진다.
 
 ## 2. 빌드 파이프라인 (html2ppt.ps1)
 
@@ -95,8 +106,10 @@ VBA 개체 모델 접근은 보통 막혀 있으므로(보안 설정을 바꾸�
 ppt-html/
   SKILL.md   VERSION
   scripts/
-    html2ppt.ps1  ppt2html.ps1  check-html.ps1  new-deck.ps1  get-style.ps1  new-theme.ps1  doctor.ps1  pack.ps1  hd.ps1      ← 실행하는 것
-    lib/     공통 모듈과 단계별 자식 스크립트 (pages 준비, edge 도구, fonts 글꼴, render 렌더, webdeck/webcheck 웹 버전, deck_* PowerPoint 작업, style 테마 계산, deck_style PPT 디자인 읽기)
+    html2ppt.ps1  ppt2html.ps1  check-html.ps1  new-deck.ps1  get-style.ps1  new-theme.ps1  doctor.ps1  pack.ps1  hd.ps1  star.ps1      ← 실행하는 것 (Windows)
+    portable_pptm.py  upgrade_pptm.py      ← Python 으로 실행하는 것: Mac(과 PowerPoint 없는 기기)의 제작기, 예전 덱을 양쪽용으로 바꾸는 변환기
+    native_slides.py  font_pack.py         ← 위 둘과 html2ppt.ps1 이 쓰는 모듈(대화형 콘텐츠 블록 넣기, 글꼴 묶음)
+    lib/     공통 모듈과 단계별 자식 스크립트 (pages·modern 페이지 준비(기존 엔진·최신 엔진), edge 도구, fonts 글꼴, render 렌더, webdeck/webcheck 웹 버전, deck_* PowerPoint 작업, style 테마 계산, deck_style PPT 디자인 읽기)
     cs/      DeskKit(숨은 데스크톱·창)  HtmlPrep(HTML 준비·검사)  VbaKit(VBA 프로젝트 쓰기)  EdgeKit(Edge 조종)  FontKit(글꼴 파일 읽기)  ImgKit(그림 비교·모아 보기)
     vba/     modInline.bas  modWv2.bas  frmInline.frm  clsAppEvents.cls  clsDomBridge.cls   ← 덱에 들어가는 코드의 원본 (modWv2 = 최신 엔진)
   assets/
@@ -117,7 +130,7 @@ ppt-html/
   references/
 ```
 
-실행에 필요한 것은 Windows에 이미 있는 것뿐이다(PowerShell 5.1, PowerPoint, Edge). C# 원본은 실행할 때 PowerShell이 컴파일한다.
+실행에 필요한 것은 Windows에 이미 있는 것뿐이다(PowerShell 5.1, PowerPoint, Edge). Mac용 블록을 함께 넣을 때만 Python 3.9 이상이 더 쓰인다(`lib\common.ps1` 의 `Find-Python` 이 `PPTHTML_PYTHON` 환경 변수 → PATH 의 `py`·`python`·`python3` → uv 가 관리하는 Python 순으로 찾는다. 없으면 Windows 전용으로 만들고 경고한다). C# 원본은 실행할 때 PowerShell이 컴파일한다.
 `.ps1`/`.cs`/VBA 원본은 **ASCII만** 쓴다: Windows PowerShell 5.1은 BOM 없는 스크립트를 PC의 옛 코드 페이지로 읽기 때문이다. 한글 문구는 `assets\strings.json`(UTF-8)에 둔다.
 `assets\tools` 와 `assets\fonts` 는 공개 라이브러리·글꼴을 묶은 것이다(MIT / SIL OFL, 각 파일 머리와 `LICENSE-fonts.txt` 참고).
 
@@ -144,12 +157,12 @@ ppt-html/
 
 ## 7. 유지보수
 
-- **VBA를 고쳤다면** 아무 페이지로 `html2ppt.ps1` 을 돌려 본다. 컴파일 오류가 있으면 실측 단계에서 PowerPoint 대화 상자가 잡혀 보고에 나오고, `work\...\run\*.vbe*.png` 에 편집기 캡처가 남는다. 원본은 ASCII, 한 줄 1000자 이하.
+- **VBA를 고쳤다면** 아무 페이지로 `html2ppt.ps1` 을 돌려 본다. 컴파일 오류가 있으면 실측 단계에서 PowerPoint 대화 상자가 잡혀 보고에 나오고, `work\...\run\*.vbe*.png` 에 편집기 캡처가 남는다. 원본은 ASCII, 한 줄 1000자 이하. 그리고 `dev\make-vba-asset.ps1` 을 돌려 `assets\vbaProject.bin`(Mac 제작기와 `upgrade_pptm.py` 가 넣는 Windows 실행부)을 다시 만든다. 안 하면 그 둘이 `assets/vbaProject.bin is older than scripts/vba` 로 멈춘다.
 - **검사 규칙**은 `cs\HtmlPrep.cs` 의 `JsRules`/`CssRules`/`HtmlRules`. 보완 함수로 덮는 규칙은 `Polyfilled` 배열과 `assets\polyfills-ie11.txt` 를 함께 고친다. 자동 변환이 처리해서 더는 오류가 아닌 규칙은 변환기가 돌려주는 `allow` 목록(`dev\src\convert.js` 의 `convertPage`)에 있다.
 - **준비 단계의 흐름**은 `HtmlPrep.Begin`(파일 합치기, 변환이 필요한지 판단) → `ApplyConversion`(Edge가 돌려준 것 반영) → `Finish`(뼈대·연결 코드·검사·보완 코드). `lib\pages.ps1` 이 순서를 잡고, 엔진에서 스크립트가 실패한 페이지는 변환해서 한 번 더 그린다.
 - **변환 규칙·글꼴 도구를 고치려면** `dev\` 폴더에서(Node 필요): `npm install` → `node build.js`(→ `assets\tools\*.js`, `corejs.min.txt`) / `node fontpack.js`(→ `assets\fonts`). 쓰는 PC에는 Node가 필요 없다.
 - **레이아웃 어댑터**(`assets\adapt-ie11.txt`)는 ES5, 줄 주석(`//`) 없이 쓴다(한 줄로 접어서 넣는다). 표의 열쇠: `cols`/`rows`(트랙), `areas`, `cg`/`rg`(간격), `cs`/`ce`/`rs`/`re`(자리), `ji`/`js`(가로 정렬), `ratio`, `fit`/`fpos`.
-- **페이지 연결 코드**는 `assets\harness-*.txt`(한 줄). VBA가 찾는 이름: `#ihCmd`, `#ihShow`, `body[data-ih-ready]`, `html[data-ih-err]`.
+- **페이지 연결 코드**는 `assets\harness-*.txt`(한 줄). VBA가 찾는 이름: `#ihCmd`, `#ihShow`, `body[data-ih-ready]`, `html[data-ih-err]`. 장이 나오고 나갈 때는 옛 콜백(`pptHtmlOnShow`·`pptHtmlOnHide`)과 이벤트(`pptshow`·`ppthide`)를 둘 다 보낸다. 이 약속을 고치면 네 하네스(`harness-tail-wv`, `harness-tail-ppt`, `harness-tail-web`, `harness-native`)를 함께 고친다. `window.__ihReplay` 는 쇼 시험이 "나타날 때"의 프레임을 잴 때 부른다.
 - **웹 뷰어**는 `assets\viewer-template.txt`. `/*__DECK__*/null` 자리에 데이터가 들어간다.
 - **키트**를 고치면 `dev\make-gallery.ps1` 을 돌린다(템플릿 전체와 테마 전체를 엔진으로 다시 그려 `assets\templates\gallery.png`, `assets\kit\themes.png` 를 바꾼다. PowerShell만 쓴다). 두 그림을 열어 본다. 키트 CSS에는 `gap`/grid 를 쓰지 않고 키트 JS는 ES5 로 쓴다(변환 없이 돌아야 한다).
   움직임을 고쳤다면 템플릿 전체를 한 덱으로 빌드해 장마다의 `fps while appearing` 을 본다(v2.1 기준 36~53, 가장 긴 프레임 35~75ms).

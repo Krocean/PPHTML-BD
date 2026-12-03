@@ -28,8 +28,10 @@
 ## 2. 레퍼런스에서 스타일 뽑기
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\get-style.ps1" -From "<레퍼런스>" -Out "C:\작업\style-이름" -Name 이름
+powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\get-style.ps1" -From "<레퍼런스>" -Out "C:\작업\style-brand" -Name brand
 ```
+
+`-Name` 은 테마 파일의 이름(`theme-brand.css`)이 된다. 영문·숫자·`-`·`_` 만 쓴다(한글 이름은 종료 코드 3).
 
 | 레퍼런스 | 어떻게 읽나 | 읽어 내는 것 |
 |---|---|---|
@@ -43,7 +45,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\get-style.
 | 파일 | 내용 |
 |---|---|
 | `ref_01.png` … | 레퍼런스의 모습 (HTML 은 첫 화면, PPT 는 처음 여섯 장) |
-| `theme-이름.css` | 키트의 테마 파일. 잰 값에서 나머지(옅은 색, 선, 눌림, 차트 색, 그림자)를 계산해 채웠다 |
+| `theme-brand.css` | 키트의 테마 파일. 잰 값에서 나머지(옅은 색, 선, 눌림, 차트 색, 그림자)를 계산해 채웠다 |
 | `preview.png` | 그 테마로 키트의 부품을 한 장에 그린 것 |
 | `design.md` | 디자인을 글로 적은 **초안** (색·글자·모양은 채워져 있고, 인상·배치·하지 말 것은 비어 있다) |
 | `style.json` | 잰 값 전부(`measured`)와 테마의 바탕값(`base`) |
@@ -57,7 +59,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\get-style.
 다르면 값을 바꿔 테마를 다시 만든다(바꾸고 싶은 것만 적는다. 나머지는 `style.json` 의 값이 쓰인다):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\new-theme.ps1" -From "C:\작업\style-이름\style.json" -Name 이름 -To "C:\작업\style-이름" -Accent "#1F5F4A" -Radius 2 -Shadow border -Button ink
+powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\new-theme.ps1" -From "C:\작업\style-brand\style.json" -Name brand -To "C:\작업\style-brand" -Accent "#1F5F4A" -Radius 2 -Shadow border -Button ink
 ```
 
 | 옵션 | 뜻 |
@@ -78,11 +80,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\new-theme.
 ## 4. 그 디자인으로 덱 시작하기
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\new-deck.ps1" -To "C:\작업\내덱" -Design "C:\작업\style-이름" -Blank 5 -Titles "문제|해법|숫자|일정|요청" -Name "발표 이름"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\new-deck.ps1" -To "C:\작업\내덱" -Design "C:\작업\style-brand" -Blank 5 -Titles "문제|해법|숫자|일정|요청" -Name "발표 이름"
 ```
 
 - `design\` 에 `design.md`·레퍼런스 그림·`style.json` 이, `kit\` 에 그 테마가 들어간다. 페이지는 빈 캔버스 다섯 장이다.
-- 레퍼런스에 사이트 머리(메뉴)가 없으면 `-NoNav` 를 붙인다(PPT 레퍼런스는 보통 없다).
+- 예시 페이지(`-Pages`, `-Recipe`)로 시작할 때, 레퍼런스에 사이트 머리(메뉴)가 없으면 `-NoNav` 를 붙인다(PPT 레퍼런스는 보통 없다). 빈 페이지(`-Blank`)에는 머리 메뉴가 원래 없다.
 - 예시 페이지를 섞고 싶으면 `-Pages "blank,kpi,blank"` 처럼 쓴다. 예시 페이지도 같은 테마를 입는다.
 
 ## 5. 페이지를 자유롭게 쓰는 법
@@ -119,8 +121,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\new-deck.p
 | 하지 말 것(don'ts), 말투 | 페이지를 쓸 때 지킨다 |
 
 1. `new-deck.ps1 -To <덱> -Blank N` 으로 덱을 만든다.
-2. 문서의 값으로 `new-theme.ps1 -Name 이름 -To "<덱>\kit" -Bg ... -Accent ...` 를 돌리고, 미리보기 그림을 본다.
-3. 받은 문서를 `<덱>\design\design.md` 로 복사해 두고, 각 페이지의 테마 줄을 `../kit/theme-이름.css` 로 바꾼다(또는 2번을 먼저 하고 `new-deck.ps1 -Theme "<theme-이름.css>"`).
+2. 문서의 값으로 `new-theme.ps1 -Name brand -To "<덱>\kit" -Bg ... -Accent ...` 를 돌리고, 미리보기 그림(`theme-brand.preview.png`)을 본다.
+3. 받은 문서를 `<덱>\design\design.md` 로 복사해 두고, 각 페이지의 테마 줄을 `../kit/theme-brand.css` 로 바꾼다(또는 2번을 먼저 하고 `new-deck.ps1 -Theme "<theme-brand.css>"`).
 4. 문서에 없는 것(예: 차트 색)은 지어내지 말고 계산된 값을 쓴다. 문서와 부딪치면 문서가 이긴다.
 
 ## 7. 그대로 가져오기

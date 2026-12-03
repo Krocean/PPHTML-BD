@@ -50,12 +50,14 @@ pptHtml.next(); pptHtml.prev(); pptHtml.gotoSlide(3);   // 슬라이드 넘기�
 window.addEventListener("pptshow", fn);                 // 이 장이 화면에 나올 때마다 (처음 포함)
 window.addEventListener("ppthide", fn);                 // 화면에서 나갈 때
 pptHtml.saveState(text); pptHtml.loadState();           // 발표 자료 안에 남길 글자(고친 내용, 고른 값). 저장하면 파일에 남는다
-pptHtml.engine;                                         // "modern" | (기존 엔진에서는 없음)
+pptHtml.engine;                                         // "modern" | (기존 엔진과 웹 버전에서는 없음: 어디서 도는지는 host 로 가린다)
 pptHtml.host;                                           // "powerpoint" | "web"(웹 버전) | "preview"(빌드 중) | "native"(Mac 공유본: 넘기기는 아무 일도 안 함, mac-powerpoint.md)
 pptHtml.deck;                                           // { n, total, slides: [{ n, title, thumb }] }
 pptHtml.keepKeys = true;                                // 아래의 키·휠 전달을 끈다(게임, 단축키가 많은 화면)
 ```
-옛 방식(`window.pptHtmlOnShow = function () {}` / `pptHtmlOnHide`)도 그대로 불린다.
+옛 방식(`window.pptHtmlOnShow = function () {}` / `pptHtmlOnHide`)도 그대로 불린다. `pptshow`·`ppthide` 는 최신 엔진, 기존 엔진, 웹 버전, Mac 의 블록 모두에서 온다.
+
+`saveState` 는 **한 장에 글자 하나**다. `PH.deck()` 을 부른 장(빈 페이지의 기본)에서는 발표 도구가 그 자리를 쓴다(고친 글자와 `PH.keep` 의 값을 한 덩어리로 저장한다). 그런 장에서 `saveState` 를 직접 부르면 서로 덮어쓰니, 값은 `PH.keep(이름, 값)` / `PH.kept(이름, 기본값)` 으로 남긴다. `saveState` 를 직접 쓰는 것은 `PH.deck()` 이 없는 장에서만.
 
 **키.** 페이지에 포커스가 있을 때:
 - `←` `→` `Esc` 는 슬라이드 쇼로 간다(넘기기, 끝내기).
@@ -65,6 +67,8 @@ pptHtml.keepKeys = true;                                // 아래의 키·휠 �
 - 브라우저 자신의 단축키(F5, Ctrl+R/P/F, Ctrl+확대, Alt+←)는 꺼 두었다. 오른쪽 단추 메뉴도 없다(직접 `contextmenu` 를 만들 수는 있다).
 
 **휠.** 스크롤할 것이 있으면 스크롤, 없으면 보통의 슬라이드 쇼처럼 다음/이전 슬라이드. 페이지가 휠을 직접 쓰면(`preventDefault()`) 건드리지 않는다.
+
+**웹 버전(`.html`)의 키는 다르다.** 뷰어가 `←` `→` `↑` `↓` `PageUp` `PageDown` `Home` `End` `Space` `Enter` `Esc` 와 `F`(전체 화면) `G`(목록) `N`(메모)을 스크롤할 것이 있든 없든 가져간다(입력창 안에서는 가져가지 않는다). 웹 버전에서도 이 키를 페이지가 써야 하면 `pptHtml.keepKeys = true` 를 둔다.
 
 **입력.** `<input>` `<textarea>` `<select>` `contenteditable`, 끌기(pointer events), `<dialog>`, `popover` 가 그대로 된다.
 
@@ -129,7 +133,7 @@ job 파일의 `testClicks` 에 적으면 숨은 슬라이드 쇼에서 실제로
 
 ## 9. 써 볼 만한 것들
 
-예시 덱 "별마루 천문대"(지어낸 내용, `ppt-html_예시덱\7_최신웹_천문대`)에서 실제로 돌려 본 것:
+예시 덱 "별마루 천문대"(지어낸 내용)에서 실제로 돌려 본 것이다. 그 덱은 스킬 폴더에 들어 있지 않으니(공개 예시 덱 모음: https://github.com/Krocean/ppt-html-examples) 아래 표는 기법의 목록으로 읽는다:
 
 | 기법 | 어디에 | 한 줄 |
 |---|---|---|
@@ -150,7 +154,7 @@ job 파일의 `testClicks` 에 적으면 숨은 슬라이드 쇼에서 실제로
 
 남는 제약(엔진이 아니라 "PowerPoint 안"이라서 생기는 것):
 - 슬라이드 한 장에 페이지 하나, 창 크기는 고정(확대만 된다). 페이지가 새 창을 열거나 파일을 내려받게 하지는 않는다.
-- Windows 용 PowerPoint 데스크톱 + 매크로 허용이 필요하다. 매크로가 꺼진 PC·Mac·웹 PowerPoint 에서는 정지 그림이고, 그런 곳에는 웹 버전(`.html`)을 준다(웹 버전도 쓴 그대로의 페이지를 쓴다).
+- 이 문서가 말하는 두 엔진은 Windows 용 PowerPoint 데스크톱 + 매크로 허용에서 돈다. Mac 과 매크로가 막힌 최신 Windows PowerPoint 에서는 같은 페이지가 Microsoft 365 대화형 콘텐츠 블록으로 돈다(빌드할 때 Python 이 있어 블록이 들어간 파일이면. 차이는 `mac-powerpoint.md`). 블록이 없는 파일과 웹·모바일 PowerPoint 에서는 정지 그림이고, 그런 곳에는 웹 버전(`.html`)을 준다(웹 버전도 쓴 그대로의 페이지를 쓴다).
 - WebView2 가 없는 PC 에서는 대비용 사본이 있는 장만 살아 있다.
 - 동시에 살아 있는 페이지는 10장까지다(장마다 브라우저 프로세스). 그보다 긴 덱에서는 오래 안 본 장부터 내려가고, 돌아오면 다시 불러온다(보관한 값은 그대로, 그 밖의 화면 상태는 처음으로).
 - 발표자 도구(두 화면)에서는 청중 화면에만 페이지가 뜬다. 슬라이드 전환 효과 중에는 페이지가 바로 나타난다.

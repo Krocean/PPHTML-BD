@@ -110,8 +110,8 @@ Details: [references/how-it-works.md](references/how-it-works.md).
 
 ## Requirements
 
-- **Building on Windows**: Windows 10 / 11. For the Mac copy of each page, also **Python 3.9+** (without it you get a warning and the slides show pictures on a Mac).
-- **Building on a Mac**: Python 3.9+ (`/usr/bin/python3` will do) and, for rendered previews, Chrome or Edge: `python3 scripts/portable_pptm.py -o deck.pptm first.html second.html`. The Windows host goes in automatically.
+- **Building on Windows**: Windows 10 / 11. For the Mac copy of each page, also **Python 3.9+**: `py` / `python` on PATH, a Python kept by uv, or the python.exe named by the `PPTHTML_PYTHON` environment variable (without it you get a warning and the slides show pictures on a Mac; `doctor.ps1` tells you whether one was found).
+- **Building on a Mac**: Python 3.9+ (`/usr/bin/python3` will do) and Chrome or Edge for the rendered previews and the page check before the build (without a browser the check is skipped and the builder says so): `python3 scripts/portable_pptm.py -o deck.pptm first.html second.html`. The Windows host goes in automatically.
 - The PowerPoint desktop app (Microsoft 365 or Office 2013 or later). PowerPoint for the web cannot build decks.
 - One of these coding agents:
 
@@ -225,7 +225,7 @@ The first time you ask it to build something, the agent asks **once**, before st
 | It doesn't work in the web chat (claude.ai, ChatGPT, Gemini) | It runs only in Claude Code, Codex and Gemini CLI. See Requirements. |
 | The agent doesn't seem to know the skill | Check that `SKILL.md` is at `%USERPROFILE%\.claude\skills\ppt-html\SKILL.md` (Claude Code) or `%USERPROFILE%\.agents\skills\ppt-html\SKILL.md` (Codex, Gemini CLI), then restart the agent. |
 | The HTML shows as a still picture | Make sure you are in the slide show (F5) and pressed [Enable Content]. For files received by mail or messenger, use [Unblock] in Properties. |
-| A deck I made earlier shows only pictures on a Mac | It was built before 3.2. `python3 scripts/upgrade_pptm.py --in-place deck.pptm` (Windows: `py -3 scripts\upgrade_pptm.py --in-place deck.pptm`) adds the Mac copy without rebuilding. |
+| A deck I made earlier shows only pictures on a Mac | The file has no Mac copy of its pages (built before 3.2, or on a PC without Python). `python3 scripts/upgrade_pptm.py --in-place deck.pptm` (Windows: `py -3 scripts\upgrade_pptm.py --in-place deck.pptm`) adds the Mac copy without rebuilding. |
 | Macros are blocked on my work PC | Company policy can't be bypassed. A current Microsoft 365 PowerPoint still runs the pages as interactive content blocks (when Python was on the build PC); otherwise use the web version `.html` built alongside. |
 | Still stuck | Open an [issue](https://github.com/Krocean/PPHTML-BD/issues) and paste the check result under "PC result". Asking the agent "run a full check with the ppt-html skill" produces it. Remove user names and paths. |
 

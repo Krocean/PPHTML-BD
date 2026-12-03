@@ -25,7 +25,7 @@
 
 | 항목 | 뜻 |
 |---|---|
-| `deck` | 올릴 대상 PPT. 없으면 새 PPT를 만든다(이때 모든 페이지는 새 슬라이드). |
+| `deck` | 올릴 대상 PPT. 없으면 새 PPT를 만든다(이때 모든 페이지는 새 슬라이드다. `pages[].slide` 에 번호를 주면 그 슬라이드가 없어서 종료 코드 3 으로 멈추니 생략하거나 `"new"` 로 둔다). |
 | `mac` | 기본값 `true`: 각 페이지를 같은 HTML 영역에 Microsoft 365 대화형 콘텐츠로도 넣어, 같은 PPTM이 PowerPoint for Mac에서도 움직이게 한다(제작 PC에 Python 3.9 이상 필요, 없으면 경고만 하고 Windows용으로 만든다). `false`면 넣지 않는다. 명령에서는 `-NoMac`. 결과는 `result.json`의 `mac.blocks`. [Mac에서 열기](mac-powerpoint.md) |
 | `portable` | `true`이면 Windows 제작기가 HTML을 Microsoft 365 대화형 콘텐츠로만 담은(VBA 없는) PPTM을 만든다. 명령에서는 `-Portable`이다. 이 경로의 쇼 실측 여부는 `result.json`의 `portable.slideShowVerified`에 표시된다. [사용 범위](mac-powerpoint.md) |
 | `out` | 결과 `.pptm`. 없으면 `덱이름_HTML.pptm`(덱 옆) 또는 첫 HTML 옆. |
@@ -33,7 +33,7 @@
 | `slideSize` | 새 PPT의 크기: `"16:9"`(기본), `"4:3"`, `"1200x675"`(pt). |
 | `pages[].html` | HTML 파일. |
 | `pages[].slide` | 슬라이드 번호(1부터). `"new"` 또는 생략이면 맨 뒤에 빈 슬라이드를 추가해 꽉 채운다. |
-| `pages[].area` | 생략: 그 슬라이드에 `{{html:...}}` 표식 도형(또는 이전 빌드의 HTML 영역)이 있으면 그 자리, 없으면 슬라이드 전체. `"full"`: 무조건 전체. 객체: `left/top/width/height` 를 pt 숫자 또는 `"35%"`(슬라이드 대비)로. |
+| `pages[].area` | 생략: 그 슬라이드에 `{{html:...}}` 표식 도형(또는 이전 빌드의 HTML 영역)이 있으면 그 자리, 없으면 슬라이드 전체. `"full"`: 무조건 전체. `"marker"`: 표식 도형의 자리에만(표식이 없으면 종료 코드 3). 객체: `left/top/width/height` 를 pt 숫자 또는 `"35%"`(슬라이드 대비)로. |
 | `settleMs` | 정지 그림을 찍기 전 대기(ms). 시작 애니메이션이 길면 늘린다. |
 | `pictureScale` | 정지 그림을 캔버스의 몇 배로 그릴지(1~4, 기본 2). 4K 화면에서 매크로 없이 볼 때도 또렷해야 하면 3. 파일은 커진다. |
 | `shotWidth` | 쇼 실측 그림의 폭(기본 1600 으로 줄임). 원본 해상도로 선명도를 확인하려면 `8000`. |
@@ -60,7 +60,7 @@
 | 길게 누르기 | `{ "slide": 3, "x": 1174, "y": 38, "hold": 800 }` (ms 동안 누르고 있다가 뗀다) |
 | 끌기 | `{ "slide": 3, "x": 205, "y": 321, "to": [380, 321] }` (`hold` 를 함께 주면 그만큼 누르고 있다가 끈다) |
 | 글자 넣기 | `{ "slide": 3, "text": "ABC" }` (앞의 누르기로 글자 넣을 곳을 정한 뒤. 입력창과 `contenteditable` 모두) |
-| 휠 | `{ "slide": 2, "x": 640, "y": 360, "wheel": 760 }` (그 자리에서 760px 만큼 아래로. 음수는 위로. 최신 엔진만) |
+| 휠 | `{ "slide": 2, "x": 640, "y": 360, "wheel": 760 }` (그 자리에서 760px 만큼 아래로. 음수는 위로. 최신 엔진만: 기존 엔진의 쇼 시험에서는 이 항목이 그 자리 누르기로 바뀐다) |
 | 키 | `{ "slide": 3, "key": 13 }` (가상 키 코드. 기존 엔진의 숨은 쇼에서는 페이지에 닿지 않는 키가 있다) |
 | 값 읽기 | `{ "slide": 3, "eval": "document.getElementById('n').textContent" }` (그 페이지 안에서 계산한 값이 보고에 `eval: 식 => 값` 으로 나온다) |
 
