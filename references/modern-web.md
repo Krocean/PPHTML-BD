@@ -54,6 +54,7 @@ pptHtml.next(); pptHtml.prev(); pptHtml.gotoSlide(3);   // 슬라이드 넘기�
 window.addEventListener("pptshow", fn);                 // 이 장이 화면에 나올 때마다 (처음 포함)
 window.addEventListener("ppthide", fn);                 // 화면에서 나갈 때
 pptHtml.saveState(text); pptHtml.loadState();           // 발표 자료 안에 남길 글자(고친 내용, 고른 값). 저장하면 파일에 남는다
+pptHtml.addShapes(spec, "here" | "new" | 3);            // 쇼 중에 PowerPoint 도형을 만든다(최신 엔진. 다른 곳에서는 false). 답은 "pptshapes" 이벤트: shapes.md 5장
 pptHtml.engine;                                         // "modern" | (기존 엔진과 웹 버전에서는 없음: 어디서 도는지는 host 로 가린다)
 pptHtml.host;                                           // "powerpoint" | "web"(웹 버전) | "preview"(빌드 중) | "native"(Mac 공유본: 넘기기는 아무 일도 안 함, mac-powerpoint.md)
 pptHtml.deck;                                           // { n, total, slides: [{ n, title, thumb }] }

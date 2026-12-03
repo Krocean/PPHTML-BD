@@ -12,6 +12,7 @@
 6. 이 스킬이 조심하는 것
 7. 유지보수: 스크립트·VBA·하네스를 고칠 때 함께 고칠 것
 8. 실측한 것 / 못 한 것
+9. 도형 엔진 (3.5): HTML 을 PowerPoint 도형으로, 쇼 중 추가, 영역 위의 도형
 
 ## 1. 슬라이드 위에서 HTML이 도는 원리
 
@@ -145,7 +146,7 @@ VBA 개체 모델 접근은 보통 막혀 있으므로(보안 설정을 바꾸�
 - 작업 폴더: `%LOCALAPPDATA%\ppt-html\work\<종류-시각>` (3일 지나면 자동 삭제). 실행 기록은 그 안의 `run\`.
 
 **줄 세우기 (3.4).** 숨은 PowerPoint 는 PC 에 하나뿐이라, 그것을 쓰는 명령은 차례로 돈다. 예전에는 "한 번에 하나만 돌린다"는 약속뿐이어서, 여러 세션·에이전트가 함께 쓰면 뒤에 온 명령이 앞 명령의 숨은 PowerPoint 를 정리해 그 빌드를 죽인다.
-- 잠그는 것: `html2ppt.ps1` · `ppt2html.ps1` · PPT 를 넣은 `get-style.ps1` · `doctor.ps1 -Full` (`smooth.ps1` 은 `html2ppt.ps1` 을 불러서 선다). 시작할 때 이름 있는 뮤텍스 **`ppt-html-hidden-powerpoint`** 를 잡고 끝날 때 놓는다(`lib\common.ps1` 의 `Enter-HdQueue` / `Exit-HdQueue`).
+- 잠그는 것: `html2ppt.ps1` · `html2shapes.ps1` · `ppt2html.ps1` · PPT 를 넣은 `get-style.ps1` · `doctor.ps1 -Full` (`smooth.ps1` 은 `html2ppt.ps1` 을 불러서 선다). 시작할 때 이름 있는 뮤텍스 **`ppt-html-hidden-powerpoint`** 를 잡고 끝날 때 놓는다(`lib\common.ps1` 의 `Enter-HdQueue` / `Exit-HdQueue`).
   죽은 명령이 남긴 뮤텍스(`AbandonedMutexException`)는 잡은 것으로 본다. 누가 잡았는지는 `%LOCALAPPDATA%\ppt-html\hd\queue.txt` 에 적어 둔다(알려 주는 용도일 뿐이고, 줄 자체는 뮤텍스다).
   줄을 잡은 명령이 부른 스킬의 다른 명령은 부모를 기다리지 않는다: `doctor.ps1 -Full` 은 자식 빌드에 `PPTHTML_QUEUE_HELD=<자기 PID>` 를 넘긴다.
 - 잠그지 않는 것: `check-html.ps1` · `new-deck.ps1` · `new-theme.ps1` · 주소·HTML·그림을 넣은 `get-style.ps1` (PowerPoint 를 쓰지 않는다).
@@ -163,14 +164,14 @@ VBA 개체 모델 접근은 보통 막혀 있으므로(보안 설정을 바꾸�
 ppt-html/
   SKILL.md   VERSION
   scripts/
-    html2ppt.ps1  smooth.ps1  ppt2html.ps1  check-html.ps1  new-deck.ps1  get-style.ps1  new-theme.ps1  doctor.ps1  pack.ps1  hd.ps1  star.ps1      ← 실행하는 것 (Windows)
+    html2ppt.ps1  html2shapes.ps1  smooth.ps1  ppt2html.ps1  check-html.ps1  new-deck.ps1  get-style.ps1  new-theme.ps1  doctor.ps1  pack.ps1  hd.ps1  star.ps1      ← 실행하는 것 (Windows)
     portable_pptm.py  upgrade_pptm.py      ← Python 으로 실행하는 것: Mac(과 PowerPoint 없는 기기)의 제작기, 예전 덱을 양쪽용으로 바꾸는 변환기
     native_slides.py  font_pack.py         ← 위 둘과 html2ppt.ps1 이 쓰는 모듈(대화형 콘텐츠 블록 넣기, 글꼴 묶음)
     lib/     공통 모듈과 단계별 자식 스크립트 (pages·modern 페이지 준비(기존 엔진·최신 엔진), edge 도구, fonts 글꼴, render 렌더, webdeck/webcheck 웹 버전, deck_* PowerPoint 작업, style 테마 계산, deck_style PPT 디자인 읽기)
     cs/      DeskKit(숨은 데스크톱·창)  HtmlPrep(HTML 준비·검사)  VbaKit(VBA 프로젝트 쓰기)  EdgeKit(Edge 조종)  FontKit(글꼴 파일 읽기)  ImgKit(그림 비교·모아 보기)
-    vba/     modInline.bas  modWv2.bas  frmInline.frm  clsAppEvents.cls  clsDomBridge.cls   ← 덱에 들어가는 코드의 원본 (modWv2 = 최신 엔진)
+    vba/     modInline.bas  modWv2.bas  modShapes.bas  frmInline.frm  clsAppEvents.cls  clsDomBridge.cls   ← 덱에 들어가는 코드의 원본 (modWv2 = 최신 엔진, modShapes = 도형 엔진)
   assets/
-    kit/                    디자인 키트: theme-*.css 17종(+ themes.json, themes.png), kit.css, kit.js, kit-deck.js(덱 도구)
+    kit/                    디자인 키트: theme-*.css 17종(+ themes.json, themes.png), kit.css, kit.js, kit-deck.js(덱 도구), kit-shapes.js(페이지를 도형 설명으로 읽는 것)
     templates/              키트로 만든 예시 페이지 23종 + index.json(템플릿·테마·묶음 목록) + gallery.png(모습)
     page-blank.html         빈 페이지의 출발점(new-deck.ps1 -Blank 가 쓴다)
     specimen.html           테마 미리보기에 쓰는 견본 화면   design-template.md  get-style 이 채우는 design.md 의 틀
@@ -287,3 +288,37 @@ v3.4 에서 실측 못 함: 실제로 느린 PC 에서의 `ph-lite`, 장을 넘�
 
 실측 못 함: 실제 웹 주소로 `get-style.ps1` 을 돌리는 것(로컬 HTML 파일로만 확인), 남이 만든 크고 복잡한 레퍼런스(수십 장 PPT, 프레임워크로 만든 사이트), 레퍼런스의 CSS 를 그대로 쓰거나 PPT 템플릿을 바탕 덱으로 쓰는 "그대로 가져오기" 흐름, 실제 모니터에서 사람이 누르는 것, 받은 파일의 [콘텐츠 사용] 직후 첫 쇼, `<input>` 입력창과 한글 입력기 조합, Enter 로 글자 고치기 끝내기(숨은 쇼에서는 키가 페이지에 닿지 않았다), 설명 풍선(마우스 올리기), 마우스를 구석으로 가져갔을 때 도구 막대가 나타나는 것(코드로만 넣음. 숨은 쇼에서는 마우스 움직임을 흉내 내지 않았다), PowerPoint를 닫을 때 저장을 묻는 대화 상자(저장 자체는 확인), 사용자가 Esc 로 쇼를 끝냈을 때의 그림 갱신(시험은 프로그램으로 쇼를 끝냈다), 웹 버전 안에서의 고치기·보관(PowerPoint에서 고친 것이 웹 버전에 나오는 것만 확인), 테마 12종의 쇼 실행(그림으로만 확인. 그중 `material`·`carbon-dark`·`primer-dark` 는 위 6장의 사정으로 다른 폴더의 사본으로 그렸다), 발표자 도구 두 화면, 배율이 다른 두 모니터, 32비트 Office, Office 2013~2021/Microsoft 365, Windows 10, 다른 보안 정책의 PC, Edge가 정책으로 막힌 PC.
 자동 변환은 위 두 장과 같은 흔한 배치에서 확인한 것이다. 남의 HTML은 저마다 다르므로 비교 그림을 보는 단계를 건너뛰지 않는다.
+
+## 9. 도형 엔진 (3.5)
+
+쓰는 법과 설명(JSON) 형식은 `shapes.md`. 여기는 고칠 때 알아야 할 것이다.
+
+**조각 셋.**
+- `assets\kit\kit-shapes.js` — 페이지 읽기(`window.PHShapes`). 살아 있는 페이지를 브라우저가 배치한 그대로 요소의 목록으로 적는다: `plan()`(어떤 페이지 그림이 필요한지), `bare(mode)`(글자를 뺀 화면 / 배경만 / 표시한 요소의 속을 뺀 화면), `walk(options)`(설명), `screens()` · `scroll(i)`(긴 페이지), `bars(false)`(스크롤 막대 숨김), `send()`(쇼 중에 보내기).
+  ASCII 만, 새 문법 없이 쓴다(기존 엔진에서 불러도 페이지가 멈추지 않아야 한다).
+- `scripts\vba\modShapes.bas` — 엔진. 제 JSON 읽기(객체·목록이 `Collection` 이 된다. 참조 없음), `InlineHtml_Shapes`(매크로 입구), `ShapesDraw`(한 설명을 한 슬라이드에), `DrawBox` · `DrawText` · `DrawPicture` · `PagePiece` · `DrawLine` · `DrawTable`, `InlineHtml_ShapesInfo`(그린 것을 글로).
+- `scripts\vba\modInline.bas` 의 "shapes" 부분 — `InlineHtml_PageShapes`(변환기가 부른다: 페이지에서 `walk` 를 돌려 받은 설명을 다른 프레젠테이션에 그린다), `PageAddShapes`(페이지가 보낸 `"shapes"` 메시지), `OverText`(영역 위 도형의 그림).
+
+**`html2shapes.ps1` 의 흐름.** ① `html2ppt.ps1 -NoTest -KeepHidden` 으로 페이지를 버릴 `.pptm` 에 담는다(최신 엔진, Mac 블록 없음). ② 자식 `lib\shapes_run.ps1` 이 숨은 PowerPoint 에서 그 덱의 쇼를 돌린다(덱에 태그 `HtmlOver = "0"`). 장마다: 살아날 때까지 기다림 → 스크롤 막대 숨김 → `plan()` → 필요한 페이지 그림을 `InlineHtml_Snap` 으로 찍음(글자 뺀 것, 배경만, 속을 뺀 것, 그대로) → `InlineHtml_PageShapes` → 결과 슬라이드를 PNG 로. ③ 저장.
+`-Spec` 은 브라우저 없이, 실행부만 든 빈 `.pptm` 을 열어 `InlineHtml_Shapes` 를 부른다. 환경 변수 `PPTHTML_SHAPES_DUMP=1` 이면 `shots` 폴더에 읽은 설명(`spec_slide_NN.json`)과 그려진 도형 목록(`info_slide_NN.txt`)이 남는다.
+
+**쇼 중 추가.** 페이지의 `pptHtml.addShapes` 는 `"shapes"` 메시지를 보내고(`assets\harness-tail-wv.txt`), `InlineWvMsg` 가 `PageAddShapes` 를 불러 그린 뒤 결과를 `"shapes:…"` 로 돌려준다(하네스가 `pptshapes` 이벤트로 바꾼다). 페이지가 쓴 설명은 파일 경로를 줄 수 없고(`allowFiles = False`) 요소 800개·쇼당 300번·새 슬라이드 60장까지다. 다른 세 하네스의 `addShapes` 는 `false` 만 돌려준다.
+
+**영역 위의 도형.** `StartView` 가 페이지 문서를 쓸 때 `OverText(n)` 이 그 슬라이드에서 `htmlArea` 보다 위에 있고 영역과 겹치는 도형을 그림 한 장으로 내보내 페이지 파일 폴더에 두고, `window.__ihOver = "파일|left|top|width|height"`(영역 대비 퍼센트)를 문서 머리에 넣는다. 하네스의 `over()` 가 `#ihOver`(`position: fixed`, `pointer-events: none`, `data-noshape`)에 그 그림을 띄운다. `addShapes` 뒤에는 `"over:…"` 메시지로 새 그림을 보낸다.
+`ShapeRange.Export`(숨은 멤버, 2 = PNG)는 도형들의 합친 범위를 윤곽선·그림자·광선까지 넣어 내보내고 둘레는 투명하다. 그 범위는 도형의 값만으로는 알 수 없으므로, 어림한 범위를 덮는 **보이지 않는 상자**(채우기·선 없음)를 잠깐 더해 함께 내보낸다: 그림 = 그 상자다. 그림이 상자보다 크게 나오면(어림이 모자람) 상자를 크게 잡아 한 번 더 한다. 화소는 `ScaleWidth ÷ 슬라이드 폭 × 4/3` px/pt. 끝나면 상자를 지우고 `Saved` 를 되돌린다(3094 × 1974 px 에 0.14초).
+쇼 뒤에 고친 장의 정지 그림을 다시 찍을 때는 이 그림을 넣지 않는다(도형이 슬라이드에 그대로 있으므로).
+
+**실측해서 엔진에 넣은 것** (PowerPoint 16.0.17932 64비트. 다시 재지 않아도 된다):
+- 슬라이드 960 × 540pt = 캔버스 1280 × 720px(0.75pt/px). 숨은 쇼의 `devicePixelRatio` 는 3.
+- 그러데이션 각도는 PowerPoint 에서 "오른쪽으로"가 0 이고 도형과 함께 늘어난다 → `Atan2(sin·h, cos·w)`. 두 색만 주면 가운데가 브라우저보다 밝다 → 1/4 · 1/2 · 3/4 에 섞은 색을 넣는다.
+- 그림에는 투명도가 없다(`PictureFormat.Transparency` 없음) → 그림으로 채운 사각형. `AddPicture` 는 큰 그림을 슬라이드에 맞춰 줄이는데 자르기 값은 원래 크기 기준이다 → 먼저 `ScaleHeight 1, msoTrue`.
+- 글줄: 한 줄의 칸 = 1.2 × 크기, 기준선 = 줄 위 + 크기 × 0.81(Consolas 0.786). 줄 간격을 주면 크기보다 클 때 가운데, 작을 때 아래에 선다.
+- 한국어로 표시된 조각 안의 따옴표·줄표는 동아시아 글꼴로 그려진다 → 한글·한자가 없는 조각은 영어로 표시하고, 한국어 조각 안의 문장부호는 따로 나눈다.
+- 브라우저의 굵기별 글꼴(Segoe UI Semibold 등)은 PowerPoint 에서 별개의 글꼴 이름이다. 글꼴 "미설치" 판정은 그 글꼴의 영어·한글 이름을 모두 본다.
+- WebView2 의 화면 그림은 모니터의 색 프로파일로 바뀐다 → 숨은 PowerPoint 에서는 `--force-color-profile=srgb` 로 띄운다(`modWv2.bas`).
+- 실행부는 페이지의 내용 폭을 캔버스 폭에 맞춰 확대율을 고친다. 스크롤 막대가 생기면 창이 1287 × 724 가 된다 → 읽는 동안 막대를 숨긴다.
+- PowerPoint 는 **도형의 가장자리를 화소에 맞추고 그림은 부드럽게 줄인다.** 페이지 그림 조각이 이웃 도형을 한 번 더 그리면 반 화소 어긋나 보인다 → 조각은 그 요소의 상자만 자르고, 둥근 모서리와 그림자는 PowerPoint 의 것으로 준다.
+- Chrome 의 글머리는 화면 화소로 그린다: 지름 = floor((floor(round(ascent × dpr) × 2/3) + 1) / 2) 화소.
+- VBA: `And` 는 양쪽을 다 계산한다(조건은 겹친 `If` 로), 프로시저는 처음 불릴 때 컴파일된다(오류가 그때 난다), 한 줄 1,000자 이하.
+
+**고친 뒤에는** `dev\make-vba-asset.ps1` 로 `assets\vbaProject.bin` 을 다시 만들고(`dev\test_portable_pptm.py` 가 원본과 맞는지 본다), 시험 페이지 몇 장을 `html2shapes.ps1` 로 돌려 `shapes_slide_NN.png` 와 `page_slide_NN.png` 를 견준다. 확인한 범위는 `shapes.md` 9장.

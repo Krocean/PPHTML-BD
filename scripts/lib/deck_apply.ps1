@@ -67,8 +67,9 @@ try {
     $pic.Left = [single]$p.left; $pic.Top = [single]$p.top; $pic.Width = [single]$p.width; $pic.Height = [single]$p.height
     if ($z -gt 0) { $guard = 0; while ([int]$pic.ZOrderPosition -gt $z -and $guard -lt 500) { $pic.ZOrder(3); $guard++ } }
     [void]$slide.Tags.Add('HtmlPage', [string]$p.n)
-    # other shapes under the area: during the show the live page is always on top of them
-    $under = @()
+    # other shapes where the area is: during the show the live page is on top of those under it; those above it are
+    # shown over the live page by the modern engine (as one picture of them)
+    $under = @(); $over = @(); $zArea = [int]$pic.ZOrderPosition
     $aL = [double]$pic.Left; $aT = [double]$pic.Top; $aR = $aL + [double]$pic.Width; $aB = $aT + [double]$pic.Height
     for ($k = 1; $k -le $slide.Shapes.Count; $k++) {
       $sh = $slide.Shapes.Item($k)
@@ -83,10 +84,11 @@ try {
         $whole = ($sL -ge $aL - 1 -and $sT -ge $aT - 1 -and $sR -le $aR + 1 -and $sB -le $aB + 1)
         $label = [string]$sh.Name
         if ($txt) { if ($txt.Length -gt 30) { $txt = $txt.Substring(0, 30) + '...' }; $label += " `"$txt`"" }
-        $under += ($label + $(if ($whole) { ' (hidden)' } else { ' (partly covered)' }))
+        if ([int]$sh.ZOrderPosition -gt $zArea) { $over += $label }
+        else { $under += ($label + $(if ($whole) { ' (hidden)' } else { ' (partly covered)' })) }
       } catch {}
     }
-    $placed += [pscustomobject][ordered]@{ n = $p.n; slide = [int]$slide.SlideIndex; left = [double]$pic.Left; top = [double]$pic.Top; width = [double]$pic.Width; height = [double]$pic.Height; covers = @($under) }
+    $placed += [pscustomobject][ordered]@{ n = $p.n; slide = [int]$slide.SlideIndex; left = [double]$pic.Left; top = [double]$pic.Top; width = [double]$pic.Width; height = [double]$pic.Height; covers = @($under); over = @($over) }
     L ("page {0} -> slide {1} at {2:N1},{3:N1} {4:N1}x{5:N1} pt" -f $p.n, $slide.SlideIndex, $pic.Left, $pic.Top, $pic.Width, $pic.Height)
   }
   [void]$pres.Tags.Add('InlineHtml', '1')

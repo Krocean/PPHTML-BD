@@ -9,7 +9,7 @@ $out = Join-Path $skill 'assets\vbaProject.bin'
 [void](New-VbaProject $out)
 # The same digest as portable_pptm.vba_sources_hash: name, a line feed and the text (LF line ends), per module.
 $data = New-Object IO.MemoryStream
-foreach ($m in 'modInline.bas', 'modWv2.bas', 'clsAppEvents.cls', 'clsDomBridge.cls', 'frmInline.frm') {
+foreach ($m in 'modInline.bas', 'modWv2.bas', 'modShapes.bas', 'clsAppEvents.cls', 'clsDomBridge.cls', 'frmInline.frm') {
   $text = [IO.File]::ReadAllText((Join-Path $skill "scripts\vba\$m"), [Text.Encoding]::UTF8).Replace("`r`n", "`n")
   $bytes = [Text.Encoding]::UTF8.GetBytes($m + "`n" + $text)
   $data.Write($bytes, 0, $bytes.Length)

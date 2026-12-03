@@ -40,7 +40,7 @@ function Initialize-HtmlPrep {
 function New-VbaProject([string]$OutFile) {
   if (-not ('OleKit.VbaProj' -as [type])) { Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $script:HdScripts 'cs\VbaKit.cs'))) }
   $src = Join-Path $script:HdScripts 'vba'
-  $mods = @('modInline.bas', 'modWv2.bas', 'clsAppEvents.cls', 'clsDomBridge.cls', 'frmInline.frm')
+  $mods = @('modInline.bas', 'modWv2.bas', 'modShapes.bas', 'clsAppEvents.cls', 'clsDomBridge.cls', 'frmInline.frm')
   foreach ($m in $mods) {
     $t = [IO.File]::ReadAllText((Join-Path $src $m))
     foreach ($ch in $t.ToCharArray()) { if ([int]$ch -gt 127) { throw "VBA source $m contains a non-ASCII character" } }

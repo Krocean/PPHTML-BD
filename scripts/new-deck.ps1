@@ -165,7 +165,7 @@ try {
     Write-JsonFile $jobFile $job
   }
   Say "Deck project: $root"
-  Say "  kit\            theme '$themeName', kit.css, kit.js, kit-deck.js (a toolbox: use what helps, leave the rest)"
+  Say "  kit\            theme '$themeName', kit.css, kit.js, kit-deck.js, kit-shapes.js (a toolbox: use what helps, leave the rest)"
   if ($designOut) { Say "  design\         design.md (the look to keep to), reference pictures, style.json" }
   foreach ($f in $made) { Say "  pages\$f" }
   foreach ($f in $kept) { Say "  pages\$f   (already there, kept; -Force overwrites)" }

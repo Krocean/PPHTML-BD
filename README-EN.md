@@ -45,7 +45,7 @@ There are two usual ways to make a deck with AI: HTML slides you open in a brows
 | Where you present | browser | PowerPoint | PowerPoint slide show |
 | Scrolling, inputs, canvas, WebGL | yes | PowerPoint animations and transitions only | yes, inside the slide show |
 | Drop into an existing PPT deck | opens separately | yes | yes, on any slide, in any area |
-| Edit as shapes in PowerPoint | no | yes | not the HTML slides (ask the agent, or use the pencil during the show) |
+| Edit as shapes in PowerPoint | no | yes | not the HTML slides (ask the agent, or use the pencil during the show); the same page can also be converted to a `.pptx` of shapes |
 
 It fits when people ask you for "a PowerPoint file" but you want the screen to behave like the web. If the deck has to be hand-edited shape by shape, a native-shape generator is the better choice.
 
@@ -91,6 +91,13 @@ It fits when people ask you for "a PowerPoint file" but you want the screen to b
 ### 7. Sharing and diagnostics
 - Packs the `.pptm`, the web version and a read-me into a share folder and zip.
 - `doctor.ps1` checks whether a PC can run it; `pack.ps1` zips the skill for someone else.
+
+### 8. HTML to editable PowerPoint shapes (3.5)
+- `html2shapes.ps1` redraws the same HTML page as boxes, text boxes, pictures, lines and tables in a `.pptx`: no macros, and the text and shapes can be edited in PowerPoint. Effects PowerPoint has no shape for (glass, canvas and the like) are cut out of the browser's own picture of the page.
+- Elements can be put into any slide of an existing deck, in any area ("three cards on the right of slide 3"). The original file is not changed.
+- A page can add PowerPoint shapes during the show (`pptHtml.addShapes`), so the result of a vote stays on a slide.
+- PowerPoint shapes placed above a live HTML slide (a logo, a page number, a note) are seen during the show.
+- Details (Korean): [references/shapes.md](references/shapes.md).
 
 ## How it works
 

@@ -334,7 +334,7 @@ End Sub
 
 ' Starts the engine (once). False when WebView2 cannot be used on this PC: WvWhy says why.
 Public Function WvStart() As Boolean
-    Dim udf As String, hr As Long, t0 As Single, extra As String
+    Dim udf As String, hr As Long, t0 As Single, extra As String, attempt As Long
     If mEnv <> 0 Then
         WvStart = True
         Exit Function
@@ -368,23 +368,41 @@ Public Function WvStart() As Boolean
     MakeFolders udf
     ' sound and video may start without a click, as in a presentation one expects
     extra = "--autoplay-policy=no-user-gesture-required"
-    SetEnvironmentVariableW StrPtr("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"), StrPtr(extra)
-    mEnvDone = False
-    mEnvHr = 0
-    hr = CreateCoreWebView2EnvironmentWithOptions(0, StrPtr(udf), 0, mObjEnv)
-    SetEnvironmentVariableW StrPtr("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"), 0
-    If hr <> 0 Then
-        mWhy = "the engine did not start (" & Hex$(hr) & ")"
-        mEnvFailed = True
-        Exit Function
-    End If
-    t0 = Timer
-    Do While Not mEnvDone And ElapsedSince(t0) < 20
-        DoEvents
-        Sleep 2
-    Loop
+    ' The build tool's hidden PowerPoint (the one with a profile of its own) draws in sRGB whatever the colour
+    ' profile of the display, so that the pictures it takes of the pages have the colours the pages ask for
+    ' (html2shapes.ps1 cuts pieces out of them and puts them next to shapes in those colours).
+    If Len(Environ$("PPTHTML_WV2_DATA")) > 0 Then extra = extra & " --force-color-profile=srgb"
+    For attempt = 1 To 4
+        SetEnvironmentVariableW StrPtr("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"), StrPtr(extra)
+        mEnvDone = False
+        mEnvHr = 0
+        hr = CreateCoreWebView2EnvironmentWithOptions(0, StrPtr(udf), 0, mObjEnv)
+        SetEnvironmentVariableW StrPtr("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"), 0
+        If hr = 0 Then
+            t0 = Timer
+            Do While Not mEnvDone And ElapsedSince(t0) < 20
+                DoEvents
+                Sleep 2
+            Loop
+        Else
+            mEnvHr = hr
+        End If
+        If mEnv <> 0 Then Exit For
+        ' 8007139F: a browser of this profile that was started another way (a presentation built by an earlier
+        ' version) has not gone yet: it goes within a moment
+        If mEnvHr <> &H8007139F Then Exit For
+        t0 = Timer
+        Do While ElapsedSince(t0) < 1.5
+            DoEvents
+            Sleep 20
+        Loop
+    Next attempt
     If mEnv = 0 Then
-        mWhy = "the engine did not answer (" & Hex$(mEnvHr) & ", done=" & mEnvDone & ")"
+        If hr <> 0 Then
+            mWhy = "the engine did not start (" & Hex$(hr) & ")"
+        Else
+            mWhy = "the engine did not answer (" & Hex$(mEnvHr) & ", done=" & mEnvDone & ")"
+        End If
         mEnvFailed = True
         Exit Function
     End If

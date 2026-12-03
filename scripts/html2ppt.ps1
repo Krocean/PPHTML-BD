@@ -354,6 +354,12 @@ try {
       $list = (@($cov | Select-Object -First 6) -join '; ') + $(if ($cov.Count -gt 6) { "; and $($cov.Count - 6) more" } else { '' })
       Warn "Slide $($pl.slide): the HTML area lies over existing slide content, which the live page hides or cuts during the show: $list. Move or shrink the area (or those shapes) unless that is intended."
     }
+    $ov = @($pl.over | Where-Object { $_ })
+    if ($ov.Count -gt 0) {
+      $list = (@($ov | Select-Object -First 6) -join '; ') + $(if ($ov.Count -gt 6) { "; and $($ov.Count - 6) more" } else { '' })
+      if ($Portable -or $Engine -eq 'classic') { Warn "Slide $($pl.slide): these shapes lie above the HTML area, but the live page hides them during the show (only the modern engine on Windows shows them over a live page): $list." }
+      else { Note "slide $($pl.slide): shapes above the HTML area stay visible during the show: the live page shows a picture of them over itself (modern engine on Windows; a still picture, so no animation and no click action of theirs; the classic engine and PowerPoint for Mac hide them): $list" }
+    }
   }
 
   $final = Join-Path $work 'final.pptm'

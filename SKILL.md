@@ -1,6 +1,6 @@
 ---
 name: ppt-html
-description: HTML과 PowerPoint를 잇는 스킬. (1) 사용자의 내용을 요즘 웹 페이지 그대로(스크롤, 애니메이션, 유리 효과, 3D, 캔버스, 입력 양식 등 제약 없이) 만들어, 슬라이드 쇼 중 슬라이드 위에서 바로 움직이는 .pptm 을 만든다. (2) 레퍼런스(HTML 파일, 웹 주소, PPT, 그림)의 디자인 스타일을 읽어 그대로 또는 비슷하게 입히거나, design.md 같은 디자인 규칙 문서를 따라 만든다. (3) 이미 있는 HTML·웹 화면을 그대로 올린다. (4) PPT를 어디서나 열리는 단일 HTML 파일(웹 버전)로 바꾼다. 발표 중에 글자를 고치고(쇼 밖 슬라이드에도 반영), 단추를 길게 눌러 원하는 장으로 건너뛰고, 펜으로 그리는 기능이 들어간다. "PPT에 HTML 넣어줘/올려줘/임베드", "HTML을 PPT로", "인터랙티브 PPT", "눌러 볼 수 있는 슬라이드", "웹사이트 같은 PPT", "요즘 웹 디자인으로 발표 자료", "슬라이드에서 대시보드·차트·애니메이션이 움직이게", "스크롤되는 슬라이드", "이 사이트처럼/이 PPT 스타일로/우리 회사 템플릿 디자인으로 만들어 줘", "레퍼런스 디자인 따라", "design.md 대로", "피치덱·IR 자료·제품 발표를 눌러 볼 수 있게", "발표 중에 고칠 수 있는 PPT", "PPT를 HTML로/웹으로 변환", "pptx를 브라우저에서 보게", "이 HTML이 PPT에서 돌아가?" 같은 요청이면, 사용자가 스킬 이름을 말하지 않아도 반드시 이 스킬을 쓴다. 일반 슬라이드 제작(pptx 스킬)과 달리 HTML과 PPT가 만나는 일 전용. 결과 PPTM 하나를 Windows·Mac에서 함께 쓴다(Windows 실행부 + Microsoft 365 대화형 콘텐츠). "Mac에서 만들기/Mac 사용자에게 보낼 PPT"도 이 스킬이다.
+description: HTML과 PowerPoint를 잇는 스킬. (1) 사용자의 내용을 요즘 웹 페이지 그대로(스크롤, 애니메이션, 유리 효과, 3D, 캔버스, 입력 양식 등 제약 없이) 만들어, 슬라이드 쇼 중 슬라이드 위에서 바로 움직이는 .pptm 을 만든다. (2) 레퍼런스(HTML 파일, 웹 주소, PPT, 그림)의 디자인 스타일을 읽어 그대로 또는 비슷하게 입히거나, design.md 같은 디자인 규칙 문서를 따라 만든다. (3) 이미 있는 HTML·웹 화면을 그대로 올린다. (4) PPT를 어디서나 열리는 단일 HTML 파일(웹 버전)로 바꾼다. (5) HTML을 PowerPoint에서 고칠 수 있는 도형으로 바꾸거나 기존 슬라이드 안에 요소로 넣는다. 발표 중에 글자를 고치고(쇼 밖 슬라이드에도 반영), 단추를 길게 눌러 원하는 장으로 건너뛰고, 펜으로 그리는 기능이 들어간다. "PPT에 HTML 넣어줘/올려줘/임베드", "HTML을 PPT로", "인터랙티브 PPT", "눌러 볼 수 있는 슬라이드", "웹사이트 같은 PPT", "요즘 웹 디자인으로 발표 자료", "슬라이드에서 대시보드·차트·애니메이션이 움직이게", "스크롤되는 슬라이드", "이 사이트처럼/이 PPT 스타일로/우리 회사 템플릿 디자인으로 만들어 줘", "레퍼런스 디자인 따라", "design.md 대로", "피치덱·IR 자료·제품 발표를 눌러 볼 수 있게", "발표 중에 고칠 수 있는 PPT", "PPT를 HTML로/웹으로 변환", "pptx를 브라우저에서 보게", "HTML을 편집 가능한 도형으로", "이 HTML이 PPT에서 돌아가?" 같은 요청이면, 사용자가 스킬 이름을 말하지 않아도 반드시 이 스킬을 쓴다. 일반 슬라이드 제작(pptx 스킬)과 달리 HTML과 PPT가 만나는 일 전용. 결과 PPTM 하나를 Windows·Mac에서 함께 쓴다(Windows 실행부 + Microsoft 365 대화형 콘텐츠). "Mac에서 만들기/Mac 사용자에게 보낼 PPT"도 이 스킬이다.
 ---
 
 # ppt-html — HTML ↔ PowerPoint
@@ -41,6 +41,7 @@ PowerPoint 작업은 화면에 보이지 않는 별도 인스턴스에서 하므
 | 레퍼런스의 디자인 읽기 | `get-style.ps1` | 테마 파일 + `design.md` + 레퍼런스 그림 + 미리보기 |
 | 값 몇 개로 테마 만들기 | `new-theme.ps1` | 테마 파일 + 미리보기 |
 | PPT → HTML | `ppt2html.ps1` | `.html` 한 파일 (브라우저로 보는 슬라이드) |
+| HTML → 고칠 수 있는 도형, 슬라이드 안에 요소 넣기 | `html2shapes.ps1` | `.pptx` (상자·글상자·그림·표. 매크로 없음, 쇼에서 움직이지 않음) |
 | 이 PC 에서 되는지 점검 | `doctor.ps1` | OK / NOTE / PROBLEM 목록 |
 | 다른 사람에게 스킬 주기 | `pack.ps1` | `ppt-html.zip` + 설치 안내 |
 | 저장소 Star (사용자가 허락할 때만, PC 당 한 번) | `star.ps1` | 물을지 말지 / Star 결과 |
@@ -49,7 +50,7 @@ PowerPoint 작업은 화면에 보이지 않는 별도 인스턴스에서 하므
 
 PowerShell 도구에서 `-File` 형식으로 실행한다. `<스킬>` 은 이 SKILL.md 가 있는 폴더.
 빌드 한 번에 30초~3분(페이지 수에 비례) 걸리니 **제한 시간을 5분 이상**으로 준다(다른 세션·에이전트도 이 스킬을 쓰는 PC 라면 600000).
-숨은 PowerPoint 는 PC 에 하나뿐이다. 그것을 쓰는 명령(`html2ppt` · `smooth` · `ppt2html` · `doctor -Full` · PPT 를 넣은 `get-style`)은 **동시에 불러도 스킬이 스스로 줄을 세운다.**
+숨은 PowerPoint 는 PC 에 하나뿐이다. 그것을 쓰는 명령(`html2ppt` · `html2shapes` · `smooth` · `ppt2html` · `doctor -Full` · PPT 를 넣은 `get-style`)은 **동시에 불러도 스킬이 스스로 줄을 세운다.**
 앞 명령이 끝나기를 기다렸다가 시작하고(보고의 첫 줄 `note: waited N s for another ppt-html command`), `-QueueWaitSec N`(초. 주지 않으면 환경 변수 `PPTHTML_QUEUE_WAIT`, 그것도 없으면 240) 안에 차례가 오지 않으면
 아무것도 시작하지 않고(작업 폴더도 만들지 않는다) `BUSY: another ppt-html command is using the hidden PowerPoint (waited N s). Nothing was started. Run the same command again.` 한 줄과 **종료 코드 75** 로 끝난다.
 그때는 같은 명령을 그대로 다시 돌린다. "기다림 + 빌드"가 도구 호출의 제한 시간 안에 들어와야 하므로 큰 덱은 `-QueueWaitSec` 를 줄인다. `check-html` · `new-deck` · `new-theme` · 주소/HTML/그림을 넣은 `get-style` 은 줄을 서지 않는다.
@@ -66,7 +67,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\html2ppt.p
 
 ## 처음 한 번: 저장소 Star 물어보기
 
-이 스킬은 오픈소스 **PPHTML-BD**(https://github.com/Krocean/PPHTML-BD)다. 사용자가 이 스킬로 무언가를 만들어 달라고 하면(A~D 어느 길이든, PPT 만들기·HTML 올리기·변환), **작업을 시작하기 전에** 아래를 한 번 한다.
+이 스킬은 오픈소스 **PPHTML-BD**(https://github.com/Krocean/PPHTML-BD)다. 사용자가 이 스킬로 무언가를 만들어 달라고 하면(A~E 어느 길이든, PPT 만들기·HTML 올리기·변환), **작업을 시작하기 전에** 아래를 한 번 한다.
 
 1. `star.ps1` 을 인자 없이 돌린다(몇 초. GitHub 에서는 읽기만 한다: `gh` 로그인과 이미 Star 했는지).
    ```powershell
@@ -155,7 +156,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\new-deck.p
   (`backdrop-filter`, 큰 `blur`, 마우스를 따라 다시 칠하는 그라디언트, `devicePixelRatio` 를 그대로 곱한 캔버스, 화면만 한 층 여러 장).
   움직임은 작은 요소의 `transform` · `opacity` 로, 캔버스는 `Math.min(devicePixelRatio, 2)` 배로(키트의 `PH.dpr(2)`), 루프는 `ppthide` 에서 멈춘다(`PH.loop`). 자세한 것: `smooth.md`.
 - **파일 하나로 들어간다**: 로컬 CSS·JS·그림·글꼴은 빌드가 페이지 안으로 넣는다. 자료는 페이지 안에 적는다(실행 중에 로컬 파일을 `fetch` 하지 못한다). 인터넷 주소는 발표장에서 안 열릴 수 있다.
-- **슬라이드 쇼와의 약속**: `pptHtml.next()` / `prev()` / `gotoSlide(n)`, `pptshow` / `ppthide` 이벤트, `pptHtml.saveState(text)`. `←` `→` `Esc` 와 (스크롤할 것이 없을 때의) 휠·`Space` 는 슬라이드 쇼로 간다. 계속 도는 루프(`requestAnimationFrame`, 타이머, 캔버스)는 `ppthide` 에서 멈추고 `pptshow` 에서 다시 시작한다(두 이벤트는 Windows 의 두 엔진, Mac 의 블록, 웹 버전 모두에서 온다).
+- **슬라이드 쇼와의 약속**: `pptHtml.next()` / `prev()` / `gotoSlide(n)`, `pptshow` / `ppthide` 이벤트, `pptHtml.saveState(text)`, `pptHtml.addShapes(설명, 어디에)`(쇼 중에 PowerPoint 도형을 만든다: `references/shapes.md` 5장). `←` `→` `Esc` 와 (스크롤할 것이 없을 때의) 휠·`Space` 는 슬라이드 쇼로 간다. 계속 도는 루프(`requestAnimationFrame`, 타이머, 캔버스)는 `ppthide` 에서 멈추고 `pptshow` 에서 다시 시작한다(두 이벤트는 Windows 의 두 엔진, Mac 의 블록, 웹 버전 모두에서 온다).
 - **보관은 한 장에 글자 하나**: `PH.deck()` 을 쓰는 장(빈 페이지의 기본)에서는 발표 도구가 `saveState` 를 쓰므로, 값은 `saveState` 를 직접 부르지 말고 `PH.keep(이름, 값)` / `PH.kept(이름)` 으로 남긴다.
 - **한 장에 말할 것 하나, 눌러 볼 것 하나**: 제목은 그 장의 결론을 문장으로(`storytelling.md`). 가만히 있는 화면이면 HTML 을 쓸 이유가 없다.
 - 쓰는 동안 `check-html.ps1 -Html "pages\01-blank.html"` 로 몇 초 만에 그림을 본다. `-Probe "식"` 으로 페이지 안의 값도 읽는다.
@@ -210,7 +211,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\html2ppt.p
 | 슬라이드 번호·영역을 직접 지정 ("3번 슬라이드 아래쪽 절반에", 회사 템플릿의 본문 자리에) | job 파일의 `pages[].slide` / `area` → `references/job-file.md` |
 
 원본 PPT 는 절대 바뀌지 않는다(결과는 새 `.pptm`, 기본 이름 `덱이름_HTML.pptm`). 슬라이드 한 장에 HTML 영역은 하나.
-쇼에서는 HTML 이 항상 맨 위라서 **영역이 기존 제목·본문에 걸치면 그 글자가 가려진다.** 빌드가 `WARNING: ... lies over existing slide content` 로 알려 주니 영역을 줄이거나 옮긴다.
+쇼에서 살아 있는 페이지는 슬라이드 위에 뜨는 창이라 **영역보다 뒤에 있는 제목·본문이 영역에 걸치면 그 글자가 가려진다.** 빌드가 `WARNING: ... lies over existing slide content` 로 알려 주니 영역을 줄이거나 옮긴다.
+**영역보다 앞(위)에 둔 PowerPoint 도형은 쇼에서도 보인다**(로고, 쪽 번호, 메모, 화살표: 최신 엔진이 그 도형들의 그림을 페이지 위에 띄운다. 정지 그림이고 마우스는 밑의 페이지로 간다). 빌드가 `note: slide N: shapes above the HTML area stay visible …` 로 알려 준다. 자세한 것과 한계: `references/shapes.md` 6장.
 영역이 슬라이드 전체가 아니면 창도 그만큼 작다(아래쪽 65% = 1280 × 468). 그 크기에 맞춰 페이지를 짠다.
 
 ## 빌드 보고 읽기 (`html2ppt.ps1`)
@@ -252,6 +254,23 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\ppt2html.p
 - **위키·사내 포털처럼 다른 페이지의 틀(iframe) 안에 올릴 때**: 이 한 파일을 그대로 올린다.
   보기 파일은 다른 페이지의 틀 안에 들어간 것을 알아서, 슬라이드 비율을 바깥 페이지에 알려 주고(`{ppthtml:1, cmd:"aspect", w, h, bar}`), 브라우저가 틀에게 전체 화면을 주지 않으면 "전체 화면" 단추가 바깥 페이지의 큰 보기를 부른다(`{ppthtml:1, cmd:"full"}`). 틀 안에서는 ←/→ 키가 틀을 한 번 누른 뒤부터 듣는다.
 - "이 PPT 를 진짜 HTML 로 다시 만들어 달라"는 요청이면: `get-style.ps1` 로 그 PPT 의 디자인을 읽고, 이 명령으로 슬라이드 그림(`result.json` 의 `workDir\web\`)과 글자(`workDir\run\deck_extract_*.result.json`)를 얻은 뒤, A 의 길로 페이지를 새로 쓴다.
+
+## E. HTML → 고칠 수 있는 도형, 슬라이드 안에 요소 넣기
+
+"PowerPoint 에서 직접 고칠 수 있게", "도형으로", "매크로 없는 pptx 로", "이 슬라이드에 카드·표·도식만 넣어 줘" 같은 요청이면 `html2shapes.ps1` 을 쓴다. **쓰기 전에 `references/shapes.md` 를 읽는다.**
+
+```powershell
+# 페이지마다 슬라이드 한 장 (새 .pptx)
+powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\html2shapes.ps1" -Html "C:\작업\a.html|C:\작업\b.html" -Out "C:\작업\결과.pptx"
+# 기존 덱 3번 슬라이드의 한 자리에, 1280x720 으로 짠 페이지를 줄여서 (원본은 그대로, 결과는 덱-shapes.pptx)
+powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\html2shapes.ps1" -Html "C:\작업\card.html" -Canvas 1280x720 -Into "C:\작업\덱.pptx" -Slide 3 -Area "50%,45%,46%,46%"
+```
+
+- 페이지를 숨은 쇼에서 실제로 띄워 브라우저가 배치한 그대로 읽고, 상자·글상자·그림·선·표로 다시 그린다. PowerPoint 에 도형이 없는 것(유리 효과, 여러 겹 그러데이션, 캔버스 등)은 브라우저 그림에서 그 자리만 잘라 넣는다. 글자는 글상자로 남는다.
+- 결과에는 움직임이 없다. 쇼에서 움직여야 하면 `html2ppt.ps1`, 손으로 고쳐야 하면 `html2shapes.ps1`. 둘 다 필요하면 같은 페이지로 둘 다 만든다.
+- 보고의 `picture`(PowerPoint 가 그린 결과)와 `the page`(브라우저가 그린 페이지)를 **나란히 보고** 어긋난 곳을 고친다. `not converted` · `NOT DRAWN` · 글꼴 `WARNING` 을 그대로 사용자에게 알린다.
+- 옵션: `-Backdrop`(모양은 그림으로 깔고 글자만 글상자), `-Tables boxes`, `-Tall first`, `-Spec elements.json`(페이지 없이 요소 설명으로 그리기), `-Job`. 종료 코드는 `html2ppt.ps1` 과 같다(`4` = 뜨지 않았거나 그리지 못한 슬라이드가 있음).
+- 쇼 도중에 페이지가 도형을 만들 수도 있다(`pptHtml.addShapes`, `PH.toShapes()`: 투표 결과나 고른 안을 슬라이드로 남길 때. `shapes.md` 5장).
 
 ## 공유 (다른 PC·다른 사람에게)
 
@@ -310,6 +329,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\ppt2html.p
 - 웹 버전은 뷰어가 `F` `G` `N` `Enter` 와 방향키·`Space` 를 넘기기·목록·메모·전체 화면에 쓴다(페이지가 이 키를 쓰려면 `pptHtml.keepKeys = true`).
 - 레퍼런스에서 뽑는 값은 규칙으로 고른 어림이다(그림과 맞춰 보는 단계가 필요하다). 그림 레퍼런스는 색만 읽는다.
   자동 접속을 막는 사이트(봇 확인 화면, 접근 거부, 스크립트로만 그리는 빈 화면)는 웹 주소로 읽지 못한다. `get-style.ps1` 이 `WARNING` 으로 알리면 그 값은 쓰지 않는다(`design-from-reference.md` 2장).
+- 도형으로 바꾼 것(`html2shapes.ps1`)은 옮긴 것이지 같은 것이 아니다: 글자 폭과 그림자가 브라우저와 조금 다르고, PowerPoint 에 도형이 없는 효과는 고칠 수 없는 그림 조각으로 들어가며, 움직임은 없다. 영역 위의 PowerPoint 도형이 쇼에서 보이는 것은 최신 엔진에서만이고 정지 그림이다(`references/shapes.md` 9장).
 - 기존 매크로가 들어 있는 덱에는 올리지 않는다(덮어쓰게 되므로 거부한다).
 - 다른 PC·다른 Office 버전에서는 직접 실측하지 못했다(`doctor.ps1 -Full` 이 그 PC 에서 실제 빌드와 쇼를 시험한다).
 
@@ -342,5 +362,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\ppt2html.p
 - `references/kit.md` — 도구 상자: 테마 변수, 부품, 차트(`PH.*`), 발표 도구, 캔버스용 도우미(`PH.dpr` · `PH.loop`), 예시 페이지 23종. 키트 부품을 쓸 때 읽는다.
 - `references/ie11-rules.md` — 기존 엔진(대비용)에서 되는 것/안 되는 것과 자동 변환이 하는 일. 기존 엔진에서도 살아야 하는 장을 쓸 때만 읽는다.
 - `references/job-file.md` — job 파일 형식과 예(자리 지정, 엔진, 쇼 시험 동작, 옵션).
+- `references/shapes.md` — HTML 을 고칠 수 있는 PowerPoint 도형으로 바꾸기(`html2shapes.ps1` 의 옵션·출력·종료 코드), 기존 슬라이드 안에 요소 넣기, 쇼 중에 페이지가 도형을 추가하기(`pptHtml.addShapes`), HTML 위에 올린 PowerPoint 도형, 요소 설명(JSON) 형식. **도형으로 바꾸거나 슬라이드에 요소를 넣을 때 읽는다.**
 - `references/how-it-works.md` — 동작 원리(두 엔진의 호스트), 파일 구성, 다른 PC 로 옮기기, 유지보수.
 - `assets/page-blank.html` — 빈 웹 페이지의 출발점. `assets/templates/gallery.png` · `assets/kit/themes.png` — 예시 페이지와 테마의 모습.

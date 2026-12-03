@@ -288,6 +288,12 @@ HTML을 쓰는 이유는 슬라이드보다 나은 화면을 만들기 위해서
 **작은 도구** — `PH.$(sel)` `PH.$$(sel)`(배열) · `PH.make(tag, class, text, parent)` · `PH.svg(tag, attrs, parent)` · `PH.on(el, type, fn)` · `PH.fire(el, type, detail)` ·
 `PH.has/add/remove/toggle(el, class)` · `PH.fmt(1234.5, 1)` → `"1,234.5"` · `PH.color("c1" | "line" | "ink" | "surface" | "accent")` · `PH.goto(n)` `PH.next()` `PH.prev()`.
 
+**도형으로 남기기** (3.5) — `kit-shapes.js` 를 `kit.js` 뒤에 불러 둔 페이지에서만(`<script src="../kit/kit-shapes.js"></script>`. 100KB 쯤이라 쓰는 장에만 넣는다).
+- `PH.toShapes()` — 지금 화면을 PowerPoint 도형으로 그려 **바로 뒤 새 슬라이드**에 남긴다(`PHShapes.send()` 와 같다). `PH.toShapes({ to: 5 })` 는 5번 슬라이드에, `{ to: "here" }` 는 이 장의 슬라이드에(그 도형이 살아 있는 페이지 위에 보이게 된다).
+  투표가 끝난 화면, 고른 안을 표시한 화면을 쇼가 끝난 뒤에도 슬라이드로 남길 때 쓴다. 최신 엔진의 쇼에서만 되고(다른 곳에서는 `false`), 답은 `window` 의 `pptshapes` 이벤트(`e.detail.ok`, `e.detail.text`)로 온다.
+- 몇 개만 그릴 때는 키트 없이도 되는 `pptHtml.addShapes(설명, "here" | "new" | 번호)` 를 쓴다. 설명의 형식과 한도, 쇼 안에서는 유리 효과 같은 것이 빠진다는 것: `shapes.md` 5·7장.
+- 도형으로 옮기지 않을 요소에는 `data-noshape` 를 붙인다(발표 도구의 막대는 원래 빠진다).
+
 ## 10. 내 스크립트를 쓸 때의 규칙
 
 - **ES5 문법으로 쓴다**: `var`, `function () {}`, 문자열은 `+` 로 잇기. (최신 문법을 쓰면 빌드가 Edge로 자동 변환하지만, 키트 페이지는 변환 없이 도는 쪽이 단순하고 가볍다.)

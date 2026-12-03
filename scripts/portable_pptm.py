@@ -58,7 +58,7 @@ def data_uri(kind, data):
 # has no interactive content blocks: the VBA project, the ribbon hook that starts it, the pages in a custom XML
 # part (urn:ppt-html:inline:v1), the deck tag InlineHtml and a slide tag HtmlPage per page. PowerPoint for Mac
 # runs the content blocks; the host code stays idle there (it is compiled for Windows only).
-VBA_SOURCES = ('modInline.bas', 'modWv2.bas', 'clsAppEvents.cls', 'clsDomBridge.cls', 'frmInline.frm')
+VBA_SOURCES = ('modInline.bas', 'modWv2.bas', 'modShapes.bas', 'clsAppEvents.cls', 'clsDomBridge.cls', 'frmInline.frm')
 HOST_NS = 'urn:ppt-html:inline:v1'
 HEAD_OPEN, HEAD_CLOSE, TAIL_OPEN, TAIL_CLOSE = '<!--ih:head-->', '<!--/ih:head-->', '<!--ih:tail-->', '<!--/ih:tail-->'
 XUA = '<meta http-equiv="X-UA-Compatible" content="IE=edge"><meta charset="utf-8">'
