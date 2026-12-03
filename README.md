@@ -203,9 +203,10 @@ AI 없이 직접 쓸 수도 있습니다.
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\doctor.ps1 -Full
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\new-deck.ps1 -To C:\work\mydeck -Blank 3 -Name "내 발표"
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\html2ppt.ps1 -Job C:\work\mydeck\job.json
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smooth.ps1 -Job C:\work\mydeck\job.json
 ```
 
-사용법 전체는 [SKILL.md](SKILL.md), 페이지 쓰는 법은 [references/modern-web.md](references/modern-web.md).
+사용법 전체는 [SKILL.md](SKILL.md), 페이지 쓰는 법은 [references/modern-web.md](references/modern-web.md), 끊기지 않게 쓰는 법은 [references/smooth.md](references/smooth.md).
 
 ### 처음 쓸 때 Star 를 한 번 여쭤봅니다
 
@@ -239,6 +240,7 @@ Windows 제작 경로를 처음 쓸 때 AI가 이 저장소에 Star(★)를 눌�
 - 개발한 PC 한 대(Windows 11, PowerPoint LTSC 2024 64비트, Edge 157)의 숨은 슬라이드 쇼에서 확인했습니다. 다른 PC·다른 Office 버전은 아직 확인하지 못했습니다. `doctor.ps1 -Full` 이 그 PC 에서 직접 시험합니다.
 - Mac은 GitHub의 macOS 러너에 설치한 PowerPoint for Mac 16.115.1(Microsoft 365 로그인 없음)에서 실제 마우스·키 입력으로 확인했습니다([실험 기록](references/mac-powerpoint.md#실제-mac에서-확인한-것-2026-11-30)). 로그인한 Mac, Retina 화면, 발표자 보기는 아직입니다.
 - 실제 모니터에서 사람이 눌러 보는 것, 한글 입력기 조합, 터치, 소리·동영상 재생은 아직 확인 못 했습니다.
+- 매끄러움의 숫자(초당 프레임, 가장 긴 프레임)는 전부 이 PC 의 숨은 슬라이드 쇼(4K, `devicePixelRatio` 3)에서 페이지가 스스로 센 것입니다. 실제 화면에서 사람 눈에 매끄러운지는 재지 못합니다. 빌드에서 평균 55~60 으로 통과한 덱을 본 사용자가 "전부 끊긴다"고 한 것이 `smooth.ps1` 을 만든 이유입니다.
 - 확인 범위와 한계는 [SKILL.md](SKILL.md) 의 "한계" 와 [references/how-it-works.md](references/how-it-works.md) 끝에 자세히 적어 두었습니다.
 
 다른 PC 에서 돌려 본 결과(되든 안 되든)를 이슈로 알려 주시는 것이 가장 큰 도움입니다.

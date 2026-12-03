@@ -186,7 +186,8 @@ body.ph-in .ph-rise { opacity: 1; transform: none; }
 @keyframes ph-blink { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
 .ph-ring { position: absolute; left: -100px; top: -100px; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 1.5px solid var(--ph-accent); pointer-events: none; z-index: 99; }
 .ph-ring.is-big { width: 46px; height: 46px; margin: -23px 0 0 -23px; background: var(--ph-accent-soft); opacity: .7; }
-/* when the PC cannot keep up (measured by kit.js while the page appears), everything simply appears */
+/* when the PC cannot keep up (measured by kit.js every time the page appears), everything simply appears until the
+   slide appears the next time. The same class is on while a page is loaded ahead of its slide. PH.lite(false) switches the guard off. */
 html.ph-lite .ph-rise, html.ph-lite .ph-frag.is-on { opacity: 1; transform: none; }
 html.ph-lite * { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; }
 

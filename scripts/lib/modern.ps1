@@ -10,6 +10,7 @@ function Invoke-ModernPrep {
   param([Parameter(Mandatory)]$Pages, [Parameter(Mandatory)][string]$WorkDir, [int]$SettleMs = 1500, [int]$Scale = 2, [string]$Fonts = 'auto', [string]$Images = 'auto', [string]$Probe = '', [switch]$Portable)
   $ret = [pscustomobject]@{ Ok = $false; Why = ''; Problem = $false; Report = ''; Fatal = $null; FatalCode = 0; Sheet = ''; ReportFile = '' }
   Initialize-HtmlPrep
+  [PptHtml.HtmlPrep]::PerfReset()    # perf findings in files that pages share are reported with the first page of this pass only
   $headH = Read-Asset 'harness-head-wv.txt'; $tailH = Read-Asset 'harness-tail-wv.txt'
   $pagesDir = Join-Path $WorkDir 'pages'
   if (-not (Test-Path -LiteralPath $pagesDir)) { New-Item -ItemType Directory -Force $pagesDir | Out-Null }
@@ -110,6 +111,7 @@ function Invoke-ModernPrep {
       if ($ret.Sheet) { [void]$report.AppendLine("all pages on one sheet (look at this first): $($ret.Sheet)") }
     } catch { }
   }
+  $sweptNote = Get-EdgeSweptNote; if ($sweptNote) { [void]$report.AppendLine($sweptNote) }
   $ret.Report = $report.ToString().TrimEnd()
   $ret.ReportFile = Join-Path $WorkDir 'page-report.txt'
   [IO.File]::WriteAllText($ret.ReportFile, $ret.Report, $script:Utf8NoBom)

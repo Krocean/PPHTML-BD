@@ -13,6 +13,7 @@ function Invoke-PagePrep {
   param([Parameter(Mandatory)]$Pages, [Parameter(Mandatory)][string]$WorkDir, [int]$SettleMs = 1500, [int]$Scale = 2, [string]$Convert = 'auto', [string]$Fonts = 'auto', [string]$Probe = '', [string]$Images = 'auto')
   $ret = [pscustomobject]@{ Problem = $false; Report = ''; Warnings = @(); Fatal = $null; FatalCode = 0; ReportFile = ''; Converted = 0; Sheet = '' }
   Initialize-HtmlPrep
+  [PptHtml.HtmlPrep]::PerfReset()    # perf findings in files that pages share are reported with the first page of this pass only
   $headH = Read-Asset 'harness-head.txt'; $tailPpt = Read-Asset 'harness-tail-ppt.txt'; $poly = Read-Asset 'polyfills-ie11.txt'
   $ctx = @{ heavy = $null; adapter = $null; fatal = $null; fatalCode = 0 }
   $pagesDir = Join-Path $WorkDir 'pages'
@@ -123,10 +124,12 @@ function Invoke-PagePrep {
     foreach ($x in $lines) { $out.Add($x) }
     foreach ($x in $prep.Missing) { $out.Add("    ERROR missing file: $x"); $problem = $true }
     foreach ($x in $prep.External) { $out.Add("    warn  needs internet during the show: $x") }
-    if (@($prep.Issues).Count -gt 0) { $out.Add("    (line numbers below refer to the prepared page: $($p.readable))") }
+    if (@($prep.Issues | Where-Object { -not $_.Where }).Count -gt 0) { $out.Add("    (line numbers below refer to the prepared page: $($p.readable))") }
     foreach ($i in $prep.Issues) {
       $tag = if ($i.Severity -eq 'error') { 'ERROR' } else { 'warn ' }
       $where = if ($i.Lines) { " line $($i.Lines):" } elseif ($i.Line -gt 0) { " line $($i.Line):" } else { '' }
+      # the performance rules (perf-canvas-dpr ...) read the page as written: their lines are those of the source files
+      if ($i.Where) { $where = " $($i.Where):" }
       $out.Add("    $tag [$($i.Rule)]$where $($i.Message)")
       if ($i.Snippet) { $out.Add("          > $($i.Snippet)") }
     }
@@ -218,6 +221,7 @@ function Invoke-PagePrep {
       if ($ret.Sheet) { [void]$report.AppendLine("all pages on one sheet (look at this first): $($ret.Sheet)") }
     } catch { }
   }
+  $sweptNote = Get-EdgeSweptNote; if ($sweptNote) { [void]$report.AppendLine($sweptNote) }
   $ret.Report = $report.ToString().TrimEnd()
   $ret.ReportFile = Join-Path $WorkDir 'page-report.txt'
   [IO.File]::WriteAllText($ret.ReportFile, $ret.Report, $script:Utf8NoBom)

@@ -108,7 +108,8 @@ var DECK = /*__DECK__*/null;
     document.getElementById("count").textContent = (n + 1) + " / " + S.length;
     document.getElementById("name").textContent = sl.title || "";
     notes.textContent = sl.notes || "(메모 없음)";
-    if (!keepHash) { try { history.replaceState(null, "", "#" + (n + 1)); } catch (e) { location.hash = "#" + (n + 1); } }
+    /* the slide number goes into the address only when this is the page itself: inside a frame nobody sees it, and a changed frame address gets in the way of the page around us */
+    if (!keepHash && !embedded()) { try { history.replaceState(null, "", "#" + (n + 1)); } catch (e) { location.hash = "#" + (n + 1); } }
     if (gridBuilt) { markGrid(); }
   }
   function next() { show(cur + 1); }
@@ -141,9 +142,22 @@ var DECK = /*__DECK__*/null;
   }
   function toggleNotes() { setClass("notes", document.body.className.indexOf("notes") < 0); }
   function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement); }
+  /* Inside another page's frame (a wiki page, a portal): that page decides whether a frame may take the whole screen.
+     When it may not, ask the page around us for its own large view instead of doing nothing. */
+  function embedded() { try { return !!window.parent && window.parent !== window; } catch (e) { return true; } }
+  function askHost(cmd, more) {
+    var m = { ppthtml: 1, cmd: cmd }, k;
+    if (more) { for (k in more) { if (more.hasOwnProperty(k)) { m[k] = more[k]; } } }
+    try { window.parent.postMessage(m, "*"); } catch (e) {}
+  }
   function toggleFull() {
-    var e = document.documentElement;
-    if (!isFull()) { (e.requestFullscreen || e.webkitRequestFullscreen || e.msRequestFullscreen || function () {}).call(e); }
+    var e = document.documentElement, p;
+    var can = document.fullscreenEnabled || document.webkitFullscreenEnabled || document.msFullscreenEnabled;
+    if (!isFull()) {
+      if (!can && embedded()) { askHost("full"); return; }
+      p = (e.requestFullscreen || e.webkitRequestFullscreen || e.msRequestFullscreen || function () {}).call(e);
+      if (p && typeof p["catch"] === "function") { p["catch"](function () { if (embedded()) { askHost("full"); } }); }
+    }
     else { (document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen || function () {}).call(document); }
   }
   function onFull() { setClass("full", isFull()); }
@@ -198,6 +212,8 @@ var DECK = /*__DECK__*/null;
     for (k = 0; k < S.length; k++) { im = document.createElement("img"); im.src = S[k].image; im.alt = S[k].text || ""; p.appendChild(im); }
   }, false);
   fit();
+  /* the page around us can size its frame from this: the slide's proportions and the height of the bar under it */
+  if (embedded()) { askHost("aspect", { w: W, h: H, bar: 44 }); }
   var start = parseInt(location.hash.replace("#", ""), 10);
   show(start >= 1 ? start - 1 : 0);
 })();

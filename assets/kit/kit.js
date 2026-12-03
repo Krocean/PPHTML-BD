@@ -12,12 +12,21 @@
      .ph-rise [.ph-d1 ... .ph-d6]               entrance, replayed every time the slide appears
 
    Smooth motion: the engine repaints every pixel that moves, so the kit only moves small things. Anything
-   large marked .ph-rise simply appears; if the PC still cannot keep up, all motion is switched off (ph-lite). */
+   large marked .ph-rise simply appears; if the PC still cannot keep up, all motion is switched off (ph-lite)
+   until the slide appears the next time. PH.lite(false) switches that guard off for a page.
+
+   For drawings of your own (canvas, WebGL): PH.dpr(2) is the pixel ratio to draw with (the slide show runs in
+   4K, where devicePixelRatio is 3), PH.loop(fn) is a requestAnimationFrame loop that rests while the slide
+   is not on screen. */
 (function (window, document) {
   "use strict";
   var PH = window.PH = {};
   var SVGNS = "http://www.w3.org/2000/svg";
-  var showFns = [], hideFns = [], timers = [], anims = [], colors = {}, shown = false, quiet = false, lite = false, measured = false;
+  var showFns = [], hideFns = [], timers = [], anims = [], colors = {}, shown = false, quiet = false, lite = false;
+  var oldEngine = !!document.documentMode;                    /* the fallback engine of the slide show (Internet Explorer 11) */
+  var away = false;                                           /* true from a "hide" until the next "show" */
+  var liteGuard = true, measureRun = 0, sigShow = false, sigHide = false;
+  var loops = [], loopId = 0, loopLast = 0;
 
   /* ---------------------------------------------------------------- helpers */
   PH.$ = function (sel, root) { return (root || document).querySelector(sel); };
@@ -99,7 +108,36 @@
   PH.next = function () { if (PH.beforeNext && PH.beforeNext()) { return; } if (window.pptHtml) { window.pptHtml.next(); } };
   PH.prev = function () { if (window.pptHtml) { window.pptHtml.prev(); } };
   PH.hosted = function () { return !!(window.pptHtml && window.pptHtml.host); };
-  function setLite(on) { lite = on; PH.toggle(document.documentElement, "ph-lite", on || quiet); }
+  function setLite(on) { lite = on; PH.toggle(document.documentElement, "ph-lite", on || quiet); if (!on) { startLoops(); } }
+
+  /* PH.dpr(2): the pixel ratio to draw a canvas with. The slide show runs in 4K: the page is 1280 x 720 CSS px
+     but devicePixelRatio is 3 there, and a canvas drawn at 3 x costs more than twice one drawn at 2 x for
+     hardly any visible gain. Soft things (glows, clouds, particles) can be drawn at PH.dpr(1.5) or PH.dpr(1). */
+  PH.dpr = function (max) { return Math.min(window.devicePixelRatio || 1, max || 2); };
+
+  /* var stop = PH.loop(function (t, dt) { ... });   ONE requestAnimationFrame loop for drawings of your own.
+     It runs only while the slide is on screen: it stops when the slide is left ("ppthide") and starts again when
+     the slide is back ("pptshow"). While the page is loaded ahead of its slide, and while motion is off, it
+     draws a first frame or two and rests (so the still picture is not empty). t: the time of the frame in ms; dt: ms since the
+     frame before (16.7 on the first frame after a start, never more than 100). stop() ends the loop for good. */
+  function dropLoop(o) { var i = loops.indexOf(o); o.live = false; if (i >= 0) { loops.splice(i, 1); } }
+  function runLoop(o, t, dt) {
+    try { o.fn(t, dt); }
+    catch (e) { dropLoop(o); setTimeout(function () { throw e; }, 0); }       /* reported once; the other loops go on */
+  }
+  function loopFrame(t) {
+    var list = loops.slice(), dt = loopLast ? Math.min(t - loopLast, 100) : 16.7, i;
+    loopId = 0; loopLast = t;
+    for (i = 0; i < list.length; i++) { if (list[i].live) { runLoop(list[i], t, dt); } }
+    if (loops.length && !away && !quiet && !lite) { loopId = window.requestAnimationFrame(loopFrame); }
+  }
+  function startLoops() { if (!loopId && loops.length && !away) { loopLast = 0; loopId = window.requestAnimationFrame(loopFrame); } }
+  function stopLoops() { if (loopId) { window.cancelAnimationFrame(loopId); loopId = 0; } }
+  PH.loop = function (fn) {
+    var o = { fn: fn, live: true };
+    loops.push(o); startLoops();
+    return function () { dropLoop(o); };
+  };
   /* large things do not animate: moving or fading a big card costs more frames than anything else on the page */
   function markStill() {
     PH.$$(".ph-rise").forEach(function (el) {
@@ -107,19 +145,36 @@
       PH.toggle(el, "ph-still", !!big);
     });
   }
-  /* is the page keeping up? counted once, while it appears for the first time in front of an audience */
+  /* Is the page keeping up? Counted in windows of 0.7 s, every time the slide appears in front of an audience.
+     The fallback engine switches the motion off after one slow window (under 22 frames a second), the modern
+     engine only after three slow windows in a row: a PC that is busy for a moment is not a slow PC. Motion that
+     was switched off comes back the next time the slide appears, and is measured again. */
   function measure() {
-    var n = 0, t0 = 0;
-    if (measured || quiet) { return; }
-    measured = true;
+    var n = 0, t0 = 0, last = 0, slow = 0, need = oldEngine ? 1 : 3, run;
+    if (quiet || !liteGuard) { return; }
+    run = ++measureRun;
     function f(t) {
-      if (!t0) { t0 = t; }
+      if (run !== measureRun || away) { return; }
+      if (!oldEngine && last && t - last > 1000) { t0 = 0; }      /* the page was not being drawn at all (a tab in the background): not a measure of speed */
+      last = t;
+      if (!t0) { t0 = t; n = 0; }
       n++;
       if (t - t0 < 700) { window.requestAnimationFrame(f); return; }
-      if ((n - 1) * 1000 / (t - t0) < 22) { setLite(true); }
+      if ((n - 1) * 1000 / (t - t0) >= 22) { return; }           /* keeping up */
+      slow++;
+      if (slow >= need) { setLite(true); return; }
+      t0 = 0;
+      window.requestAnimationFrame(f);
     }
     window.requestAnimationFrame(f);
   }
+  /* PH.lite(false): never switch the motion of this page off, however slow it gets. PH.lite(true): the guard is
+     on again (the default). Returns true while the motion is switched off. */
+  PH.lite = function (on) {
+    if (on === false) { liteGuard = false; measureRun++; if (lite) { setLite(false); } }
+    else if (on === true) { liteGuard = true; }
+    return lite;
+  };
   function runShow() {
     var i, force;
     clearTimers(); stopAnims();
@@ -132,8 +187,45 @@
     measure();
     return force;
   }
-  window.pptHtmlOnShow = function () { shown = true; quiet = false; PH.toggle(document.documentElement, "ph-lite", lite); runShow(); };
-  window.pptHtmlOnHide = function () { var i; shown = false; clearTimers(); stopAnims(); for (i = 0; i < hideFns.length; i++) { try { hideFns[i](); } catch (e) { } } };
+  /* One "show" / "hide" of the host may arrive on more than one path (below): it is handled once. */
+  function kitShow() {
+    if (sigShow) { return; }
+    sigShow = true; sigHide = false; setTimeout(function () { sigShow = false; }, 0);
+    shown = true; quiet = false; away = false;
+    lite = false; PH.toggle(document.documentElement, "ph-lite", false);      /* motion is back; measure() looks again */
+    runShow();
+    startLoops();
+  }
+  function kitHide() {
+    var i;
+    if (sigHide) { return; }
+    sigHide = true; sigShow = false; setTimeout(function () { sigHide = false; }, 0);
+    shown = false; away = true; measureRun++;
+    clearTimers(); stopAnims(); stopLoops();
+    for (i = 0; i < hideFns.length; i++) { try { hideFns[i](); } catch (e) { } }
+  }
+  /* The host says "show" and "hide" by calling window.pptHtmlOnShow / pptHtmlOnHide and then sending the
+     "pptshow" / "ppthide" event (every host does both from version 3.4 on; before that only the modern engine
+     sent the events). A page may have handlers of its own under those names:
+     - set BEFORE this file: they are kept and called after the kit's own work (they are not replaced);
+     - set AFTER this file (the page replaces the kit's functions): the kit still hears the host through the
+       events, and, in a file whose harness does not send them, through the message of the web version and the
+       host's click on #ihShow / #ihHide in the fallback engine. */
+  var pageShow = typeof window.pptHtmlOnShow === "function" ? window.pptHtmlOnShow : null;
+  var pageHide = typeof window.pptHtmlOnHide === "function" ? window.pptHtmlOnHide : null;
+  window.pptHtmlOnShow = function () { kitShow(); if (pageShow) { pageShow.apply(window, arguments); } };
+  window.pptHtmlOnHide = function () { kitHide(); if (pageHide) { pageHide.apply(window, arguments); } };
+  PH.on(window, "pptshow", kitShow);
+  PH.on(window, "ppthide", kitHide);
+  PH.on(window, "message", function (e) {
+    var d = e.data;
+    if (!d || d.ppthtml !== 1) { return; }
+    if (d.cmd === "show") { kitShow(); } else if (d.cmd === "hide") { kitHide(); }
+  });
+  PH.on(document, "click", function (e) {
+    var id = e.target ? e.target.id : "";
+    if (id === "ihShow") { kitShow(); } else if (id === "ihHide") { kitHide(); }
+  }, true);
 
   /* ---------------------------------------------------------------- site header */
   /* PH.nav({ brand: "서비스 이름", links: [["개요", 1], ["실적", 2]], page: 2, next: true })   (numbers are slide numbers) */

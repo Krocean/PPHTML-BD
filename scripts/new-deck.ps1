@@ -14,7 +14,9 @@ param(
 # Starts a deck project: a folder with the design kit (theme, styles, script), numbered pages wired to each
 # other, and a job file. The pages are empty canvases to design freely (-Blank), example pages to rework
 # (-Recipe / -Pages), or a mix. With -Design the deck takes the look that get-style.ps1 read from a reference.
-# After that: write the pages, then build with  html2ppt.ps1 -Job "<folder>\job.json"
+# An empty page starts without the progress bar of the deck tools (PH.deck({ progress: false })): on a freely
+# designed web page that bar reads as a slide frame. The example pages keep it.
+# After that: write the pages, then build with  html2ppt.ps1 -Job "<folder>\job.json"  and measure with  smooth.ps1 -Job
 # Exit codes: 0 done; 3 cannot be done as asked; 1 unexpected error.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
@@ -172,8 +174,14 @@ try {
   Say ''
   if ($designOut) { Say 'Next: read design\design.md and look at its pictures, then write each page so that it keeps to that look.' }
   else { Say 'Next: write each page (an empty page is a free canvas; an example page says at its bottom what to change).' }
+  Say '      The slide show runs in 4K (the page is 1280 x 720 px, devicePixelRatio 3): read references\smooth.md before the first page.'
   Say 'Then build:'
   Say ('  powershell -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $PSScriptRoot 'html2ppt.ps1') + '" -Job "' + $jobFile + '"')
+  $smooth = Join-Path $PSScriptRoot 'smooth.ps1'
+  if (Test-Path -LiteralPath $smooth) {
+    Say 'And measure how smooth every slide is (appearing, idle, pointer moving, scrolling):'
+    Say ('  powershell -NoProfile -ExecutionPolicy Bypass -File "' + $smooth + '" -Job "' + $jobFile + '"')
+  }
 } catch {
   if ($exit -eq 0) { $exit = 1 }
   Say "FAILED: $($_.Exception.Message)"

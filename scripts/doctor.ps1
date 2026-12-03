@@ -1,14 +1,23 @@
 param(
-  [switch]$Full    # also build a one-page presentation from the kit and run it as a hidden slide show (about a minute)
+  [switch]$Full,   # also build a one-page presentation from the kit and run it as a hidden slide show (about a minute)
+  [int]$QueueWaitSec = -1   # -Full only: how long to wait for the turn when another ppt-html command is using the hidden PowerPoint
+                            # (default 240, or the environment variable PPTHTML_QUEUE_WAIT); after that: BUSY, exit code 75
 )
 # Tells whether this PC can use the skill, and how much of it. Reads only: nothing is installed or changed.
 # Every line starts with OK, NOTE (works, with a limit) or PROBLEM (a part will not work), followed by what it means.
-# Exit codes: 0 the skill can be used here; 3 it cannot; 1 unexpected error.
+# Exit codes: 0 the skill can be used here; 3 it cannot; 1 unexpected error;
+# 75 (-Full only) BUSY: another ppt-html command was using the hidden PowerPoint for longer than -QueueWaitSec; nothing was started.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
 . (Join-Path $PSScriptRoot 'lib\edge.ps1')
 . (Join-Path $PSScriptRoot 'lib\fonts.ps1')
 Initialize-Console
+if ($Full) {
+  # the full test uses the hidden PowerPoint: it takes its turn like every command that does (lib\common.ps1, Enter-HdQueue)
+  $queue = Enter-HdQueue $QueueWaitSec 'doctor.ps1 -Full'
+  if (-not $queue.Got) { Say $queue.Message; exit 75 }
+  if ($queue.Message) { Say $queue.Message }
+}
 $script:bad = 0; $script:limits = 0
 function Ok([string]$s) { Say "OK       $s" }
 function Note([string]$s) { $script:limits++; Say "NOTE     $s" }
@@ -114,8 +123,10 @@ try {
     else {
       $outFile = Join-Path $work 'doctor.pptm'
       $log = Join-Path $work 'doctor-build.txt'
+      # this process has the turn for the hidden PowerPoint: the build it starts must not wait for its own parent
+      $env:PPTHTML_QUEUE_HELD = [string]$PID
       $p = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'html2ppt.ps1') + '"'), '-Html', ('"' + (Join-Path $script:HdSkill 'assets\templates\kpi.html') + '"'), '-Out', ('"' + $outFile + '"'), '-Web') -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput $log
-      $tail = @(); try { $tail = @(Get-Content -LiteralPath $log -Encoding UTF8 | Where-Object { $_ -match 'slide 1:|fallback|checked in Edge|DONE|FAILED|WARNING|ERROR' }) } catch {}
+      $tail = @(); try { $tail = @(Get-Content -LiteralPath $log -Encoding UTF8 | Where-Object { $_ -match 'slide 1:|browser''s own picture|window capture misses|slow to load|stutters|Smoothness|fallback|checked in Edge|DONE|FAILED|WARNING|ERROR' }) } catch {}
       if ($p.ExitCode -eq 0) { Ok 'Full test passed: the page was live in a real (hidden) slide show (the line below names the engine) and the web version ran in Edge.' }
       elseif ($p.ExitCode -eq 4) { Note 'Full test: the presentation was built, but the live page was not seen in the slide show on this PC (macro setting or security software). Presentations built here still work on other PCs.' }
       else { Problem "Full test failed (exit code $($p.ExitCode)). Log: $log" }
@@ -132,5 +143,5 @@ try {
   $exit = 1
   Say "FAILED: $($_.Exception.Message)"
   Say $_.ScriptStackTrace
-} finally { try { Stop-EdgeTool } catch {} }
+} finally { try { Stop-EdgeTool } catch {}; $env:PPTHTML_QUEUE_HELD = $null; Exit-HdQueue }
 exit $exit

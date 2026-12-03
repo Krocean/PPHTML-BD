@@ -21,6 +21,8 @@ namespace PptHtml
         public int Line;
         public string Lines = "";   // all line numbers where the rule fired in this block
         public int Count = 1;
+        public string Where = "";   // set by the performance rules, which read the page as written: "source line 12" / "app.js line 3"
+        public string File = "";    // performance rules: full path of the linked file the finding is in ("" = the page itself)
     }
 
     public class PrepResult
@@ -32,6 +34,7 @@ namespace PptHtml
         public List<string> Missing = new List<string>();
         public bool UsesViewportUnits;
         public long InlinedBytes;
+        internal List<string[]> Pulled = new List<string[]>();   // local files the page links, for the performance rules: { name, "css" | "js", text, full path }
     }
 
     // A page between the steps of its preparation (Begin -> ApplyConversion -> Finish).
@@ -51,6 +54,8 @@ namespace PptHtml
         public string TableJson = "";
         public string[] Allow = new string[0];
         public string ExtraCss = "";                    // added in a style block of its own (embedded fonts)
+        internal string Source = "";                    // the page as it was written (the performance rules read this)
+        internal string BaseDir = "";                   // the folder of the page
     }
 
     class Seg
@@ -335,6 +340,7 @@ namespace PptHtml
                 if (p == null || !File.Exists(p)) { r.Missing.Add(href + " (style sheet)"); return tag; }
                 string css = ReadText(p);
                 string dir = Path.GetDirectoryName(p);
+                NotePulled(r, p, "css", css);
                 css = CssUrls(CssImports(css, dir, r, 0), dir, r);
                 r.Notes.Add("inlined style sheet " + Path.GetFileName(p));
                 string media = Attr(tag, "media");
@@ -522,6 +528,8 @@ namespace PptHtml
             html = html.Replace("\r\n", "\n").Replace('\r', '\n');
             html = Regex.Replace(html, @"[\x00-\x08\x0B\x0C\x0E-\x1F]", "");
             html = StripHarness(html);
+            st.Source = html;
+            st.BaseDir = baseDir ?? "";
             var segs = Split(html);
             var outSegs = new List<Seg>();
             foreach (var s in segs)
@@ -540,6 +548,7 @@ namespace PptHtml
                         if (p != null && File.Exists(p))
                         {
                             string code = ReadText(p);
+                            NotePulled(r, p, "js", code);
                             r.InlinedBytes += code.Length;
                             s.Text = "\n" + Regex.Replace(code, @"</script", "<\\/script", IC) + "\n";
                             s.Open = Regex.Replace(s.Open, @"\ssrc\s*=\s*(?:""[^""]*""|'[^']*'|[^\s>]+)", "", IC);
@@ -716,6 +725,9 @@ namespace PptHtml
             r.Html = Assemble(doc, head, tail);
             r.UsesViewportUnits = Regex.IsMatch(r.Html, @"\d(vw|vh|vmin)\b", IC);
             Lint(r.Html, r.Issues, allow);
+            string perfShared;
+            r.Issues.AddRange(PerfScan(st, out perfShared));     // what costs frames in the slide show (read from the page as written)
+            if (perfShared != null) r.Notes.Add(perfShared);    // findings in files that an earlier page reported already
 
             // Functions that IE11 lacks but that can be supplied (find, includes, closest, Promise ...): add them
             // to the page instead of asking for a rewrite. Syntax and CSS cannot be supplied this way.
@@ -768,6 +780,18 @@ namespace PptHtml
             }
             if (st.ExtraCss.Length > 0)
                 doc = ReplaceFirstInMarkup(doc, @"<head\b[^>]*>", delegate(string m) { return m + "\n<style>\n" + st.ExtraCss + "</style>"; });
+            // What costs frames in the slide show. The report of this engine prints the notes of a page, one per
+            // line (lib\modern.ps1), so the warn lines travel as the further lines of one note.
+            st.R.Notes.RemoveAll(delegate(string x) { return x.StartsWith(PerfNote, StringComparison.Ordinal) || x.IndexOf(PerfSharedNote, StringComparison.Ordinal) > 0; });
+            string shared;
+            string[] perf = PerfLines(st, out shared);
+            if (perf.Length > 0)
+            {
+                int found = 0;
+                foreach (string x in perf) if (x.StartsWith("    warn ", StringComparison.Ordinal)) found++;
+                st.R.Notes.Add(PerfNote + found + " finding(s) in the page source that cost frames there (a page fills the screen: devicePixelRatio is 3 on a 4K display). They are hints, not measurements: smooth.ps1 measures." + Environment.NewLine + string.Join(Environment.NewLine, perf));
+            }
+            if (shared != null) st.R.Notes.Add(shared);     // findings in files that an earlier page reported already
             return Assemble(doc, harnessHead, harnessTail);
         }
 
@@ -858,7 +882,10 @@ namespace PptHtml
 
         // Blanks strings, comments and regular expression literals of JavaScript, keeping length and line breaks.
         // A template literal is kept as a pair of back ticks so that the rule for it can fire.
-        static string CodeOnlyJs(string js)
+        static string CodeOnlyJs(string js) { return CodeOnlyJs(js, false); }
+
+        // keepStrings: only comments and regular expression literals are blanked (the performance rules look for names inside strings).
+        static string CodeOnlyJs(string js, bool keepStrings)
         {
             var sb = new StringBuilder(js);
             int i = 0; int n = js.Length; char prevSig = '\0'; string prevWord = "";
@@ -882,9 +909,9 @@ namespace PptHtml
                     int k = i + 1;
                     while (k < n && js[k] != c)
                     {
-                        if (js[k] == '\\') { sb[k] = ' '; k++; if (k < n && js[k] != '\n') sb[k] = ' '; k++; continue; }
+                        if (js[k] == '\\') { if (!keepStrings) sb[k] = ' '; k++; if (k < n && js[k] != '\n' && !keepStrings) sb[k] = ' '; k++; continue; }
                         if (js[k] == '\n' && c != '`') break;
-                        if (js[k] != '\n') sb[k] = ' ';
+                        if (js[k] != '\n' && !keepStrings) sb[k] = ' ';
                         k++;
                     }
                     i = k + 1; prevSig = c; prevWord = ""; continue;
@@ -1069,6 +1096,359 @@ namespace PptHtml
             foreach (Match m in Regex.Matches(mk, @"\son[a-z]+\s*=\s*""([^""]*)""", IC))
                 Apply(JsRules, CodeOnlyJs(m.Groups[1].Value), m.Groups[1].Value, LineOf(mk, m.Index), issues, allow);
             issues.Sort(delegate(Issue a, Issue b) { int c = string.CompareOrdinal(a.Severity, b.Severity); return c != 0 ? c : a.Line.CompareTo(b.Line); });
+        }
+
+        // ------------------------------------------------------------------ what costs frames in the slide show
+        // The slide show gives a page the whole screen: a 1280 px wide page on a 4K display runs at devicePixelRatio 3,
+        // nine times the pixels of its CSS size. The rules below look for the few constructs that were measured to cost
+        // frames there. They read the page as its author wrote it (the page file plus the local style sheets and scripts
+        // it links; not the kit, not minified libraries), so line numbers are those of the source files, for either
+        // engine. Only what is certain is reported: a warning that is often wrong is not read at all.
+        // A page switches a rule off like any other:  <!-- ppt-html-allow: perf-blend -->
+
+        const string PerfNote = "heavy in the slide show: ";
+        const string PerfDoc = " (references/smooth.md)";
+
+        class PerfPart
+        {
+            public string File = "";   // "" = the page itself, otherwise the name of a linked file
+            public string Full = "";   // ... and its full path
+            public bool Js;
+            public string Text;        // as written
+            public string Scan;        // CSS: comments blanked. JavaScript: comments, strings and regular expressions blanked
+            public string Soft;        // JavaScript: only comments and regular expressions blanked (strings kept)
+            public int Line = 1;       // line of the first character in its file
+        }
+
+        class PerfHit { public string Id, Msg, File, Full, Snippet; public List<int> Lines = new List<int>(); public int Count; }
+
+        // A local file the page links is read by the performance rules, unless it belongs to the kit or is a library.
+        static void NotePulled(PrepResult r, string path, string kind, string text)
+        {
+            try
+            {
+                if (text == null || text.Length > 300000) return;
+                string dir = Path.GetFileName(Path.GetDirectoryName(path) ?? "");
+                if (string.Equals(dir, "kit", StringComparison.OrdinalIgnoreCase)) return;
+                r.Pulled.Add(new[] { Path.GetFileName(path), kind, text.Replace("\r\n", "\n").Replace('\r', '\n'), Path.GetFullPath(path) });
+            }
+            catch { }
+        }
+
+        // Lines longer than 2000 characters are minified code or data: they are not looked at.
+        static string BlankLongLines(string s)
+        {
+            if (s.Length <= 2000) return s;
+            var sb = new StringBuilder(s.Length);
+            int a = 0;
+            while (a <= s.Length)
+            {
+                int b = s.IndexOf('\n', a);
+                if (b < 0) b = s.Length;
+                if (b - a > 2000) sb.Append(' ', b - a); else sb.Append(s, a, b - a);
+                if (b < s.Length) sb.Append('\n');
+                a = b + 1;
+            }
+            return sb.ToString();
+        }
+
+        static void AddPerfPart(List<PerfPart> parts, string file, bool js, string text, int line, string full = "")
+        {
+            if (text == null || text.Trim().Length == 0) return;
+            text = BlankLongLines(text);
+            var p = new PerfPart { File = file, Full = full, Js = js, Text = text, Line = line };
+            if (js) { p.Scan = CodeOnlyJs(text, false); p.Soft = CodeOnlyJs(text, true); }
+            else { p.Scan = BlankCssComments(text); p.Soft = p.Scan; }
+            parts.Add(p);
+        }
+
+        // The style sheets, style attributes and scripts of the page as written, each with the line it starts on.
+        static List<PerfPart> PerfParts(PrepState st, out string markupOnly)
+        {
+            var parts = new List<PerfPart>();
+            string src = Regex.Replace(st.Source ?? "", @"data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+", delegate(Match m) { return new string(' ', m.Length); });
+            int pos = 0;
+            var markup = new StringBuilder();
+            foreach (Match m in SegRx.Matches(src))
+            {
+                markup.Append(src, pos, m.Index - pos);
+                string t = m.Value;
+                if (!t.StartsWith("<!--"))
+                {
+                    int gt = t.IndexOf('>');
+                    int lt = t.LastIndexOf("</", StringComparison.Ordinal);
+                    string open = t.Substring(0, gt + 1), inner = t.Substring(gt + 1, lt - gt - 1);
+                    int line = LineOf(src, m.Index + gt + 1);
+                    bool script = (t[1] == 's' || t[1] == 'S') && (t[2] == 'c' || t[2] == 'C');
+                    if (!script) AddPerfPart(parts, "", false, inner, line);
+                    else if (IsJsType(open) && Attr(open, "src") == null) AddPerfPart(parts, "", true, inner, line);
+                }
+                markup.Append(Regex.Replace(t, @"[^\n]", " "));
+                pos = m.Index + m.Length;
+            }
+            markup.Append(src, pos, src.Length - pos);
+            markupOnly = markup.ToString();
+            foreach (Match m in StyleAttrRx.Matches(markupOnly))
+            {
+                string v = m.Groups[2].Value;
+                AddPerfPart(parts, "", false, AttrDecode(v.Substring(1, v.Length - 2)), LineOf(markupOnly, m.Groups[2].Index));
+            }
+            foreach (var f in st.R.Pulled) AddPerfPart(parts, f[0], f[1] == "js", f[2], 1, f[3]);
+            return parts;
+        }
+
+        static void Hit(List<PerfHit> hits, string id, string msg, PerfPart p, int index)
+        {
+            PerfHit h = null;
+            foreach (var x in hits) if (x.Id == id && x.File == p.File) { h = x; break; }
+            if (h == null) { h = new PerfHit { Id = id, Msg = msg, File = p.File, Full = p.Full }; hits.Add(h); }
+            int ln = p.Line + LineOf(p.Scan, index) - 1;
+            if (h.Lines.Count == 0 || ln < h.Lines[0]) h.Snippet = Snip(p.Text, index);    // the line shown is the first one
+            if (!h.Lines.Contains(ln)) { h.Lines.Add(ln); h.Lines.Sort(); }
+            h.Count++;
+        }
+
+        static readonly Regex KeyframesRx = new Regex(@"@(?:-webkit-)?keyframes\s+[\w-]+\s*\{", IC);
+        static readonly Regex BlurFilterRx = new Regex(@"(?<![\w-])filter\s*:[^;{}]*\bblur\s*\(", IC);
+
+        // The text ranges { start, end } that lie inside @keyframes blocks.
+        static List<int[]> KeyframeRanges(string css)
+        {
+            var list = new List<int[]>();
+            foreach (Match m in KeyframesRx.Matches(css))
+            {
+                int depth = 1, i = m.Index + m.Length;
+                while (i < css.Length && depth > 0) { char c = css[i]; if (c == '{') depth++; else if (c == '}') depth--; i++; }
+                list.Add(new[] { m.Index + m.Length, i });
+            }
+            return list;
+        }
+
+        static bool InRanges(List<int[]> ranges, int index)
+        {
+            foreach (var r in ranges) if (index >= r[0] && index < r[1]) return true;
+            return false;
+        }
+
+        // The rule a declaration sits in: { selector, body }. A style attribute has no braces: { "", all of it }.
+        static string[] RuleAround(string css, int index)
+        {
+            int depth = 0, open = -1;
+            for (int i = Math.Min(index, css.Length) - 1; i >= 0; i--)
+            {
+                char c = css[i];
+                if (c == '}') depth++;
+                else if (c == '{') { if (depth == 0) { open = i; break; } depth--; }
+            }
+            if (open < 0) return new[] { "", css };
+            int selStart = open - 1;
+            while (selStart >= 0 && css[selStart] != '{' && css[selStart] != '}' && css[selStart] != ';') selStart--;
+            int end = open + 1; depth = 1;
+            while (end < css.Length && depth > 0) { char c = css[end]; if (c == '{') depth++; else if (c == '}') depth--; end++; }
+            return new[] { css.Substring(selStart + 1, open - selStart - 1).Trim(), css.Substring(open + 1, Math.Max(0, end - open - 2)) };
+        }
+
+        // What two selectors can have in common: their classes and ids (their element names when there are none).
+        static List<string> SelTokens(string sel)
+        {
+            var list = new List<string>();
+            foreach (Match m in Regex.Matches(sel, @"(?<![\w:-])[.#][A-Za-z_][\w-]*")) if (!list.Contains(m.Value)) list.Add(m.Value);
+            if (list.Count == 0)
+                foreach (Match m in Regex.Matches(sel, @"(?<![\w:.#-])[A-Za-z][\w-]*"))
+                {
+                    string t = m.Value.ToLowerInvariant();
+                    if (t != "html" && t != "body" && !list.Contains(t)) list.Add(t);
+                }
+            return list;
+        }
+
+        // The names under which a script keeps the ratio: "var dpr = window.devicePixelRatio || 1", "{ dpr: devicePixelRatio }".
+        static List<string> RatioNames(string code)
+        {
+            var names = new List<string>();
+            names.Add("devicePixelRatio");
+            foreach (Match m in Regex.Matches(code, @"\bdevicePixelRatio\b"))
+            {
+                int s = m.Index;
+                while (s > 0 && ";{}\n".IndexOf(code[s - 1]) < 0) s--;
+                string seg = code.Substring(s, m.Index - s);
+                int depth = 0, cut = 0;
+                for (int i = 0; i < seg.Length; i++)
+                {
+                    char c = seg[i];
+                    if (c == '(' || c == '[') depth++;
+                    else if (c == ')' || c == ']') { if (depth > 0) depth--; }
+                    else if (c == ',' && depth == 0) cut = i + 1;
+                }
+                Match a = Regex.Match(seg.Substring(cut), @"^\s*(?:(?:var|let|const)\s+)?(?:[\w$]+\s*\.\s*)*([A-Za-z_$][\w$]*)\s*(?:=(?!=)|:)");
+                if (!a.Success) continue;
+                string v = a.Groups[1].Value;
+                if (v == "width" || v == "height" || names.Contains(v)) continue;
+                names.Add(v);
+            }
+            return names;
+        }
+
+        // perf-canvas-dpr: a script that draws on a canvas and sizes it by devicePixelRatio with no upper limit.
+        static void CanvasDpr(List<PerfHit> hits, PerfPart p)
+        {
+            string code = p.Scan;
+            if (code.IndexOf("devicePixelRatio", StringComparison.Ordinal) < 0) return;
+            if (!Regex.IsMatch(code, @"getContext\s*\(|setPixelRatio\s*\(|WebGLRenderer|OffscreenCanvas")) return;
+            var alt = new StringBuilder();
+            foreach (string v in RatioNames(code)) { if (alt.Length > 0) alt.Append('|'); alt.Append(Regex.Escape(v)); }
+            string N = @"(?<![\w$])(?:" + alt + @")(?![\w$])";
+            // limited somewhere (Math.min(dpr, 2), dpr > 2 ? 2 : dpr, if (dpr > 2) dpr = 2, clamp(dpr, 1, 2)): nothing to say
+            if (Regex.IsMatch(code, @"Math\s*\.\s*min\s*\([^;\n]*" + N + "|" + N + @"[^;\n]*Math\s*\.\s*min\s*\(")) return;
+            if (Regex.IsMatch(code, N + @"\s*>=?\s*(\d+(?:\.\d+)?)\s*\?\s*\1(?![\d.])")) return;
+            if (Regex.IsMatch(code, @"if\s*\(\s*" + N + @"\s*>=?\s*\d+(?:\.\d+)?\s*\)\s*\{?\s*" + N + @"\s*=(?!=)")) return;
+            if (Regex.IsMatch(code, @"clamp\w*\s*\([^;\n]*" + N, IC)) return;
+            var use = new List<int>();
+            foreach (Match m in Regex.Matches(code, @"(?<!style\s*)\.\s*(?:width|height)\s*=(?!=)[^;\n]*?" + N)) use.Add(m.Index);
+            foreach (Match m in Regex.Matches(code, @"\b(?:scale|setTransform|setPixelRatio)\s*\(\s*(?:window\s*\.\s*)?" + N)) use.Add(m.Index);
+            if (use.Count == 0)
+                foreach (Match m in Regex.Matches(code, @"\*\s*(?:(?:window|this)\s*\.\s*)?" + N + "|" + N + @"\s*\*")) use.Add(m.Index);
+            use.Sort();
+            foreach (int i in use) Hit(hits, "perf-canvas-dpr", MsgCanvas, p, i);
+        }
+
+        const string MsgCanvas = "This canvas is sized by devicePixelRatio with no upper limit. A page fills the screen in the slide show, so on a 4K display devicePixelRatio is 3 and every frame draws 9 times the pixels of the CSS size: use Math.min(devicePixelRatio || 1, 2) (1 to 1.5 is enough for glows, particles and soft gradients).";
+        const string MsgBackdrop = "backdrop-filter: blur() blurs what lies behind the element again whenever that changes (scrolling, anything that moves under it), and at 4K the blur is 3 times as wide: use a nearly opaque background instead (rgba(..., .9)), or a still gradient that is drawn blurred.";
+        const string MsgFilter = "A filter with blur() is animated here (@keyframes or a transition): the element is blurred anew on every frame, at 4K with a blur 3 times as wide. Animate opacity and transform instead (fade in a copy that is blurred once), or draw the soft shape with a radial-gradient.";
+        const string MsgFollow = "This gradient is placed by a CSS variable that the script changes while the pointer moves: every move repaints the whole element. Draw the glow once in an element of its own and move that with transform: translate3d(x, y, 0).";
+        const string MsgBlend = "mix-blend-mode makes the browser blend the element with everything behind it in an extra pass, again on every frame in which either of them changes: keep it to still elements over a still background, or write the blended colour directly.";
+        const string MsgWeight = "@keyframes changes the weight of text (font-weight / font-variation-settings): the text is laid out and drawn again on every frame, and because the build embeds a font once per weight the page uses, the change shows in steps. Cross-fade two weights with opacity, or run it once and briefly.";
+        static readonly string[] PerfOrder = { "perf-canvas-dpr", "perf-backdrop-filter", "perf-filter-anim", "perf-gradient-follow", "perf-blend", "perf-font-weight-anim", "perf-many-will-change" };
+
+        // Pages of one deck usually share style sheets and scripts. A finding in such a file is reported with the first
+        // page that has it and left out for the pages after it (they get one note instead). The key is rule + file +
+        // lines; the value is the page that reported it first, so preparing the same page again repeats nothing away.
+        // The list lives for one preparation pass: Invoke-ModernPrep / Invoke-PagePrep start a new one with PerfReset().
+        static readonly Dictionary<string, string> PerfSeen = new Dictionary<string, string>();
+        const string PerfSharedNote = " finding(s) in files shared with earlier pages are not repeated (see above): ";
+        public static void PerfReset() { PerfSeen.Clear(); }
+
+        // The findings of the performance rules for a page (PrepState from Begin), as issues with Where set.
+        // sharedNote: the note about findings left out because an earlier page reported them (null when there are none).
+        static List<Issue> PerfScan(PrepState st, out string sharedNote)
+        {
+            var issues = new List<Issue>();
+            sharedNote = null;
+            try
+            {
+                var allow = new HashSet<string>();
+                foreach (Match m in Regex.Matches(st.Source ?? "", @"ppt-html-allow\s*:\s*([\w\s,-]+)", IC))
+                    foreach (string id in m.Groups[1].Value.Split(new[] { ' ', ',', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries)) allow.Add(id.Trim().TrimEnd('-'));
+                string mk;
+                var parts = PerfParts(st, out mk);
+                var hits = new List<PerfHit>();
+                var wc = new List<KeyValuePair<PerfPart, int>>();
+                var all = new StringBuilder();
+                foreach (var p in parts) if (p.Js) all.Append(p.Soft).Append('\n');
+                string js = all.ToString();
+                bool moves = Regex.IsMatch(js, @"pointermove|mousemove") || Regex.IsMatch(mk, @"\son(?:pointer|mouse)move\s*=", IC);
+                foreach (var p in parts)
+                {
+                    if (p.Js)
+                    {
+                        // el.style.backdropFilter = "blur(12px)": the assignment is found in the code, its value read from the text with strings
+                        foreach (Match m in Regex.Matches(p.Scan, @"[bB]ackdropFilter\s*=(?!=)"))
+                            if (Regex.IsMatch(p.Soft.Substring(m.Index, Math.Min(200, p.Soft.Length - m.Index)), @"^[bB]ackdropFilter\s*=\s*[""'`][^""'`\n]*blur\(\s*(?!0(?:px)?\s*\))")) Hit(hits, "perf-backdrop-filter", MsgBackdrop, p, m.Index);
+                        foreach (Match m in Regex.Matches(p.Scan, @"\.\s*willChange\s*=(?!=)")) wc.Add(new KeyValuePair<PerfPart, int>(p, m.Index));
+                        CanvasDpr(hits, p);
+                        continue;
+                    }
+                    string css = p.Scan;
+                    var kf = KeyframeRanges(css);
+                    foreach (Match m in Regex.Matches(css, @"(?<![\w-])(?:-webkit-)?backdrop-filter\s*:[^;{}]*\bblur\s*\(\s*(?!0(?:px)?\s*\))", IC)) Hit(hits, "perf-backdrop-filter", MsgBackdrop, p, m.Index);
+                    foreach (Match m in Regex.Matches(css, @"(?<![\w-])mix-blend-mode\s*:\s*(?!normal\b|initial\b|inherit\b|unset\b|revert\b)[a-z]", IC)) Hit(hits, "perf-blend", MsgBlend, p, m.Index);
+                    foreach (Match m in Regex.Matches(css, @"(?<![\w-])(?:font-variation-settings|font-weight)\s*:", IC)) if (InRanges(kf, m.Index)) Hit(hits, "perf-font-weight-anim", MsgWeight, p, m.Index);
+                    foreach (Match m in Regex.Matches(css, @"(?<![\w-])will-change\s*:\s*(?!auto\b)[a-z-]", IC)) wc.Add(new KeyValuePair<PerfPart, int>(p, m.Index));
+                    // a filter with blur() inside @keyframes, or in a rule (or a rule for the same element) that has a transition of filter
+                    MatchCollection blurs = BlurFilterRx.Matches(css);
+                    foreach (Match m in blurs) if (InRanges(kf, m.Index)) Hit(hits, "perf-filter-anim", MsgFilter, p, m.Index);
+                    foreach (Match m in Regex.Matches(css, @"(?<![\w-])transition(?:-property)?\s*:[^;{}]*(?<![\w-])filter\b", IC))
+                    {
+                        string[] rule = RuleAround(css, m.Index);
+                        bool found = BlurFilterRx.IsMatch(rule[1]);
+                        var mine = SelTokens(rule[0]);
+                        if (!found && mine.Count > 0)
+                            foreach (Match b in blurs)
+                            {
+                                if (InRanges(kf, b.Index)) continue;
+                                foreach (string t in SelTokens(RuleAround(css, b.Index)[0])) if (mine.Contains(t)) { found = true; break; }
+                                if (found) break;
+                            }
+                        if (found) Hit(hits, "perf-filter-anim", MsgFilter, p, m.Index);
+                    }
+                    // a gradient whose position is a CSS variable that a script of the page writes, in a page that listens to pointer moves
+                    if (moves)
+                        foreach (Match m in Regex.Matches(css, @"(?:radial|conic)-gradient\(\s*[^;{}]*?\bat\s+([^,;{}]*)", IC))
+                            foreach (Match v in Regex.Matches(m.Groups[1].Value, @"var\(\s*(--[\w-]+)"))
+                                if (Regex.IsMatch(js, Regex.Escape(v.Groups[1].Value) + @"(?![\w-])")) { Hit(hits, "perf-gradient-follow", MsgFollow, p, m.Index); break; }
+                }
+                if (wc.Count > 8)
+                    foreach (var x in wc)
+                        Hit(hits, "perf-many-will-change", "will-change is set in " + wc.Count + " places. Every element it applies to keeps a layer of its own in video memory (one full-screen layer at 4K is about 33 MB), and many layers make every frame slower: keep it on the few small elements that really move.", x.Key, x.Value);
+                foreach (string id in PerfOrder)
+                    foreach (var h in hits)
+                    {
+                        if (h.Id != id || allow.Contains(id)) continue;
+                        var sb = new StringBuilder();
+                        for (int k = 0; k < h.Lines.Count && k < 8; k++) { if (k > 0) sb.Append(", "); sb.Append(h.Lines[k]); }
+                        if (h.Lines.Count > 8) sb.Append(", ... (" + h.Lines.Count + " lines)");
+                        issues.Add(new Issue { Severity = "warn", Rule = id, Message = h.Msg + PerfDoc, Snippet = h.Snippet, Line = h.Lines[0], Lines = sb.ToString(), Count = h.Count,
+                            Where = (h.File.Length > 0 ? h.File + " line " : "source line ") + sb.ToString(), File = h.Full ?? "" });
+                    }
+                // findings in linked files that an earlier page of this pass has reported already are not repeated
+                string owner = st.BaseDir + "|" + (st.Source ?? "").Length + "|" + (st.Source ?? "").GetHashCode();
+                var kept = new List<Issue>();
+                var names = new List<string>();
+                int skipped = 0;
+                foreach (var i in issues)
+                {
+                    if (i.File.Length == 0) { kept.Add(i); continue; }
+                    string key = i.Rule + "|" + i.File.ToLowerInvariant() + "|" + i.Lines;
+                    string first;
+                    if (PerfSeen.TryGetValue(key, out first))
+                    {
+                        if (first != owner)
+                        {
+                            skipped++;
+                            string n = Path.GetFileName(i.File);
+                            if (!names.Contains(n)) names.Add(n);
+                            continue;
+                        }
+                    }
+                    else PerfSeen[key] = owner;
+                    kept.Add(i);
+                }
+                if (skipped > 0) sharedNote = skipped + PerfSharedNote + string.Join(", ", names.ToArray());
+                issues = kept;
+            }
+            catch { }   // an unusual page must never stop a build over a hint
+            return issues;
+        }
+
+        static string[] PerfLines(PrepState st, out string sharedNote)
+        {
+            var lines = new List<string>();
+            foreach (var i in PerfScan(st, out sharedNote))
+            {
+                lines.Add("    warn  [" + i.Rule + "] " + i.Where + ": " + i.Message);
+                if (!string.IsNullOrEmpty(i.Snippet)) lines.Add("          > " + i.Snippet);
+            }
+            return lines.ToArray();
+        }
+
+        // The same findings as report lines ("    warn  [rule] source line N: ..." and the line of the page under it),
+        // followed by the note about findings in shared files that are not repeated, when there is one.
+        public static string[] PerfLines(PrepState st)
+        {
+            string shared;
+            var lines = new List<string>(PerfLines(st, out shared));
+            if (shared != null) lines.Add("    note: " + shared);
+            return lines.ToArray();
         }
 
         // ------------------------------------------------------------------ helpers for the callers

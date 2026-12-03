@@ -174,6 +174,7 @@ Private mForceEngine As Long    ' 0 = automatic, 2 = always the classic engine (
 Private mHtmlM() As String      ' page documents for the modern engine ("" = the page has none)
 Private mCanvasH() As Long      ' page canvas heights in CSS px
 Private mBoxWv As LongPtr       ' container window of the modern views, a child of the slide show window
+Private mWarm As Long, mWarmOk As Boolean, mWarmT As Single   ' page drawing itself beside the box, about to take the place of the page on screen
 Private mHoldWv As LongPtr      ' window that is never shown: a page is drawn in it for its still picture after the show
 Private mWvShown As Boolean     ' the container is visible
 Private mWvX As Long, mWvY As Long, mWvW As Long, mWvH As Long   ' where the container is, in pixels of the show window
@@ -1320,6 +1321,7 @@ Private Function ShowModern(ByVal hTop As LongPtr, ByVal hHost As LongPtr, ByVal
         mEndLater = False
         mAbort = False
         mCur = 0
+        mWarm = 0
         mUp = True
         LogIt "modern up"
     End If
@@ -1363,6 +1365,31 @@ Private Function ShowModern(ByVal hTop As LongPtr, ByVal hHost As LongPtr, ByVal
         End If
     End If
     If mWvState(n) = 2 Then
+        ' A view that was hidden needs 2 to 5 frames for its first picture: changing pages at once left the box
+        ' empty (black) for that long at every slide change. So while a page is on screen, the next one first draws
+        ' itself beside the box, where nobody sees it; the two change places when it says it has drawn ("warm"),
+        ' or after 0.4 s.
+        If mWarm <> 0 And mWarm <> n Then
+            If mWarm <> mCur Then WvVisible mWarm, False
+            mWarm = 0
+        End If
+        If n <> mCur And mWvShown And mCur >= 1 And mCur <= mCount And Not moved Then
+            If mWarm <> n Then
+                mWarm = n
+                mWarmOk = False
+                mWarmT = Timer
+                FitView n, mBoxWv
+                WvPlace n, mWvW + 64, mWvW, mWvH
+                WvVisible n, True
+                WvPost n, "warm"
+                LogIt "warm " & n
+                Exit Function
+            ElseIf Not mWarmOk Then
+                If WarmAge() < 0.4 Then Exit Function
+                LogIt "warm-late " & n
+            End If
+        End If
+        mWarm = 0
         If moved Or n <> mCur Then FitView n, mBoxWv
         If n <> mCur Then
             WvVisible n, True
@@ -1389,8 +1416,17 @@ Private Function ShowModern(ByVal hTop As LongPtr, ByVal hHost As LongPtr, ByVal
     End If
 End Function
 
+Private Function WarmAge() As Single
+    WarmAge = Timer - mWarmT
+    If WarmAge < 0 Then WarmAge = WarmAge + 86400!
+End Function
+
 Private Sub HideModern()
     On Error Resume Next
+    If mWarm <> 0 Then
+        If mWarm <> mCur Then WvVisible mWarm, False
+        mWarm = 0
+    End If
     If mWvShown Then
         If mCur >= 1 And mCur <= mCount Then
             WvPost mCur, "hide"
@@ -1542,6 +1578,12 @@ Public Sub InlineWvMsg(ByVal page As Long, ByVal c As String, ByVal a As String)
         CheckFit page, a
     ElseIf c = "err" Then
         mWvErr(page) = Left$(Replace(Replace(Replace(Replace(a, "[", "("), "]", ")"), "{", "("), "}", ")"), 500)
+    ElseIf c = "warm" Then
+        ' the page that waits beside the box has drawn itself: it may take the place of the page on screen
+        If page = mWarm And Not mWarmOk Then
+            mWarmOk = True
+            If Not mAbort Then InlineSync "warm"
+        End If
     ElseIf page <> mCur Then
         ' only the page on screen may steer the show
     ElseIf Left$(c, 3) = "key" Then

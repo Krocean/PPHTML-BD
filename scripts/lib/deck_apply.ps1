@@ -49,7 +49,18 @@ try {
         $sh.Delete()
       }
     }
-    $pic = $slide.Shapes.AddPicture([string]$p.png, 0, -1, [single]$p.left, [single]$p.top, [single]$p.width, [single]$p.height)
+    # PowerPoint was seen to refuse a picture that was there ("the file does not exist", E_FAIL with a "downloading"
+    # dialog) on a busy PC, three builds in one morning: security software holds a freshly written picture for a
+    # moment, and so does a PC short of memory. The picture is tried again a few times before the build gives up.
+    $pic = $null
+    for ($try = 1; -not $pic; $try++) {
+      try { $pic = $slide.Shapes.AddPicture([string]$p.png, 0, -1, [single]$p.left, [single]$p.top, [single]$p.width, [single]$p.height) }
+      catch {
+        if ($try -ge 4) { throw }
+        L "picture of page $($p.n) not accepted (try $try): $($_.Exception.Message); trying again"
+        Start-Sleep -Milliseconds (1500 * $try)
+      }
+    }
     $pic.Name = 'htmlArea'
     $pic.AlternativeText = [string]$p.alt
     $pic.LockAspectRatio = 0

@@ -18,11 +18,54 @@ param([Parameter(Mandatory)][string]$ArgsFile)
 #         noClassic = [ page numbers ] that have no document for the classic engine (they are not waited for then)
 #         only = [ slide numbers ] visits just those slides; keep = true opens the file for writing and saves it
 #         after the show (what the pages stored during the test stays in the file: for testing that, nothing else)
+#         attempt = 1 or 2 (the caller runs the whole test once more, with a fresh hidden PowerPoint, when it failed);
+#         keepStorage = true leaves what earlier shows stored in the build browser (localStorage ...) in place
+# A slide whose page is not live after 20 s is visited once more after the other slides (at most 6 slides): on a
+# busy PC a page was seen to need longer than that and to be fine. Its result then says secondVisit and slowSec.
+# After two visits in a row without a live page each further visit waits 5 s instead of 20 s, until a page is live
+# again: a stalled engine or PC is then reported in about two minutes instead of ten or more (result: deadRun = the
+# longest such run, per slide waitLimitSec).
+# When this script fails as a whole (result: error, stage, hostSide), the host side failed, never a page.
+# Maintenance hooks (environment variables, for testing the recovery): PPTHTML_TEST_SLOW=N (or "2,3") treats those
+# slides as not live on their first visit; PPTHTML_TEST_DEAD=N (or "2,3,4") on every visit;
+# PPTHTML_TEST_LOSE=K ends the show behind the script's back in the attempts 1..K; PPTHTML_KEEP_STORAGE=1 is keepStorage.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'hd_core.ps1')
 $A = Read-JsonFile $ArgsFile
 function L([string]$s) { Write-ChildLog $A.log $s }
 $pres = $null; $app = $null; $oldSec = $null; $w = $null
+$stage = 'reaching the hidden PowerPoint'
+# Empties what pages stored in the browser profile of the BUILD PowerPoint during earlier shows (localStorage,
+# sessionStorage, IndexedDB, cookies, caches), so that one test never colours the next (a page that remembers
+# "dark mode" would be drawn dark in every later build). Only the profile of the hidden instance is touched
+# (%LOCALAPPDATA%\ppt-html\hd\wvdata, see Start-Hd); the profile real slide shows use (...\ppt-html\wv2) never is.
+# Nothing is removed while a browser still has the profile open. Returns 'cleared ...', 'kept ...' or why not.
+function Clear-BuildBrowserData {
+  if ([bool]$A.keepStorage -or $env:PPTHTML_KEEP_STORAGE -eq '1') { return 'kept (asked to)' }
+  try {
+    $prof = Join-Path (Join-Path (Get-HdRoot) 'hd') 'wvdata'
+    if ($prof -notmatch '\\ppt-html\\hd\\wvdata$') { return 'not cleared: unexpected profile folder' }
+    $def = Join-Path $prof 'EBWebView\Default'
+    if (-not (Test-Path -LiteralPath $def)) { return 'cleared (nothing stored yet)' }
+    # the browser process keeps this file open for itself as long as it runs with the profile
+    $lock = Join-Path $prof 'EBWebView\lockfile'
+    # (the browser of a PowerPoint that has just been ended needs a moment to go: wait a little for it)
+    $free = $false; $lw = [Diagnostics.Stopwatch]::StartNew()
+    while (-not $free) {
+      if (-not (Test-Path -LiteralPath $lock)) { $free = $true; break }
+      try { $fs = [IO.File]::Open($lock, 'Open', 'ReadWrite', 'None'); $fs.Dispose(); $free = $true } catch { if ($lw.Elapsed.TotalSeconds -gt 6) { break }; Start-Sleep -Milliseconds 500 }
+    }
+    if (-not $free) { return 'not cleared: a browser of an earlier show still has the profile open' }
+    $done = 0; $failed = @()
+    foreach ($name in 'Local Storage', 'Session Storage', 'IndexedDB', 'WebStorage', 'databases', 'File System', 'Service Worker', 'blob_storage', 'Cache', 'Code Cache', 'Network\Cookies', 'Network\Cookies-journal') {
+      $item = Join-Path $def $name
+      if (-not (Test-Path -LiteralPath $item)) { continue }
+      try { Remove-Item -LiteralPath $item -Recurse -Force -ErrorAction Stop; $done++ } catch { $failed += $name }
+    }
+    if ($failed.Count -gt 0) { return "not cleared completely: $($failed -join ', ') could not be removed ($done removed)" }
+    return "cleared ($done item(s))"
+  } catch { return "not cleared: $($_.Exception.Message)" }
+}
 function ShowWin { Get-HdWindows | Where-Object { $_.Class -eq 'screenClass' -or ($_.Class -eq 'PPTFrameClass' -and $_.Title -match ' - \[') } | Select-Object -First 1 }
 # the browser window of the page on screen: the Internet Explorer_Server whose left edge is its host form's
 function CurIe($sw) {
@@ -90,8 +133,12 @@ function MText([int]$page, [string]$text) { [void](Cdp $page 'Input.insertText' 
 try {
   $app = Get-HdApp
   Close-HdExtra $app
+  $attempt = 1; if ($A.attempt) { $attempt = [int]$A.attempt }
+  $storage = ''
+  if ([string]$A.engine -ne 'classic') { $storage = Clear-BuildBrowserData; L "browser data of the build profile: $storage" }
   try { $oldSec = $app.AutomationSecurity; $app.AutomationSecurity = 1 } catch {}
   $keep = [bool]$A.keep
+  $stage = 'opening the presentation'
   $pres = $app.Presentations.Open([string]$A.file, $(if ($keep) { 0 } else { -1 }), 0, -1)
   Start-Sleep -Milliseconds 800
   # which engine the show may use: a tag of the presentation (set here in memory only) asks for the classic one.
@@ -110,6 +157,7 @@ try {
   $showType = 1; if ($A.showType) { $showType = [int]$A.showType }
   $maxW = 1600; if ($A.maxShotWidth) { $maxW = [int]$A.maxShotWidth }
   $perf = $true; if ($A.perf -ne $null -and -not [bool]$A.perf) { $perf = $false }
+  $stage = 'starting the slide show'
   $ss = $pres.SlideShowSettings; $ss.ShowType = $showType
   $startClock = [Diagnostics.Stopwatch]::StartNew()
   $w = $ss.Run()
@@ -117,12 +165,32 @@ try {
   $sw = ShowWin
   if (-not $sw) { throw 'the slide show window did not appear' }
   $showDesc = [DeskKit.Desk]::Describe($script:HdDesk, $sw.Hwnd)
+  # maintenance hook: the show ends behind the script's back, as when the show window is lost on a busy PC
+  if ([string]$env:PPTHTML_TEST_LOSE -match '^\d+$' -and $attempt -le [int]$env:PPTHTML_TEST_LOSE) { L "PPTHTML_TEST_LOSE: ending the show behind the test (attempt $attempt)"; try { $app.SlideShowWindows.Item(1).View.Exit() } catch {}; Start-Sleep -Milliseconds 800 }
   $results = @(); $firstLive = 0.0
-  foreach ($t in $targets) {
+  # the slides to visit, in order; a slide that is not live in time is put at the end once more (second = $true)
+  $visits = New-Object Collections.ArrayList
+  foreach ($t0 in $targets) { [void]$visits.Add([pscustomobject]@{ slide = $t0.slide; page = $t0.page; second = $false; since = $null; index = -1 }) }
+  $revisits = 0
+  $deadRun = 0; $deadMax = 0     # visits in a row that found no live page (now, and the longest such run)
+  for ($vi = 0; $vi -lt $visits.Count; $vi++) {
+    $t = $visits[$vi]
+    $stage = "showing slide $($t.slide)$(if ($t.second) { ' (second visit)' })"
     try { if ($w.View.Slide.SlideIndex -ne $t.slide) { $w.View.GotoSlide($t.slide) } } catch { $w.View.GotoSlide($t.slide) }
     $ie = $null; $status = ''
     $clock = [Diagnostics.Stopwatch]::StartNew()
-    while ($clock.Elapsed.TotalSeconds -lt 20) {
+    if (-not $t.second) { $t.since = [Diagnostics.Stopwatch]::StartNew() }
+    # maintenance hook: this slide counts as "not live in time" on its first visit
+    # (PPTHTML_TEST_DEAD: the slides named there count as not live on every visit)
+    $simDead = (@(([string]$env:PPTHTML_TEST_DEAD) -split '[,\s]+' | Where-Object { $_ }) -contains [string]$t.slide)
+    $simSlow = ($simDead -or (-not $t.second -and (@(([string]$env:PPTHTML_TEST_SLOW) -split '[,\s]+' | Where-Object { $_ }) -contains [string]$t.slide)))
+    # Two visits in a row that found no live page: the page engine or the whole PC is stalled (seen on a PC with 200
+    # browser processes and 4 GB of 32 free: the second page needed 9 minutes). Waiting 20 s for every further slide,
+    # and again on its second visit, then only keeps the hidden PowerPoint busy (14 minutes for 7 slides, with other
+    # builds waiting behind it). So each further visit gets 5 s, until a page comes alive again.
+    $limitSec = 20; if ($deadRun -ge 2) { $limitSec = 5; L "slide $($t.slide): given $limitSec s ($deadRun visits in a row found no live page)" }
+    if ($simSlow) { L "PPTHTML_TEST_$(if ($simDead) { 'DEAD' } else { 'SLOW' }): slide $($t.slide) is treated as not live on this visit"; Start-Sleep -Milliseconds 1200; $status = ((Invoke-HdMacro $app $pres 'InlineHtml_Status') -split "`r`n")[0]; $modern = ($status -match ' engine=modern ') }
+    while (-not $simSlow -and $clock.Elapsed.TotalSeconds -lt $limitSec) {
       Start-Sleep -Milliseconds 400
       $status = ((Invoke-HdMacro $app $pres 'InlineHtml_Status') -split "`r`n")[0]
       $modern = ($status -match ' engine=modern ')
@@ -133,6 +201,8 @@ try {
       # the classic engine has nothing to show for this page: its still picture is all there will be
       if (-not $modern -and $noClassic -contains $t.page -and $clock.Elapsed.TotalSeconds -gt 4) { break }
     }
+    $waitedSec = [int][Math]::Round($clock.Elapsed.TotalSeconds)                                             # this visit waited so long
+    $sinceSec = 0; if ($t.since) { $sinceSec = [int][Math]::Round($t.since.Elapsed.TotalSeconds) }             # since the first visit began
     if ($modern -and $ie -and -not $browser) { $browser = PageEval $t.page '(navigator.userAgent.match(/Edg\/(\d+)/)||[0,""])[1]' }
     if ($firstLive -eq 0 -and $ie) { $firstLive = [Math]::Round($startClock.Elapsed.TotalSeconds, 1) }
     Start-Sleep -Milliseconds 700
@@ -148,6 +218,9 @@ try {
     $appear = $null; $act = $null
     if ($perf -and $ie) {
       if ((PageEval $t.page 'window.__ihFps ? window.__ihFps(1) : ""') -eq 'started') {
+        # as the host does it when the slide comes up: the function of the page, then the "pptshow" event (the harness
+        # of the page does both in window.__ihReplay). With the function alone, a page that plays its entrance on the
+        # event was measured standing still.
         [void](PageEval $t.page 'window.__ihReplay ? (window.__ihReplay(), "ok") : (typeof window.pptHtmlOnShow === "function" ? (window.pptHtmlOnShow(), "ok") : "none")')
         Start-Sleep -Milliseconds 1700
         $appear = ReadFps $t.page
@@ -188,25 +261,57 @@ try {
       if ($status -match (' p' + $t.page + '\[([^\]]*)\]')) { $pageInfo = $Matches[1] }
       $err = ''; if ($pageInfo -match 'ERR\{(.*)\}') { $err = $Matches[1] }
     }
+    # the design kit switches the motion of a page off when the page is slow while it appears (class ph-lite): the
+    # frame numbers of such a page are those of a page standing still, and the report has to say so
+    $lite = $false
+    if ($ie) { try { $lite = ((PageEval $t.page '/(^|\s)ph-lite(\s|$)/.test(document.documentElement.className) ? "1" : "0"') -eq '1') } catch {} }
     $shot = Join-Path ([string]$A.shotsDir) ("show_slide_{0:D2}.png" -f $t.slide)
     $shotOk = $false
-    try { $shotOk = [bool](Save-HdShot $sw.Hwnd $shot 2); [void](Shrink $shot $maxW) } catch { L "shot failed: $($_.Exception.Message)" }
+    try { $shotOk = [bool](Save-HdShot $sw.Hwnd $shot 2) } catch { L "shot failed: $($_.Exception.Message)" }
     $live = ([bool]$ie -and $pageInfo -match '^alive,hooked')
-    # the browser's own picture of the page (the modern engine draws in a process of its own)
-    $own = ''
+    # The browser's own picture of the page (the modern engine draws in a process of its own). It is taken right
+    # after the window capture, before either is made smaller, so that the two show nearly the same moment; and
+    # once more (.again.png, not kept): the caller compares the three to tell "the window capture misses layers"
+    # from "the page moved in between".
+    $own = ''; $own2 = ''
     if ($modern -and $live) {
       $own = Join-Path ([string]$A.shotsDir) ("page_slide_{0:D2}.png" -f $t.slide)
-      try { if ((Invoke-HdMacro $app $pres 'InlineHtml_Snap' @($t.page, $own)) -eq 'ok') { [void](Shrink $own $maxW) } else { $own = '' } } catch { $own = ''; L "own picture failed: $($_.Exception.Message)" }
+      try { if ((Invoke-HdMacro $app $pres 'InlineHtml_Snap' @($t.page, $own)) -ne 'ok') { $own = '' } } catch { $own = ''; L "own picture failed: $($_.Exception.Message)" }
+      if ($own -and $shotOk) {
+        $own2 = Join-Path ([string]$A.shotsDir) ("page_slide_{0:D2}.again.png" -f $t.slide)
+        try { if ((Invoke-HdMacro $app $pres 'InlineHtml_Snap' @($t.page, $own2)) -ne 'ok') { $own2 = '' } } catch { $own2 = '' }
+      }
     }
+    if ($shotOk) { try { [void](Shrink $shot $maxW) } catch { L "shot failed: $($_.Exception.Message)" } }
+    if ($own) { try { [void](Shrink $own $maxW) } catch { $own = ''; L "own picture failed: $($_.Exception.Message)" } }
+    if ($own2) { try { [void](Shrink $own2 640) } catch { $own2 = '' } }
     # what the page has stored in the presentation so far (edits, kept values): characters in its slide tags
     $stateChars = 0
     for ($q = 0; $q -lt 200; $q++) { $piece = ''; try { $piece = [string]$pres.Slides.Item($t.slide).Tags.Item('HtmlState' + $q) } catch {}; if (-not $piece) { break }; $stateChars += $piece.Length }
-    $results += [pscustomobject][ordered]@{ slide = $t.slide; page = $t.page; live = $live; engine = $(if ($modern) { 'modern' } else { 'classic' }); pagePicture = $own; view = $view; docMode = $docMode; attachMode = $attach; errors = $err; clicks = $clicks
+    $one = [pscustomobject][ordered]@{ slide = $t.slide; page = $t.page; live = $live; engine = $(if ($modern) { 'modern' } else { 'classic' }); pagePicture = $own; pagePicture2 = $own2; view = $view; docMode = $docMode; attachMode = $attach; errors = $err; clicks = $clicks
       appearFps = $(if ($appear) { $appear.fps } else { 0 }); appearWorstMs = $(if ($appear) { $appear.worst } else { 0 })
       actionFps = $(if ($act) { $act.fps } else { 0 }); actionWorstMs = $(if ($act) { $act.worst } else { 0 })
-      evals = @($evals); stateChars = $stateChars; shot = $(if ($shotOk) { $shot } else { '' }) }
-    L ("slide {0} (page {1}): live={2} view={3} docMode={4} attach={5} errors=[{6}] appear={7}fps/{8}ms actions={9}fps/{10}ms" -f $t.slide, $t.page, $live, $view, $docMode, $attach, $err, $(if ($appear) { $appear.fps } else { '-' }), $(if ($appear) { $appear.worst } else { '-' }), $(if ($act) { $act.fps } else { '-' }), $(if ($act) { $act.worst } else { '-' }))
+      evals = @($evals); stateChars = $stateChars; shot = $(if ($shotOk) { $shot } else { '' })
+      secondVisit = [bool]$t.second; slowSec = $(if ($t.second) { $sinceSec } else { 0 }); waitLimitSec = $limitSec; lite = $lite }
+    # (a page the classic engine has no document for is a still picture by design: it does not count)
+    if ($live) { $deadRun = 0 } elseif ($modern -or $noClassic -notcontains $t.page) { $deadRun++; if ($deadRun -gt $deadMax) { $deadMax = $deadRun } }
+    L ("slide {0} (page {1}){11}: live={2} view={3} docMode={4} attach={5} errors=[{6}] appear={7}fps/{8}ms actions={9}fps/{10}ms" -f $t.slide, $t.page, $live, $view, $docMode, $attach, $err, $(if ($appear) { $appear.fps } else { '-' }), $(if ($appear) { $appear.worst } else { '-' }), $(if ($act) { $act.fps } else { '-' }), $(if ($act) { $act.worst } else { '-' }), $(if ($t.second) { " second visit after $($one.slowSec) s" } else { '' }))
+    if ($t.second) { $results[$t.index] = $one }
+    else {
+      $results += $one
+      # Not live in time: before that is called NOT LIVE the slide is seen once more, after the others. Only when
+      # the host code answers at all (with macros off nothing ever comes alive), and not for a page the classic
+      # engine has no document for.
+      $hostUp = ($status -match '^pages=\d+ up=')
+      $nothingToShow = (-not $modern -and $noClassic -contains $t.page)
+      if (-not $live -and $hostUp -and -not $nothingToShow -and $revisits -lt 6) {
+        $revisits++
+        [void]$visits.Add([pscustomobject]@{ slide = $t.slide; page = $t.page; second = $true; since = $t.since; index = ($results.Count - 1) })
+        L "slide $($t.slide): not live after $waitedSec s; it will be visited once more after the other slides"
+      }
+    }
   }
+  $stage = 'ending the slide show'
   $full = Invoke-HdMacro $app $pres 'InlineHtml_Status'
   $engineNow = [string](Invoke-HdMacro $app $pres 'InlineHtml_Engine')
   $engineWhy = ''; if ($full -match 'engine classic: ([^\r\n]*)') { $engineWhy = $Matches[1].Trim() }
@@ -237,10 +342,12 @@ try {
   L "show window: $showDesc"
   L "status log: $full"
   L "after the show: $after ; temp pages left: $left"
-  Write-JsonFile $A.result ([ordered]@{ engine = $engineNow; engineWhy = $engineWhy; browser = $browser; slides = @($results); showWindow = $showDesc; statusLog = $full; tempLeft = $left; firstLiveSec = $firstLive; stills = $stillLog })
+  Write-JsonFile $A.result ([ordered]@{ engine = $engineNow; engineWhy = $engineWhy; browser = $browser; slides = @($results); showWindow = $showDesc; statusLog = $full; tempLeft = $left; firstLiveSec = $firstLive; stills = $stillLog; storage = $storage; attempt = $attempt; revisited = $revisits; deadRun = $deadMax })
 } catch {
-  L "ERROR: $($_.Exception.Message) $($_.InvocationInfo.PositionMessage)"
-  Write-JsonFile $A.result ([ordered]@{ error = $_.Exception.Message })
+  # Whatever ends up here is a failure of the host side (PowerPoint, the presentation object, the show window):
+  # what a page does wrong is reported per slide above and never throws.
+  L "ERROR while ${stage}: $($_.Exception.Message) $($_.InvocationInfo.PositionMessage)"
+  Write-JsonFile $A.result ([ordered]@{ error = "while ${stage}: $($_.Exception.Message)"; stage = $stage; hostSide = $true })
 } finally {
   try { if ($app.SlideShowWindows.Count -gt 0) { $app.SlideShowWindows.Item(1).View.Exit(); Start-Sleep -Milliseconds 800 } } catch {}
   try { if ($pres) { $pres.Saved = -1; $pres.Close() } } catch {}

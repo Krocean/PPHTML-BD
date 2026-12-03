@@ -132,9 +132,85 @@ function Find-Python {
   return $null
 }
 
+# ---- one hidden PowerPoint per PC: the commands that use it take turns ---------------------------------------
+# The queue is a named mutex. (A wrapper around this skill that queues by itself must use another name: with the
+# same name, a command started inside the wrapper would wait for the wrapper for ever.)
+$script:HdQueueName = 'ppt-html-hidden-powerpoint'
+$script:HdQueue = $null          # the mutex, while this process holds it
+function Get-HdQueueNoteFile { return (Join-Path (Join-Path (Get-HdRoot) 'hd') 'queue.txt') }
+# How long a command waits for its turn: -QueueWaitSec when given (0 or more), else PPTHTML_QUEUE_WAIT, else 240 s.
+function Get-HdQueueWait([int]$Given = -1) {
+  if ($Given -ge 0) { return $Given }
+  if ([string]$env:PPTHTML_QUEUE_WAIT -match '^\s*(\d+)\s*$') { return [int]$Matches[1] }
+  return 240
+}
+# Takes the turn for the hidden PowerPoint. Returns an object:
+#   Got      $true = this command may use the hidden PowerPoint now (call Exit-HdQueue when done)
+#   Waited   seconds it waited
+#   Message  when Got is $false: the BUSY line (the caller prints it, starts nothing and exits with code 75);
+#            when it had to wait: the "note: waited ..." line; otherwise ''
+# A mutex left behind by a command that was killed counts as free. A command started by another command of the
+# skill that already holds the turn (PPTHTML_QUEUE_HELD = that process) does not wait for its own parent.
+function Enter-HdQueue([int]$WaitSec = -1, [string]$What = '') {
+  $held = 0; if ([string]$env:PPTHTML_QUEUE_HELD -match '^\d+$') { $held = [int]$env:PPTHTML_QUEUE_HELD }
+  if ($held -gt 0 -and $held -ne $PID -and (Get-Process -Id $held -ErrorAction SilentlyContinue)) {
+    return [pscustomobject]@{ Got = $true; Waited = 0; Message = '' }
+  }
+  $wait = Get-HdQueueWait $WaitSec
+  $m = New-Object Threading.Mutex($false, $script:HdQueueName)
+  $got = $false
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  try { $got = $m.WaitOne([TimeSpan]::FromSeconds($wait)) }
+  catch {
+    $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }
+    if ($e -is [Threading.AbandonedMutexException]) { $got = $true } else { try { $m.Dispose() } catch {}; throw }
+  }
+  $waited = [int][Math]::Round($sw.Elapsed.TotalSeconds)
+  if (-not $got) {
+    try { $m.Dispose() } catch {}
+    return [pscustomobject]@{ Got = $false; Waited = $waited; Message = "BUSY: another ppt-html command is using the hidden PowerPoint (waited $waited s). Nothing was started. Run the same command again." }
+  }
+  $script:HdQueue = $m
+  # who has the turn, for 'hd.ps1 status' (a convenience only: the mutex is what counts)
+  try {
+    $nf = Get-HdQueueNoteFile; $nd = Split-Path -Parent $nf
+    if (-not (Test-Path -LiteralPath $nd)) { New-Item -ItemType Directory -Force $nd | Out-Null }
+    [IO.File]::WriteAllText($nf, ("{0} (process {1}, since {2})" -f $(if ($What) { $What } else { 'a ppt-html command' }), $PID, (Get-Date -Format 'HH:mm:ss')), $script:Utf8NoBom)
+  } catch {}
+  return [pscustomobject]@{ Got = $true; Waited = $waited; Message = $(if ($waited -ge 1) { "note: waited $waited s for another ppt-html command" } else { '' }) }
+}
+# Gives the turn back (does nothing when this process does not hold it).
+function Exit-HdQueue {
+  if (-not $script:HdQueue) { return }
+  try { Remove-Item -LiteralPath (Get-HdQueueNoteFile) -Force -ErrorAction SilentlyContinue } catch {}
+  try { $script:HdQueue.ReleaseMutex() } catch {}
+  try { $script:HdQueue.Dispose() } catch {}
+  $script:HdQueue = $null
+}
+# '' when no other command has the turn right now; otherwise who has it (as far as that is known).
+function Get-HdQueueHolder {
+  $m = New-Object Threading.Mutex($false, $script:HdQueueName)
+  $free = $false
+  try { $free = $m.WaitOne(0) }
+  catch { $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }; if ($e -is [Threading.AbandonedMutexException]) { $free = $true } }
+  if ($free) { try { $m.ReleaseMutex() } catch {} }
+  try { $m.Dispose() } catch {}
+  if ($free) { return '' }
+  $who = ''; try { $who = [IO.File]::ReadAllText((Get-HdQueueNoteFile)).Trim() } catch {}
+  if (-not $who) { $who = 'another ppt-html command' }
+  return $who
+}
+
 # Starts the hidden PowerPoint instance (or reuses a running one). Returns 'started' or 'reused'; throws when it cannot.
 function Start-Hd([int]$WaitSec = 60) {
-  if (Get-HdPid) { try { [void](Get-HdApp); return 'reused' } catch {} }
+  if (Get-HdPid) {
+    try { [void](Get-HdApp); return 'reused' } catch {}
+    # There is an instance but it does not answer: usually the one of the command before, still closing.
+    # Give it a moment to go by itself, then end it, so that two instances never share the hidden desktop.
+    $gone = [Diagnostics.Stopwatch]::StartNew()
+    while ($gone.Elapsed.TotalSeconds -lt 8 -and (Get-HdPid)) { Start-Sleep -Milliseconds 400 }
+    if (Get-HdPid) { try { [void](Stop-Hd) } catch {} }
+  }
   $exe = Find-PowerPointExe
   if (-not $exe) { throw 'PowerPoint (the Windows desktop app) was not found on this PC.' }
   $dir = Join-Path (Get-HdRoot) 'hd'

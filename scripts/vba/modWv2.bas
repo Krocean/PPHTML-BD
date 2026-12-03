@@ -506,6 +506,20 @@ Public Sub WvSize(ByVal i As Long, ByVal w As Long, ByVal h As Long)
 #End If
 End Sub
 
+' The view at x (pixels) inside its parent, at full height. A place outside the parent: the page draws itself, nobody sees it.
+Public Sub WvPlace(ByVal i As Long, ByVal x As Long, ByVal w As Long, ByVal h As Long)
+    Dim rc As RECT_T
+    On Error Resume Next
+    If i < 1 Or i > mN Then Exit Sub
+    If mCtl(i) = 0 Then Exit Sub
+    rc.Left = x: rc.Top = 0: rc.Right = x + w: rc.Bottom = h
+#If Win64 Then
+    VCall mCtl(i), S_CTL_PUT_BOUNDS, VarPtr(rc)
+#Else
+    VCall mCtl(i), S_CTL_PUT_BOUNDS, CLng(x), 0&, CLng(x + w), CLng(h)
+#End If
+End Sub
+
 Public Sub WvMoved(ByVal i As Long)
     On Error Resume Next
     If i < 1 Or i > mN Then Exit Sub

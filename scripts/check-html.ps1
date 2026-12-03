@@ -12,6 +12,8 @@ param(
 # Quick look at HTML pages the way the slide show will show them, without PowerPoint (a few seconds):
 #   - pulls the page's files in and embeds its fonts, as the build does,
 #   - loads the page in the engine and reports script errors and missing files,
+#   - names what is known to cost frames in the slide show, which runs at the full resolution of the screen
+#     (warn [perf-...] lines, read from the page source; references\smooth.md). It does not measure: smooth.ps1 does,
 #   - saves a picture of what the engine drew.
 # -Engine classic does the same for the fallback engine and lists what Internet Explorer 11 cannot do.
 # Use it while writing a page; html2ppt.ps1 runs the same steps before it builds.
@@ -54,6 +56,7 @@ try {
   if ($run.Problem -and $Engine -eq 'classic') { $exit = 2; Say 'RESULT: for the classic engine the pages need fixing (ERROR lines above; references\ie11-rules.md has the rewrites). The modern engine runs pages as written.' }
   elseif ($run.Problem) { $exit = 2; Say 'RESULT: the pages need fixing (ERROR lines above): a missing file, or a script error of the page itself.' }
   else { Say 'RESULT: no blocking problems. Look at the picture(s) to confirm the layout; warn lines are worth a look.' }
+  if ([string]$run.Report -match '(?m)^\s+warn\s+\[perf-') { Say 'The [perf-...] lines name what may stutter in the slide show; they are hints from the page source, not measurements. To measure: scripts\smooth.ps1 -Html "page.html" (references\smooth.md).' }
 } catch {
   if ($exit -eq 0) { $exit = 1 }
   Say "FAILED: $($_.Exception.Message)"
