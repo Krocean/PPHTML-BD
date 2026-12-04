@@ -35,6 +35,8 @@
 
 > 详细文档（`SKILL.md`、`references/`）目前以韩文为主，AI 读起来没有问题。完整说明请看 [English README](README-EN.md)，欢迎帮忙翻译。
 
+> **姊妹项目：[XLHTML-BD](https://github.com/Krocean/XLHTML-BD)** 让 HTML 页面直接在 Excel 工作表上运行，并与单元格双向联动。
+
 ## 和其他做法有什么不同
 
 用 AI 做演示文稿大致有两条路：做成在浏览器里打开的 HTML 幻灯片，或者生成由原生形状组成的 PPTX。ppt-html 在两者之间：文件是 PowerPoint，画面是网页。

@@ -35,6 +35,8 @@ AI（Claude Code、OpenAI Codex、Gemini CLI）に「この内容を、クリッ
 
 > 詳しい文書（`SKILL.md`、`references/`）は今のところ韓国語が中心ですが、AI はそのまま読めます。全体の説明は [English README](README-EN.md) をご覧ください。翻訳の協力も歓迎します。
 
+> **姉妹プロジェクト: [XLHTML-BD](https://github.com/Krocean/XLHTML-BD)** は、Excel のシートの上で HTML ページをそのまま動かし、セルと双方向につなぎます。
+
 ## ほかの方法と何が違うのか
 
 AI で発表資料を作る道は大きく二つあります。ブラウザで開く HTML スライドを作るか、図形でできた PPTX を作るか。ppt-html はその間にあります。ファイルは PowerPoint、画面は Web ページです。

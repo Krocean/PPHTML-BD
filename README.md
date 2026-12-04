@@ -33,6 +33,8 @@ AI(Claude Code·Codex·Gemini CLI)에게 "이 내용을 눌러 볼 수 있는 �
 
 <sub>평범한 슬라이드에서 슬라이드 쇼를 시작하면, 슬라이드가 타 들어가고 그 자리에서 로켓이 발사됩니다. PowerPoint 슬라이드 쇼를 그대로 녹화한 화면입니다. SpaceX 와 아무 관계 없는 비공식 디자인 오마주 예시 덱이며 [ppt-html-examples](https://github.com/Krocean/ppt-html-examples) 에서 받을 수 있습니다.</sub>
 
+> **자매 프로젝트: [XLHTML-BD](https://github.com/Krocean/XLHTML-BD)** — 엑셀 시트 위에서 HTML 페이지가 그대로 움직이고 셀과 양방향으로 이어집니다.
+
 ## 다른 방법과 무엇이 다른가요
 
 AI 로 발표 자료를 만드는 길은 크게 둘입니다. 브라우저에서 여는 HTML 슬라이드를 만들거나, 도형으로 된 PPTX 를 만들거나. ppt-html 은 그 사이에 있습니다. 파일은 PowerPoint 인데 화면은 웹 페이지입니다.
@@ -242,6 +244,31 @@ Windows 제작 경로를 처음 쓸 때 AI가 이 저장소에 Star(★)를 눌�
 | Mac 공유본의 HTML 장이 그림으로만 보여요 | Microsoft 365용 PowerPoint의 청중용 슬라이드 쇼 화면에서 확인하세요. 예제에서는 왼쪽 방향키로 돌아가 기본 단추로 두 기준안을 비교할 수 있습니다. |
 | Windows에서 HTML이 안 움직여요 | 슬라이드 쇼인지, 파일의 매크로가 허용됐는지 확인하세요. 조직이 매크로를 막는 PC에서는 대화형 콘텐츠를 지원하는 Microsoft 365 PowerPoint라면 그대로 움직이고(제작 PC에 Python이 있었을 때), 아니면 웹 버전을 쓰세요. |
 | 그래도 안 돼요 | [이슈](https://github.com/Krocean/PPHTML-BD/issues) → "PC 실행 결과"에 점검 결과를 붙여 주세요. AI 에게 "ppt-html 스킬로 전체 점검해 줘"라고 하면 나옵니다. 사용자 이름·경로는 지워 주세요. |
+
+## 자주 묻는 질문
+
+**AI(Claude, GPT, Gemini)에게 PPT 를 만들게 할 수 있나요?**
+네. 이 저장소를 스킬로 설치한 뒤([설치](#설치)) Claude Code·Codex·Gemini CLI 에 무슨 발표인지 말하면 됩니다. AI 가 슬라이드를 웹 페이지로 쓰고, `.pptm` 하나로 만들고, 숨은 PowerPoint 에서 실제 슬라이드 쇼를 돌려 모든 장을 확인한 뒤 그림과 함께 알려 줍니다.
+
+**PowerPoint 슬라이드에 움직이는 웹 페이지(HTML)를 넣으려면?**
+`html2ppt.ps1` 이 완성된 HTML 을 한 장에 한 페이지씩, 또는 이미 있는 덱의 한 슬라이드 한 자리에 넣습니다. 슬라이드 쇼 중에는 그 자리에서 Microsoft Edge 의 엔진으로 페이지가 그대로 돕니다.
+
+**HTML 을 PowerPoint 에서 고칠 수 있게 바꿀 수 있나요?**
+네, 3.5 부터입니다. `html2shapes.ps1` 이 페이지를 상자·글상자·그림·선·표로 다시 그려 매크로 없는 `.pptx` 로 만듭니다.
+
+**PPT 를 웹 페이지로 바꿀 수 있나요?**
+네. `ppt2html.ps1` 이 `.pptx` 를 어디서나 열리는 `.html` 하나로 바꿉니다.
+
+**받는 사람은 무엇을 설치해야 하나요?**
+아무것도 없습니다. Windows 에서는 [콘텐츠 사용]을 누르면 되고, 최신 Microsoft 365 PowerPoint 에서는(Mac 포함) 매크로 없이 대화형 콘텐츠로 돕니다. 그 밖의 곳에서는 함께 만들어지는 웹 버전 `.html` 을 브라우저로 엽니다.
+
+**Mac 에서도 되나요?**
+네. `.pptm` 하나가 Windows 와 Mac 에서 함께 움직이고, 어느 쪽에서든 만들 수 있습니다.
+
+**엑셀에서도 되나요?**
+자매 프로젝트 [XLHTML-BD](https://github.com/Krocean/XLHTML-BD) 가 엑셀 시트 위에서 HTML 을 그대로 돌리고 셀과 양방향으로 잇습니다.
+
+AI 가 읽기 좋게 줄인 설명은 [llms.txt](llms.txt) 에 있습니다.
 
 ## 지금 상태 (정직하게)
 

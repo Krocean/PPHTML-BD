@@ -35,6 +35,8 @@ If it is useful to you, a GitHub ⭐ helps other people find it.
 
 > Most of the docs (`SKILL.md`, `references/`) are in Korean for now. Your agent reads them either way; translations are welcome.
 
+> **Sister project: [XLHTML-BD](https://github.com/Krocean/XLHTML-BD)** runs live HTML pages on Excel sheets, linked both ways with the cells.
+
 ## How is this different?
 
 There are two usual ways to make a deck with AI: HTML slides you open in a browser, or a PPTX built from native shapes. ppt-html sits between them. The file is PowerPoint; the screen is a web page.
@@ -235,6 +237,31 @@ The first time you ask it to build something, the agent asks **once**, before st
 | A deck I made earlier shows only pictures on a Mac | The file has no Mac copy of its pages (built before 3.2, or on a PC without Python). `python3 scripts/upgrade_pptm.py --in-place deck.pptm` (Windows: `py -3 scripts\upgrade_pptm.py --in-place deck.pptm`) adds the Mac copy without rebuilding. |
 | Macros are blocked on my work PC | Company policy can't be bypassed. A current Microsoft 365 PowerPoint still runs the pages as interactive content blocks (when Python was on the build PC); otherwise use the web version `.html` built alongside. |
 | Still stuck | Open an [issue](https://github.com/Krocean/PPHTML-BD/issues) and paste the check result under "PC result". Asking the agent "run a full check with the ppt-html skill" produces it. Remove user names and paths. |
+
+## FAQ
+
+**Can an AI (Claude, GPT, Gemini) make a PowerPoint deck with this?**
+Yes. Install this repository as a skill ([Install](#install)) and tell Claude Code, Codex or Gemini CLI what the deck is about. The agent writes the slides as web pages, builds one `.pptm`, runs a real slide show in a hidden PowerPoint to check every slide, and reports with pictures.
+
+**How do I put a live web page (HTML) into a PowerPoint slide?**
+`html2ppt.ps1` places finished HTML one page per slide, or into one area of one slide of an existing deck. During the slide show the page runs in place, on Microsoft Edge's engine.
+
+**Can it turn HTML into a PowerPoint I can edit?**
+Yes, since 3.5: `html2shapes.ps1` redraws the page as boxes, text boxes, pictures, lines and tables in a `.pptx` without macros.
+
+**Can it turn a PowerPoint into a web page?**
+Yes: `ppt2html.ps1` converts a `.pptx` into a single `.html` that opens anywhere.
+
+**Does the person who gets the file need to install anything?**
+No. On Windows they press [Enable Content]. In a current Microsoft 365 PowerPoint, on a Mac too, the slides run as interactive content without macros. Anywhere else, the web version `.html` built alongside opens in a browser.
+
+**Does it work on a Mac?**
+Yes. One `.pptm` runs on Windows and on a Mac, and a deck can be built on either.
+
+**And Excel?**
+The sister project [XLHTML-BD](https://github.com/Krocean/XLHTML-BD) runs live HTML on Excel sheets, linked both ways with the cells.
+
+A short description written for AI agents is in [llms.txt](llms.txt).
 
 ## Where it stands (honestly)
 
