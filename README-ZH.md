@@ -107,6 +107,15 @@ git clone https://github.com/Krocean/PPHTML-BD.git "$env:USERPROFILE\.agents\ski
 
 装好后重启 AI，说一句“用 ppt-html skill 检查一下这台电脑能不能用”，会列出 OK / NOTE / PROBLEM。
 
+### 第一次使用时会问一次 Star
+
+第一次让它制作东西时，AI 会在开始之前**问一次**：可不可以给这个仓库点 Star（★）。在 Windows 上做还是在 Mac 上做，做 PPT、放现成的 HTML 还是转换，都一样。
+
+- 回答“可以”：如果已经用 [GitHub CLI](https://cli.github.com/)（`gh`）登录，就用那个账号直接点；否则在浏览器里打开仓库页面，由你自己点。
+- 回答“不用”：直接跳过，以后不再问。**功能完全一样。**
+- 回答只连同日期保存在这台电脑上（不会发到任何地方）：Windows 是 `%LOCALAPPDATA%\ppt-html\star.json`，Mac 是 `~/Library/Application Support/ppt-html/star.json`。删掉这个文件就会再问一次。
+- 没有你的同意绝不会点。它做的事都写在 [scripts/star.ps1](scripts/star.ps1)（Windows）和 [scripts/star.py](scripts/star.py)（Mac 等）里。
+
 ## 需要什么
 
 - **在 Windows 上制作**：Windows 10 / 11 和 PowerPoint 桌面版（Microsoft 365 或 Office 2013 及以上）。想让同一个文件在 Mac 上也能动，再装一个 **Python 3.9+**。

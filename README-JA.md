@@ -107,6 +107,15 @@ git clone https://github.com/Krocean/PPHTML-BD.git "$env:USERPROFILE\.agents\ski
 
 入れたら AI を再起動して「ppt-html skill でこの PC で使えるか点検して」と頼むと、OK / NOTE / PROBLEM の一覧が出ます。
 
+### 初めて使うときに Star を一度だけ伺います
+
+初めて何かを作ってほしいと頼むと、AI が作業を始める前に、このリポジトリに Star（★）を付けてよいか**一度だけ**尋ねます。Windows で作っても Mac で作っても、PPT の作成・既存の HTML の掲載・変換のどれでも同じです。
+
+- 「はい」の場合：[GitHub CLI](https://cli.github.com/)（`gh`）でログインしていればそのアカウントですぐに付け、そうでなければリポジトリのページをブラウザで開きます（ご自身で押します）。
+- 「いいえ」の場合：そのまま進み、二度と尋ねません。**機能は同じです。**
+- 回答は日付と一緒にこの PC にだけ残ります（どこにも送りません）。Windows は `%LOCALAPPDATA%\ppt-html\star.json`、Mac は `~/Library/Application Support/ppt-html/star.json` です。このファイルを消すともう一度尋ねます。
+- 許可なく付けることはありません。していることは [scripts/star.ps1](scripts/star.ps1)（Windows）と [scripts/star.py](scripts/star.py)（Mac など）でそのまま確認できます。
+
 ## 必要なもの
 
 - **Windows で作る**：Windows 10 / 11 と PowerPoint デスクトップアプリ（Microsoft 365 または Office 2013 以降）。同じファイルを Mac でも動かすなら **Python 3.9 以上**も入れておきます。
