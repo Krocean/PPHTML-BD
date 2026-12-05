@@ -165,7 +165,7 @@ ppt-html/
   SKILL.md   VERSION
   scripts/
     html2ppt.ps1  html2shapes.ps1  smooth.ps1  ppt2html.ps1  check-html.ps1  new-deck.ps1  get-style.ps1  new-theme.ps1  doctor.ps1  pack.ps1  hd.ps1  star.ps1      ← 실행하는 것 (Windows)
-    portable_pptm.py  upgrade_pptm.py      ← Python 으로 실행하는 것: Mac(과 PowerPoint 없는 기기)의 제작기, 예전 덱을 양쪽용으로 바꾸는 변환기
+    portable_pptm.py  upgrade_pptm.py  star.py      ← Python 으로 실행하는 것: Mac(과 PowerPoint 없는 기기)의 제작기, 예전 덱을 양쪽용으로 바꾸는 변환기, Star 물음(star.ps1 과 같은 일)
     native_slides.py  font_pack.py         ← 위 둘과 html2ppt.ps1 이 쓰는 모듈(대화형 콘텐츠 블록 넣기, 글꼴 묶음)
     lib/     공통 모듈과 단계별 자식 스크립트 (pages·modern 페이지 준비(기존 엔진·최신 엔진), edge 도구, fonts 글꼴, render 렌더, webdeck/webcheck 웹 버전, deck_* PowerPoint 작업, style 테마 계산, deck_style PPT 디자인 읽기)
     cs/      DeskKit(숨은 데스크톱·창)  HtmlPrep(HTML 준비·검사)  VbaKit(VBA 프로젝트 쓰기)  EdgeKit(Edge 조종)  FontKit(글꼴 파일 읽기)  ImgKit(그림 비교·모아 보기)

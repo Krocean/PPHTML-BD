@@ -220,12 +220,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smooth.ps1 -Job C:\w
 
 ### 처음 쓸 때 Star 를 한 번 여쭤봅니다
 
-Windows 제작 경로를 처음 쓸 때 AI가 이 저장소에 Star(★)를 눌러도 되는지 **한 번** 묻습니다.
+처음 무언가를 만들어 달라고 하면 AI가 시작하기 전에 이 저장소에 Star(★)를 눌러도 되는지 **한 번** 묻습니다. Windows 에서 만들든 Mac 에서 만들든, PPT 만들기 · HTML 올리기 · 변환 어느 것이든 같습니다.
 
 - "예"라고 하면: [GitHub CLI](https://cli.github.com/)(`gh`)로 로그인돼 있으면 그 계정으로 바로 누르고, 아니면 저장소 페이지를 브라우저로 열어 드립니다(직접 누릅니다).
 - "아니요"라고 하면: 그냥 넘어가고 다시 묻지 않습니다. **기능은 똑같습니다.**
-- 대답은 이 PC 의 `%LOCALAPPDATA%\ppt-html\star.json` 에 날짜와 함께만 남습니다(어디로도 보내지 않습니다). 지우면 다시 묻습니다.
-- 허락 없이 누르는 일은 없습니다. 하는 일은 [scripts/star.ps1](scripts/star.ps1) 에서 그대로 볼 수 있습니다.
+- 대답은 이 기기에만 날짜와 함께 남습니다(어디로도 보내지 않습니다). Windows 는 `%LOCALAPPDATA%\ppt-html\star.json`, Mac 은 `~/Library/Application Support/ppt-html/star.json` 입니다. 지우면 다시 묻습니다.
+- 허락 없이 누르는 일은 없습니다. 하는 일은 [scripts/star.ps1](scripts/star.ps1)(Windows)과 [scripts/star.py](scripts/star.py)(Mac 등)에서 그대로 볼 수 있습니다.
 
 ## 만든 파일을 열 때
 

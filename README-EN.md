@@ -214,12 +214,12 @@ Full usage is in [SKILL.md](SKILL.md); how to write pages is in [references/mode
 
 ### It asks for a Star once
 
-The first time you ask it to build something, the agent asks **once**, before starting, whether it may star this repository.
+The first time you ask it to build something, the agent asks **once**, before starting, whether it may star this repository. This is the same on Windows and on a Mac, and for every kind of build (a new deck, an existing page, a conversion).
 
 - Yes: if the [GitHub CLI](https://cli.github.com/) (`gh`) is signed in, it stars with that account; otherwise it opens the repository page so you can press Star yourself.
 - No: it moves on and never asks again. **Everything works the same.**
-- Your answer is stored only on this PC, with a date, in `%LOCALAPPDATA%\ppt-html\star.json` (sent nowhere). Delete it to be asked again.
-- It never stars without your yes. What it does is in [scripts/star.ps1](scripts/star.ps1).
+- Your answer is stored only on this device, with a date (sent nowhere): `%LOCALAPPDATA%\ppt-html\star.json` on Windows, `~/Library/Application Support/ppt-html/star.json` on a Mac. Delete it to be asked again.
+- It never stars without your yes. What it does is in [scripts/star.ps1](scripts/star.ps1) (Windows) and [scripts/star.py](scripts/star.py) (Mac and others).
 
 ## Opening a built file
 

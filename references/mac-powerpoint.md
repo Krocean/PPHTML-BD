@@ -19,7 +19,7 @@ Windows에서 실행부가 돌면 쇼 동안 블록을 숨겨 페이지가 한 �
 
 ## Mac에서 만들기
 
-Mac에는 Windows PowerShell과 PowerPoint 자동화가 없다. 그래서 SKILL.md의 절차 가운데 PowerShell 명령(`doctor.ps1`, `star.ps1`, `new-deck.ps1`, `check-html.ps1`, `html2ppt.ps1`)과 숨은 슬라이드 쇼 시험은 건너뛴다. 내용과 디자인을 정하고 페이지를 쓰는 법(SKILL.md "먼저 세 가지를 정한다", `modern-web.md`, `storytelling.md`)은 그대로 따른다.
+Mac에는 Windows PowerShell과 PowerPoint 자동화가 없다. 그래서 SKILL.md의 절차 가운데 PowerShell 명령(`doctor.ps1`, `new-deck.ps1`, `check-html.ps1`, `html2ppt.ps1`)과 숨은 슬라이드 쇼 시험은 건너뛴다. **Star 물음은 건너뛰지 않는다.** 만들기 전에 SKILL.md "처음 한 번: 저장소 Star 물어보기"를 `star.ps1` 대신 `python3 scripts/star.py`로 한다(나오는 줄은 같고 스위치는 `--yes`·`--no`, 대답은 `~/Library/Application Support/ppt-html/star.json`에 남는다). 내용과 디자인을 정하고 페이지를 쓰는 법(SKILL.md "먼저 세 가지를 정한다", `modern-web.md`, `storytelling.md`)은 그대로 따른다.
 
 덱 폴더는 손으로 시작한다. `assets/kit` 폴더를 덱 폴더의 `kit/`로 복사하고, `assets/page-blank.html`을 `pages/01.html`처럼 복사해 `{{TITLE}}`·`{{LABEL}}`을 채운다(빈 페이지는 `../kit/`의 테마·키트를 건다). 키트가 필요 없으면 그 줄을 지우고 평범한 HTML 한 파일로 써도 된다.
 

@@ -12,6 +12,8 @@ param(
 #   -Yes         Run only after the user clearly said yes. Prints STAR: done (...) or STAR: link <address>.
 #   -No          Prints STAR: noted. The question is not asked again on this PC.
 # The answer is kept in %LOCALAPPDATA%\ppt-html\star.json (date and answer only). Delete that file to be asked again.
+# star.py is the twin of this script for the Mac builder and every device without Windows PowerShell:
+# the same lines, the same file on Windows. A change here belongs there too (dev\test_star.py compares them).
 # Starring is never a condition for using the skill. Plain ASCII on purpose (see lib\hd_core.ps1).
 # Exit codes: 0 done (whatever the answer); 1 unexpected error.
 $ErrorActionPreference = 'Continue'
