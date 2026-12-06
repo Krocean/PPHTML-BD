@@ -161,6 +161,13 @@ Codex (GPT) · Gemini CLI (both read this folder):
 git clone https://github.com/Krocean/PPHTML-BD.git "$env:USERPROFILE\.agents\skills\ppt-html"
 ```
 
+On a Mac the two lines above do not work (they are PowerShell). In Terminal, the folders are `~/.claude/skills/ppt-html` (Claude Code) and `~/.agents/skills/ppt-html` (Codex, Gemini CLI):
+
+```sh
+git clone https://github.com/Krocean/PPHTML-BD.git ~/.claude/skills/ppt-html
+git clone https://github.com/Krocean/PPHTML-BD.git ~/.agents/skills/ppt-html
+```
+
 ### 3. Claude Code plugin
 
 Type this in Claude Code (Claude Code 2.1.275 or later). New versions arrive through the plugin menu (`/plugin`).
@@ -232,7 +239,7 @@ The first time you ask it to build something, the agent asks **once**, before st
 |---|---|
 | I'm on a Mac | Build with `python3 scripts/portable_pptm.py -o deck.pptm first.html second.html`, or open a deck built on Windows: both run on a Mac. [Windows and Mac](references/mac-powerpoint.md) |
 | It doesn't work in the web chat (claude.ai, ChatGPT, Gemini) | It runs only in Claude Code, Codex and Gemini CLI. See Requirements. |
-| The agent doesn't seem to know the skill | Check that `SKILL.md` is at `%USERPROFILE%\.claude\skills\ppt-html\SKILL.md` (Claude Code) or `%USERPROFILE%\.agents\skills\ppt-html\SKILL.md` (Codex, Gemini CLI), then restart the agent. |
+| The agent doesn't seem to know the skill | Check that `SKILL.md` is at `%USERPROFILE%\.claude\skills\ppt-html\SKILL.md` (Claude Code) or `%USERPROFILE%\.agents\skills\ppt-html\SKILL.md` (Codex, Gemini CLI); on a Mac, `~/.claude/skills/ppt-html/SKILL.md` or `~/.agents/skills/ppt-html/SKILL.md`. Then restart the agent. |
 | The HTML shows as a still picture | Make sure you are in the slide show (F5) and pressed [Enable Content]. For files received by mail or messenger, use [Unblock] in Properties. |
 | A deck I made earlier shows only pictures on a Mac | The file has no Mac copy of its pages (built before 3.2, or on a PC without Python). `python3 scripts/upgrade_pptm.py --in-place deck.pptm` (Windows: `py -3 scripts\upgrade_pptm.py --in-place deck.pptm`) adds the Mac copy without rebuilding. |
 | Macros are blocked on my work PC | Company policy can't be bypassed. A current Microsoft 365 PowerPoint still runs the pages as interactive content blocks (when Python was on the build PC); otherwise use the web version `.html` built alongside. |
@@ -266,6 +273,7 @@ A short description written for AI agents is in [llms.txt](llms.txt).
 ## Where it stands (honestly)
 
 - Checked on one development PC (Windows 11, PowerPoint LTSC 2024 64-bit, Edge 157) with a hidden slide show. Other PCs and Office versions are not confirmed yet; `doctor.ps1 -Full` tests the PC it runs on.
+- On a Mac: checked with real mouse and key input in PowerPoint for Mac 16.115.1 installed on a GitHub macOS runner, not signed in to Microsoft 365 ([the record, in Korean](references/mac-powerpoint.md#실제-mac에서-확인한-것-2026-11-30)). Not yet checked: a signed-in Mac, a Retina screen, Presenter View.
 - Not yet checked: a person clicking on a real monitor, Korean IME composition, touch, sound and video playback.
 - Scope and limits are written up in the "Limits" part of [SKILL.md](SKILL.md) and at the end of [references/how-it-works.md](references/how-it-works.md).
 

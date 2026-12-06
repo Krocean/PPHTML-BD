@@ -23,13 +23,14 @@ param(
 # Exit codes: 0 done; 3 cannot be done as asked; 1 unexpected error.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }   # PowerShell 7 (pwsh): lib\common.ps1 has said what to run instead
 . (Join-Path $PSScriptRoot 'lib\pages.ps1')
 . (Join-Path $PSScriptRoot 'lib\style.ps1')
 Initialize-Console
 $exit = 0
 try {
-  if ($Name -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$') { $exit = 3; throw "The theme name '$Name' must be plain letters, digits, - or _ (it becomes a file name)." }
-  $base = (Get-Location).Path
+  if ($Name -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$') { $exit = 3; throw "The theme name '$Name' must be plain letters, digits, - or _ (it becomes a file name)." }
+  $base = (Get-Location).ProviderPath
   $S = @{}
   if ($From) {
     $fp = Resolve-UserPath $From $base

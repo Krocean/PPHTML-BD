@@ -20,6 +20,7 @@ param(
 # Exit codes: 0 the pages are fine; 2 they need fixing; 3 a file could not be read; 1 unexpected error.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }   # PowerShell 7 (pwsh): lib\common.ps1 has said what to run instead
 . (Join-Path $PSScriptRoot 'lib\pages.ps1')
 . (Join-Path $PSScriptRoot 'lib\modern.ps1')
 Initialize-Console
@@ -30,7 +31,7 @@ try {
   $cw = [int]$Matches[1]; $ch = [int]$Matches[2]
   $Engine = $Engine.ToLowerInvariant(); if ($Engine -eq 'ie11' -or $Engine -eq 'ie') { $Engine = 'classic' }
   if (@('modern', 'classic') -notcontains $Engine) { $exit = 3; throw "Unknown -Engine value '$Engine' (use modern or classic)." }
-  $base = (Get-Location).Path
+  $base = (Get-Location).ProviderPath
   $pages = @(); $n = 0
   foreach ($h in ($Html -split '\|')) {
     if (-not $h.Trim()) { continue }

@@ -1,0 +1,12 @@
+# Text files are stored with LF line ends in the repository. A checkout gets the line ends Git picks for that
+# computer: CRLF on Windows (LF there too when its Git settings ask for it, for example core.autocrlf=input),
+# LF on macOS and Linux, and LF in the zip GitHub makes. The scripts, the builders and the tests read both.
+* text=auto
+
+# Never text, whatever the first bytes look like.
+*.bin   binary
+*.gif   binary
+*.png   binary
+*.pptm  binary
+*.pptx  binary
+*.ttf   binary

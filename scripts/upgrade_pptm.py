@@ -23,7 +23,8 @@ from xml.parsers.expat import ExpatError
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
 from native_slides import add_native_slides, add_shim, fit_stage, keep_permissions, safe_output
-from portable_pptm import (ASSETS, HEAD_CLOSE, HEAD_OPEN, HOST_NS, TAIL_CLOSE, TAIL_OPEN, XUA, vba_sources_hash)
+from portable_pptm import (ASSETS, HEAD_CLOSE, HEAD_OPEN, HOST_NS, TAIL_CLOSE, TAIL_OPEN, XUA, replace_hint,
+                           vba_sources_hash)
 
 PR = 'http://schemas.openxmlformats.org/package/2006/relationships'
 VBA_REL = 'http://schemas.microsoft.com/office/2006/relationships/vbaProject'
@@ -147,8 +148,12 @@ def upgrade(source, output, refresh_host=True, notes=print):
         with ZipFile(source) as src, ZipFile(staged, 'w', ZIP_DEFLATED) as out:
             out.comment = src.comment
             for item in src.infolist():
-                data = changes.pop(item.filename) if item.filename in changes else src.read(item)
-                out.writestr(item, data)
+                if item.filename in changes:
+                    out.writestr(item, changes.pop(item.filename))
+                else:
+                    # In pieces, not whole in memory: a deck can carry a video of hundreds of megabytes.
+                    with src.open(item) as old, out.open(item, 'w') as new:
+                        shutil.copyfileobj(old, new)
         add_native_slides(staged, output, rows)
     keep_permissions(output)
     return len(rows)
@@ -169,21 +174,15 @@ def main():
         try:
             if deck.suffix.lower() != '.pptm':
                 raise ValueError('a .pptm is expected')
-            if args.in_place:
-                with tempfile.TemporaryDirectory(prefix='pphtml-upgrade-', dir=deck.parent) as temp:
-                    result = Path(temp) / deck.name
-                    count = upgrade(deck, result, not args.keep_host,
-                                    lambda s: print(f'{deck.name}: {s}', file=sys.stderr))
-                    shutil.move(str(result), str(deck))
-                    keep_permissions(deck)
-                target = deck
-            else:
-                count = upgrade(deck, args.out, not args.keep_host, lambda s: print(f'{deck.name}: {s}', file=sys.stderr))
-                target = args.out
+            # In place: the new file is written next to the deck and takes its place in one step (os.replace in
+            # add_native_slides). A run that is cut off, or a deck that is open in PowerPoint, leaves the old file
+            # whole; copying over it (what shutil.move does on Windows) could leave half a file.
+            target = deck if args.in_place else args.out
+            count = upgrade(deck, target, not args.keep_host, lambda s: print(f'{deck.name}: {s}', file=sys.stderr))
             print(f'{target.resolve()}: {count} page(s) also for PowerPoint for Mac')
         except (OSError, ValueError, BadZipFile, KeyError, ExpatError) as error:
             failed += 1
-            print(f'{deck}: {error}', file=sys.stderr)
+            print(f'{deck}: {error}{replace_hint(error)}', file=sys.stderr)
     sys.exit(1 if failed else 0)
 
 

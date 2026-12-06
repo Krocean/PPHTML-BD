@@ -97,7 +97,7 @@ VBA는 그것을 그 슬라이드의 꼬리표 `HtmlState0`, `HtmlState1`, … (
   겪은 일: 브라우저 프로세스가 200개, 남은 메모리가 32GB 중 4GB 이던 PC 에서 둘째 장의 엔진이 9분 뒤에야 떴고, 장마다 20초씩 두 번 기다리느라 7장 덱의 시험이 14분 걸렸다(그동안 다른 빌드는 줄에서 기다렸다).
   세 번 넘게 이어졌으면 보고에 `note: N visits in a row found no live page. …` 가 붙는다: 페이지 탓이 아니라 PC 가 바쁜 것이니 조용해진 뒤 다시 돌리라는 뜻이다.
 - **남은 도구 브라우저를 치운다.** 도중에 끊긴 실행(부르는 도구의 제한 시간, 닫힌 터미널)은 도구용 Edge 를 닫지 못한다. 하나가 프로세스 6~8개와 그 메모리를 쥐고 남는다(위의 PC 에서 81개가 남아 있었다).
-  `lib\edge.ps1` 의 `Clear-EdgeLeftovers` 가 실행마다 한 번, 첫 도구 브라우저를 띄우기 전에, 프로필 폴더가 이 스킬의 것(`…\ppt-html\work\<실행>\edge_xxxxxx`)이고 시작한 지 한 시간이 넘은 Edge 프로세스만 끝낸다.
+  `lib\edge.ps1` 의 `Clear-EdgeLeftovers` 가 실행마다 한 번, 첫 도구 브라우저를 띄우기 전에, 프로필 폴더가 이 스킬의 것(`…\ppt-html\work\<실행>\` 아래 세 단계 안의 `edge_xxxxxx`)이고 시작한 지 한 시간이 넘은 Edge 프로세스만 끝낸다.
   사용자의 Edge 에는 그런 폴더가 없으므로 닿지 않는다. 끝낸 것이 있으면 페이지 보고 끝에 `note: N leftover Edge process(es) of earlier runs of this skill were ended …`. 끄려면 `PPTHTML_KEEP_EDGE=1`.
 - **숨은 PowerPoint 를 잃으면 한 번 더 한다.** 쇼 시험이 통째로 실패하는 것은 호스트 쪽 사고다(쇼 창이나 프레젠테이션 개체가 사라짐, 시간 초과. 살아나지 않는 페이지는 장마다 따로 적힌다).
   그때는 숨은 PowerPoint 를 끝내고 새로 띄워 쇼 시험을 한 번 더 한다: `note: the hidden PowerPoint was lost during the show test; the test was run once more`. 첫 시도의 오류는 작업 폴더의 `show-test-first-try.txt` 에 남는다.

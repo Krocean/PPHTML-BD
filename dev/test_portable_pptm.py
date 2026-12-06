@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import unittest
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
@@ -152,6 +153,76 @@ class PortableDeckTests(unittest.TestCase):
         self.assertNotEqual(run.returncode, 0)
         self.assertIn(b'missing resource', run.stderr)
         self.assertEqual(self.out.read_bytes(), original)
+
+    def test_a_file_that_is_not_utf8_is_named(self):
+        # Windows PowerShell 5.1 writes UTF-16 (">", Out-File) or the PC's own code page (Set-Content). The error
+        # used to be a byte offset only, without saying which page, style sheet or script it was.
+        (self.root / 'style.css').write_bytes('article::after{content:"가"}'.encode('cp949'))
+        run = self.run_cli('--no-windows-host')
+        self.assertEqual(run.returncode, 1)
+        self.assertIn(b'style.css: the file is not UTF-8 text', run.stderr)
+        self.page.write_bytes('﻿<!doctype html><title>t</title>'.encode('utf-16-le'))
+        run = self.run_cli('--no-windows-host')
+        self.assertEqual(run.returncode, 1)
+        self.assertIn((self.page.name + ': the file is not UTF-8 text').encode('utf-8'), run.stderr)
+        self.assertNotIn(b'Traceback', run.stderr)
+        self.assertFalse(self.out.exists())
+
+    def test_a_slide_named_after_its_file_gets_composed_hangul(self):
+        # A file named in the Finder of a Mac has decomposed Hangul (NFD), which Windows shows as loose letters:
+        # a page without a title is named after its file in composed form (NFC).
+        name = unicodedata.normalize('NFC', '분기 보고')
+        loose = unicodedata.normalize('NFD', name)
+        self.assertNotEqual(name, loose)
+        page = self.root / (loose + '.html')
+        page.write_text('<!doctype html><p>x</p>', encoding='utf-8')
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+                              str(page), '--preview', str(self.preview), '--no-check', '--no-windows-host'],
+                             capture_output=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        with ZipFile(self.out) as deck:
+            slide = ET.fromstring(deck.read('ppt/slides/slide1.xml'))
+        self.assertEqual(slide.find('.//{*}pic/{*}nvPicPr/{*}cNvPr').get('descr'), name)
+
+    def test_the_hint_for_a_deck_that_is_open_in_powerpoint(self):
+        # Windows refuses to replace a file that a program holds open and says only "Access is denied".
+        held = PermissionError(13, 'Access is denied', 'new.pptm', 5, 'deck.pptm')
+        with patch.object(build.os, 'name', 'nt'):
+            self.assertIn('open in PowerPoint', build.replace_hint(held))
+            self.assertEqual(build.replace_hint(PermissionError(13, 'Permission denied', 'page.html')), '')
+            self.assertEqual(build.replace_hint(FileNotFoundError(2, 'No such file', 'a', 2, 'b')), '')
+        with patch.object(build.os, 'name', 'posix'):
+            self.assertEqual(build.replace_hint(held), '')
+
+    @unittest.skipUnless(os.name == 'nt', 'only Windows keeps an open file from being replaced')
+    def test_a_deck_held_open_is_left_whole_and_the_message_says_why(self):
+        self.assertEqual(self.run_cli('--no-windows-host').returncode, 0)
+        original = self.out.read_bytes()
+        with open(self.out, 'rb'):      # no delete sharing, as a program holds its document
+            run = self.run_cli('--no-windows-host', '--static-slide', '1')
+        self.assertEqual(run.returncode, 1)
+        self.assertIn(b'open in PowerPoint', run.stderr)
+        self.assertNotIn(b'Traceback', run.stderr)
+        self.assertEqual(self.out.read_bytes(), original)
+        self.assertEqual([p.name for p in self.root.iterdir() if p.name.startswith('.pphtml-')], [])
+
+    def test_markup_hides_scripts_style_sheets_and_comments_at_the_same_length(self):
+        # windows_page looks for <html>, <head> and <body> in this masked text, several times per page.
+        doc = ('<!-- <body> --><STYLE>a{}b::after{content:"<body>"}</style ><script>if(a<b){x="<body></body>"}'
+               '</SCRIPT\n><body><p>a<b</p><script>var s="</style><body>";')
+        masked = build._markup(doc)
+        self.assertEqual(len(masked), len(doc))
+        self.assertEqual([m.start() for m in re.finditer('<body>', masked)], [doc.index('<body><p>')])
+        for kept in ('<STYLE>', '</style >', '<script>', '</SCRIPT\n>', '<p>a<b</p>'):
+            self.assertIn(kept, masked)
+        self.assertNotIn('var s=', masked)
+        # An embedded font is megabytes of text without "<": masked in one step, the tags after it are found.
+        font = '<head><style>@font-face{src:url(data:font/ttf;base64,' + 'QUJD' * 300000 + ')}</style></head><body>'
+        self.assertEqual(build._markup(font)[-20:], '</style></head><body>'[-20:])
+        page = build.windows_page('<title>t</title><script>var s="</body><body>";</script><p>x</p>',
+                                  {'id': 'd', 'n': 1, 'total': 1, 'slides': []})
+        self.assertLess(page.index('var s='), page.index(build.TAIL_OPEN))
+        self.assertTrue(page.endswith(build.TAIL_CLOSE + '</body>\n</html>\n'), page[-60:])
 
     def test_readable_static_fallback(self):
         page = build.PageReader(self.page)

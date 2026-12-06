@@ -42,8 +42,10 @@ function New-WebDeck {
     $page = [int]$s.page
     if ($page -gt $pages.Count) { $page = 0 }
     # what the page stored in PowerPoint goes along (plain URI-encoded text; anything else is left out)
+    # -cmatch: -match folds case with the letters of the regional format, and under the Turkish one a capital I is
+    # then no letter of A-Z (measured), so a state with an I in it was left out
     $st = [string]$s.state
-    if ($page -gt 0 -and $st -and $st -match '^[A-Za-z0-9%\-_.!~*''()]+$') {
+    if ($page -gt 0 -and $st -and $st -cmatch '^[A-Za-z0-9%\-_.!~*''()]+$') {
       $ph = [string]$pages[$page - 1].html; $mark = [PptHtml.HtmlPrep]::HeadClose; $at = $ph.IndexOf($mark)
       if ($at -ge 0) { $pages[$page - 1].html = $ph.Substring(0, $at + $mark.Length) + '<script>window.__ihState="' + $st + '";</script>' + $ph.Substring($at + $mark.Length) }
     }

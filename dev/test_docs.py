@@ -6,14 +6,19 @@ must be reachable from SKILL.md, and the promises the documents make about every
 ASCII-only sources) are checked where they can be read from the files.
 """
 
+import os
 from pathlib import Path
 import re
 import unittest
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = (ROOT / 'SKILL.md').read_text(encoding='utf-8')
 DOCS = [ROOT / 'SKILL.md'] + sorted((ROOT / 'references').glob('*.md'))
 READMES = sorted(ROOT.glob('README*.md'))
+# every document of the repository, also the ones GitHub shows (CONTRIBUTING.md, the issue templates)
+EVERY_DOC = sorted(ROOT.glob('*.md')) + sorted((ROOT / 'references').glob('*.md')) + sorted((ROOT / 'dev').glob('*.md')) \
+    + sorted((ROOT / '.github').rglob('*.md'))
 # `scripts\html2ppt.ps1`, `assets/kit/themes.png`, [text](references/kit.md): a repository path as a document writes it
 PATH = re.compile(r'`((?:references|assets|scripts|examples|dev)[\\/][^`\s]+)`|\]\(((?:\.\./)?(?:references|examples|assets)/[^)#\s]+)')
 SCRIPT = re.compile(r'`(?:scripts[\\/])?([A-Za-z0-9_-]+\.(?:ps1|py))\b')
@@ -69,6 +74,26 @@ class NamedFiles(unittest.TestCase):
                 if not target.exists():
                     missing.append(f'{doc.name}: {name}')
         self.assertEqual(missing, [])
+
+    def test_links_are_spelled_as_the_files_are(self):
+        # GitHub and Linux tell README.md from Readme.md. Windows and the usual Mac disk do not, so a link with
+        # the wrong case works on the computer of whoever wrote it and is broken for everyone else.
+        wrong = []
+        for doc in EVERY_DOC:
+            for m in re.finditer(r'\]\(([^)\s]+)\)', doc.read_text(encoding='utf-8')):
+                link = unquote(m[1].split('#')[0])
+                if not link or re.match(r'[A-Za-z][A-Za-z0-9+.-]*:', link):
+                    continue    # a heading of the same document, or an address
+                folder = doc.parent
+                for part in Path(link).parts:
+                    if part == '..':
+                        folder = folder.parent
+                    elif folder.is_dir() and part in os.listdir(folder):
+                        folder = folder / part
+                    else:
+                        wrong.append(f'{doc.relative_to(ROOT).as_posix()}: {link}')
+                        break
+        self.assertEqual(wrong, [])
 
     def test_scripts_exist(self):
         have = {p.name for folder in ('scripts', 'scripts/lib', 'dev') for p in (ROOT / folder).iterdir()}

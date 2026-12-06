@@ -401,7 +401,7 @@ Public Function WvStart() As Boolean
         If hr <> 0 Then
             mWhy = "the engine did not start (" & Hex$(hr) & ")"
         Else
-            mWhy = "the engine did not answer (" & Hex$(mEnvHr) & ", done=" & mEnvDone & ")"
+            mWhy = "the engine did not answer (" & Hex$(mEnvHr) & ", done=" & BoolText(mEnvDone) & ")"
         End If
         mEnvFailed = True
         Exit Function
@@ -455,7 +455,7 @@ Public Function WvCreate(ByVal i As Long, ByVal hParent As LongPtr, ByVal bg As 
         Sleep 2
     Loop
     If mWv(i) = 0 Then
-        mWhy = "no view for page " & i & " (" & Hex$(mCtlHr(i)) & ", done=" & mCtlDone(i) & ")"
+        mWhy = "no view for page " & i & " (" & Hex$(mCtlHr(i)) & ", done=" & BoolText(mCtlDone(i)) & ")"
         Exit Function
     End If
     VCall mCtl(i), S_CTL_PUT_VISIBLE, 0&

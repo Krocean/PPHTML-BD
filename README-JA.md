@@ -105,6 +105,13 @@ Codex · Gemini CLI：
 git clone https://github.com/Krocean/PPHTML-BD.git "$env:USERPROFILE\.agents\skills\ppt-html"
 ```
 
+Mac（上の 2 行は PowerShell 用です。ターミナルではこちら。1 行目が Claude Code、2 行目が Codex · Gemini CLI）：
+
+```sh
+git clone https://github.com/Krocean/PPHTML-BD.git ~/.claude/skills/ppt-html
+git clone https://github.com/Krocean/PPHTML-BD.git ~/.agents/skills/ppt-html
+```
+
 入れたら AI を再起動して「ppt-html skill でこの PC で使えるか点検して」と頼むと、OK / NOTE / PROBLEM の一覧が出ます。
 
 ### 初めて使うときに Star を一度だけ伺います

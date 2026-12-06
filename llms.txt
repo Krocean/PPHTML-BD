@@ -28,7 +28,12 @@ Ask the agent: "Install this skill: https://github.com/Krocean/PPHTML-BD", or:
     git clone https://github.com/Krocean/PPHTML-BD.git "$env:USERPROFILE\.claude\skills\ppt-html"
     git clone https://github.com/Krocean/PPHTML-BD.git "$env:USERPROFILE\.agents\skills\ppt-html"
 
-The first line is for Claude Code, the second for OpenAI Codex and Gemini CLI. As a Claude Code plugin:
+The first line is for Claude Code, the second for OpenAI Codex and Gemini CLI. Both are PowerShell (Windows). On a Mac, in the same order:
+
+    git clone https://github.com/Krocean/PPHTML-BD.git ~/.claude/skills/ppt-html
+    git clone https://github.com/Krocean/PPHTML-BD.git ~/.agents/skills/ppt-html
+
+As a Claude Code plugin:
 
     /plugin install ppt-html --marketplace Krocean/PPHTML-BD
 

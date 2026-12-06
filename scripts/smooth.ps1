@@ -28,13 +28,14 @@ param(
 # nothing was started (run the same command again); otherwise the exit code of html2ppt.ps1 (2, 3, 4, 1).
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }   # PowerShell 7 (pwsh): lib\common.ps1 has said what to run instead
 Initialize-Console
 $exit = 0
 $text = New-Object Collections.ArrayList     # the result, line by line
 function Put([string]$s) { [void]$script:text.Add($s); Say $s }
 try {
   # ---------------------------------------------------------------- what was asked
-  $base = (Get-Location).Path
+  $base = (Get-Location).ProviderPath
   $jobObj = $null
   $name = ''
   $asked = @()      # { html (full path), area (as in the job, or $null) }, in the order of the job
@@ -203,7 +204,7 @@ try {
       $mark = 'ok  '
       if ($row.state -ne 'LIVE') {
         $mark = 'DEAD'; $dead++; $need++
-        $parts.Clear(); [void]$parts.Add("the page was not live in the slide show ($($row.state.ToLower())): the build output says more")
+        $parts.Clear(); [void]$parts.Add("the page was not live in the slide show ($($row.state.ToLowerInvariant())): the build output says more")
       }
       elseif (-not $row.measured) { $mark = 'MISS'; $miss++ }
       else {

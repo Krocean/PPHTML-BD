@@ -39,6 +39,7 @@ $ErrorActionPreference = 'Stop'
 $PictureScale = 2     # still pictures are rendered at this multiple of the canvas (job file: pictureScale, 1-4)
 $ShotWidth = 1600    # slide show test pictures are shrunk to this width (job file: shotWidth; 8000 keeps the original size)
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }   # PowerShell 7 (pwsh): lib\common.ps1 has said what to run instead
 . (Join-Path $PSScriptRoot 'lib\pages.ps1')
 . (Join-Path $PSScriptRoot 'lib\modern.ps1')
 Initialize-Console
@@ -58,7 +59,7 @@ try {
   $strings = Read-JsonFile (Join-Path $script:HdSkill 'assets\strings.json')
 
   # ---------------------------------------------------------------- what was asked
-  $base = (Get-Location).Path
+  $base = (Get-Location).ProviderPath
   $jobObj = $null
   if ($Job) {
     $jobPath = Resolve-UserPath $Job $base
@@ -299,7 +300,9 @@ try {
       $pg = $pages | Where-Object { $slideOf[[int]$_.n] -eq $i } | Select-Object -First 1
       if ($pg) {
         $tdoc = if ($pg.docM) { [string]$pg.docM } else { [string]$pg.doc }
-        if ($tdoc -match '<title[^>]*>([^<]*)</title>') { $entry['title'] = [Net.WebUtility]::HtmlDecode($Matches[1].Trim()) }
+        # CultureInvariant: under the Turkish regional format -match does not take <TITLE> for <title> (I is not i there)
+        $tm = [regex]::Match($tdoc, '<title[^>]*>([^<]*)</title>', 'IgnoreCase, CultureInvariant')
+        if ($tm.Success) { $entry['title'] = [Net.WebUtility]::HtmlDecode($tm.Groups[1].Value.Trim()) }
         if ($total -le 40 -and $pg.png -and (Test-Path -LiteralPath $pg.png)) { try { $entry['thumb'] = 'data:image/jpeg;base64,' + [ImgKit.Compare]::Thumb([string]$pg.png, $thumbW, 62) } catch {} }
       } elseif ($i -le @($info.slides).Count) { $entry['title'] = [string]@($info.slides)[$i - 1].title }
       [void]$list.Add($entry)
@@ -401,7 +404,7 @@ try {
     foreach ($p in $pages) {
       if (-not $p.fileM -or -not (Test-Path -LiteralPath ([string]$p.fileM))) { $macSkipped += "slide $($p.slide) (the page has no modern-engine version)"; continue }
       $macDoc = [PptHtml.HtmlPrep]::StripHarness([IO.File]::ReadAllText([string]$p.fileM, [Text.Encoding]::UTF8))
-      if ($macDoc -match '<(iframe|frame)\b') { $macSkipped += "slide $($p.slide) (the page has an iframe; PowerPoint for Mac replaces such a slide with an error line)"; continue }
+      if ([regex]::IsMatch($macDoc, '<(iframe|frame)\b', 'IgnoreCase, CultureInvariant')) { $macSkipped += "slide $($p.slide) (the page has an iframe; PowerPoint for Mac replaces such a slide with an error line)"; continue }
       $macFile = Join-Path $work ("mac-{0}.html" -f $p.n)
       [IO.File]::WriteAllText($macFile, $macDoc, $script:Utf8NoBom)
       $macPages += @{ slide = [int]$p.slide; html = $macFile; canvas = @([int]$p.canvasW, [int]$p.canvasH) }

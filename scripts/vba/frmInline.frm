@@ -513,7 +513,7 @@ Public Function Snap(ByVal i As Long, ByVal file As String) As Boolean
                 Next x
             Next y
         End If
-        mSnapWhy = mSnapWhy & " pass" & pass & " hr=" & Hex$(hr) & " drawn=" & drawn
+        mSnapWhy = mSnapWhy & " pass" & pass & " hr=" & Hex$(hr) & " drawn=" & BoolText(drawn)
         If drawn Then Exit For
     Next pass
     SelectObject hDC, hOld
@@ -543,9 +543,9 @@ End Function
 Public Function Diag() As String
     Dim r As String, rc As RECT_T, i As Long
     On Error Resume Next
-    r = "hwnd=" & CStr(mHwnd) & " mode=" & mMode & " box=" & CStr(mBox) & " shown=" & mShown & " cur=" & mCur
+    r = "hwnd=" & CStr(mHwnd) & " mode=" & mMode & " box=" & CStr(mBox) & " shown=" & BoolText(mShown) & " cur=" & mCur
     If mHwnd <> 0 Then
-        r = r & " alive=" & (IsWindow(mHwnd) <> 0) & " visible=" & (IsWindowVisible(mHwnd) <> 0) & " parent=" & CStr(GetParent(mHwnd))
+        r = r & " alive=" & BoolText(IsWindow(mHwnd) <> 0) & " visible=" & BoolText(IsWindowVisible(mHwnd) <> 0) & " parent=" & CStr(GetParent(mHwnd))
         GetWindowRect mHwnd, rc
         r = r & " rect=" & rc.Left & "," & rc.Top & " " & (rc.Right - rc.Left) & "x" & (rc.Bottom - rc.Top)
         GetClientRect mHwnd, rc

@@ -22,14 +22,15 @@ function Say([string]$Text) { [Console]::Out.WriteLine($Text) }
 
 $exit = 0
 try {
-  if ($Repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw "bad -Repo value: $Repo (expected owner/name)" }
+  if ($Repo -cnotmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw "bad -Repo value: $Repo (expected owner/name)" }
   $url = "https://github.com/$Repo"
   $root = Join-Path $env:LOCALAPPDATA 'ppt-html'
   $mark = Join-Path $root 'star.json'
 
   function Save-Mark([string]$Answer, [string]$How) {
     if (-not (Test-Path -LiteralPath $root)) { New-Item -ItemType Directory -Force $root | Out-Null }
-    $o = [ordered]@{ repo = $Repo; answer = $Answer; how = $How; date = (Get-Date -Format 'yyyy-MM-dd') }
+    # the invariant culture: under the Thai, Arabic or Persian format the year is the one of that calendar (2569, 1448)
+    $o = [ordered]@{ repo = $Repo; answer = $Answer; how = $How; date = (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) }
     [IO.File]::WriteAllText($mark, ($o | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
   }
   function Read-Mark {

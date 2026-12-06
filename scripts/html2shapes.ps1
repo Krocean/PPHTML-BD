@@ -38,6 +38,7 @@ param(
 # 75 BUSY: another ppt-html command was using the hidden PowerPoint for longer than -QueueWaitSec; nothing was started.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }   # PowerShell 7 (pwsh): lib\common.ps1 has said what to run instead
 Initialize-Console
 # There is one hidden PowerPoint per PC: the commands that use it take turns (lib\common.ps1, Enter-HdQueue).
 $queue = Enter-HdQueue $QueueWaitSec 'html2shapes.ps1'
@@ -71,13 +72,14 @@ function Copy-Private([string]$Source, [string]$Name) {
   $dir = Join-Path $work 'src'
   if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
   $copy = Join-Path $dir ($Name + [IO.Path]::GetExtension($Source))
-  try { & cmd.exe /d /c copy /Y /B $Source $copy | Out-Null } catch {}
+  # quoted here: PowerShell quotes only a path with a space, and cmd cuts an unquoted one at & , ; = ^
+  try { & cmd.exe /d /c copy /Y /B ('"' + $Source + '"') ('"' + $copy + '"') | Out-Null } catch {}
   if ((Test-Path -LiteralPath $copy) -and ((Get-Item -LiteralPath $copy).Length -eq (Get-Item -LiteralPath $Source).Length)) { return $copy }
   try { [IO.File]::Copy($Source, $copy, $true); return $copy } catch {}
   Fail 3 "The presentation could not be copied for working on it: $Source"
 }
 try {
-  $base = (Get-Location).Path
+  $base = (Get-Location).ProviderPath
   $modeSpec = [bool]$Spec
   if ($modeSpec -and ($Job -or $Html)) { Fail 3 'Give either -Spec (a description of elements) or pages (-Job / -Html), not both.' }
   if (-not $modeSpec -and -not $Job -and -not $Html) { Fail 3 'Nothing to convert: give -Html "a.html|b.html", -Job job.json or -Spec elements.json.' }

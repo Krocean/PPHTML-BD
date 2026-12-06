@@ -315,23 +315,29 @@
 
   /* ---------------------------------------------------------------- pen */
   function setPen(on) {
+    var down, move;
     if (on && editing) { setEdit(false); }
     penOn = on;
     if (on && !pen) {
       pen = PH.svg("svg", { "class": "ph-pen", width: docEl.clientWidth, height: docEl.clientHeight }, document.body);
       PH.svg("rect", { x: 0, y: 0, width: "100%", height: "100%", fill: "#000000", "fill-opacity": 0 }, pen);
-      PH.on(pen, "mousedown", function (e) {
+      down = function (e) {
         lastX = e.clientX; lastY = e.clientY; pts = lastX + "," + lastY + " " + (lastX + 0.1) + "," + lastY;
         stroke = PH.svg("polyline", { fill: "none", stroke: PH.color("accent"), "stroke-width": 3.5, "stroke-linecap": "round", "stroke-linejoin": "round", points: pts }, pen);
-        e.preventDefault();
-      });
-      PH.on(document, "mousemove", function (e) {
+      };
+      move = function (e) {
         if (!stroke) { return; }
         if (Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY) < 3) { return; }
         lastX = e.clientX; lastY = e.clientY; pts += " " + lastX + "," + lastY;
         stroke.setAttribute("points", pts);
-      });
+      };
+      PH.on(pen, "mousedown", function (e) { down(e); e.preventDefault(); });
+      PH.on(document, "mousemove", move);
       PH.on(document, "mouseup", function () { stroke = null; });
+      /* a finger on a touch screen: a drag sends touch events and no mouse events */
+      PH.on(pen, "touchstart", function (e) { down(e.touches[0]); e.preventDefault(); });
+      PH.on(pen, "touchmove", function (e) { move(e.touches[0]); e.preventDefault(); });
+      PH.on(pen, "touchend", function () { stroke = null; });
     }
     if (pen) { pen.style.display = on ? "block" : "none"; pen.setAttribute("width", docEl.clientWidth); pen.setAttribute("height", docEl.clientHeight); }
     if (penBtn) { PH.toggle(penBtn, "is-on", on); }
