@@ -25,7 +25,7 @@ AI(Claude Code·Codex·Gemini CLI)에게 "이 내용을 눌러 볼 수 있는 �
 
 쓸모 있었다면 GitHub ⭐ 하나 눌러 주세요. 다른 사람이 이 도구를 찾는 데 도움이 됩니다.
 
-**[▶ 브라우저로 바로 보기](https://krocean.github.io/ppt-html-examples/)** · [English](README-EN.md) · [예시 덱 18개](https://github.com/Krocean/ppt-html-examples) · [설치](#설치) · [변경 이력](CHANGELOG.md) · [동작 원리](references/how-it-works.md) · [써 본 결과 나누기](https://github.com/Krocean/PPHTML-BD/discussions)
+**[▶ 브라우저로 바로 보기](https://krocean.github.io/ppt-html-examples/)** · [English](README-EN.md) · [예시 덱 18개](https://github.com/Krocean/ppt-html-examples) · [장르별 예제 덱 100개](https://github.com/Krocean/ppt-html-100-decks) · [설치](#설치) · [변경 이력](CHANGELOG.md) · [동작 원리](references/how-it-works.md) · [써 본 결과 나누기](https://github.com/Krocean/PPHTML-BD/discussions)
 
 > **Windows에서 만들든 Mac에서 만들든 `.pptm` 한 파일이 Windows와 Mac에서 같은 화면으로 움직입니다.** 모든 HTML 장에 Windows 실행부(매크로 + Edge)와 Mac·Microsoft 365용 대화형 콘텐츠가 함께 들어갑니다. 실제 PowerPoint for Mac 16.115와 Windows PowerPoint 16.0.20625에서 Windows 제작본은 Mac에서, Mac 제작본은 Windows에서 HTML 장째로 움직였습니다. Mac에서 `.pptm`을 열면 매크로 질문이 한 번 나오는데, 어느 쪽을 눌러도 HTML 장은 움직입니다(모르면 **Disable Macros**). HTML 장을 누른 뒤에는 **Esc**를 한 번 누르고 방향키로 넘깁니다. 웹 버전 `.html`은 휴대폰에서도 열립니다. **[워크숍 예제](examples/mac/Workshop-Mac.pptm)** · [Windows·Mac 호환과 검증](references/mac-powerpoint.md)
 
@@ -34,6 +34,8 @@ AI(Claude Code·Codex·Gemini CLI)에게 "이 내용을 눌러 볼 수 있는 �
 <sub>평범한 슬라이드에서 슬라이드 쇼를 시작하면, 슬라이드가 타 들어가고 그 자리에서 로켓이 발사됩니다. PowerPoint 슬라이드 쇼를 그대로 녹화한 화면입니다. SpaceX 와 아무 관계 없는 비공식 디자인 오마주 예시 덱이며 [ppt-html-examples](https://github.com/Krocean/ppt-html-examples) 에서 받을 수 있습니다.</sub>
 
 > **자매 프로젝트: [XLHTML-BD](https://github.com/Krocean/XLHTML-BD)** — 엑셀 시트 위에서 HTML 페이지가 그대로 움직이고 셀과 양방향으로 이어집니다.
+>
+> **장르별 예제 덱 100개: [ppt-html-100-decks](https://github.com/Krocean/ppt-html-100-decks)** — 사업계획서, 분기 보고, 포트폴리오, 논문 심사, 수업, 모임 진행까지 발표 장르 100가지를 하나씩 만든 예제입니다. [브라우저에서 둘러보고](https://krocean.github.io/ppt-html-100-decks/) 받아 쓰거나, AI에게 "이 저장소에서 내 발표와 비슷한 덱을 참고해서 만들어 줘"라고 하면 됩니다.
 
 ## 다른 방법과 무엇이 다른가요
 

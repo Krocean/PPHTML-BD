@@ -5,6 +5,7 @@
 - Repository: https://github.com/Krocean/PPHTML-BD
 - Live demo in a browser: https://krocean.github.io/ppt-html-examples/
 - 18 example decks: https://github.com/Krocean/ppt-html-examples
+- 100 example decks, one per presentation genre, with page sources and a catalog.json for picking a reference: https://github.com/Krocean/ppt-html-100-decks (gallery: https://krocean.github.io/ppt-html-100-decks/); the list is in references/example-decks.md
 - Sister project for Excel worksheets: https://github.com/Krocean/XLHTML-BD (skill name: xl-html)
 
 ## When to use it

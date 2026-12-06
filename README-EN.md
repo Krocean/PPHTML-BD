@@ -25,7 +25,7 @@ Tell your coding agent (Claude Code, OpenAI Codex or Gemini CLI) "turn this into
 
 If it is useful to you, a GitHub ⭐ helps other people find it.
 
-**[▶ Live demo in your browser](https://krocean.github.io/ppt-html-examples/)** · [한국어](README.md) · [18 example decks](https://github.com/Krocean/ppt-html-examples) · [Install](#install) · [Changelog](CHANGELOG.md) · [How it works](references/how-it-works.md) · [Share your results](https://github.com/Krocean/PPHTML-BD/discussions)
+**[▶ Live demo in your browser](https://krocean.github.io/ppt-html-examples/)** · [한국어](README.md) · [18 example decks](https://github.com/Krocean/ppt-html-examples) · [100 example decks by genre](https://github.com/Krocean/ppt-html-100-decks) · [Install](#install) · [Changelog](CHANGELOG.md) · [How it works](references/how-it-works.md) · [Share your results](https://github.com/Krocean/PPHTML-BD/discussions)
 
 > **One .pptm for Windows and Mac.** Whether a deck is built on Windows or on a Mac, every HTML slide carries both the Windows host (a macro that hosts Edge) and the same page as a Microsoft 365 interactive content block. On real PowerPoint for Mac 16.115 and PowerPoint for Windows 16.0.20625, decks built on Windows ran live on the Mac and decks built on the Mac ran live on Windows. On a Mac, opening a `.pptm` asks once about macros: either answer works (when unsure, **Disable Macros**). After clicking into an HTML slide, press **Esc** once, then the arrow keys. The web version `.html` also opens on phones. **[Workshop example](examples/mac/Workshop-Mac.pptm)** · [Windows and Mac: compatibility and verification](references/mac-powerpoint.md)
 
@@ -36,6 +36,8 @@ If it is useful to you, a GitHub ⭐ helps other people find it.
 > Most of the docs (`SKILL.md`, `references/`) are in Korean for now. Your agent reads them either way; translations are welcome.
 
 > **Sister project: [XLHTML-BD](https://github.com/Krocean/XLHTML-BD)** runs live HTML pages on Excel sheets, linked both ways with the cells.
+>
+> **100 example decks by genre: [ppt-html-100-decks](https://github.com/Krocean/ppt-html-100-decks)** holds one deck for each of 100 presentation genres (business plan, quarterly review, portfolio, thesis defence, school lesson, community meeting, ...). [Browse them in a browser](https://krocean.github.io/ppt-html-100-decks/), download one, or tell your AI tool "build my deck following the closest example in this repository". The decks are in Korean.
 
 ## How is this different?
 

@@ -362,6 +362,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\html2shape
 - `references/mac-powerpoint.md` — Mac 에서 만드는 절차(`portable_pptm.py` 의 옵션·출력 줄·종료 코드), Mac 블록에서 페이지가 도는 방식, 받는 사람에게 알릴 것, Windows 와의 차이, 예전 덱 바꾸기(`upgrade_pptm.py`), 실제 Mac 에서 확인한 범위. **Mac 에서 만들거나 Mac 사용자에게 보낼 때 읽는다.**
 - `references/smooth.md` — 끊기지 않게 만들기: 쇼가 4K 로 돈다는 것, 통과 기준, 무엇이 비싸고 어떻게 바꾸나, `smooth.ps1` 로 재고 읽는 법, 하나씩 끄며 원인 찾기. **움직임·캔버스·흐림·스크롤이 있는 장을 쓰기 전에, 그리고 끊긴다는 말을 들으면 읽는다.**
 - `references/design-from-reference.md` — 레퍼런스(HTML·웹 주소·PPT·그림)나 `design.md` 의 디자인으로 만드는 절차. **레퍼런스나 디자인 문서가 있으면 먼저 읽는다.**
+- `references/example-decks.md` — 장르별 예제 덱 100개(공개 저장소)의 목록과 주소, 고르는 순서, 참고하는 방법. **사용자가 예제를 참고해 달라고 하거나 잘 만든 예시를 찾을 때, 그리고 만들 발표와 같은 장르의 구성을 보고 싶을 때 읽는다.**
 - `references/storytelling.md` — 듣는 사람별 덱 순서, 제목과 숫자를 쓰는 법, 말투. **새 덱의 순서와 문장을 정하기 전에 읽는다(글을 맡길 때 요점을 브리프에 넣는다).**
 - `references/kit.md` — 도구 상자: 테마 변수, 부품, 차트(`PH.*`), 발표 도구, 캔버스용 도우미(`PH.dpr` · `PH.loop`), 예시 페이지 23종. 키트 부품을 쓸 때 읽는다.
 - `references/ie11-rules.md` — 기존 엔진(대비용)에서 되는 것/안 되는 것과 자동 변환이 하는 일. 기존 엔진에서도 살아야 하는 장을 쓸 때만 읽는다.
