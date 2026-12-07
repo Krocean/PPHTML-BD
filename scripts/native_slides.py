@@ -416,7 +416,7 @@ _HTML_TOKEN = re.compile(r'<!--[\s\S]*?(?:-->|$)'
                          r'|(<(script|style|textarea|title|xmp|noscript)\b(?:"[^"]*"|\'[^\']*\'|[^\'">])*>)([\s\S]*?)(</\2\s*>|$)'
                          r'|<[a-zA-Z][\w:-]*(?:"[^"]*"|\'[^\']*\'|[^\'">])*>', re.I)
 _STYLE_ATTR = re.compile(r'(\sstyle\s*=\s*)(?:"([^"]*)"|\'([^\']*)\')', re.I)
-# A style sheet the builder pulled in through @import, as a data URL (portable_pptm.bundle_css).
+# A style sheet the builder pulled in through @import, as a data URL (page_prep.css_text).
 _CSS_IMPORT_DATA = re.compile(r'(@import\s+(?:url\(\s*)?["\']?data:text/css(?:;charset=[\w-]+)?;base64,)([A-Za-z0-9+/=]+)', re.I)
 
 

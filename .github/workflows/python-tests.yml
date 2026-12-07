@@ -54,7 +54,8 @@ jobs:
           "$py" -B dev/test_upgrade_pptm.py -v
           "$py" -B dev/test_docs.py -v
           "$py" -B dev/test_star.py -v
-          # the page preparation of the Windows build (compiled by Windows PowerShell; skipped elsewhere)
+          # the page preparation: the Mac builder's on every system, the Windows builder's (compiled by
+          # Windows PowerShell) and the comparison of the two on Windows only
           "$py" -B dev/test_html_prep.py -v
 
   static:

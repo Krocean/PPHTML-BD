@@ -201,6 +201,7 @@ ppt-html/
     html2ppt.ps1  html2shapes.ps1  smooth.ps1  ppt2html.ps1  check-html.ps1  new-deck.ps1  get-style.ps1  new-theme.ps1  doctor.ps1  pack.ps1  hd.ps1  star.ps1      ← 실행하는 것 (Windows)
     portable_pptm.py  upgrade_pptm.py  star.py      ← Python 으로 실행하는 것: Mac(과 PowerPoint 없는 기기)의 제작기, 예전 덱을 양쪽용으로 바꾸는 변환기, Star 물음(star.ps1 과 같은 일)
     native_slides.py  font_pack.py         ← 위 둘과 html2ppt.ps1 이 쓰는 모듈(대화형 콘텐츠 블록 넣기, 글꼴 묶음)
+    page_prep.py                           ← portable_pptm.py 가 쓰는 모듈(페이지와 그 파일들을 한 문서로: cs/HtmlPrep 의 최신 엔진용 준비를 옮긴 것)
     lib/     공통 모듈과 단계별 자식 스크립트 (pages·modern 페이지 준비(기존 엔진·최신 엔진), edge 도구, fonts 글꼴, render 렌더, webdeck/webcheck 웹 버전, deck_* PowerPoint 작업, style 테마 계산, deck_style PPT 디자인 읽기)
     cs/      DeskKit(숨은 데스크톱·창)  HtmlPrep(HTML 준비·검사)  VbaKit(VBA 프로젝트 쓰기)  EdgeKit(Edge 조종)  FontKit(글꼴 파일 읽기)  ImgKit(그림 비교·모아 보기)
     vba/     modInline.bas  modWv2.bas  modShapes.bas  frmInline.frm  clsAppEvents.cls  clsDomBridge.cls   ← 덱에 들어가는 코드의 원본 (modWv2 = 최신 엔진, modShapes = 도형 엔진)
@@ -261,7 +262,7 @@ ppt-html/
 - **무거운 작성법 검사**(`perf-…`): 3.4 의 일곱 규칙은 `cs\HtmlPrep.cs` 의 `PerfScan` 에 있다. 준비한 페이지가 아니라 **쓴 그대로의 원본**을 읽고(그래서 줄 번호가 `source line N`, 걸린 로컬 파일은 `파일이름 line N`),
   주석·문자열을 지운 글에서 찾으며, `kit` 폴더의 파일·300KB 넘는 파일·2000자 넘는 줄은 읽지 않는다. 문구 끝에 ` (references/smooth.md)` 가 붙는다. 끄는 법은 다른 규칙과 같다(`<!-- ppt-html-allow: perf-blend -->`).
   전부터 있던 `perf-transition-all` · `perf-shadow-blur` 는 `CssRules` 에, `perf-large-motion` 은 `lib\pages.ps1` 에 있다. 틀린 경고가 많으면 아무도 읽지 않으므로 확실한 것만 잡는다. 규칙을 더하면 `smooth.md` 5장의 표에도 적는다.
-- **파일 합치기를 고쳤다면**(`HtmlPrep.Begin`, `MarkupResources`, `RuntimeBlock`, `assets\harness-files.txt`) `python -B dev/test_html_prep.py` 를 돌린다(Windows 에서만 돈다: 작은 페이지 14장을 준비해 문서를 본다. PowerPoint 도 브라우저도 쓰지 않는다). 브라우저 안의 동작은 `check-html.ps1 -Html 페이지 -Probe "식"` 으로 본다.
+- **파일 합치기를 고쳤다면**(`HtmlPrep.Begin`, `MarkupResources`, `RuntimeBlock`, `assets\harness-files.txt`) `python -B dev/test_html_prep.py` 를 돌린다(작은 페이지 28장을 준비해 문서를 본다. PowerPoint 도 브라우저도 쓰지 않는다. `HtmlPrep` 쪽과 두 제작기를 견주는 `Parity` 는 Windows 에서만 돌고, `page_prep.py` 쪽은 어디서나 돈다). Mac 제작기는 같은 일을 `scripts/page_prep.py` 로 하므로 그 파일도 같이 고친다. 한쪽만 고치면 `Parity` 가 어느 페이지에서 무엇이 달라졌는지 알려 준다. 일부러 다르게 둔 것은 `page_prep.py` 맨 위와 `test_known_differences` 에 있다. 브라우저 안의 동작은 `check-html.ps1 -Html 페이지 -Probe "식"` 으로 본다.
 - **웹 뷰어**는 `assets\viewer-template.txt`. `/*__DECK__*/null` 자리에 데이터가 들어간다.
 - **키트**를 고치면 `dev\make-gallery.ps1` 을 돌린다(템플릿 전체와 테마 전체를 엔진으로 다시 그려 `assets\templates\gallery.png`, `assets\kit\themes.png` 를 바꾼다. PowerShell만 쓴다). 두 그림을 열어 본다. 키트 CSS에는 `gap`/grid 를 쓰지 않고 키트 JS는 ES5 로 쓴다(변환 없이 돌아야 한다).
   움직임을 고쳤다면 템플릿 전체를 한 덱으로 빌드해 장마다의 `fps while appearing` 을 본다(v2.1 기준 36~53, 가장 긴 프레임 35~75ms).

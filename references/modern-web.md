@@ -135,7 +135,7 @@ pptHtml.keepKeys = true;                                // 아래의 키·휠 �
 | 모듈이 `import` 하는 파일 | 상대 주소(`./` `../` `/`)로 적혀 있다. 서로 `import` 하는 두 파일도 된다 |
 
 안 되는 것: 주소 전체를 계산으로 만드는 것(폴더 이름조차 적혀 있지 않은 것. 파일 이름들을 스크립트에 목록으로 적어 두면 된다), Worker 안의 `importScripts("…")` 와 모듈 Worker 의 `import`, `import.meta.url` 로 만든 주소, 넣지 않는 종류의 파일(보고에 `not put inside the page (a file type the build does not embed)`).
-기존 엔진(IE11)용 사본에는 이 표가 들어가지 않는다(`fetch` 와 모듈이 그 엔진에 없다). Mac 에서 직접 만드는 `portable_pptm.py` 도 아직 하지 않는다(Windows 에서 만든 파일의 Mac용 블록에는 들어 있다).
+기존 엔진(IE11)용 사본에는 이 표가 들어가지 않는다(`fetch` 와 모듈이 그 엔진에 없다). Mac 에서 직접 만드는 `portable_pptm.py` 도 같은 표와 import map 을 넣는다(`scripts/page_prep.py` 가 이 준비를 Python 으로 옮긴 것이다. 실제 Mac 에서 돌려 보지는 않았다: `mac-powerpoint.md`).
 
 ### 그 밖에 빌드가 맞춰 주는 것
 

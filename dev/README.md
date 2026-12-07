@@ -19,7 +19,7 @@ node fontpack.js       # 글꼴 패키지와 C:\Windows\Fonts 의 Noto Sans/Seri
 
 스킬의 어느 파일이든 고친 뒤에 돌린다. Node 는 필요 없다. GitHub Actions(`.github/workflows/python-tests.yml`)가 올릴 때마다 같은 것을 돌린다.
 
-- Python 테스트 다섯 묶음(Windows · macOS · Linux, Python 3.9 이상): `test_native_slides.py`, `test_portable_pptm.py`, `test_upgrade_pptm.py`, `test_docs.py`, `test_star.py`. 하나씩 돌린다. Windows 는 `py -3 -B dev\test_docs.py -v`, Mac 은 `python3 -B dev/test_docs.py -v`.
+- Python 테스트 여섯 묶음(Windows · macOS · Linux, Python 3.9 이상): `test_native_slides.py`, `test_portable_pptm.py`, `test_upgrade_pptm.py`, `test_docs.py`, `test_star.py`, `test_html_prep.py`(페이지 준비: Mac 제작기 쪽은 어디서나, Windows 제작기 쪽과 두 제작기 비교는 Windows 에서만 돈다). 하나씩 돌린다. Windows 는 `py -3 -B dev\test_docs.py -v`, Mac 은 `python3 -B dev/test_docs.py -v`.
 - `check-static.ps1`(Windows): PowerShell 스크립트가 Windows PowerShell 5.1 에서 읽히는지, 코드 파일이 ASCII 인지, VBA 원본이 규칙을 지키는지(한 줄 1000자, `#If` 의 짝, `Declare PtrSafe`, Windows 선언이 Mac 이 읽는 쪽에 없는지, 모듈 목록 세 곳이 같은지), C# 도우미가 스크립트와 같은 `Add-Type` 호출로 컴파일되는지, 스크립트와 문서가 가리키는 파일이 있는지, `VERSION` 과 `CHANGELOG.md` 맨 위 항목이 같은지 본다. PowerPoint 도 브라우저도 띄우지 않고, 저장소의 파일을 바꾸지 않는다.
 
 ```
