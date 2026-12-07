@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>module probe</title>
+<style>
+  html, body { margin: 0; width: 1280px; height: 720px; background: #0b1220; color: #e6edf7; font: 21px/27px ui-monospace, Menlo, Consolas, monospace; }
+  #out { margin: 0; padding: 10px 16px; white-space: pre; }
+</style>
+<script>
+window.__log = [];
+window.__at = { ready: document.readyState, parent: document.currentScript && document.currentScript.parentNode ? document.currentScript.parentNode.nodeName : "none" };
+window.addEventListener("error", function (e) { window.__log.push("error: " + (e.message || (e.target && e.target.nodeName) || "?")); }, true);
+window.addEventListener("unhandledrejection", function (e) { window.__log.push("rejection: " + e.reason); });
+document.addEventListener("securitypolicyviolation", function (e) { window.__log.push("csp: " + e.violatedDirective + " <- " + String(e.blockedURI).slice(0, 30)); });
+</script>
+</head><body>
+<p id="out">module probe: waiting</p>
+<script type="module">window.__m1 = 1;</script>
+<script type="module">import v from "data:text/javascript,export default 5"; window.__m2 = v;</script>
+<script type="module">import { a } from "./js/a.js"; window.__m3 = a;</script>
+<script type="module">import("./js/b.js").then(function (m) { window.__m4 = m.b; }, function (e) { window.__m4 = "ERR " + e; });</script>
+<script>
+(function () {
+  var R = {};
+  function set(k, v) { R[k] = String(v).slice(0, 78); }
+  function attempt(k, f) { try { f().then(function (v) { set(k, "ok " + v); }, function (e) { set(k, "ERR " + e); }); } catch (e) { set(k, "THROW " + e); } }
+  var code = "export default 7";
+  attempt("C import(data:)", function () { return import("data:text/javascript," + code).then(function (m) { return m.default; }); });
+  attempt("D import(blob:)", function () { return import(URL.createObjectURL(new Blob([code], { type: "text/javascript" }))).then(function (m) { return m.default; }); });
+  attempt("M import map added by script", function () {
+    var s = document.createElement("script"); s.type = "importmap";
+    s.textContent = JSON.stringify({ imports: { "zz-probe": "data:text/javascript,export default 9" } });
+    document.head.appendChild(s);
+    return import("zz-probe").then(function (m) { return m.default; });
+  });
+  attempt("N module script made by script", function () {
+    return new Promise(function (done, fail) {
+      var s = document.createElement("script"); s.type = "module";
+      s.textContent = "import v from 'data:text/javascript,export default 11'; window.__n = v;";
+      s.onerror = function () { fail("onerror"); };
+      document.head.appendChild(s);
+      setTimeout(function () { window.__n ? done(window.__n) : fail("did not run"); }, 1200);
+    });
+  });
+  attempt("J worker(blob:)", function () {
+    return new Promise(function (done, fail) {
+      var w = new Worker(URL.createObjectURL(new Blob(["onmessage=function(e){postMessage(e.data*2)}"], { type: "text/javascript" })));
+      w.onmessage = function (e) { done(e.data); }; w.onerror = function (e) { fail(e.message || "onerror"); }; w.postMessage(21);
+    });
+  });
+  attempt("K fetch(data:)", function () { return fetch("data:text/plain,hello").then(function (r) { return r.text(); }); });
+  attempt("L fetch(blob:)", function () { return fetch(URL.createObjectURL(new Blob(["hi"]))).then(function (r) { return r.text(); }); });
+  function show() {
+    var s = [].slice.call(document.scripts), kinds = {}, i, t, lines = [];
+    for (i = 0; i < s.length; i++) { t = (s[i].type || "classic") + (s[i].src ? "+src" : ""); kinds[t] = (kinds[t] || 0) + 1; }
+    var first = -1, map = -1;
+    for (i = 0; i < s.length; i++) { if (s[i].type === "module" && first < 0) { first = i; } if (s[i].type === "importmap" && map < 0) { map = i; } }
+    var metas = [].slice.call(document.querySelectorAll("meta[http-equiv]")).map(function (m) { return m.httpEquiv + "=" + String(m.content).slice(0, 60); });
+    lines.push("A supports importmap: " + (window.HTMLScriptElement && HTMLScriptElement.supports ? HTMLScriptElement.supports("importmap") : "no supports()"));
+    lines.push("at first script: readyState " + window.__at.ready + ", in " + window.__at.parent + "; now " + document.readyState);
+    lines.push("scripts: " + JSON.stringify(kinds).slice(0, 70));
+    lines.push("first importmap #" + map + ", first module #" + first + " of " + s.length);
+    lines.push("meta: " + (metas.join(" ; ") || "none").slice(0, 80));
+    lines.push("B inline module, no import: " + (window.__m1 === 1 ? "ok" : "DID NOT RUN"));
+    lines.push("H static import data:: " + (window.__m2 === 5 ? "ok" : "DID NOT RUN"));
+    lines.push("I static import through the map of the builder: " + (window.__m3 === "a" ? "ok" : "DID NOT RUN"));
+    lines.push("E import() through the map of the builder: " + (window.__m4 === "b" ? "ok" : window.__m4 || "DID NOT RUN"));
+    for (var k in R) { lines.push(k + ": " + R[k]); }
+    var names = ["C import(data:)", "D import(blob:)", "M import map added by script", "N module script made by script", "J worker(blob:)", "K fetch(data:)", "L fetch(blob:)"];
+    for (i = 0; i < names.length; i++) { if (!(names[i] in R)) { lines.push(names[i] + ": no answer yet"); } }
+    for (i = 0; i < window.__log.length && i < 6; i++) { lines.push(String(window.__log[i]).slice(0, 92)); }
+    lines.push("origin " + String(location.href).slice(0, 60));
+    document.getElementById("out").textContent = lines.join("\n");
+    document.documentElement.setAttribute("data-probe", lines.join(" | "));
+  }
+  setTimeout(show, 1500); setTimeout(show, 5000);
+})();
+</script>
+</body></html>

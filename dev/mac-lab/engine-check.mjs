@@ -24,6 +24,13 @@ const pages = fs.readdirSync(folder).filter((f) => /^slide-\d+\.html$/.test(f)).
 // What the example decks should show after the documented interactions. t is the page's own frame.
 const scenarios = [
   {
+    // What the module probe says in this engine, outside PowerPoint (to read next to the real one).
+    name: 'module probe',
+    applies: (html) => html.includes('module probe: waiting'),
+    run: async (t) => { await t.waitForTimeout(2500); return { text: await t.evaluate(() => document.documentElement.getAttribute('data-probe')) }; },
+    expect: (r) => /I static import through the map of the builder: ok/.test(r.text || ''),
+  },
+  {
     // A page that loads its own files while it runs: the builder put them inside the page.
     name: 'files of a page: fetch, XMLHttpRequest, modules, worker, picture, import()',
     applies: (html) => /id=(&quot;|")filesOut/.test(html),
