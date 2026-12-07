@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>more ways</title>
+<style>
+  html, body { margin: 0; width: 1280px; height: 720px; background: #101828; color: #e6edf7; font: 22px/31px ui-monospace, Menlo, Consolas, monospace; }
+  #wideOut { margin: 0; padding: 26px 44px; white-space: pre; }
+</style></head><body><p id="wideOut">-</p>
+<script>
+var d = document.documentElement;
+/* what the page found out, as attributes of <html> (the tests read those) and as lines on the page (a person reads those) */
+function put(k, v) {
+  var a = d.attributes, lines = [], i;
+  d.setAttribute("data-t-" + k, String(v));
+  for (i = 0; i < a.length; i++) { if (a[i].name.indexOf("data-t-") === 0) { lines.push(a[i].name.slice(7) + " = " + a[i].value); } }
+  lines.sort();
+  document.getElementById("wideOut").textContent = "wide page: " + lines.length + " of 11\n" + lines.join("\n");
+}
+/* XMLHttpRequest in the kinds a library asks for */
+(function () {
+  var a = new XMLHttpRequest(); a.open("GET", "data/items.json"); a.responseType = "json";
+  a.onreadystatechange = function () { if (a.readyState === 4) { put("json", a.status + ":" + (a.response && a.response.items.length) + ":" + a.getResponseHeader("Content-Type")); } };
+  a.send();
+  var b = new XMLHttpRequest(); b.open("GET", "data/items.json"); b.responseType = "arraybuffer";
+  b.addEventListener("load", function () { put("buffer", b.response.byteLength); }); b.send();
+  var c = new XMLHttpRequest(); c.open("GET", "data/items.json", false); c.send();
+  put("sync", c.status + ":" + JSON.parse(c.responseText).items[2]);
+  var e = new XMLHttpRequest(), seen = [];
+  e.open("GET", "data/items.json");
+  ["loadstart", "readystatechange", "progress", "load", "loadend"].forEach(function (t) { e.addEventListener(t, function () { seen.push(t === "readystatechange" ? e.readyState : t); if (t === "loadend") { put("events", seen.join(",")); } }); });
+  e.send();
+  var f = new XMLHttpRequest(); f.open("GET", "data/items.json"); f.onload = function () { put("aborted", "RAN"); }; f.send(); f.abort();
+  setTimeout(function () { if (!d.hasAttribute("data-t-aborted")) { put("aborted", "quiet:" + f.readyState + ":" + f.status); } }, 300);
+})();
+/* a script element made by a script */
+(function () {
+  var s = document.createElement("script");
+  s.onload = function () { put("script", window.lateValue); };
+  s.onerror = function () { put("script", "ERR"); };
+  s.src = "js/classic.js";
+  document.head.appendChild(s);
+})();
+/* fetch in the forms a page uses */
+fetch(new Request("data/items.json")).then(function (r) { return r.text().then(function (t) { put("request", r.ok + ":" + r.status + ":" + t.length + ":" + /data\/items\.json$/.test(r.url)); }); }, function (e) { put("request", "ERR " + e); });
+fetch("data/items.json").then(function (r) { return r.arrayBuffer(); }).then(function (b) { put("bytes", b.byteLength); }, function (e) { put("bytes", "ERR " + e); });
+/* a worker that imports another file, answers twice and is ended */
+(function () {
+  var got = [];
+  try {
+    var w = new Worker("w/main.js");
+    w.addEventListener("message", function (e) {
+      got.push(e.data.v);
+      if (got.length === 2) { w.terminate(); w.postMessage({ n: 100 }); setTimeout(function () { put("worker", got.join(",") + ":" + (w instanceof Worker)); }, 200); }
+    });
+    w.onerror = function (e) { put("worker", "ERR " + e.message); };
+    w.postMessage({ n: 1 }); w.postMessage({ n: 2 });
+  } catch (e) { put("worker", "THROW " + e); }
+})();
+</script>
+<script type="module">
+import def, { bump as up } from "./js/m/a.js";
+import * as A from "./js/m/a.js";
+import * as shapes from "./js/m/shapes.js";
+import data from "./data/conf.json" with { type: "json" };
+up(); up();
+const live = await import("./js/m/late.js");
+put("modules", [def(2), A.counter, shapes.same(7), shapes.area(3), shapes.default.name, shapes.PI2 > 6, data.k, live.late, live.default(), import.meta.url.length > 3].join(","));
+</script>
+<script type="module">
+put("plain", "ran");
+</script>
+</body></html>
