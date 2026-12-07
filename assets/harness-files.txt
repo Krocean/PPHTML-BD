@@ -1,0 +1,185 @@
+/* Files a page loads while it runs (fetch("data.json"), img.src = "img/a.png", new Audio("beep.wav"), innerHTML with
+   an <img>, a style with url(...)). In a presentation the page has no folder next to it, so the build puts those
+   files inside the page (window.__ihFiles: address as the page writes it -> data URI; cs\HtmlPrep.cs, RuntimeFiles)
+   and this code hands them out wherever the page asks for one of those addresses. It is put into a page only when
+   the page has such files, right before the first script of the page, and it travels with the page to every place
+   the page runs (the slide show, the web version, PowerPoint for Mac).
+   Block comments only: the build folds this file into one line. */
+(function () {
+  var F = window.__ihFiles, L = {}, k0;
+  if (!F || window.__ihFilesOn) { return; }
+  window.__ihFilesOn = true;
+  for (k0 in F) { if (Object.prototype.hasOwnProperty.call(F, k0)) { L[k0.toLowerCase()] = k0; } }
+  function clean(p) {
+    var out = [], parts = p.split("/"), i;
+    for (i = 0; i < parts.length; i++) {
+      if (parts[i] === "..") { if (out.length && out[out.length - 1] !== "..") { out.pop(); } else { out.push(".."); } }
+      else if (parts[i] !== "." && parts[i] !== "") { out.push(parts[i]); }
+    }
+    return out.join("/");
+  }
+  function here() {
+    try { return decodeURIComponent(new URL(".", document.baseURI).href); } catch (e) { return ""; }
+  }
+  /* the address a page asks for -> the name of a file that is inside the page, or null */
+  function key(u) {
+    var k, base, root;
+    if (u === null || u === undefined) { return null; }
+    u = String(u);
+    if (!u || u.length > 2000 || /^\s*(data:|blob:|javascript:|about:|mailto:|tel:|#)/i.test(u)) { return null; }
+    u = u.replace(/^\s+|\s+$/g, "").replace(/[?#].*$/, "");
+    try { u = decodeURIComponent(u); } catch (e) {}
+    u = u.replace(/\\/g, "/");
+    if (/^[a-z][a-z0-9+.-]*:/i.test(u) || u.indexOf("//") === 0) {
+      /* a full address: only one below the place of the page itself can be one of its files */
+      base = here();
+      if (base && u.indexOf(base) === 0) { u = u.slice(base.length); }
+      else {
+        try { root = decodeURIComponent(new URL("/", document.baseURI).href); } catch (e2) { root = ""; }
+        if (root && root.length > 8 && u.indexOf(root) === 0) { u = u.slice(root.length); } else { return null; }
+      }
+    }
+    k = clean(u);
+    if (Object.prototype.hasOwnProperty.call(F, k)) { return k; }
+    k = L[k.toLowerCase()];
+    return k === undefined ? null : k;
+  }
+  function map(u) { var k = key(u); return k === null ? u : F[k]; }
+  function css(t) {
+    if (typeof t !== "string" || t.indexOf("url(") < 0) { return t; }
+    return t.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"']*))\s*\)/gi, function (m, a, b, c) {
+      var k = key(a !== undefined ? a : (b !== undefined ? b : c));
+      return k === null ? m : "url(\"" + F[k] + "\")";
+    });
+  }
+  function srcset(t) {
+    if (typeof t !== "string" || /data:/i.test(t)) { return t; }
+    return t.split(",").map(function (p) { var f = p.replace(/^\s+|\s+$/g, "").split(/\s+/); f[0] = map(f[0]); return f.join(" "); }).join(", ");
+  }
+  window.__ihFile = map;
+
+  /* fetch and XMLHttpRequest */
+  var f0 = window.fetch, xo;
+  if (typeof f0 === "function") {
+    window.fetch = function (input, init) {
+      try {
+        if (typeof input === "string" || (window.URL && input instanceof window.URL)) { input = map(String(input)); }
+        else if (input && typeof input.url === "string" && key(input.url) !== null) { input = map(input.url); }
+      } catch (e) {}
+      return f0.call(this, input, init);
+    };
+  }
+  if (window.XMLHttpRequest) {
+    xo = window.XMLHttpRequest.prototype.open;
+    window.XMLHttpRequest.prototype.open = function () {
+      var a = Array.prototype.slice.call(arguments);
+      try { if (a.length > 1) { a[1] = map(a[1]); } } catch (e) {}
+      return xo.apply(this, a);
+    };
+  }
+
+  /* addresses that a script gives to an element */
+  var URLS = { src: 1, href: 1, poster: 1, data: 1, "xlink:href": 1 };
+  var TAGS = { img: 1, source: 1, video: 1, audio: 1, script: 1, link: 1, embed: 1, object: 1, track: 1, input: 1, image: 1, iframe: 1 };
+  function tagOf(el) { return el && el.nodeType === 1 ? String(el.localName || el.tagName || "").toLowerCase() : ""; }
+  function prop(ctor, name, fix) {
+    var proto = ctor && ctor.prototype, d;
+    if (!proto) { return; }
+    d = Object.getOwnPropertyDescriptor(proto, name);
+    if (!d || !d.set || !d.configurable) { return; }
+    Object.defineProperty(proto, name, { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) { try { v = fix(v); } catch (e) {} d.set.call(this, v); } });
+  }
+  prop(window.HTMLImageElement, "src", map); prop(window.HTMLImageElement, "srcset", srcset);
+  prop(window.HTMLMediaElement, "src", map); prop(window.HTMLSourceElement, "src", map); prop(window.HTMLSourceElement, "srcset", srcset);
+  prop(window.HTMLScriptElement, "src", map); prop(window.HTMLLinkElement, "href", map); prop(window.HTMLEmbedElement, "src", map);
+  prop(window.HTMLObjectElement, "data", map); prop(window.HTMLTrackElement, "src", map); prop(window.HTMLVideoElement, "poster", map);
+  prop(window.HTMLInputElement, "src", map); prop(window.HTMLIFrameElement, "src", map);
+  var sa = Element.prototype.setAttribute, sn = Element.prototype.setAttributeNS;
+  function attr(el, n, v) {
+    var t;
+    n = String(n).toLowerCase();
+    if (n === "style") { return css(v); }
+    t = tagOf(el);
+    if (n === "srcset" && (t === "img" || t === "source")) { return srcset(v); }
+    if (URLS[n] && TAGS[t]) { return map(v); }
+    return v;
+  }
+  Element.prototype.setAttribute = function (n, v) { try { v = attr(this, n, v); } catch (e) {} return sa.call(this, n, v); };
+  Element.prototype.setAttributeNS = function (ns, n, v) { try { v = attr(this, String(n).replace(/^xlink:/, "xlink:"), v); } catch (e) {} return sn.call(this, ns, n, v); };
+  /* markup that a script writes into the page: its addresses are changed before the browser asks for them */
+  function html(t) {
+    if (typeof t !== "string" || t.indexOf("<") < 0) { return t; }
+    t = t.replace(/(\s(?:src|href|poster|data|xlink:href)\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi, function (m, a, b, c, d) {
+      var k = key(b !== undefined ? b : (c !== undefined ? c : d));
+      return k === null ? m : a + "\"" + F[k] + "\"";
+    });
+    return css(t);
+  }
+  prop(window.Element, "innerHTML", html); prop(window.Element, "outerHTML", html);
+  var ia = Element.prototype.insertAdjacentHTML;
+  if (ia) { Element.prototype.insertAdjacentHTML = function (w, t) { try { t = html(t); } catch (e) {} return ia.call(this, w, t); }; }
+  if (window.Audio) {
+    var A0 = window.Audio, A1 = function (u) { return arguments.length ? new A0(map(u)) : new A0(); };
+    A1.prototype = A0.prototype; window.Audio = A1;
+  }
+  if (window.Worker && window.Blob && window.URL && window.URL.createObjectURL) {
+    var W0 = window.Worker, W1 = function (u, o) {
+      var k = null, m, b;
+      try { k = key(u); } catch (e) {}
+      if (k !== null) {
+        /* a worker starts from an address of the page's own place: a blob made from the file */
+        try { m = /^data:([^;,]*)[^,]*,(.*)$/.exec(F[k]); b = window.atob(m[2]); var n = b.length, a = new Uint8Array(n), i; for (i = 0; i < n; i++) { a[i] = b.charCodeAt(i); } u = window.URL.createObjectURL(new window.Blob([a], { type: m[1] || "text/javascript" })); } catch (e3) {}
+      }
+      return o === undefined ? new W0(u) : new W0(u, o);
+    };
+    W1.prototype = W0.prototype; window.Worker = W1;
+  }
+
+  /* styles set by script */
+  var SD = window.CSSStyleDeclaration && window.CSSStyleDeclaration.prototype, sp, ir, names, i0;
+  if (SD) {
+    sp = SD.setProperty;
+    SD.setProperty = function (n, v, p) { try { v = css(v); } catch (e) {} return p === undefined ? sp.call(this, n, v) : sp.call(this, n, v, p); };
+    names = ["cssText", "background", "backgroundImage", "borderImage", "borderImageSource", "listStyle", "listStyleImage", "mask", "maskImage", "webkitMask", "webkitMaskImage", "content", "cursor"];
+    for (i0 = 0; i0 < names.length; i0++) { prop(window.CSSStyleDeclaration, names[i0], css); }
+  }
+  if (window.CSSStyleSheet && window.CSSStyleSheet.prototype.insertRule) {
+    ir = window.CSSStyleSheet.prototype.insertRule;
+    window.CSSStyleSheet.prototype.insertRule = function (t, n) { try { t = css(t); } catch (e) {} return n === undefined ? ir.call(this, t) : ir.call(this, t, n); };
+  }
+
+  /* markup that a script writes into the page (innerHTML, templates, cloned nodes) */
+  function fix(el) {
+    var t = tagOf(el), n, v, w;
+    if (!t) { return; }
+    if (TAGS[t]) {
+      for (n in URLS) { v = el.getAttribute(n); if (v) { w = map(v); if (w !== v) { sa.call(el, n, w); } } }
+      if (t === "img" || t === "source") { v = el.getAttribute("srcset"); if (v) { w = srcset(v); if (w !== v) { sa.call(el, "srcset", w); } } }
+    }
+    v = el.getAttribute("style");
+    if (v && v.indexOf("url(") >= 0) { w = css(v); if (w !== v) { sa.call(el, "style", w); } }
+    if (t === "style" && el.textContent && el.textContent.indexOf("url(") >= 0) { w = css(el.textContent); if (w !== el.textContent) { el.textContent = w; } }
+  }
+  function walk(node) {
+    var all, i;
+    if (!node || node.nodeType !== 1) { return; }
+    fix(node);
+    if (node.firstElementChild) { all = node.querySelectorAll("img,source,video,audio,script,link,embed,object,track,input,image,iframe,style,[style*='url(']"); for (i = 0; i < all.length; i++) { fix(all[i]); } }
+  }
+  /* el.style.backgroundImage = "url(img/a.png)": the browser offers no place to change that value on its way in, so
+     the style attribute is watched and put right afterwards; only in a page that has pictures among its files */
+  var watch = ["src", "href", "poster", "data", "srcset", "xlink:href"];
+  for (k0 in F) { if (Object.prototype.hasOwnProperty.call(F, k0) && /^data:image\//.test(F[k0])) { watch.push("style"); break; } }
+  if (window.MutationObserver) {
+    try {
+      new window.MutationObserver(function (list) {
+        var i, j, r;
+        for (i = 0; i < list.length; i++) {
+          r = list[i];
+          if (r.type === "attributes") { fix(r.target); }
+          else { for (j = 0; j < r.addedNodes.length; j++) { walk(r.addedNodes[j]); } }
+        }
+      }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: watch });
+    } catch (e4) {}
+  }
+})();

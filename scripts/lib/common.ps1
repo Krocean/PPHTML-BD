@@ -50,7 +50,11 @@ function Read-Asset([string]$Name) {
 }
 
 function Initialize-HtmlPrep {
-  if (-not ('PptHtml.HtmlPrep' -as [type])) { Add-Type -AssemblyName System.Drawing; Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $script:HdScripts 'cs\HtmlPrep.cs'))) -ReferencedAssemblies System.Drawing }
+  if (-not ('PptHtml.HtmlPrep' -as [type])) {
+    Add-Type -AssemblyName System.Drawing; Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $script:HdScripts 'cs\HtmlPrep.cs'))) -ReferencedAssemblies System.Drawing
+    # what hands a page the files it loads while it runs (modern engine, web version, PowerPoint for Mac)
+    [PptHtml.HtmlPrep]::SetFilesShim((Read-Asset 'harness-files.txt'))
+  }
 }
 
 # Writes the VBA project of the inline-HTML host (the text sources in scripts\vba) to a file. The project

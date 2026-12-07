@@ -7,7 +7,6 @@ import hashlib
 import html
 from html.parser import HTMLParser
 import json
-import mimetypes
 import os
 from pathlib import Path
 import re
@@ -18,7 +17,6 @@ import subprocess
 import sys
 import tempfile
 import unicodedata
-from urllib.parse import unquote, urlsplit
 import uuid
 import zlib
 from xml.etree import ElementTree as ET
@@ -26,6 +24,7 @@ from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED
 
 import font_pack
 from native_slides import add_native_slides, add_shim, fit_stage, insert_early, keep_permissions, safe_output
+import page_prep
 
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets'
@@ -46,10 +45,6 @@ FRAME_TEXT = ('PowerPoint for Mac replaces a slide whose page has an iframe with
 TRANSPARENT = base64.b64decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMA'
     'ASsJTYQAAAAASUVORK5CYII=')
-
-
-def data_uri(kind, data):
-    return 'data:' + kind + ';base64,' + base64.b64encode(data).decode('ascii')
 
 
 # ---------------------------------------------------------------- the Windows host
@@ -148,27 +143,6 @@ def host_data(pages):
     return ET.tostring(root, encoding='utf-8', xml_declaration=True)
 
 
-# Preserve HTML, JS, SVG element case and attribute spelling. Only the exact
-# values of resource attributes need replacing. HTMLParser locates the tags.
-ATTR = re.compile(r"""([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?""")
-CSS_URL = re.compile(r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^'")]*?))\s*\)""", re.I)
-CSS_IMPORT = re.compile(r"""(@import\s+)(["'])([^"']+)\2""", re.I)
-CSS_STRING = r'"(?:\\.|[^"\\])*"' + '|' + r"'(?:\\.|[^'\\])*'"
-# Strings and comments are tokens too: a caption containing "url(example)"
-# or a commented-out @import does not name a resource.
-CSS_TOKENS = re.compile(r'/\*[\s\S]*?\*/|@import\s+(?:' + CSS_STRING + r')|'
-                        + CSS_URL.pattern + '|' + CSS_STRING, re.I)
-
-
-def read_text(path):
-    """A page, style sheet or script as text: UTF-8, with or without a signature. A file in another encoding
-    (Windows PowerShell 5.1 writes UTF-16 or the PC's own code page) is named instead of only a byte offset."""
-    try:
-        return path.read_text(encoding='utf-8-sig')
-    except UnicodeDecodeError:
-        raise ValueError(f'{path.name}: the file is not UTF-8 text; save it as UTF-8') from None
-
-
 def replace_hint(error):
     """Added to the system's message when the finished file could not be put in place of an existing one: Windows
     does not replace a file that a program holds open, and says only "Access is denied"."""
@@ -177,138 +151,35 @@ def replace_hint(error):
     return ''
 
 
-def local_path(ref, parent, trail):
-    u = urlsplit(ref)
-    if u.scheme or u.netloc or u.path.startswith(('/', '\\')):
-        raise ValueError(f'{parent.name}: use a relative local file or a data URL for {ref}')
-    path = (parent.parent / unquote(u.path)).resolve()
-    if path in trail:
-        raise ValueError(f'Circular resource reference at {path}')
-    if not path.is_file():
-        raise ValueError(f'{parent.name}: missing resource {ref}')
-    return path
-
-
-def resource(ref, parent, trail, mime=None):
-    ref = ref.strip()
-    if not ref or ref.startswith('#') or ref.lower().startswith('data:'):
-        return ref
-    path = local_path(ref, parent, trail)
-    kind = mime or mimetypes.guess_type(path.name)[0] or 'application/octet-stream'
-    if kind == 'text/css':
-        raw = bundle_css(read_text(path), path, trail | {path}).encode()
-    else:
-        raw = path.read_bytes()
-    url = data_uri(kind, raw)
-    fragment = urlsplit(ref).fragment
-    return url + ('#' + fragment if fragment else '')
-
-
-def bundle_css(css, parent, trail):
-    def replace(match):
-        token = match[0]
-        url_token = CSS_URL.fullmatch(token)
-        if url_token:
-            url = next(v for v in url_token.groups() if v is not None)
-            if not url.strip().startswith(('#', 'data:')):
-                return 'url("' + resource(url, parent, trail) + '")'
-        imported = CSS_IMPORT.fullmatch(token)
-        if imported:
-            return imported[1] + '"' + resource(imported[3], parent, trail, 'text/css') + '"'
-        return token
-    return CSS_TOKENS.sub(replace, css)
-
-
 class PageReader(HTMLParser):
+    """A page file: the one document made of it and its local files (scripts/page_prep.py, the same preparation
+    as the Windows builder's), and its words for the slide (title, first heading, body text).
+
+    A file the page links that is not there, or an address of the internet where a file is needed, is a
+    ValueError: a content block has neither a folder nor a network."""
+
     def __init__(self, path):
         super().__init__(convert_charrefs=False)
         self.path = path
-        self.source = read_text(path)
-        self.starts = [0] + [m.end() for m in re.finditer('\n', self.source)]
-        self.edits = []
+        self.source, encoding = page_prep.read_page(str(path))
+        self.prep = page_prep.begin(self.source, os.path.dirname(os.path.abspath(str(path))), True, 0, encoding)
+        wrong = []
+        if self.prep.missing:
+            wrong.append('missing resource ' + ', '.join(self.prep.missing))
+        if self.prep.external:
+            wrong.append('use a relative local file or a data URL for ' + ', '.join(self.prep.external))
+        if wrong:
+            raise ValueError(f'{path.name}: ' + '; '.join(wrong))
         self.context = ''
-        self.script_body = None
         self.headline = []
         self.title = []
         self.body_text = []
         self.feed(self.source)
         self.close()
 
-    def source_offset(self):
-        row, col = self.getpos()
-        return self.starts[row - 1] + col
-
     def handle_starttag(self, tag, attrs):
-        fields = dict(attrs)
         if tag in ('style', 'script', 'title', 'h1'):
             self.context = tag
-        if tag == 'base' and fields.get('href'):
-            raise ValueError(f'{self.path}: flatten <base href> before building')
-        if tag in ('iframe', 'frame', 'frameset'):
-            raise ValueError(f'{self.path.name}: <{tag}>: {FRAME_TEXT}')
-        text = self.get_starttag_text()
-        start = self.source_offset()
-        rel = (fields.get('rel') or '').lower().split()
-        ref = fields.get('src' if tag == 'script' else 'href') or ''
-        inline_script = (tag == 'script' and not {'defer', 'async', 'integrity'}.intersection(fields))
-        inline_css = (tag == 'link' and rel == ['stylesheet'] and
-                      not {'disabled', 'integrity', 'onload', 'onerror'}.intersection(fields))
-        if ref and not ref.lower().startswith('data:') and (inline_script or inline_css):
-            path = local_path(ref, self.path, {self.path})
-            content = read_text(path)
-            if inline_css:
-                content = bundle_css(content, path, {self.path, path})
-                tag_name, omit = 'style', {'href', 'rel', 'crossorigin', 'referrerpolicy'}
-            else:
-                tag_name, omit = 'script', {'src', 'crossorigin', 'referrerpolicy'}
-            # HTML raw-text elements terminate even if an end tag is inside
-            # a string in JavaScript or CSS. Escape the slash in that case.
-            content = re.sub(r'</(?=' + tag_name + r'[\s/>])', lambda m: '<\\/', content, flags=re.I)
-            attributes = ''.join(' ' + k + ('="' + html.escape(v, quote=True) + '"' if v is not None else '')
-                                 for k, v in attrs if k not in omit)
-            replacement = f'<{tag_name}{attributes}>' + content
-            if inline_css:
-                replacement += '</style>'
-            else:
-                self.script_body = start + len(text)
-            self.edits.append((start, start + len(text), replacement))
-            return
-        for m in ATTR.finditer(text, re.match(r'<[^\s/>]+', text).end()):
-            name = m[1].lower()
-            group = next((i for i in (2, 3, 4) if m[i] is not None), None)
-            if group is None:
-                continue
-            orig = html.unescape(m[group])
-            trail = {self.path}
-            if name == 'style':
-                new = bundle_css(orig, self.path, trail)
-            elif name in ('src', 'poster') or (name == 'data' and tag == 'object'):
-                if tag == 'object' and not orig.startswith('data:'):
-                    raise ValueError(f'{self.path.name}: embed nested documents as data URLs')
-                mime = 'text/javascript' if tag == 'script' else None
-                new = resource(orig, self.path, trail, mime)
-            elif name in ('href', 'xlink:href') and (tag in ('image', 'use') or
-                    (tag == 'link' and set(rel).intersection(('stylesheet', 'icon', 'preload', 'modulepreload')))):
-                mime = 'text/css' if 'stylesheet' in rel else None
-                new = resource(orig, self.path, trail, mime)
-            elif name == 'srcset' and orig:
-                if 'data:' in orig.lower():
-                    if not re.fullmatch(r'(?:\s*data:[^\s]+(?:\s+[\d.]+[wx])?\s*,?)+', orig, re.I):
-                        raise ValueError(f'{self.path.name}: use a single embedded responsive image')
-                    continue
-                sources = []
-                for item in orig.split(','):
-                    parts = item.split()
-                    if parts:
-                        sources.append(' '.join([resource(parts[0], self.path, trail)] + parts[1:]))
-                new = ', '.join(sources)
-            else:
-                continue
-            if new != orig:
-                value = html.escape(new, quote=True)
-                if group == 4:
-                    value = '"' + value + '"'
-                self.edits.append((start + m.start(group), start + m.end(group), value))
 
     def handle_startendtag(self, tag, attrs):
         # "<script src=a.js/>" is an ordinary start tag in HTML: its text runs to </script>.
@@ -319,23 +190,15 @@ class PageReader(HTMLParser):
             self.handle_endtag(tag)
 
     def handle_endtag(self, tag):
-        if tag == 'script' and self.script_body is not None:
-            self.edits.append((self.script_body, self.source_offset(), ''))
-            self.script_body = None
         if self.context == tag:
             self.context = ''
 
     def handle_data(self, data):
-        if self.context == 'style':
-            value = bundle_css(data, self.path, {self.path})
-            if value != data:
-                start = self.source_offset()
-                self.edits.append((start, start + len(data), value))
-        elif self.context == 'title':
+        if self.context == 'title':
             self.title.append(data)
         elif self.context == 'h1':
             self.headline.append(data)
-        elif self.context != 'script' and data.strip():
+        elif self.context not in ('script', 'style') and data.strip():
             self.body_text.append(data.strip())
 
     def handle_entityref(self, name):
@@ -346,12 +209,8 @@ class PageReader(HTMLParser):
         self.handle_entityref('#' + name)
 
     def document(self):
-        chunks = []
-        previous = 0
-        for start, end, value in self.edits:
-            chunks.extend((self.source[previous:start], value))
-            previous = end
-        return ''.join(chunks) + self.source[previous:]
+        """The page with its files inside, as page_prep.begin leaves it (no doctype, no harness)."""
+        return self.prep.doc
 
 
 @contextlib.contextmanager
@@ -421,7 +280,8 @@ def capture(browser, document, folder):
     folder = Path(tempfile.mkdtemp(prefix='capture-', dir=folder))
     page = folder / 'preview.html'
     out = folder / 'preview.png'
-    page.write_text(document, encoding='utf-8')
+    # With a byte order mark: a prepared page names no encoding (in the deck it is text, not bytes).
+    page.write_text(document, encoding='utf-8-sig')
     # Keep the authored CSS viewport. Chromium paints text and vectors at
     # three device pixels per CSS pixel for a 3840 x 2160 poster.
     run_browser(browser_args(browser, folder, '--force-device-scale-factor=3',
@@ -435,6 +295,8 @@ def capture(browser, document, folder):
 
 # Runs first in the checked copy of a page. A content block has no files and no
 # network beside the page, so a request at run time is reported like an error.
+# It stands before the table of files that are inside the page (assets/harness-files.txt),
+# so a request that the table answers reaches it as a data: address and is not reported.
 CHECK = ('<script>/* ppt-html check */(function(){var r=[],d=document.documentElement;function put(k,v){'
          'r.push(k+": "+String(v).slice(0,240));try{d.setAttribute("data-pphtml-check",JSON.stringify(r));}'
          'catch(e){}}function remote(u){return !/^(data|blob|about|javascript):/i.test(String(u));}'
@@ -451,17 +313,20 @@ CHECK = ('<script>/* ppt-html check */(function(){var r=[],d=document.documentEl
 CHECK_TEXT = {
     'error': 'script error',
     'load': 'could not load',
-    'fetch': 'requests a file or network address while it runs (a content block has neither; put the data in the page)',
+    'fetch': 'requests a file or network address while it runs that is not inside the page (a content block has '
+             'neither a folder nor a network; write the address of a local file in full in the script, or put the '
+             'data in the page)',
     'frame': FRAME_TEXT,
 }
 
 
-def check_page(browser, document, folder):
+def check_page(browser, document, folder, frames=False):
     """Load the page as the content block would and return its problems, or None
-    when the browser could not be used."""
+    when the browser could not be used. frames: the page is known to have a frame
+    (it gets no content block), so a frame is not a problem."""
     folder = Path(tempfile.mkdtemp(prefix='check-', dir=folder))
     page = folder / 'check.html'
-    page.write_text(insert_early(document, CHECK), encoding='utf-8')
+    page.write_text(insert_early(document, CHECK), encoding='utf-8-sig')
     dom = run_browser(browser_args(browser, folder, '--dump-dom', page.as_uri()), output=True)
     if not dom:
         return None
@@ -474,6 +339,8 @@ def check_page(browser, document, folder):
     if found:
         for row in json.loads(html.unescape(found[1])):
             kind, _, text = row.partition(': ')
+            if kind == 'frame' and frames:
+                continue
             problems.append(f'{CHECK_TEXT.get(kind, kind)}: {text}')
     if 'data-pphtml-ready=' not in tag:
         problems.append('the page did not finish loading within 1.8 seconds')
@@ -716,7 +583,8 @@ def deliver_static(base, output):
 def main():
     safe_output()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('pages', type=Path, nargs='+', help='UTF-8 HTML pages in slide order')
+    parser.add_argument('pages', type=Path, nargs='+',
+                        help='HTML pages in slide order; the local files a page uses are put inside it')
     parser.add_argument('-o', '--out', type=Path, required=True, help='output .pptm')
     parser.add_argument('--preview', type=Path, action='append', help='16:9 still PNG, once per page in order')
     parser.add_argument('--links', type=Path, help='JSON array of native navigation buttons')
@@ -742,7 +610,7 @@ def main():
         parser.error('--static-slide must be a slide number in this presentation')
     try:
         links = read_links(args.links, len(args.pages))
-        documents, pages, problems, host_docs = {}, [], [], {}
+        documents, pages, problems, host_docs, framed = {}, [], [], {}, []
         if not args.no_windows_host and vba_sources_hash() != (ASSETS / 'vbaProject.sources.txt').read_text().split()[-1]:
             raise ValueError('assets/vbaProject.bin is older than scripts/vba: run dev/make-vba-asset.ps1 on Windows')
         browser = chrome_path() if not (args.preview and args.no_check) else None
@@ -755,7 +623,10 @@ def main():
             folder = Path(temp).resolve()
             for n, source in enumerate(args.pages, 1):
                 page = PageReader(source.resolve())
-                doc = page.document()
+                for note in page.prep.notes:
+                    print(f'Slide {n}: note: {note}', file=sys.stderr)
+                # html, head and body made explicit, as the Windows builder's modern-engine document has them
+                doc = page_prep.skeleton(page.document())
                 if args.fonts == 'auto':
                     faces, installed = font_pack.plan(doc)
                     doc = font_pack.embed(doc, faces, insert_early)
@@ -767,6 +638,16 @@ def main():
                         print(f'Slide {n}: note: shown only where installed: {", ".join(installed)}', file=sys.stderr)
                 # The Windows host gets the page as written (its harness brings pptHtml and the canvas).
                 host_docs[n] = doc
+                # The content block gets the same document without a harness, as html2ppt.ps1 hands it over.
+                doc = page_prep.plain_document(doc)
+                # A page with a frame gets no block, as in a deck of the Windows builder: PowerPoint for Mac
+                # would replace the slide with an error line. The Windows host shows the page, a Mac its picture.
+                frames = n not in args.static_slide and re.search(r'<(iframe|frame)\b', doc, re.I) is not None
+                if frames and args.no_windows_host:
+                    raise ValueError(f'{source.name}: {FRAME_TEXT}')
+                if frames:
+                    framed.append(n)
+                    print(f'Slide {n}: the page has an iframe; on a Mac this slide shows its picture', file=sys.stderr)
                 # Pages written for the Windows host call pptHtml.next() or wait for "pptshow".
                 doc = add_shim(doc, f'{deck}:{n}')
                 if not args.no_fit:
@@ -784,24 +665,26 @@ def main():
                 if not image:
                     print(f'Slide {n}: using a static text preview. Supply --preview for a rendered image.', file=sys.stderr)
                 if browser and not args.no_check:
-                    found = check_page(browser, doc, folder)
+                    found = check_page(browser, doc, folder, frames or n in args.static_slide)
                     if found is None:
                         print(f'Slide {n}: note: the page could not be checked in {Path(browser).name}.', file=sys.stderr)
                     problems += [f'Slide {n} ({source.name}): ERROR {p}' for p in found or []]
-                if n not in args.static_slide:
+                if n not in args.static_slide and not frames:
                     documents[n] = doc
                 pages.append((title, NOT_XML.sub('', ' '.join(page.body_text)), image))
             if problems:
                 print('\n'.join(problems), file=sys.stderr)
                 parser.exit(2, f'{parser.prog}: fix the pages above (or pass --no-check); nothing was written.\n')
             host = None
-            if documents and not args.no_windows_host:
+            # the slides of live pages: those with a content block, and those with a frame (Windows host only)
+            live = sorted(set(documents) | set(framed))
+            if live and not args.no_windows_host:
                 listing = [{'n': i, 'title': title} for i, (title, _, _) in enumerate(pages, 1)]
-                order = {slide: page for page, slide in enumerate(sorted(documents), 1)}
+                order = {slide: page for page, slide in enumerate(live, 1)}
                 data = host_data([(corner_color(pages[slide - 1][2] or b''),
                                    windows_page(host_docs[slide], {'id': deck, 'n': slide, 'total': len(pages),
                                                                    'slides': listing}))
-                                  for slide in sorted(documents)])
+                                  for slide in live])
                 host = {'slides': order, 'data': data}
             base = folder / 'prepared.pptm'
             make_base(ASSETS / 'portable-template.pptx', base, pages, links, host)

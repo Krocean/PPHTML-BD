@@ -159,7 +159,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\new-deck.p
 - **다만 쇼는 4K 로 돈다**: 창은 1280 × 720 이지만 `devicePixelRatio` 가 3 이라 한 프레임이 830만 화소다. 넓은 면을 프레임마다 다시 칠하는 것은 끊긴다
   (`backdrop-filter`, 큰 `blur`, 마우스를 따라 다시 칠하는 그라디언트, `devicePixelRatio` 를 그대로 곱한 캔버스, 화면만 한 층 여러 장).
   움직임은 작은 요소의 `transform` · `opacity` 로, 캔버스는 `Math.min(devicePixelRatio, 2)` 배로(키트의 `PH.dpr(2)`), 루프는 `ppthide` 에서 멈춘다(`PH.loop`). 자세한 것: `smooth.md`.
-- **파일 하나로 들어간다**: 로컬 CSS·JS·그림·글꼴은 빌드가 페이지 안으로 넣는다. 자료는 페이지 안에 적는다(실행 중에 로컬 파일을 `fetch` 하지 못한다). 인터넷 주소는 발표장에서 안 열릴 수 있다.
+- **파일 하나로 들어간다**: 로컬 CSS·JS·그림·글꼴은 빌드가 페이지 안으로 넣는다. 스크립트가 실행 중에 부르는 로컬 파일(`fetch("data/a.json")`, `img.src = "img/a.png"`, 다른 파일을 `import` 하는 모듈)도 주소가 스크립트에 따옴표로 적혀 있으면 함께 넣는다(최신 엔진·웹 버전·Mac 블록. 기존 엔진은 아니다: `modern-web.md` 5장). 인터넷 주소는 발표장에서 안 열릴 수 있다.
 - **슬라이드 쇼와의 약속**: `pptHtml.next()` / `prev()` / `gotoSlide(n)`, `pptshow` / `ppthide` 이벤트, `pptHtml.saveState(text)`, `pptHtml.addShapes(설명, 어디에)`(쇼 중에 PowerPoint 도형을 만든다: `references/shapes.md` 5장). `←` `→` `Esc` 와 (스크롤할 것이 없을 때의) 휠·`Space` 는 슬라이드 쇼로 간다. 계속 도는 루프(`requestAnimationFrame`, 타이머, 캔버스)는 `ppthide` 에서 멈추고 `pptshow` 에서 다시 시작한다(두 이벤트는 Windows 의 두 엔진, Mac 의 블록, 웹 버전 모두에서 온다).
 - **보관은 한 장에 글자 하나**: `PH.deck()` 을 쓰는 장(빈 페이지의 기본)에서는 발표 도구가 `saveState` 를 쓰므로, 값은 `saveState` 를 직접 부르지 말고 `PH.keep(이름, 값)` / `PH.kept(이름)` 으로 남긴다.
 - **한 장에 말할 것 하나, 눌러 볼 것 하나**: 제목은 그 장의 결론을 문장으로(`storytelling.md`). 가만히 있는 화면이면 HTML 을 쓸 이유가 없다.
@@ -319,7 +319,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\html2shape
 
 - Windows 실행부는 Windows 용 PowerPoint 데스크톱에서 매크로를 허용해야 돈다(2013 이상 대상, 실측은 2024 LTSC 64비트와 16.0.20625). 보안 정책이 Office 매크로의 Win32 API 호출을 막는 PC 에서는 동작하지 않는다. Mac 과 매크로가 막힌 Windows 는 Microsoft 365 대화형 콘텐츠 블록으로 도는데, 이 경로의 자동 작성은 실험적이다(확인한 범위: [Mac 안내](references/mac-powerpoint.md)).
 - 최신 엔진은 그 PC 에 Edge WebView2 가 있고 Office 가 그 로더(`WebView2Loader.dll`)를 갖고 있을 때 쓰인다(Windows 11 과 요즘 Office 는 그렇다. 실측은 이 PC 한 대). 없으면 기존 엔진(IE11)과 변환한 사본으로 내려가며, 그 사본은 문법과 배치를 옮긴 것이라 효과가 빠지거나 아예 만들어지지 않는 장이 있다.
-- 슬라이드 한 장에 페이지 하나, 창 크기는 고정이다(확대만). 실행 중에 로컬 파일을 불러오지 못한다(자료는 페이지 안에). 여러 조각을 실행 중에 불러오는 웹앱 빌드는 한 파일로 묶어야 한다.
+- 슬라이드 한 장에 페이지 하나, 창 크기는 고정이다(확대만). 실행 중에 부르는 로컬 파일은 주소가 스크립트에 따옴표로 적혀 있어야 페이지 안에 들어간다(`modern-web.md` 5장. 기존 엔진용 사본에는 들어가지 않는다). 주소를 통째로 계산해 만드는 웹앱 빌드는 한 파일로 묶어야 한다.
 - **쇼는 4K 로 돈다**(이 PC 의 숨은 쇼: 창 1280 × 720, `devicePixelRatio` 3, 한 프레임 830만 화소). 기능의 제한은 없지만 넓은 면을 프레임마다 다시 칠하는 페이지는 끊긴다.
   빌드 보고의 프레임 수는 "나타날 때"와 "눌러 보는 동안"의 평균과 가장 긴 프레임뿐이고, 가만히 둘 때·마우스가 움직일 때·스크롤할 때는 `smooth.ps1` 이 잰다.
   어느 숫자든 숨은 쇼에서 페이지가 스스로 센 것이다. 사용자의 화면에서 사람 눈에 매끄러운지는 재지 못한다.

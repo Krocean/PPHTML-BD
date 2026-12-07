@@ -26,7 +26,7 @@ function Invoke-ModernPrep {
       $src = $null; $st = $null
       try { $src = [PptHtml.HtmlPrep]::ReadPage($p.html) } catch { $ret.Fatal = ($denied -f $p.html); $ret.FatalCode = 3; return $ret }
       [PptHtml.HtmlPrep]::ImageMaxSide = $(if (@('keep', 'off', 'never', 'false') -contains $Images.ToLowerInvariant()) { 0 } else { [Math]::Max(1920, 3 * [Math]::Max([int]$p.canvasW, [int]$p.canvasH)) })
-      try { $st = [PptHtml.HtmlPrep]::Begin($src, (Split-Path -Parent $p.html)) }
+      try { $st = [PptHtml.HtmlPrep]::Begin($src, (Split-Path -Parent $p.html), $true) }
       catch {
         $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }
         if ($e -is [UnauthorizedAccessException]) { $ret.Fatal = ($denied -f "a file used by $($p.html): $($e.Message)"); $ret.FatalCode = 3 } else { $ret.Fatal = "Preparing $($p.html) failed: $($e.Message)"; $ret.FatalCode = 1 }

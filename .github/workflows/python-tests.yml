@@ -54,6 +54,9 @@ jobs:
           "$py" -B dev/test_upgrade_pptm.py -v
           "$py" -B dev/test_docs.py -v
           "$py" -B dev/test_star.py -v
+          # the page preparation: the Mac builder's on every system, the Windows builder's (compiled by
+          # Windows PowerShell) and the comparison of the two on Windows only
+          "$py" -B dev/test_html_prep.py -v
 
   static:
     # A Windows checkout has CRLF line ends, as most Windows users get them; the macOS and Linux jobs above read LF.

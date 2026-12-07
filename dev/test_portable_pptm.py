@@ -161,12 +161,29 @@ class PortableDeckTests(unittest.TestCase):
         run = self.run_cli('--no-windows-host')
         self.assertEqual(run.returncode, 1)
         self.assertIn(b'style.css: the file is not UTF-8 text', run.stderr)
-        self.page.write_bytes('﻿<!doctype html><title>t</title>'.encode('utf-16-le'))
+        # A page in the code page of a PC that does not say so: a Mac has no code page to read it in.
+        self.page.write_bytes('<!doctype html><title>가</title>'.encode('cp949'))
         run = self.run_cli('--no-windows-host')
         self.assertEqual(run.returncode, 1)
         self.assertIn((self.page.name + ': the file is not UTF-8 text').encode('utf-8'), run.stderr)
         self.assertNotIn(b'Traceback', run.stderr)
         self.assertFalse(self.out.exists())
+        # A page that names its encoding is read in it, and so are the files it links (as a browser does and
+        # as the Windows builder does): the style sheet above is in that encoding.
+        self.page.write_bytes('<!doctype html><meta charset="euc-kr"><title>한글 재무</title>'
+                              '<link rel="stylesheet" href="style.css"><p>x</p>'.encode('euc-kr'))
+        run = self.run_cli('--no-windows-host')
+        self.assertEqual(run.returncode, 0, run.stderr)
+        with ZipFile(self.out) as deck:
+            web = ET.fromstring(deck.read('ppt/webextensions/webextension1.xml'))
+            self.assertIn('article::after{content:"가"}', json.loads(web.find('.//*[@name="contentBlockHtml"]').get('value')))
+            self.assertIn('descr="한글 재무"', deck.read('ppt/slides/slide1.xml').decode('utf-8'))
+        # UTF-16 with its byte order mark (">" of Windows PowerShell 5.1) is read too.
+        self.page.write_bytes('\ufeff<!doctype html><title>넓은 글자</title><p>x</p>'.encode('utf-16-le'))
+        run = self.run_cli('--no-windows-host')
+        self.assertEqual(run.returncode, 0, run.stderr)
+        with ZipFile(self.out) as deck:
+            self.assertIn('descr="넓은 글자"', deck.read('ppt/slides/slide1.xml').decode('utf-8'))
 
     def test_a_slide_named_after_its_file_gets_composed_hangul(self):
         # A file named in the Finder of a Mac has decomposed Hangul (NFD), which Windows shows as loose letters:
@@ -375,24 +392,195 @@ class PortableDeckTests(unittest.TestCase):
         self.assertIn('data-t-closed="false,false"', dom)
 
     def test_pages_that_would_break_a_content_block_are_refused_or_cleaned(self):
-        def build_deck(*pages):
+        def build_deck(*pages, options=(), pictures=True):
+            # pictures: the picture of each slide is given (otherwise a browser is started to take it)
+            given = [x for _ in pages if pictures for x in ('--preview', str(self.preview))]
             return subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
-                                   '--no-check', *map(str, pages)], capture_output=True, check=False)
+                                   '--no-check', *map(str, pages), *given, *options], capture_output=True, check=False)
         frame = self.root / 'frame.html'
         frame.write_text('<!doctype html><title>x</title><iframe srcdoc="<p>x"></iframe>', encoding='utf-8')
+        # As in a deck of the Windows builder: the Windows host shows the page; the slide gets no content block
+        # (PowerPoint for Mac would put an error line in its place), so a Mac shows the picture of the slide.
         run = build_deck(frame)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn(b'Slide 1: the page has an iframe; on a Mac this slide shows its picture', run.stderr)
+        with ZipFile(self.out) as deck:
+            self.assertFalse(any('/webextensions/' in n for n in deck.namelist()))
+            host = ET.fromstring(deck.read('customXml/item1.xml'))
+            self.assertIn('<iframe srcdoc="<p>x"></iframe>', host.find('{*}page/{*}htmlm').text)
+            slide = ET.fromstring(deck.read('ppt/slides/slide1.xml'))
+            self.assertIsNone(slide.find('.//{*}AlternateContent'))
+            self.assertEqual(slide.find('.//{*}pic//{*}hlinkClick').get('action'), 'ppaction://macro?name=InlineHtml_Activate')
+            self.assertIn(b'name="HTMLPAGE" val="1"', deck.read('ppt/tags/tag2.xml'))
+        # A page file in a frame is put inside the frame (srcdoc): the same holds for it.
+        (self.root / 'inner.html').write_text('<!doctype html><p id="inner">inside</p>', encoding='utf-8')
+        outer = self.root / 'outer.html'
+        outer.write_text('<!doctype html><title>x</title><iframe src="inner.html"></iframe>', encoding='utf-8')
+        run = build_deck(frame, outer, self.page)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn(b'Slide 2: note: put the page inner.html inside its <iframe>', run.stderr)
+        self.assertIn(b'Slide 2: the page has an iframe', run.stderr)
+        with ZipFile(self.out) as deck:
+            pages = ET.fromstring(deck.read('customXml/item1.xml')).findall('{*}page')
+            self.assertEqual(len(pages), 3)
+            self.assertIn('id=&quot;inner&quot;', pages[1].find('{*}htmlm').text)
+            self.assertEqual([n for n in deck.namelist() if '/webextensions/webextension' in n and n.endswith('.xml')],
+                             ['ppt/webextensions/webextension1.xml'])
+            self.assertIsNotNone(ET.fromstring(deck.read('ppt/slides/slide3.xml')).find('.//{*}AlternateContent'))
+        # Without the Windows host nothing would show such a page: refused. As a still slide it is a picture.
+        self.out.unlink()
+        run = build_deck(frame, options=['--no-windows-host'])
         self.assertEqual(run.returncode, 1)
-        self.assertIn(b'Simulated crash due to iframe addition', run.stderr)
+        self.assertIn(b'frame.html: PowerPoint for Mac replaces a slide whose page has an iframe with "Simulated crash due to iframe '
+                      b'addition', run.stderr)
+        self.assertFalse(self.out.exists())
+        self.assertEqual(build_deck(frame, options=['--no-windows-host', '--static-slide', '1']).returncode, 0)
         (self.root / 'a.js').write_text('window.A=1;', encoding='utf-8')
         page = self.root / 'odd.html'
         page.write_text('<!doctype html><title>Plan\x0bB</title><script src="a.js"/></script>'
                         '<script>document.title=String(window.A)</script><p>Body\x0c text</p>', encoding='utf-8')
         doc = build.PageReader(page).document()
-        self.assertIn('<script>window.A=1;</script><script>document.title', doc)
-        self.assertEqual(build_deck(page).returncode, 0)
+        self.assertRegex(doc, r'<script/>\s*window\.A=1;\s*</script><script>document\.title')
+        self.assertEqual(build_deck(page, pictures=False).returncode, 0)
         with ZipFile(self.out) as deck:
             slide = deck.read('ppt/slides/slide1.xml').decode('utf-8')
         self.assertIn('descr="PlanB"', slide)
+
+    def test_address_of_the_internet_is_refused_and_base_href_is_followed(self):
+        def build_deck(page):
+            return subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+                                   '--no-check', '--preview', str(self.preview), str(page)], capture_output=True, check=False)
+        # A content block has no network: what the Windows builder reports as "needs internet" stops this one.
+        page = self.root / 'net.html'
+        page.write_text('<!doctype html><title>x</title><script src="https://cdn.example/lib.js"></script>'
+                        '<img src="//cdn.example/p.png" alt="">', encoding='utf-8')
+        run = build_deck(page)
+        self.assertEqual(run.returncode, 1)
+        self.assertIn(b'net.html: use a relative local file or a data URL for https://cdn.example/lib.js, //cdn.example/p.png',
+                      run.stderr)
+        self.assertFalse(self.out.exists())
+        # <base href> of a web site makes every relative address one of that site
+        page.write_text('<!doctype html><base href="https://site.example/app/"><title>x</title><script src="js/app.js"></script>',
+                        encoding='utf-8')
+        run = build_deck(page)
+        self.assertEqual(run.returncode, 1)
+        self.assertIn(b'use a relative local file or a data URL for https://site.example/app/js/app.js', run.stderr)
+        # <base href> of a folder is followed (the builder used to ask for the page to be flattened first)
+        (self.root / 'sub').mkdir()
+        (self.root / 'sub' / 'app.js').write_text('window.based = 1;', encoding='utf-8')
+        page.write_text('<!doctype html><base href="sub/"><title>x</title><script src="app.js"></script>', encoding='utf-8')
+        run = build_deck(page)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn(b'Slide 1: note: inlined script app.js', run.stderr)
+        for name, doc in self.page_copies().items():
+            self.assertIn('window.based = 1;', doc, name)
+            self.assertNotIn('<base', doc, name)
+
+    def live_page(self):
+        """A page folder as people write them: its data in a JSON file, its code in modules, a worker, a picture
+        that a script sets. Returns the page file."""
+        files = {
+            'index.html': (
+                '<!DOCTYPE html>\n<html lang="ko"><head><meta charset="utf-8"><title>data</title></head><body><p id="out">-</p>\n'
+                '<script type="module">\n'
+                'import { label } from "./js/label.js";\n'
+                'var d = document.documentElement, rounds = 0;\n'
+                'function put(k, v) { d.setAttribute("data-t-" + k, String(v)); }\n'
+                'put("module", label("ok"));\n'
+                'fetch("data/items.json").then(function (r) { return r.json(); })\n'
+                '  .then(function (j) { put("fetch", j.name + j.items.join("+")); }, function (e) { put("fetch", "ERR " + e); });\n'
+                'var x = new XMLHttpRequest(); x.open("GET", "./data/items.json?v=2");\n'
+                'x.onload = function () { put("xhr", JSON.parse(x.responseText).items.length); };\n'
+                'x.onerror = function () { put("xhr", "ERR"); }; x.send();\n'
+                'var im = new Image(); im.onload = function () { put("img", im.naturalWidth); };\n'
+                'im.onerror = function () { put("img", "ERR"); }; im.src = "img/dot.png";\n'
+                'try { var w = new Worker("worker.js"); w.onmessage = function (e) { put("worker", e.data); };\n'
+                '  w.onerror = function (e) { put("worker", "ERR " + e.message); }; w.postMessage(21); }\n'
+                'catch (e) { put("worker", "ERR " + e); }\n'
+                'import("./js/late.js").then(function (m) { put("dynamic", m.late); }, function (e) { put("dynamic", "ERR " + e); });\n'
+                '/* the answer of a worker comes from another thread: the page stays busy until it is there */\n'
+                '(function wait() { for (var i = 0, s = 0; i < 3e6; i++) { s += Math.sqrt(i); }\n'
+                '  if (!d.hasAttribute("data-t-worker") && ++rounds < 60) { setTimeout(wait, 20); } })();\n'
+                '</script></body></html>'),
+            'data/items.json': '{"items":[1,2,3],"name":"한글"}',
+            'js/label.js': 'import { twice } from "./twice.js";\nexport function label(s) { return twice(s); }',
+            'js/twice.js': 'export function twice(s) { return s + s; }',
+            'js/late.js': 'export const late = "late";',
+            'worker.js': 'onmessage = function (e) { postMessage(e.data * 2); };',
+            'img/dot.png': build.TRANSPARENT,
+        }
+        for name, content in files.items():
+            path = self.root / 'live' / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content if isinstance(content, bytes) else content.encode('utf-8'))
+        return self.root / 'live' / 'index.html'
+
+    def page_copies(self):
+        """The two copies of the page of slide 1 in the deck: the one of the Windows host, the one of the content block."""
+        with ZipFile(self.out) as deck:
+            host = ET.fromstring(deck.read('customXml/item1.xml')).find('{*}page/{*}htmlm').text
+            web = ET.fromstring(deck.read('ppt/webextensions/webextension1.xml'))
+        return {'windows': host, 'mac': json.loads(web.find('.//*[@name="contentBlockHtml"]').get('value'))}
+
+    def test_files_a_page_loads_while_it_runs_are_in_both_copies_of_the_page(self):
+        # The builder used to put in only what the markup names (script src, link href, img src): a page that
+        # fetched its data or imported a module was refused by the check, or had nothing to show.
+        page = self.live_page()
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+                              str(page), '--preview', str(self.preview), '--no-check'], capture_output=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn(b'Slide 1: note: 3 file(s) that the page loads while it runs were put inside the page: '
+                      b'data/items.json, img/dot.png, worker.js', run.stderr)
+        self.assertIn(b"Slide 1: note: 3 module file(s) that the page's scripts import were put inside the page", run.stderr)
+        copies = self.page_copies()
+        found = {}
+        for name, doc in copies.items():
+            self.assertEqual(doc.count('window.__ihFiles='), 1, name)
+            self.assertEqual(doc.count('<script type="importmap">'), 1, name)
+            files = json.loads(doc.split('window.__ihFiles=', 1)[1].split(';</script>', 1)[0])
+            modules = json.loads(doc.split('<script type="importmap">', 1)[1].split('</script>', 1)[0])['imports']
+            self.assertEqual(sorted(files), ['data/items.json', 'img/dot.png', 'worker.js'], name)
+            for file, uri in files.items():
+                self.assertEqual(base64.b64decode(uri.split(',', 1)[1]), (page.parent / file).read_bytes(), name)
+            self.assertEqual(sorted(n.split('/', 2)[2] for n in modules), ['label.js', 'late.js', 'twice.js'], name)
+            # the table, the code that hands the files out and the import map stand before everything of the page
+            places = [doc.index(mark) for mark in ('window.__ihFiles=', 'window.__ihFilesOn', '<script type="importmap">',
+                                                   'id="out"', '<script type="module">')]
+            self.assertEqual(places, sorted(places), name)
+            found[name] = (files, modules)
+        self.assertEqual(found['windows'], found['mac'])
+        # each copy with what its place needs: the harness of the Windows host, the shim and the stage of the block
+        self.assertLess(copies['windows'].index(build.HEAD_CLOSE), copies['windows'].index('window.__ihFiles='))
+        self.assertNotIn(native_slides.SHIM_MARK, copies['windows'])
+        self.assertNotIn('ih:head', copies['mac'])
+        self.assertLess(copies['mac'].index(native_slides.FIT_MARK), copies['mac'].index(native_slides.SHIM_MARK))
+        self.assertLess(copies['mac'].index(native_slides.SHIM_MARK), copies['mac'].index('window.__ihFiles='))
+
+    @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser test')
+    def test_page_gets_its_data_its_modules_and_its_worker_in_both_copies(self):
+        # Each copy is taken out of the deck and loaded from a folder that has nothing else in it: no file of the
+        # page is there to be read, and nothing answers on a network. What the page shows it got from itself.
+        page = self.live_page()
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+                              str(page), '--preview', str(self.preview)], capture_output=True, check=False)
+        # the builder's own check loads the page too: a request that the table did not answer would stop the build
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertNotIn(b'ERROR', run.stderr)
+        self.assertNotIn(b'could not be checked', run.stderr)
+        browser = build.chrome_path()
+        self.assertIsNotNone(browser, 'Install Chrome or Edge to run the browser test')
+        for name, doc in self.page_copies().items():
+            folder = self.root / ('alone-' + name)
+            folder.mkdir()
+            # with a byte order mark: the copy of the content block names no encoding (in the deck it is text)
+            (folder / 'page.html').write_text(doc, encoding='utf-8-sig')
+            args = [a if not a.startswith('--virtual-time-budget=') else '--virtual-time-budget=6000'
+                    for a in build.browser_args(browser, folder, '--dump-dom', (folder / 'page.html').as_uri())]
+            dom = build.run_browser(args, output=True)
+            self.assertIsNotNone(dom, name + ': the browser did not finish')
+            got = dict(re.findall(r'data-t-(\w+)="([^"]*)"', re.search(r'<html\b[^>]*>', dom.decode('utf-8'))[0]))
+            self.assertEqual(got, {'module': 'okok', 'fetch': '한글1+2+3', 'xhr': '3', 'img': '1', 'worker': '42',
+                                   'dynamic': 'late'}, name)
 
     @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser test')
     def test_block_rests_in_the_editing_view_of_powerpoint_for_windows(self):

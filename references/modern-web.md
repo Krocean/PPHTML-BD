@@ -115,16 +115,43 @@ pptHtml.keepKeys = true;                                // 아래의 키·휠 �
 
 | 쓰려는 것 | 방법 |
 |---|---|
-| 내 CSS / JS 파일, 그림, 글꼴 | 상대 경로로 걸면 빌드가 페이지 안으로 넣는다. 글꼴은 쓰인 글자만 잘라 넣는다 |
+| 내 CSS / JS 파일, 그림, 글꼴, 소리, 동영상 | 상대 경로로 걸면 빌드가 페이지 안으로 넣는다. 글꼴은 쓰인 글자만 잘라 넣는다. 사이트 뿌리에서 적은 주소(`/assets/app.js`, 번들러의 기본)는 페이지 폴더나 그 위 폴더에서 찾는다 |
 | 라이브러리 (GSAP, D3, Three.js, Chart.js …) | 그 파일을 덱 폴더에 두고 `<script src="lib/…">` 로. 인터넷 주소(CDN)로 걸면 되기는 하지만 발표장에 인터넷이 없으면 안 열린다(보고에 `warn needs internet`) |
-| ES 모듈 | 한 페이지 안의 `<script type="module">` 은 된다. 다른 파일을 `import` 하는 모듈은 먼저 한 파일로 묶는다(번들) |
-| React / Vue / Svelte 로 만든 화면 | 빌드 결과가 한 HTML + 스크립트 한두 개면 그대로 된다. 여러 조각을 실행 중에 불러오는 빌드(코드 스플리팅)는 한 파일로 나오게 설정한다 |
-| 자료 (JSON, CSV) | 페이지 안에 적는다(`<script type="application/json">` 이나 변수). 실행 중에 로컬 파일을 `fetch` 하지 못한다 |
+| ES 모듈 | 된다. 다른 파일을 `import` 하는 모듈(`import … from "./util.js"`, `export … from`, `import("./page.js")`)도 그 파일들을 페이지 안에 넣고 import map 으로 잇는다(아래 "실행 중에 부르는 파일"). 패키지 이름으로 부르는 것(`import "three"`)은 페이지에 import map 을 적는다(로컬 파일을 가리키면 그것도 넣는다) |
+| React / Vue / Svelte 로 만든 화면 | 빌드 결과(`dist/index.html` 과 `/assets/…`)를 그대로 넣는다. 조각을 `import("./chunk.js")` 로 불러오는 것(코드 스플리팅)도 주소가 따옴표로 적혀 있으면 된다 |
+| 자료 (JSON, CSV) | `fetch("data/items.json")` · `XMLHttpRequest` 로 읽어도 된다(아래). 페이지 안에 적어도 된다(`<script type="application/json">` 이나 변수: 기존 엔진까지 통하는 것은 이쪽뿐이다) |
 | 큰 동영상 | 페이지에 넣으면 발표 파일이 그만큼 커진다. 짧게 줄이거나 인터넷 주소로 건다 |
+
+### 실행 중에 부르는 파일
+
+브라우저에서는 페이지 옆에 폴더가 있지만 발표 파일 안의 페이지에는 자기 자신뿐이다. 그래서 빌드가 페이지의 스크립트(걸린 `.js` 파일 포함)에서 **따옴표로 적힌 주소**를 읽어, 페이지 폴더에 실제로 있는 파일이면 페이지 안에 넣어 둔다(보고에 `note: N file(s) that the page loads while it runs were put inside the page: …`). 페이지가 그 주소를 부르면 `assets\harness-files.txt` 가 넣어 둔 파일을 내준다.
+
+| 페이지가 쓰는 것 | 되는 조건 |
+|---|---|
+| `fetch("data/items.json")`, `XMLHttpRequest`, `new Audio("snd/a.wav")`, `new Worker("worker.js")` | 주소가 그대로 적혀 있다 |
+| `img.src = "img/a.png"`, `setAttribute("src", …)`, `innerHTML = '<img src="img/a.png">'`, `el.style.backgroundImage = "url(img/a.png)"` | 위와 같다 |
+| `"icons/" + name + ".png"`, `` `tiles/t-${n}.png` `` 처럼 만들어 붙이는 주소 | 앞부분(폴더, 또는 폴더 + 이름의 앞 글자)이 적혀 있고 그 폴더가 페이지 폴더 **아래**에 있다. 그 폴더에서 앞 글자가 맞는 파일을 모두 넣는다(이렇게 들어오는 것은 페이지마다 300개·24MB 까지. 넘으면 `note: … were NOT put inside the page` 로 알린다) |
+| `<img data-src="img/a.png">` 같은 늦게 불러오기 | `data-…` 속성에 적힌 주소도 읽는다 |
+| 모듈이 `import` 하는 파일 | 상대 주소(`./` `../` `/`)로 적혀 있다. 서로 `import` 하는 두 파일도 된다 |
+
+안 되는 것: 주소 전체를 계산으로 만드는 것(폴더 이름조차 적혀 있지 않은 것. 파일 이름들을 스크립트에 목록으로 적어 두면 된다), Worker 안의 `importScripts("…")` 와 모듈 Worker 의 `import`, `import.meta.url` 로 만든 주소, 넣지 않는 종류의 파일(보고에 `not put inside the page (a file type the build does not embed)`).
+기존 엔진(IE11)용 사본에는 이 표가 들어가지 않는다(`fetch` 와 모듈이 그 엔진에 없다). Mac 에서 직접 만드는 `portable_pptm.py` 도 같은 표와 import map 을 넣는다(`scripts/page_prep.py` 가 이 준비를 Python 으로 옮긴 것이다. 실제 Mac 에서 돌려 보지는 않았다: `mac-powerpoint.md`).
+
+### 그 밖에 빌드가 맞춰 주는 것
+
+- `<script defer src>` 는 문서 끝에서, 적힌 순서대로 돈다(페이지 안에 넣은 스크립트에는 `defer` 가 통하지 않으므로 빌드가 `</body>` 앞으로 옮긴다. 보고에 `note: N deferred script(s) …`).
+- 늦게 붙이는 스타일시트(`<link rel="preload" as="style" onload="this.rel='stylesheet'">`, `media="print" onload="this.media='all'"`)는 보통 스타일시트로 넣는다. `rel="alternate stylesheet"` 와 `disabled` 는 그 성질을 지킨 채 넣는다.
+- `<base href="폴더/">` 는 그 폴더에서 파일을 찾고, `<base href="https://…">` 는 상대 주소를 그 사이트의 주소로 본다(`warn needs internet`).
+- 서버용 `<meta http-equiv="Content-Security-Policy">` 는 뺀다(안에 넣은 파일을 막기 때문이다. 보고에 note).
+- `<use href="icons.svg#id">` 의 SVG 파일은 페이지 안에 넣고 `#id` 로 잇는다. 로컬 페이지를 가리키는 `<iframe src="inner.html">` 은 그 페이지를 준비해 `srcdoc` 으로 넣는다(한 단계까지). `srcset` 만 있는 `<img>` 는 가장 큰 그림을 `src` 로 받는다.
+- 페이지가 UTF-8 이 아니면(EUC-KR 등) 걸린 `.js` · `.css` 도 그 인코딩으로 읽는다. `<script charset>` 과 CSS 의 `@charset` 도 따른다.
+
+### 주소와 저장소
 
 페이지는 `https://ppt-html.example/…` 이라는 자기만의 주소로 열린다(이 PC 안에서만 통하는 이름). 그래서 보안 컨텍스트가 필요한 기능도 쓸 수 있고, 같은 덱의 페이지들은 `localStorage` 를 함께 쓴다.
 단 `localStorage` 는 **그 PC 에만** 남는다. 파일과 함께 가야 하는 값은 `pptHtml.saveState` 로 남긴다.
 주소가 덱마다 같으므로 같은 PC 의 **다른 덱과도** 저장소를 함께 쓴다(열쇠 이름에 덱의 이름을 넣는다). 그리고 쇼가 끝나도 남는다: 지난 쇼에서 바꾼 설정(어둡게/밝게 같은 것)으로 다음 쇼가 시작된다.
+페이지 검사(`check-html.ps1`, 빌드의 준비 단계)도 페이지를 같은 주소에서 띄우고, 장마다 저장소를 비운 뒤 시작한다. 그래서 `localStorage` · 쿠키 · IndexedDB 를 쓰는 페이지가 쇼에서와 같이 돈다.
 빌드의 쇼 시험은 시작할 때 빌드용 프로필의 저장소를 비우므로(`how-it-works.md` 3장) 앞 빌드의 값이 다음 빌드의 그림을 바꾸지 않는다. 발표하는 PC 의 프로필은 비우지 않는다.
 
 ## 6. 발표 도구를 자유 페이지에 쓰기
