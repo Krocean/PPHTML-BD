@@ -79,14 +79,19 @@ Private mEnv As LongPtr                 ' ICoreWebView2Environment
 Private mEnvDone As Boolean, mEnvHr As Long, mEnvFailed As Boolean
 Private mWhy As String                  ' why the engine is not available (troubleshooting)
 Private mVtEnv As LongPtr, mVtCtl As LongPtr, mVtMsg As LongPtr, mVtText As LongPtr, mVtSnap As LongPtr
-Private mObjEnv As LongPtr, mObjText As LongPtr, mObjSnap As LongPtr
+Private mObjEnv As LongPtr
 Private mN As Long                      ' pages
 Private mCtl() As LongPtr               ' ICoreWebView2Controller per page
 Private mWv() As LongPtr                ' ICoreWebView2 per page
 Private mObjCtl() As LongPtr, mObjMsg() As LongPtr
 Private mCtlDone() As Boolean, mCtlHr() As Long
-Private mTextDone As Boolean, mTextHr As Long, mText As String
-Private mSnapDone As Boolean, mSnapHr As Long
+' Questions that wait for their answer (WvEval, WvCdp, WvSnap): see "questions and their answers" below.
+Private Const ASK_MAX As Long = 8
+Private mAskLast As Long                ' the number of the question that was asked last
+Private mAskTop As Long                 ' questions that wait now: the entries 1 to mAskTop
+Private mAskNo(1 To ASK_MAX) As Long, mAskDone(1 To ASK_MAX) As Boolean, mAskHr(1 To ASK_MAX) As Long, mAskText(1 To ASK_MAX) As String
+Private mAskLate As Long                ' answers that came when their question no longer waited (they were dropped)
+Private mSpare(0 To 31) As LongPtr, mSpareN As Long     ' callback objects whose answer has come: the next questions use them
 ' Messages of the pages wait here and are handed to the host from a timer. WebView2 calls its event handlers
 ' from inside its own message handling and does not allow a message loop to run in there; the host, however,
 ' may have to wait for a new view while it answers a message. So the handler only stores the message.
@@ -141,7 +146,8 @@ End Function
 
 ' ------------------------------------------------------------------ callback objects
 ' A callback object is a block of two pointers: [method table][tag]. The method table holds IUnknown's three
-' methods and Invoke. The objects live as long as the process (a few bytes each).
+' methods and Invoke. The objects live as long as the process (a few bytes each); those of the questions are
+' used again once their answer has come.
 
 Private Function MakeVtbl(ByVal pInvoke As LongPtr) As LongPtr
     Dim p As LongPtr, f(0 To 3) As LongPtr
@@ -276,18 +282,94 @@ Private Sub WvPumpProc(ByVal hWnd As LongPtr, ByVal uMsg As Long, ByVal idEvent 
     mDraining = False
 End Sub
 
+' ------------------------------------------------------------------ questions and their answers
+' ExecuteScript, CallDevToolsProtocolMethod and CapturePreview answer later, by calling a callback object. A page
+' that is busy (a script that runs for a long time) answers after the host has stopped waiting for it, and that
+' late answer must never be taken for the answer to the next question, of the same page or of another one: every
+' view calls back into this one module. So every question gets a number and a callback object of its own, which
+' carries the number as its tag, and an answer is kept only while the question with that very number waits; any
+' other answer is dropped. A question may be asked while another one waits (waiting runs the message loop), and
+' the inner one is over first: the questions that wait are a stack.
+
+' A question begins: its place among the questions that wait (0 = it cannot be asked), and in obj the callback
+' object to hand to the engine with it. AskEnd has to follow, whatever becomes of the question.
+Private Function AskBegin(ByVal vtbl As LongPtr, ByRef obj As LongPtr) As Long
+    Dim d(0 To 1) As LongPtr
+    If vtbl = 0 Or mAskTop >= ASK_MAX Then Exit Function
+    If mAskLast >= &H7FFFFFF0 Then mAskLast = 0
+    mAskLast = mAskLast + 1
+    If mSpareN > 0 Then
+        mSpareN = mSpareN - 1
+        obj = mSpare(mSpareN)
+        d(0) = vtbl
+        d(1) = mAskLast
+        CopyMemory obj, VarPtr(d(0)), 2 * PTR
+    Else
+        obj = MakeObj(vtbl, mAskLast)
+    End If
+    If obj = 0 Then Exit Function
+    mAskTop = mAskTop + 1
+    mAskNo(mAskTop) = mAskLast
+    mAskDone(mAskTop) = False
+    mAskHr(mAskTop) = 0
+    mAskText(mAskTop) = ""
+    AskBegin = mAskTop
+End Function
+
+' The question at place k is over, answered or not: an answer that comes for it from now on is dropped.
+Private Sub AskEnd(ByVal k As Long)
+    If k < 1 Or k > ASK_MAX Then Exit Sub
+    mAskNo(k) = 0
+    mAskText(k) = ""
+    Do While mAskTop > 0
+        If mAskNo(mAskTop) <> 0 Then Exit Do
+        mAskTop = mAskTop - 1
+    Loop
+End Sub
+
+' The engine calls a callback object of a question (it does so once): the place of that question among those
+' that wait, or 0 when it no longer waits (a late answer). The object is free for a later question; its tag is
+' emptied, so that a second call for it would find no question.
+Private Function AskAnswered(ByVal this As LongPtr) As Long
+    Dim no As Long, k As Long, z As LongPtr
+    no = TagOf(this)
+    If no = 0 Then Exit Function
+    CopyMemory this + PTR, VarPtr(z), PTR
+    If mSpareN <= UBound(mSpare) Then
+        mSpare(mSpareN) = this
+        mSpareN = mSpareN + 1
+    End If
+    For k = mAskTop To 1 Step -1
+        If mAskNo(k) = no Then
+            AskAnswered = k
+            Exit Function
+        End If
+    Next k
+    mAskLate = mAskLate + 1
+End Function
+
+' Answers that came after their question had stopped waiting, since PowerPoint read this code (troubleshooting).
+Public Property Get WvLate() As Long
+    WvLate = mAskLate
+End Property
+
 Private Function TextDone(ByVal this As LongPtr, ByVal hr As Long, ByVal pText As LongPtr) As Long
+    Dim k As Long
     On Error Resume Next
-    mTextHr = hr
-    mText = ""
-    If pText <> 0 Then mText = PtrToStr(pText)
-    mTextDone = True
+    k = AskAnswered(this)
+    If k = 0 Then Exit Function
+    mAskHr(k) = hr
+    If pText <> 0 Then mAskText(k) = PtrToStr(pText)
+    mAskDone(k) = True
 End Function
 
 Private Function SnapDone(ByVal this As LongPtr, ByVal hr As Long) As Long
+    Dim k As Long
     On Error Resume Next
-    mSnapHr = hr
-    mSnapDone = True
+    k = AskAnswered(this)
+    If k = 0 Then Exit Function
+    mAskHr(k) = hr
+    mAskDone(k) = True
 End Function
 
 ' ------------------------------------------------------------------ engine
@@ -353,8 +435,6 @@ Public Function WvStart() As Boolean
         mVtText = MakeVtbl(FnPtr(AddressOf TextDone))
         mVtSnap = MakeVtbl(FnPtr(AddressOf SnapDone))
         mObjEnv = MakeObj(mVtEnv, 0)
-        mObjText = MakeObj(mVtText, 0)
-        mObjSnap = MakeObj(mVtSnap, 0)
     End If
     ' A browser profile of its own, never shared with the views Office itself opens (views that share a profile
     ' must be started the same way, or creating a view fails with 8007139F). PPTHTML_WV2_DATA names another
@@ -568,72 +648,82 @@ Public Sub WvPost(ByVal i As Long, ByVal msg As String)
     If mWv(i) <> 0 Then VCall mWv(i), S_WV_POSTSTRING, StrPtr(msg)
 End Sub
 
-' Runs JavaScript in page i and returns the value as JSON text ("" on failure). Waits up to secs.
+' Runs JavaScript in page i and returns the value as JSON text ("" on failure). Waits up to secs: an answer
+' that comes later is dropped, it is never the answer of a later call.
 Public Function WvEval(ByVal i As Long, ByVal js As String, Optional ByVal secs As Single = 8) As String
-    Dim t0 As Single, hr As Long
+    Dim t0 As Single, hr As Long, k As Long, obj As LongPtr
     On Error GoTo Fail
     If i < 1 Or i > mN Then Exit Function
     If mWv(i) = 0 Then Exit Function
-    mTextDone = False
-    mText = ""
-    hr = VCall(mWv(i), S_WV_EXECUTESCRIPT, StrPtr(js), mObjText)
-    If hr <> 0 Then Exit Function
-    t0 = Timer
-    Do While Not mTextDone And ElapsedSince(t0) < secs
-        DoEvents
-        Sleep 2
-    Loop
-    If mTextDone And mTextHr = 0 Then WvEval = mText
+    k = AskBegin(mVtText, obj)
+    If k = 0 Then Exit Function
+    hr = VCall(mWv(i), S_WV_EXECUTESCRIPT, StrPtr(js), obj)
+    If hr = 0 Then
+        t0 = Timer
+        Do While Not mAskDone(k) And ElapsedSince(t0) < secs
+            DoEvents
+            Sleep 2
+        Loop
+        If mAskDone(k) And mAskHr(k) = 0 Then WvEval = mAskText(k)
+    End If
+    AskEnd k
     Exit Function
 Fail:
+    AskEnd k
 End Function
 
 ' A command of the browser's developer protocol (the show test uses it for real mouse and key input).
 Public Function WvCdp(ByVal i As Long, ByVal method As String, ByVal json As String, Optional ByVal secs As Single = 8) As String
-    Dim t0 As Single, hr As Long
+    Dim t0 As Single, hr As Long, k As Long, obj As LongPtr
     On Error GoTo Fail
     If i < 1 Or i > mN Then Exit Function
     If mWv(i) = 0 Then Exit Function
-    mTextDone = False
-    mText = ""
-    hr = VCall(mWv(i), S_WV_CALLCDP, StrPtr(method), StrPtr(json), mObjText)
+    k = AskBegin(mVtText, obj)
+    If k = 0 Then Exit Function
+    hr = VCall(mWv(i), S_WV_CALLCDP, StrPtr(method), StrPtr(json), obj)
     If hr <> 0 Then
         WvCdp = "CDP-ERR " & Hex$(hr)
-        Exit Function
-    End If
-    t0 = Timer
-    Do While Not mTextDone And ElapsedSince(t0) < secs
-        DoEvents
-        Sleep 2
-    Loop
-    If mTextDone And mTextHr = 0 Then
-        WvCdp = mText
     Else
-        WvCdp = "CDP-ERR " & Hex$(mTextHr)
+        t0 = Timer
+        Do While Not mAskDone(k) And ElapsedSince(t0) < secs
+            DoEvents
+            Sleep 2
+        Loop
+        If mAskDone(k) And mAskHr(k) = 0 Then
+            WvCdp = mAskText(k)
+        Else
+            WvCdp = "CDP-ERR " & Hex$(mAskHr(k))
+        End If
     End If
+    AskEnd k
     Exit Function
 Fail:
+    AskEnd k
 End Function
 
 ' Draws page i, as it is now, into a PNG file. False when that did not work.
 Public Function WvSnap(ByVal i As Long, ByVal file As String) As Boolean
     Dim pStm As LongPtr, hG As LongPtr, p As LongPtr, n As Long, b() As Byte, f As Integer
-    Dim t0 As Single, hr As Long, pos As Currency
+    Dim t0 As Single, hr As Long, pos As Currency, k As Long, obj As LongPtr, drawn As Boolean
     On Error GoTo Fail
     If i < 1 Or i > mN Then Exit Function
     If mWv(i) = 0 Then Exit Function
     If CreateStreamOnHGlobal(0, 1, pStm) <> 0 Or pStm = 0 Then Exit Function
-    mSnapDone = False
-    mSnapHr = -1
-    hr = VCall(mWv(i), S_WV_CAPTUREPREVIEW, 0&, pStm, mObjSnap)
-    If hr = 0 Then
-        t0 = Timer
-        Do While Not mSnapDone And ElapsedSince(t0) < 12
-            DoEvents
-            Sleep 2
-        Loop
+    k = AskBegin(mVtSnap, obj)
+    If k > 0 Then
+        hr = VCall(mWv(i), S_WV_CAPTUREPREVIEW, 0&, pStm, obj)
+        If hr = 0 Then
+            t0 = Timer
+            Do While Not mAskDone(k) And ElapsedSince(t0) < 12
+                DoEvents
+                Sleep 2
+            Loop
+            drawn = (mAskDone(k) And mAskHr(k) = 0)
+        End If
+        AskEnd k
+        k = 0
     End If
-    If hr = 0 And mSnapDone And mSnapHr = 0 Then
+    If drawn Then
         ' the end of the stream is how many bytes were written (2 = seek from the end)
 #If Win64 Then
         VCall pStm, S_STM_SEEK, CLngLng(0), 2&, VarPtr(pos)
@@ -662,6 +752,7 @@ Public Function WvSnap(ByVal i As Long, ByVal file As String) As Boolean
     Exit Function
 Fail:
     On Error Resume Next
+    AskEnd k
     Close #f
     If pStm <> 0 Then VCall pStm, 2
 End Function

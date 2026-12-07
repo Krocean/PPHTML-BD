@@ -120,6 +120,18 @@ class Promises(unittest.TestCase):
             for event in ('pptshow', 'ppthide'):
                 self.assertIn(f'"{event}"', text, f'{name} never sends {event}')
 
+    def test_the_modern_engine_takes_the_way_to_the_host_before_the_page_runs(self):
+        # At the top level of a script "var chrome = ..." is window.chrome, the object through which WebView2 lets
+        # a page talk to PowerPoint. The block at the end of the page looked for window.chrome.webview only there,
+        # after the scripts of the page: "ready" never arrived and the slide stayed a still picture in the show,
+        # while every check in a browser passed (dev/show-cases/chrome-global runs it in a real show).
+        head = (ROOT / 'assets' / 'harness-head-wv.txt').read_text(encoding='utf-8')
+        tail = (ROOT / 'assets' / 'harness-tail-wv.txt').read_text(encoding='utf-8')
+        self.assertIn('window.chrome.webview', head)
+        self.assertIn('"__ihWv"', head, 'the block at the start of the page keeps the way to the host')
+        self.assertIn('window.__ihWv', tail)
+        self.assertNotIn('window.chrome', tail, 'the block at the end of the page runs after the scripts of the page')
+
     def test_sources_read_by_windows_powershell_are_ascii(self):
         # Windows PowerShell 5.1 reads a script without a byte order mark in the old code page of the PC.
         for pattern in ('scripts/*.ps1', 'scripts/lib/*.ps1', 'scripts/cs/*.cs', 'scripts/vba/*', 'dev/*.ps1'):

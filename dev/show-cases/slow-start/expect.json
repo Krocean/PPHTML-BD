@@ -1,0 +1,14 @@
+{
+  "what": "healthy pages that are slow to start are asked why they are silent, answer late or not in time, and are still found live with their own answers",
+  "exit": 0,
+  "live": [1, 2],
+  "says": [
+    "eval: report() => waited=12 host=powerpoint",
+    "eval: report() => waited=22 host=powerpoint"
+  ],
+  "neverSays": [
+    "NOT LIVE",
+    "too busy",
+    "head="
+  ]
+}

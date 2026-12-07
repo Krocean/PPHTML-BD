@@ -447,6 +447,34 @@ class PortableDeckTests(unittest.TestCase):
         self.assertIn('data-t-rest="running,0,1"', dom)
 
     @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser test')
+    def test_page_with_a_global_named_chrome_still_reaches_the_windows_host(self):
+        # At the top level of a script "var chrome = ..." is window.chrome, the object through which WebView2 lets
+        # a page talk to PowerPoint. The block at the end of the page looked for it after the page's scripts had
+        # run: "ready" never arrived, and the slide stayed a still picture in the show (a product page about metal
+        # finishes, example deck 021). Here the engine's object is a stand-in that notes what the page sends.
+        engine = ('<script>window.chrome={webview:{sent:[],addEventListener:function(){},postMessage:function(m){'
+                  'var c=String(m).split("\\n")[0];if(this.sent.indexOf(c)<0){this.sent.push(c);}'
+                  'document.documentElement.setAttribute("data-t-sent",this.sent.join());}}};</script>')
+        page = ('<!doctype html><html><head><title>t</title></head><body><script>var chrome={finish:"mirror"};</script>'
+                '<script>addEventListener("load",function(){setTimeout(function(){document.documentElement.setAttribute('
+                '"data-t-page",[chrome.finish,pptHtml.host,pptHtml.addShapes([],"new")].join());},300);});</script>'
+                '</body></html>')
+        doc = build.windows_page(page, {'id': 'd', 'n': 1, 'total': 1, 'slides': []})
+        self.assertEqual(doc.count(build.HEAD_OPEN), 1)
+        doc = doc.replace(build.HEAD_OPEN, engine + build.HEAD_OPEN, 1)
+        source = self.root / 'chrome.html'
+        source.write_text(doc, encoding='utf-8')
+        browser = build.chrome_path()
+        self.assertIsNotNone(browser, 'Install Chrome or Edge to run the browser test')
+        dom = build.run_browser(build.browser_args(browser, self.root, '--dump-dom', source.as_uri()), output=True)
+        self.assertIsNotNone(dom, 'The browser did not finish')
+        found = dict(re.findall(r'data-t-(page|sent)="([^"]*)"', dom.decode('utf-8')))
+        # the page keeps its own global, and the host hears from it all the same
+        self.assertEqual(found.get('page'), 'mirror,powerpoint,true')
+        for command in ('vp', 'ready', 'shapes'):
+            self.assertIn(command, found.get('sent', '').split(','))
+
+    @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser test')
     def test_fit_stage_page_reads_its_canvas_in_a_smaller_block(self):
         # PowerPoint for Mac gave a full-slide block a 967x742 viewport. Boxes, hit tests, the viewport size
         # and size media queries read in canvas px, as in the Windows host (pointer input: dev/mac-lab).

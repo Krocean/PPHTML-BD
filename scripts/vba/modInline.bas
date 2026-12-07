@@ -2110,7 +2110,8 @@ Private Function ModernDiag() As String
         If Len(mWvErr(i)) > 0 Then r = r & " ERR{" & mWvErr(i) & "}"
         r = r & "]"
     Next i
-    ModernDiag = r
+    ' answers of pages that came after the host had stopped waiting for them (a page that was busy for long)
+    ModernDiag = r & " late=" & WvLate
 End Function
 
 ' The slide show is over (modern engine): stills of edited pages, then everything of the engine goes.

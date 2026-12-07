@@ -1,0 +1,16 @@
+{
+  "what": "a test action makes the page of slide 2 add a slide (pptHtml.addShapes with \"new\"); the pages after it are found on their new slides",
+  "exit": 0,
+  "live": [1, 2, 3, 4],
+  "says": [
+    "eval: report() => asked=1 answers=ok slide=3",
+    "eval: who() => page of slide 3",
+    "eval: who() => page of slide 4",
+    "the deck grew by 1 slide while slide 2 was tested",
+    "slide 3 was shown as slide 4, slide 4 as slide 5"
+  ],
+  "neverSays": [
+    "NOT LIVE",
+    "too busy"
+  ]
+}

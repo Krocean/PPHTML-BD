@@ -349,7 +349,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\html2shape
 - 작업 폴더(`%LOCALAPPDATA%\ppt-html\work\...`)는 3일 지나면 다음 실행 때 저절로 지워진다. 보고의 그림·기록은 그 안에 있다.
 - 쇼 시험이 `classic engine` 이라고 한다: 그 줄 위의 경고가 이유를 말한다(WebView2 없음, 로더 없음, 화면 생성 실패 코드). 숨은 PowerPoint 의 호스트 기록은 `%LOCALAPPDATA%\ppt-html\hd\host.log`.
 - 종료 코드 4(쇼에서 라이브 확인 실패): 보고가 가리키는 `show-status.txt` 를 읽는다. 쇼 시험 자체가 멈추거나 시간을 넘겼으면 그 파일이 없으니 작업 폴더의 `run\show_test_*.log.txt` 를 읽는다. 보고가 호스트 쪽 사고(숨은 PowerPoint 를 잃음)라고 하면 페이지를 고치지 말고 같은 명령을 다시 돌린다.
+  `NOT LIVE` 인 장 밑에 `note: slide N: …` 이 있으면 그것이 이유다. 페이지가 `ready` 를 보내지 못한 경우(`"wv-go N" without "wv-ready N"`)에는 쇼 시험이 그 페이지에게 직접 물어, 끝이 잘린 것인지(`document.write()`, 닫히지 않은 태그), 다른 문서로 떠난 것인지, 답이 없는 것인지(끝나지 않는 스크립트) 말해 준다. 그 말대로 페이지를 고친다.
   여러 장이 **연달아** `NOT LIVE` 이고 보고에 `visits in a row found no live page` 가 있으면 페이지 탓이 아니라 PC 가 너무 바쁜 것이다(브라우저 프로세스가 많고 남은 메모리가 적을 때 실제로 겪었다). 페이지를 고치지 말고, 다른 작업이 줄어든 뒤 같은 명령을 다시 돌린다.
+  보고 끝의 `note: the deck grew by N slide(s) while slide N was tested …` 는 시험 동작이 페이지에게 새 슬라이드를 만들게 했다는 뜻이다(`pptHtml.addShapes(.., "new")`). 뒤의 장은 밀린 자리에서 시험했고 저장된 `.pptm` 은 늘지 않는다. 고칠 것은 없다.
 - 도중에 끊긴 실행(도구 제한 시간 등)은 도구용 Edge 를 닫지 못하고 남긴다. 스킬은 명령을 시작할 때 자기 작업 폴더의 것이고 한 시간이 넘은 것만 골라 스스로 정리하고 `note: N leftover Edge process(es) … were ended` 로 알린다(사용자의 Edge 는 건드리지 않는다).
 - Mac 용 블록이 안 들어간다(`Python 3.9 or later was not found`): Python 을 설치하거나 `PPTHTML_PYTHON` 에 python.exe 경로를 준 뒤 다시 빌드한다. 이미 만든 파일은 나중에 `upgrade_pptm.py --in-place` 로 더할 수 있다.
 - 페이지가 엉뚱한 크기로 그려진다: 불러올 때 잰 크기를 계속 쓰는 경우다. `resize` 나 `pptshow` 에서 다시 재게 한다.

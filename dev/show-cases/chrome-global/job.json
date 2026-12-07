@@ -1,0 +1,13 @@
+{
+  "out": "../../out/show-cases/chrome-global.pptm",
+  "engine": "modern",
+  "mac": false,
+  "pages": [
+    { "html": "chrome.html" },
+    { "html": "chrome.html" }
+  ],
+  "testClicks": [
+    { "slide": 1, "eval": "report()" },
+    { "slide": 2, "eval": "report()" }
+  ]
+}
