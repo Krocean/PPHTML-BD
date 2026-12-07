@@ -49,6 +49,9 @@ jobs:
           /usr/bin/python3 -B dev/mac-lab/extract_blocks.py examples/mac/Workshop-Mac.pptm lab/blocks-example
           /usr/bin/python3 -B dev/mac-lab/extract_blocks.py dev/mac-lab/windows-built.pptm lab/blocks-windows
           /usr/bin/python3 -B dev/mac-lab/extract_blocks.py dev/mac-lab/windows-files.pptm lab/blocks-windows-files
+          /usr/bin/python3 -B scripts/portable_pptm.py -o lab/mac-wide.pptm dev/policy-page/index.html 2>&1 | tee lab/build-wide.log
+          /usr/bin/python3 -B dev/mac-lab/extract_blocks.py lab/mac-wide.pptm lab/blocks-mac-wide
+          /usr/bin/python3 -B dev/mac-lab/extract_blocks.py dev/mac-lab/windows-wide.pptm lab/blocks-windows-wide
           /usr/bin/python3 -B dev/mac-lab/extract_blocks.py lab/probe.pptm lab/blocks-probe
       - uses: actions/setup-node@v4
         with:
@@ -63,6 +66,8 @@ jobs:
           node dev/mac-lab/engine-check.mjs lab/blocks-example lab/engine-example webkit
           node dev/mac-lab/engine-check.mjs lab/blocks-windows lab/engine-windows webkit
           node dev/mac-lab/engine-check.mjs lab/blocks-windows-files lab/engine-windows-files webkit chromium
+          node dev/mac-lab/engine-check.mjs lab/blocks-mac-wide lab/engine-mac-wide webkit chromium
+          node dev/mac-lab/engine-check.mjs lab/blocks-windows-wide lab/engine-windows-wide webkit chromium
           node dev/mac-lab/engine-check.mjs lab/blocks-probe lab/engine-probe webkit chromium
       - uses: actions/upload-artifact@v4
         if: always()
@@ -84,7 +89,7 @@ jobs:
         continue-on-error: true
         # The file that ships in the repository, as a recipient gets it, and a deck built on Windows
         # (VBA host + the same pages as content blocks).
-        run: bash dev/mac-lab/powerpoint.sh examples/mac/Workshop-Mac.pptm lab/probe.pptm pp dev/mac-lab/windows-built.pptm dev/mac-lab/windows-files.pptm
+        run: bash dev/mac-lab/powerpoint.sh examples/mac/Workshop-Mac.pptm lab/probe.pptm pp dev/mac-lab/windows-built.pptm dev/mac-lab/windows-files.pptm dev/mac-lab/windows-wide.pptm lab/mac-wide.pptm
       - uses: actions/upload-artifact@v4
         if: always()
         with:

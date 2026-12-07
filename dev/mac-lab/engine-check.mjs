@@ -25,7 +25,10 @@ const pages = fs.readdirSync(folder).filter((f) => /^slide-\d+\.html$/.test(f)).
 // lab on 2026-12-08 with 16.115.2): requests, scripts and workers from data: and blob: addresses are refused and
 // no text is run with eval. The pages that load files are run a second time under a policy like it.
 const POLICY = process.env.BLOCK_POLICY || "default-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:";
-const underPolicy = (html) => /id=(&quot;|")filesOut/.test(html) || html.includes('module probe: waiting');
+const underPolicy = (html) => /id=(&quot;|")(filesOut|wideOut)/.test(html) || html.includes('module probe: waiting');
+const WIDE = { json: '200:3:application/json;charset=utf-8', buffer: '31', sync: '200:3', events: 'loadstart,2,3,progress,4,load,loadend',
+  aborted: 'quiet:0:0', script: 'classic', request: 'true:200:31:true', bytes: '31', worker: '11,12:true',
+  modules: '5,2,7,9,Shape,true,conf,late,fn,true', plain: 'ran' };
 
 // What the example decks should show after the documented interactions. t is the page's own frame.
 const scenarios = [
@@ -35,6 +38,20 @@ const scenarios = [
     applies: (html) => html.includes('module probe: waiting'),
     run: async (t) => { await t.waitForTimeout(2500); return { text: await t.evaluate(() => document.documentElement.getAttribute('data-probe')) }; },
     expect: (r) => /I map: ok; E: ok/.test(r.text || ''),
+  },
+  {
+    // The wide page (dev/policy-page): what it says has to be the same in every place it runs.
+    name: 'wide page: requests in several kinds, a script made by a script, a worker, modules',
+    applies: (html) => /id=(&quot;|")wideOut/.test(html),
+    run: async (t) => {
+      const read = () => t.evaluate(() => Object.fromEntries([...document.documentElement.attributes].filter((a) => a.name.startsWith('data-t-')).map((a) => [a.name.slice(7), a.value])));
+      for (let i = 0; i < 40; i++) {
+        if (Object.keys(await read()).length === 11) break;
+        await t.waitForTimeout(250);
+      }
+      return read();
+    },
+    expect: (r) => JSON.stringify(Object.entries(r).sort()) === JSON.stringify(Object.entries(WIDE).sort()),
   },
   {
     // A page that loads its own files while it runs: the builder put them inside the page.

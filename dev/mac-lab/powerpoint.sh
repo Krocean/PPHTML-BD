@@ -183,22 +183,31 @@ if [ -n "$hybrid" ] && [ -f "$hybrid" ]; then
 fi
 # A deck built on Windows from the files page (fetch, XMLHttpRequest, modules, a worker, import()): in the block
 # it has to show "ALL 6 OK" as it does in the slide show on Windows.
-files="${5:-}"
-if [ -n "$files" ] && [ -f "$files" ]; then
-  killall "Microsoft PowerPoint" >/dev/null 2>&1; sleep 6
-  defaults write com.microsoft.PowerPoint VisualBasicMacroExecutionState -string DisabledWithoutWarnings
-  log 'Windows-built deck of the files page'
-  $tools ppsm "$files" "$out/windows-files.ppsm"
-  open -a "$app" "$out/windows-files.ppsm"
-  sleep 45; shot 50-windows-files-page
-  for k in 1 2 3; do
-    state="$(osascript -l JavaScript "$here/ui.js" state 2>&1)"
-    log "state: $state"
-    case "$state" in dialog*) ui dismiss; sleep 8 ;; *) break ;; esac
-  done
-  sleep 10; shot 51-windows-files-page
-  key esc; sleep 2; key esc; sleep 4
-fi
+# The decks after it are opened the same way: the wide page (dev/policy-page: XMLHttpRequest in several kinds,
+# a script element made by a script, a worker, modules that import each other and JSON), built on Windows and
+# built on this Mac. It has to say "11 of 11" with the values the test in dev/test_portable_pptm.py expects.
+n=5
+for files in "${@:5}"; do
+  if [ -n "$files" ] && [ -f "$files" ]; then
+    name="$(basename "$files" .pptm)"
+    killall "Microsoft PowerPoint" >/dev/null 2>&1; sleep 6
+    defaults write com.microsoft.PowerPoint VisualBasicMacroExecutionState -string DisabledWithoutWarnings
+    log "deck $name"
+    $tools ppsm "$files" "$out/$name.ppsm"
+    open -a "$app" "$out/$name.ppsm"
+    sleep 45; shot "${n}0-$name"
+    for k in 1 2 3; do
+      state="$(osascript -l JavaScript "$here/ui.js" state 2>&1)"
+      log "state: $state"
+      case "$state" in dialog*) ui dismiss; sleep 8 ;; *) break ;; esac
+    done
+    sleep 10; shot "${n}1-$name"
+    key esc; sleep 2; key esc; sleep 4
+  else
+    log "no deck $files"
+  fi
+  n=$((n + 1))
+done
 log 'processes at the end'
 ps -axo pid,comm | grep -iE 'powerpoint|webkit|webcontent|addin|webview' | grep -v grep | tee -a "$out/steps.log"
 log 'done'
