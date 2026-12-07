@@ -20,14 +20,19 @@ async function run(files, entry) {
     if (!(name in files)) { return Promise.reject(new Error('no module ' + name)); }
     const ns = Object.create(null);
     const t = transform(files[name]);
-    const f = new AsyncFunction('__ihX', '__ihS', '__ihStar', '__ihMeta', '"use strict";' + t.head + '\n' + t.body + '\n');
-    const m = mods[name] = { ns };
+    const f = new AsyncFunction('__ihX', '__ihS', '__ihStar', '__ihMeta', '__ihL', '"use strict";' + t.head + '\n' + t.body + '\n');
+    const m = mods[name] = { ns, done: false };
     m.promise = f(
       (g) => { for (const k of Object.keys(g)) { Object.defineProperty(ns, k, { enumerable: true, configurable: true, get: g[k] }); } },
-      (spec) => load(spec),
+      (spec) => (mods[spec] && !mods[spec].done ? Promise.resolve(mods[spec].ns) : load(spec)),
       (o) => { for (const k of Object.keys(o)) { if (k !== 'default' && !(k in ns)) { Object.defineProperty(ns, k, { enumerable: true, get: () => o[k] }); } } },
-      { url: 'https://page.test/deck/' + name }
-    ).then(() => ns);
+      { url: 'https://page.test/deck/' + name },
+      (from, key, spec, set) => {
+        const other = mods[spec];
+        try { return from[key]; }
+        catch (e) { if (!other || other.done) { throw e; } other.promise.then(() => { set(other.ns[key]); }, () => {}); return undefined; }
+      }
+    ).then(() => { m.done = true; return ns; });
     return m.promise;
   }
   return load(entry);
@@ -133,6 +138,56 @@ check('minified text', {
   'a.js': 'import{a as e,b as t}from"b.js";import r from"b.js";const n=e+t,o=()=>r(n);export{o as run,n as sum};export default class{static v=o()}',
   'b.js': 'const a=1,b=2;export{a,b};export default function(e){return e*10}',
 }, (ns) => ns.run() === 30 && ns.sum === 3 && ns.default.v === 30);
+
+check('comments inside import and export statements', {
+  'a.js': [
+    'import {',
+    '  x, // the x',
+    '  y, /* the y */',
+    '} from "b.js";',
+    'import d /* the default */ from "b.js";',
+    'const one = 1, two = 2, o = { p: 3, q: 4 };',
+    'export {',
+    '  one, // first',
+    '  two as zwei, /* second */',
+    '};',
+    'export const {',
+    '  p, // third',
+    '  q,',
+    '} = o;',
+    'export /* note */ const r = x + y + d;',
+    'export /*@__NO_SIDE_EFFECTS__*/ function s() { return 6; }',
+  ].join('\n'),
+  'b.js': 'export const x = 10, y = 20;\nexport default 30;',
+}, (ns) => [ns.one, ns.zwei, ns.p, ns.q, ns.r, ns.s()].join(',') === '1,2,3,4,60,6' && Object.keys(ns).length === 6);
+
+check('two files that import each other, with const and class', {
+  'a.js': 'import { render, Box } from "ui.js";\nexport const state = { n: 1 };\nexport class Base { kind() { return "base"; } }\nexport function tick() { state.n++; return render() + new Box().kind(); }',
+  'ui.js': 'import { state, Base } from "a.js";\nexport function render() { return "n" + state.n; }\nexport class Box { kind() { return new Base().kind(); } }',
+}, (ns) => ns.tick() === 'n2base');
+
+check('a regular expression after the bracket of for and if, a property named like a keyword', {
+  'a.js': [
+    'let n = 0;',
+    'for (const e of ["(a", "b"]) /^[(]/.test(e) && n++;',
+    'if (n) /["\'`]/.test("x") || n++;',
+    'const box = { else: 8, in: 4 }, e = 2;',
+    'const half = { v: box.else/e, w: [1] };',
+    'export const count = n, v = half.v;',
+    'export let a = box.in',
+    'const g = 1, h = 2',
+  ].join('\n'),
+}, (ns) => ns.count === 2 && ns.v === 4 && ns.a === 4 && Object.keys(ns).join() === 'count,v,a');
+
+check('a default function or class without a name stays a declaration', {
+  'a.js': 'import f from "b.js"; import C from "c.js";\nexport default [f(), new C().k, typeof f, typeof C].join("/");',
+  'b.js': 'export default function () { return 1 }\n(function () { globalThis.__ihSeenB = true; })()',
+  'c.js': 'export default class { get k() { return 2; } }\n[1].map(function (v) { return v; });',
+}, (ns) => ns.default === '1/2/function/function');
+
+check('a text in quotes that goes on over a line end of two characters', {
+  'a.js': 'const t = "<ul>\\\r\n  <li>(one</li>\\\r\n</ul>";\r\nexport const n = t.length;',
+}, (ns) => ns.n > 10);
 
 check('what the modules of a page import is listed', { 'a.js': 'export const x = 1;' }, () => {
   const t = transform('import a from "ih-file/0/a.js";\nimport("ih-file/1/b.js");\nexport * from "ih-file/2/c.js";\nconst s = "import z from \\"ih-file/9/z.js\\"";');
