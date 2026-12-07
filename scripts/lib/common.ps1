@@ -54,6 +54,7 @@ function Initialize-HtmlPrep {
     Add-Type -AssemblyName System.Drawing; Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $script:HdScripts 'cs\HtmlPrep.cs'))) -ReferencedAssemblies System.Drawing
     # what hands a page the files it loads while it runs (modern engine, web version, PowerPoint for Mac)
     [PptHtml.HtmlPrep]::SetFilesShim((Read-Asset 'harness-files.txt'))
+    [PptHtml.HtmlPrep]::SetModulesShim((Read-Asset 'harness-modules.txt'))
   }
 }
 

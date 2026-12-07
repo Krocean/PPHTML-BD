@@ -315,10 +315,20 @@ namespace PptHtml
         public static long FolderMaxBytes = 24L * 1024 * 1024;
 
         // the text of assets\harness-files.txt, folded into one line
-        public static void SetFilesShim(string text)
+        public static void SetFilesShim(string text) { FilesShim = Folded(text); }
+
+        // the text of assets\harness-modules.txt, folded into one line: it loads the module files itself where the
+        // browser does not use the import map (the content block of PowerPoint for Mac)
+        public static string ModulesShim = "";
+        public static void SetModulesShim(string text) { ModulesShim = Folded(text); }
+
+        // the entry of the import map that assets\harness-modules.txt asks for, to see whether the browser uses the map
+        const string ModuleCheck = "\"ih-file/ok\":\"data:text/javascript,export default 1\"";
+
+        static string Folded(string text)
         {
-            text = Regex.Replace(text ?? "", @"/\*[\s\S]*?\*/", "");
-            FilesShim = Regex.Replace(text.Replace("\r", ""), @"\s*\n\s*", " ").Trim().Replace("</script", "<\\/script");
+            text = Regex.Replace((text ?? "").Trim(), @"/\*[\s\S]*?\*/", "");
+            return Regex.Replace(text.Replace("\r", ""), @"\s*\n\s*", " ").Trim().Replace("</script", "<\\/script");
         }
 
         static string FileMime(string path)
@@ -493,7 +503,14 @@ namespace PptHtml
                 string name = ModuleName(m.Groups[3].Value, dir, r);
                 return name == null ? m.Value : m.Groups[1].Value + "\"" + name + "\"";
             };
-            return ImpDynRx.Replace(ImpBareRx.Replace(ImpFromRx.Replace(code, ev), ev), ev);
+            // import("./page.js") -> __ihImport("ih-file/1/page.js"): the browser's own import() where the import
+            // map is used, the loader of assets\harness-modules.txt where it is not
+            MatchEvaluator late = delegate(Match m)
+            {
+                string name = ModuleName(m.Groups[3].Value, dir, r);
+                return name == null ? m.Value : "__ihImport(\"" + name + "\"";
+            };
+            return ImpDynRx.Replace(ImpBareRx.Replace(ImpFromRx.Replace(code, ev), ev), late);
         }
 
         static string ModuleName(string spec, string dir, PrepResult r)
@@ -1153,6 +1170,7 @@ namespace PptHtml
                     if (i > 0) entries.Append(',');
                     entries.Append(JsString(r.Modules[i][0])).Append(':').Append(JsString(r.Modules[i][1]));
                 }
+                entries.Append(',').Append(ModuleCheck);
                 // one import map per page: the page's own one takes the entries, otherwise a new one is written
                 bool merged = false;
                 foreach (var s in outSegs)
@@ -1169,6 +1187,7 @@ namespace PptHtml
                     merged = true; break;
                 }
                 if (!merged) sb.Append("<script type=\"importmap\">{\"imports\":{").Append(entries).Append("}}</script>");
+                sb.Append("<script>window.__ihDyn=function(u){return import(u)}</script><script>").Append(ModulesShim).Append("</script>");
                 r.Notes.Add(r.Modules.Count + " module file(s) that the page's scripts import were put inside the page (an import map leads to them)");
             }
             if (sb.Length == 0) return;

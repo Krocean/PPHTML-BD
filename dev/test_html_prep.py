@@ -307,6 +307,15 @@ def import_map(doc):
     return json.loads(re.search(r'<script type="importmap">(.*?)</script>', doc, re.S)[1])
 
 
+# the entry that assets/harness-modules.txt asks for, to see whether the browser uses the import map
+MODULE_CHECK = 'ih-file/ok'
+
+
+def module_names(imports):
+    """{file name: name in the import map} of the module files of the page."""
+    return {n.split('/', 2)[2]: n for n in imports if n.startswith('ih-file/') and n != MODULE_CHECK}
+
+
 class Checks:
     """What the one document of a page must show, whichever builder made it."""
 
@@ -375,10 +384,18 @@ class Checks:
     def test_module_files_go_into_an_import_map(self):
         doc = self.doc('module')
         imports = import_map(doc)['imports']
-        names = {n.split('/', 2)[2]: n for n in imports}
+        names = module_names(imports)
         self.assertEqual(sorted(names), ['deep.js', 'dyn.js', 'side.js', 'util.js'])
-        for line in ('from "%s"' % names['util.js'], 'from "%s"' % names['deep.js'], 'import "%s"' % names['side.js'], 'import("%s")' % names['dyn.js']):
+        # import("./dyn.js") goes through the loader of assets/harness-modules.txt, which is the browser's own
+        # import() wherever the import map is used
+        for line in ('from "%s"' % names['util.js'], 'from "%s"' % names['deep.js'], 'import "%s"' % names['side.js'], '__ihImport("%s")' % names['dyn.js']):
             self.assertIn(line, doc)
+        self.assertNotIn('import("%s")' % names['dyn.js'], doc)
+        # what loads the modules where the import map is not used (PowerPoint for Mac) stands right after the map
+        self.assertEqual(imports[MODULE_CHECK], 'data:text/javascript,export default 1')
+        places = [doc.index(mark) for mark in ('<script type="importmap">', 'window.__ihDyn=function(u){return import(u)}',
+                                               'window.__ihImport = function', '<script type="module"')]
+        self.assertEqual(places, sorted(places))
         # a file imports by the names of the map too: its own folder is gone (and two files may import each other)
         util = decoded(imports[names['util.js']]).decode('utf-8')
         deep = decoded(imports[names['deep.js']]).decode('utf-8')
@@ -402,8 +419,10 @@ class Checks:
         self.assertEqual(doc.count('type="importmap"'), 1)
         whole = import_map(doc)
         self.assertEqual(whole['scopes'], {'/a/': {'lib': 'https://cdn.example/lib.js'}})
-        names = {n.split('/', 2)[2]: n for n in whole['imports']}
+        names = module_names(whole['imports'])
         self.assertEqual(sorted(names), ['data.json', 'x.js'])
+        self.assertIn(MODULE_CHECK, whole['imports'])
+        self.assertIn('window.__ihImport = function', doc)
         # a file that is imported as data (import ... with { type: "json" }) goes in under its own type
         self.assertTrue(whole['imports'][names['data.json']].startswith('data:application/json;charset=utf-8;base64,'))
         self.assertEqual(decoded(whole['imports'][names['data.json']]), b'{"k":1}')
@@ -733,22 +752,41 @@ class Parity(unittest.TestCase):
 
 
 class FilesHarness(unittest.TestCase):
-    """assets/harness-files.txt is folded into one line by the build: block comments only, ASCII only."""
+    """assets/harness-files.txt and assets/harness-modules.txt are folded into one line by the build: block
+    comments only, ASCII only."""
 
     def test_source_can_be_folded(self):
-        text = (ROOT / 'assets' / 'harness-files.txt').read_text(encoding='ascii')
-        code = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
-        self.assertNotIn('//', re.sub(r'"[^"\n]*"|\'[^\'\n]*\'|/(?:[^/\n\\]|\\.)+/[gimsuy]*', '', code), 'a line comment would swallow the rest of the folded line')
-        self.assertNotIn('</script', code)
+        for name in ('harness-files.txt', 'harness-modules.txt'):
+            text = (ROOT / 'assets' / name).read_text(encoding='ascii')
+            code = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
+            bare = re.sub(r'"(?:[^"\n\\]|\\.)*"|\'[^\'\n]*\'|/(?:[^/\n\\]|\\.)+/[gimsuy]*', '', code)
+            self.assertNotIn('//', bare, name + ': a line comment would swallow the rest of the folded line')
+            self.assertNotIn('</script', code, name)
 
     def test_both_builders_fold_it_the_same_way(self):
         shim = page_prep.files_shim()
         self.assertNotIn('\n', shim)
         self.assertNotIn('/*', shim)
         self.assertTrue(shim.startswith('(function () { var F = window.__ihFiles'))
+        modules = page_prep.modules_shim()
+        self.assertNotIn('\n', modules)
+        self.assertNotIn('/*', modules)
+        self.assertTrue(modules.startswith('(function () { if (window.__ihImport) { return; }'))
         if POWERSHELL:
             doc = (windows_build() / 'runtime' / 'out.modern.html').read_text(encoding='utf-8')
             self.assertIn('</script><script>' + shim + '</script>', doc)
+            doc = (windows_build() / 'module' / 'out.modern.html').read_text(encoding='utf-8')
+            self.assertIn('<script>window.__ihDyn=function(u){return import(u)}</script><script>' + modules + '</script>', doc)
+
+    def test_a_module_as_a_function_exports_what_the_module_exports(self):
+        # Where the import map is not used (the content block of PowerPoint for Mac) assets/harness-modules.txt
+        # turns every module file into a function. dev/test_module_transform.js runs modules of many shapes
+        # through that and looks at what they export; it needs Node.js and nothing else.
+        node = shutil.which('node')
+        if node is None:
+            self.skipTest('Node.js is not installed')
+        run = subprocess.run([node, str(ROOT / 'dev' / 'test_module_transform.js')], capture_output=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stdout.decode('utf-8', 'replace') + run.stderr.decode('utf-8', 'replace'))
 
 
 class PythonSources(unittest.TestCase):
