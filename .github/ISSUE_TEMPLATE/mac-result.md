@@ -4,7 +4,7 @@ about: Mac용 PowerPoint 에서 공유용 PPTM(예제 또는 직접 만든 것)�
 title: "[Mac] macOS ? / PowerPoint ? : 결과"
 ---
 
-아직 실제 Mac 에서 확인한 기록이 없습니다. 한 번 열어 봐 주시면 큰 도움이 됩니다.
+실제 Mac 에서 확인한 기록은 GitHub 의 macOS 러너에 설치한 PowerPoint for Mac 16.115.1(Microsoft 365 로그인 없음) 하나뿐입니다. 로그인한 Mac, Retina 화면, 발표자 보기는 아직 기록이 없습니다. 한 번 열어 봐 주시면 큰 도움이 됩니다.
 예제: `examples/mac/Workshop-Mac.pptm` → **슬라이드 쇼 → 처음부터**
 
 - macOS 버전:

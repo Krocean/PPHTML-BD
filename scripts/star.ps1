@@ -12,6 +12,8 @@ param(
 #   -Yes         Run only after the user clearly said yes. Prints STAR: done (...) or STAR: link <address>.
 #   -No          Prints STAR: noted. The question is not asked again on this PC.
 # The answer is kept in %LOCALAPPDATA%\ppt-html\star.json (date and answer only). Delete that file to be asked again.
+# star.py is the twin of this script for the Mac builder and every device without Windows PowerShell:
+# the same lines, the same file on Windows. A change here belongs there too (dev\test_star.py compares them).
 # Starring is never a condition for using the skill. Plain ASCII on purpose (see lib\hd_core.ps1).
 # Exit codes: 0 done (whatever the answer); 1 unexpected error.
 $ErrorActionPreference = 'Continue'
@@ -20,14 +22,15 @@ function Say([string]$Text) { [Console]::Out.WriteLine($Text) }
 
 $exit = 0
 try {
-  if ($Repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw "bad -Repo value: $Repo (expected owner/name)" }
+  if ($Repo -cnotmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw "bad -Repo value: $Repo (expected owner/name)" }
   $url = "https://github.com/$Repo"
   $root = Join-Path $env:LOCALAPPDATA 'ppt-html'
   $mark = Join-Path $root 'star.json'
 
   function Save-Mark([string]$Answer, [string]$How) {
     if (-not (Test-Path -LiteralPath $root)) { New-Item -ItemType Directory -Force $root | Out-Null }
-    $o = [ordered]@{ repo = $Repo; answer = $Answer; how = $How; date = (Get-Date -Format 'yyyy-MM-dd') }
+    # the invariant culture: under the Thai, Arabic or Persian format the year is the one of that calendar (2569, 1448)
+    $o = [ordered]@{ repo = $Repo; answer = $Answer; how = $How; date = (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) }
     [IO.File]::WriteAllText($mark, ($o | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
   }
   function Read-Mark {

@@ -5,7 +5,9 @@ param(
   [string]$Name = '',                    # name of the style and of its theme file (default: from the reference)
   [string]$Canvas = '1280x720',          # size of the window an HTML reference is looked at in
   [int]$Slides = 6,                      # pictures taken of a presentation
-  [switch]$NoPreview                     # do not draw the preview picture
+  [switch]$NoPreview,                    # do not draw the preview picture
+  [int]$QueueWaitSec = -1                # a presentation as the reference only: how long to wait for the turn when another ppt-html command is using
+                                         # the hidden PowerPoint (default 240, or the environment variable PPTHTML_QUEUE_WAIT); after that: BUSY, exit code 75
 )
 # Reads the LOOK of a reference and writes it down so that a deck can be made in that look:
 #   style.json            what was measured, and the few base values the theme is built from
@@ -13,21 +15,66 @@ param(
 #   design.md             the look described for people and for Claude: a draft to be corrected against the pictures
 #   ref_NN.png            pictures of the reference;  preview.png  the kit drawn with the new theme
 # The reference is only read (a presentation is opened read-only, macros off; a web page is only loaded).
-# Exit codes: 0 done; 3 the reference cannot be read as given; 1 unexpected error.
+# A web address is sometimes answered with a bot check, an "access denied" page or an empty screen instead of the
+# site. That is noticed and said in WARNING lines (the values then describe that screen, not the site); the exit code stays 0.
+# Exit codes: 0 done; 3 the reference cannot be read as given; 1 unexpected error;
+# 75 (a presentation as the reference only) BUSY: another ppt-html command was using the hidden PowerPoint for longer
+# than -QueueWaitSec; nothing was started.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }   # PowerShell 7 (pwsh): lib\common.ps1 has said what to run instead
 . (Join-Path $PSScriptRoot 'lib\pages.ps1')
 . (Join-Path $PSScriptRoot 'lib\style.ps1')
 Initialize-Console
+# A presentation is read by the hidden PowerPoint, of which there is one per PC: that case takes its turn like every
+# command that uses it (lib\common.ps1, Enter-HdQueue). HTML files, web addresses and pictures do not wait.
+$firstRef = [string](@($From -split '\|' | ForEach-Object { $_.Trim().Trim('"') } | Where-Object { $_ }) | Select-Object -First 1)
+if ($firstRef -and $firstRef -notmatch '^https?://' -and $firstRef -match '\.(pptx|pptm|ppt|potx|potm|ppsx|ppsm)$') {
+  $queue = Enter-HdQueue $QueueWaitSec 'get-style.ps1'
+  if (-not $queue.Got) { Say $queue.Message; exit 75 }
+  if ($queue.Message) { Say $queue.Message }
+}
 $exit = 0
 $hdStarted = $false
+# What a page that stands in for the real site looks like: a bot check, a refusal, an error page, an empty screen.
+# $Probe: { s = HTTP status, title, len = characters of visible text, text = its beginning, href }. Returns the reasons ('' = looks like a real page).
+function Get-BlockedWhy($Probe, [string]$Shot, [int]$Chars = -1) {
+  $why = @()
+  if (-not $Probe) { return '' }
+  $s = 0; try { $s = [int]$Probe.s } catch {}
+  $len = 0; try { $len = [int]$Probe.len } catch {}
+  # $Chars: the characters of text the measuring script saw on the screen (the page may hold more that is not shown)
+  $seen = $len; if ($Chars -ge 0 -and $Chars -lt $len) { $seen = $Chars }
+  $title = [string]$Probe.title; $text = [string]$Probe.text
+  if ([string]$Probe.href -match '^chrome-error:') { $why += 'the browser got no page from the server (connection closed, empty answer or name not found)' }
+  elseif ($s -ge 400) { $why += "the server answered with HTTP $s" }
+  # the words of the usual bot checks and refusals; only on a page with little text (a long article may well contain them)
+  $words = 'just a moment|verif(y|ying) (that )?you are (a )?human|checking your browser|attention required|access denied|access to this page has been denied|you don.t have permission to access|sorry, you have been blocked|request (was |has been )?blocked|are you a robot|not a robot|unusual traffic|captcha|enable javascript and cookies|pardon our interruption|security check|403 forbidden|error 1020'
+  if ($len -lt 1500) {
+    $m = [regex]::Match(($title + ' | ' + $text), $words, 'IgnoreCase, CultureInvariant')
+    if ($m.Success) { $why += ('it says "' + ($m.Value -creplace '[^\x20-\x7E]', '?') + '"') }
+    elseif ($title -match '(^|\D)(401|403|429|503)(\D|$)') { $why += ('its title is "' + ($title -creplace '[^\x20-\x7E]', '?') + '"') }
+  }
+  if ($seen -lt 60) { $why += "it shows almost no text ($seen characters): an empty or half-loaded screen" }
+  if ($Shot -and (Test-Path -LiteralPath $Shot)) {
+    try {
+      if (-not ('ImgKit.Compare' -as [type])) { Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $script:HdScripts 'cs\ImgKit.cs'))) -ReferencedAssemblies System.Drawing }
+      $pal = [ImgKit.Compare]::Palette($Shot, 1)
+      # (99.5 %: a plain page with a headline and a few lines is 95 to 98 % one colour and is not meant here)
+      if ($pal -match '^[0-9A-F]{6}:([\d.]+)' -and [double]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture) -ge 99.5) { $why += 'its picture is one flat colour' }
+    } catch {}
+  }
+  return ($why -join '; ')
+}
+$blockProbeJs = '(function(){var n=null;try{n=performance.getEntriesByType("navigation")[0];}catch(e){}var b=document.body;var t=b?String(b.innerText||""):"";return JSON.stringify({s:(n&&n.responseStatus)||0,title:String(document.title||"").slice(0,160),len:t.replace(/\s+/g,"").length,text:t.replace(/\s+/g," ").slice(0,1500),href:String(location.href).slice(0,200)});})()'
+$blocked = @()             # web references that did not give their real page: { src, why }
 function NumOf($v, [double]$default) { if ($null -eq $v) { return $default }; $s = [string]$v; if ($s -match '(-?\d+(\.\d+)?)') { return [double]$Matches[1] }; return $default }
 function WeightOf($v) { $s = [string]$v; if ($s -eq 'bold') { return 700 }; if ($s -eq 'normal' -or -not $s) { return 400 }; return [int](NumOf $s 400) }
 function ModeOf($list) { $best = $null; $n = 0; foreach ($g in (@($list) | Where-Object { $null -ne $_ -and "$_" -ne '' } | Group-Object)) { if ($g.Count -gt $n) { $n = $g.Count; $best = $g.Name } }; return $best }
 function Sum-List($acc, $list) { foreach ($x in @($list)) { if ($null -eq $x) { continue }; $k = [string]$x.v; if ($acc.ContainsKey($k)) { $acc[$k] += [double]$x.w } else { $acc[$k] = [double]$x.w } } }
 function Top-List($acc, [int]$n) { $o = @(); foreach ($e in ($acc.GetEnumerator() | Sort-Object -Property Value -Descending | Select-Object -First $n)) { $o += [pscustomobject][ordered]@{ v = [string]$e.Key; w = [Math]::Round([double]$e.Value, 1) } }; return $o }
 try {
-  $base = (Get-Location).Path
+  $base = (Get-Location).ProviderPath
   $work = New-WorkDir 'style'
   $strings = Read-JsonFile (Join-Path $script:HdSkill 'assets\strings.json')
   $W = $strings.style
@@ -59,7 +106,8 @@ try {
     if (-not $Name) { $Name = 'ref' }
     if ($Name.Length -gt 24) { $Name = $Name.Substring(0, 24).Trim('-') }
   }
-  if ($Name -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$') { $exit = 3; throw "The name '$Name' must be plain letters, digits, - or _." }
+  # -cnotmatch: under the Turkish regional format -notmatch refuses a name with a capital I (I is no letter of A-Z there)
+  if ($Name -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$') { $exit = 3; throw "The name '$Name' must be plain letters, digits, - or _." }
   $Name = $Name.ToLowerInvariant()
   $outDir = $(if ($Out) { Resolve-UserPath $Out $base } else { Join-Path $base "style-$Name" })
   if (-not (Test-Path -LiteralPath $outDir)) { New-Item -ItemType Directory -Force $outDir | Out-Null }
@@ -85,14 +133,48 @@ try {
         $url = ([Uri]$p).AbsoluteUri
       }
       $n++
+      $isWeb = ($src -match '^https?://')
+      $navWhy = ''
       $edge.SetViewport($cw, $ch, 1)
-      [void]$edge.Navigate($url, 40000)
-      [void]$edge.WaitReady(20000)
+      try { [void]$edge.Navigate($url, 40000); [void]$edge.WaitReady(20000) }
+      catch {
+        if (-not $isWeb) { throw }
+        # seen with a site behind a bot check: the page never answers, and the connection to the tool browser is gone after that
+        $navWhy = 'it could not be loaded in the tool browser (the page did not answer within the time allowed)'
+        if (-not (Test-EdgeTool)) {
+          $blocked += [pscustomobject]@{ src = $src; why = $navWhy }
+          Say "  WARNING: $src did not give its real page: $navWhy. Nothing was measured from it."
+          $edge = Restart-EdgeTool $work -NoTools
+          if (-not $edge) { break }
+          continue
+        }
+      }
       Start-Sleep -Milliseconds 1800
       $shot = Join-Path $outDir ("ref_{0:D2}.png" -f $n)
       try { $edge.Screenshot($shot); $refs += $shot } catch { Say "  NOTE: no picture of $src ($($_.Exception.Message))" }
       $one = $null
       try { $one = ($edge.Eval($js, $false, 40000) | ConvertFrom-Json) } catch { Say "  NOTE: $src could not be measured ($($_.Exception.Message))" }
+      if ($isWeb) {
+        # Did the address give its real page? A bot check, a refusal or an empty screen is measured like any page,
+        # and its colours and fonts would be taken for the look of the site.
+        $probe = $null; try { $probe = ($edge.Eval($blockProbeJs, $false, 15000) | ConvertFrom-Json) } catch {}
+        $seenChars = -1; if ($one) { try { $seenChars = [int]$one.chars } catch {} }
+        $why = Get-BlockedWhy $probe $shot $seenChars
+        if ($why -and -not $navWhy -and $probe -and [int]$probe.s -lt 400 -and [string]$probe.href -notmatch '^chrome-error:') {
+          # a page that draws itself by script, or a check that passes by itself, may only need longer: one more look
+          Start-Sleep -Milliseconds 6000
+          try { $edge.Screenshot($shot) } catch {}
+          try { $again = ($edge.Eval($js, $false, 40000) | ConvertFrom-Json); if ($again) { $one = $again } } catch {}
+          $probe = $null; try { $probe = ($edge.Eval($blockProbeJs, $false, 15000) | ConvertFrom-Json) } catch {}
+          $seenChars = -1; if ($one) { try { $seenChars = [int]$one.chars } catch {} }
+          $why = Get-BlockedWhy $probe $shot $seenChars
+        }
+        $why = (@($navWhy, $why) | Where-Object { $_ }) -join '; '
+        if ($why) {
+          $blocked += [pscustomobject]@{ src = $src; why = $why }
+          Say "  WARNING: $src did not give its real page: $why. What is measured from it is that screen, not the look of the site."
+        }
+      }
       if (-not $one) { continue }
       foreach ($k in 'bg', 'text', 'vivid', 'fonts', 'sizes', 'radius', 'shadows', 'borders') { Sum-List $acc[$k] $one.$k }
       foreach ($f in @($one.fonts)) { if ($f -and $f.x -and -not $stacks.ContainsKey([string]$f.v)) { $stacks[[string]$f.v] = [string]$f.x } }
@@ -104,7 +186,7 @@ try {
       $upper = [Math]::Max($upper, [double]$one.upperShare)
       Say ("  {0}: {1} characters of text, {2} buttons, {3} cards" -f $src, $one.chars, @($one.buttons).Count, @($one.cards).Count)
     }
-    if ($pageBgs.Count -eq 0) { $exit = 3; throw 'Nothing could be measured in the reference.' }
+    if ($pageBgs.Count -eq 0) { $exit = 3; throw ('Nothing could be measured in the reference.' + $(if ($blocked.Count -gt 0) { ' ' + (@($blocked | ForEach-Object { "$($_.src) did not give its real page: $($_.why)." }) -join ' ') + ' Open the site in a browser, save the screen as a picture and give it with -From <picture>; or read the computed CSS values there and make the theme with new-theme.ps1.' } else { '' })) }
     $S['bg'] = ModeOf $pageBgs
     $textTop = @(Top-List $acc.text 8)
     # the text colour: the colour of the largest heading when it is a strong one, otherwise the strongest of the
@@ -160,8 +242,9 @@ try {
     $rawLines += 'corners          ' + (Format-StyleList $measured.radius 6)
     foreach ($b in @($buttons | Select-Object -First 4)) { $rawLines += ("button           bg {0} text {1} radius {2}px height {3}px weight {4}{5}" -f $b.bg, $b.c, $b.r, $b.h, $b.w, $(if ($b.pill) { ' pill' } else { '' })) }
     foreach ($c in @($cards | Select-Object -First 4)) { $rawLines += ("card             bg {0} radius {1}px border [{2}] padding {3}px size {4}x{5}{6}" -f $c.bg, $c.r, $c.bd, $c.p, $c.w, $c.h, $(if ($c.sh) { ' shadow' } else { '' })) }
-    if ($h1) { $rawLines += ("largest heading  {0}px weight {1} font {2} spacing {3} line {4} colour {5}" -f $h1.px, $h1.w, $h1.f, $h1.ls, $h1.lh, $h1.c) }
-    if ($bodyT) { $rawLines += ("running text     {0}px weight {1} font {2} line {3} colour {4}" -f $bodyT.px, $bodyT.w, $bodyT.f, $bodyT.lh, $bodyT.c) }
+    # [string]: px may have a fraction (17.6), and -f would write it with the decimal comma of the regional format
+    if ($h1) { $rawLines += ("largest heading  {0}px weight {1} font {2} spacing {3} line {4} colour {5}" -f [string]$h1.px, $h1.w, $h1.f, $h1.ls, $h1.lh, $h1.c) }
+    if ($bodyT) { $rawLines += ("running text     {0}px weight {1} font {2} line {3} colour {4}" -f [string]$bodyT.px, $bodyT.w, $bodyT.f, $bodyT.lh, $bodyT.c) }
     if ($vars) { $vn = 0; foreach ($p in $vars.PSObject.Properties) { if ($vn -ge 24) { break }; $rawLines += ("css variable     {0}: {1}" -f $p.Name, $p.Value); $vn++ } }
   }
   elseif ($kind -eq 'deck') {
@@ -278,11 +361,15 @@ try {
   # local files are named without their folder: this text goes into the theme file, design.md and style.json,
   # which travel with the deck (and the theme into every page), so a path with the user's folder names must not be in it
   $srcText = (@($sources | ForEach-Object { if ($_ -match '^https?://') { $_ } else { [IO.Path]::GetFileName($_) } }) -join ', ')
-  Write-ThemeCss $t $Name ("the look of " + ($srcText -replace '[^\x20-\x7E]', '?')) $themeFile
+  Write-ThemeCss $t $Name ("the look of " + ($srcText -creplace '[^\x20-\x7E]', '?')) $themeFile
   $baseOut = [ordered]@{}; foreach ($kk in ($S.Keys | Sort-Object)) { $baseOut[$kk] = $S[$kk] }
-  $styleJson = [ordered]@{ name = $Name; source = $srcText; kind = $kind; made = (Get-Date).ToString('yyyy-MM-dd'); base = $baseOut; tokens = $t; notes = @(@($made.notes) + $fontNotes); measured = $measured }
+  $blockNotes = @($blocked | ForEach-Object { "WARNING: $($_.src) did not give its real page ($($_.why)): these values describe that screen, not the look of the site" })
+  # the date with the invariant culture: under the Thai, Arabic or Persian format the year is that calendar's (2569, 1448)
+  $madeDate = (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+  $styleJson = [ordered]@{ name = $Name; source = $srcText; kind = $kind; made = $madeDate; base = $baseOut; tokens = $t; notes = @($blockNotes + @($made.notes) + $fontNotes); measured = $measured }
+  if ($blocked.Count -gt 0) { $styleJson['blocked'] = @($blocked | ForEach-Object { [ordered]@{ source = [string]$_.src; why = [string]$_.why } }) }
   [IO.File]::WriteAllText((Join-Path $outDir 'style.json'), ($styleJson | ConvertTo-Json -Depth 8), (New-Object Text.UTF8Encoding($false)))
-  $D['NAME'] = $Name; $D['SOURCE'] = $srcText; $D['DATE'] = (Get-Date).ToString('yyyy-MM-dd')
+  $D['NAME'] = $Name; $D['SOURCE'] = $srcText; $D['DATE'] = $madeDate
   $D['REFS'] = $(if ($refs.Count -gt 0) { (@($refs | ForEach-Object { '`' + (Split-Path -Leaf $_) + '`' }) -join ', ') } else { '-' })
   $D['BG'] = $t['bg']; $D['SURFACE'] = $t['surface']; $D['INK'] = $t['ink']; $D['INK2'] = $t['ink2']; $D['LINE'] = $t['line']; $D['ACCENT'] = $t['accent']; $D['ACCENT_INK'] = $t['accent-ink']
   $D['CHART'] = (@(1..6 | ForEach-Object { '`' + $t["c$_"] + '`' } | Select-Object -Unique) -join ' ')
@@ -311,6 +398,14 @@ try {
     $png = New-StylePreview $themeFile (Join-Path $outDir 'preview.png') $work
     if ($png) { Say "  preview.png       the kit drawn with this theme: $png" } else { Say '  NOTE: the preview picture could not be drawn.' }
   }
+  if ($blocked.Count -gt 0) {
+    Say ''
+    $webCount = @($sources | Where-Object { $_ -match '^https?://' }).Count
+    $rest = 'The theme, design.md and style.json above were read from that screen (a bot check, a refusal or an empty page), so they are NOT the look of the site: do not build on them.'
+    if ($blocked.Count -lt $sources.Count) { $rest = 'What such a screen (a bot check, a refusal or an empty page) contributed to the theme, design.md and style.json above is NOT the look of the site: run again without that address, or check every value against the pictures.' }
+    Say ("WARNING: {0} of {1} web reference(s) did not give the real page ({2}). {3}" -f $blocked.Count, $webCount, (@($blocked | ForEach-Object { $_.src }) -join ', '), $rest)
+    Say '  Instead: open the site in a browser, save the screen as a picture and give it with -From <picture>; or read the computed CSS values there and make the theme with new-theme.ps1.'
+  }
   Say ''
   Say 'Next: look at the reference picture(s) and preview.png side by side, correct design.md and the theme'
   Say ('  (new-theme.ps1 -From "' + (Join-Path $outDir 'style.json') + '" -Name ' + $Name + ' -To "' + $outDir + '" -Accent #... -Radius ... changes single values),')
@@ -321,6 +416,7 @@ try {
   if ($exit -eq 1) { Say $_.ScriptStackTrace }
 } finally {
   try { Stop-EdgeTool } catch {}
-  if ($hdStarted) { try { Stop-Hd } catch {} }
+  if ($hdStarted) { try { [void](Stop-Hd) } catch {} }
+  Exit-HdQueue
 }
 exit $exit

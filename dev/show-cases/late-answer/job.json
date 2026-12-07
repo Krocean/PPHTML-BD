@@ -1,0 +1,15 @@
+{
+  "out": "../../out/show-cases/late-answer.pptm",
+  "engine": "modern",
+  "mac": false,
+  "pages": [
+    { "html": "stays-busy.html" },
+    { "html": "asked-meanwhile.html" }
+  ],
+  "testClicks": [
+    { "slide": 1, "eval": "who()" },
+    { "slide": 1, "eval": "spin()", "wait": 0 },
+    { "slide": 2, "eval": "hold()", "wait": 0 },
+    { "slide": 2, "eval": "who()" }
+  ]
+}

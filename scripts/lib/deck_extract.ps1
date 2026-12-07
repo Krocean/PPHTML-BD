@@ -14,8 +14,18 @@ try {
   $app = Get-HdApp
   Close-HdExtra $app
   try { $oldSec = $app.AutomationSecurity; $app.AutomationSecurity = 3 } catch {}
-  $pres = $app.Presentations.Open([string]$A.file, -1, 0, 0)
+  # Open can come back empty without raising anything when the instance has only just started: try again before giving up
+  for ($try = 1; $try -le 4 -and $null -eq $pres; $try++) {
+    try { $pres = $app.Presentations.Open([string]$A.file, -1, 0, 0) } catch { if ($try -eq 4) { throw } }
+    if ($null -eq $pres) {
+      L "open attempt $try returned nothing; waiting"
+      Start-Sleep -Milliseconds (1200 * $try)
+      try { $app = Get-HdApp } catch {}
+    }
+  }
+  if ($null -eq $pres) { throw 'PowerPoint did not open the presentation (it returned nothing, without an error). If the file is open in another PowerPoint window, close it and run again.' }
   $sw = [double]$pres.PageSetup.SlideWidth; $sh = [double]$pres.PageSetup.SlideHeight
+  if (-not ($sw -gt 0 -and $sh -gt 0)) { throw 'The presentation was opened but reports no slide size.' }
   $w = 1600; if ($A.width) { $w = [int]$A.width }
   $h = [int][Math]::Round($w * $sh / $sw)
   $fmt = 'PNG'; $ext = 'png'

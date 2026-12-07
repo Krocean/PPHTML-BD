@@ -1,0 +1,13 @@
+{
+  "out": "../../out/show-cases/slow-start.pptm",
+  "engine": "modern",
+  "mac": false,
+  "pages": [
+    { "html": "busy-12.html" },
+    { "html": "busy-22.html" }
+  ],
+  "testClicks": [
+    { "slide": 1, "eval": "report()" },
+    { "slide": 2, "eval": "report()" }
+  ]
+}

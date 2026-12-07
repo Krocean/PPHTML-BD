@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>late-answer: a page that answers long after the host stopped waiting</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #2f1f3a; color: #f3e6ff; font: 600 64px/1.2 "Segoe UI", Arial, sans-serif; }
+  small { font-size: 28px; font-weight: 400; opacity: .8; }
+</style>
+</head>
+<body>
+<div>page 1</div>
+<small>its test action keeps it busy until page 2 is asked something</small>
+<script>
+  // A healthy page that is live at once. Its test action spin() keeps it busy and does not return until the page
+  // of the next slide says so: the host stops waiting for the answer after 8 s, the show test goes on to slide 2,
+  // and the answer comes while that page is asked something. It must not be taken for the answer of that page.
+  // The two pages are separate browser views of one origin, each busy in a script of its own, so a cookie is how
+  // one tells the other: document.cookie is looked up in the browser at every read, also in the middle of a script.
+  function note(v) { document.cookie = "ihLate=" + v + "; path=/"; }
+  function noted() { var m = /(?:^|;\s*)ihLate=([^;]*)/.exec(document.cookie); return m ? m[1] : ""; }
+  function who() { return "this is page 1"; }
+  function spin() {
+    var began = Date.now(), look = 0, told = false;
+    note("busy");
+    while (!told && Date.now() - began < 120000) {
+      if (Date.now() >= look) { told = (noted() === "go"); look = Date.now() + 20; }
+    }
+    note("done");
+    return "page 1 answers late: after " + Math.round((Date.now() - began) / 1000) + " s, " + (told ? "told to by page 2" : "nobody told it to");
+  }
+</script>
+</body>
+</html>

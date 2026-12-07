@@ -1,0 +1,18 @@
+{
+  "out": "../../out/show-cases/slide-shift.pptm",
+  "engine": "modern",
+  "mac": false,
+  "pages": [
+    { "html": "plain.html" },
+    { "html": "adds-a-slide.html" },
+    { "html": "plain.html" },
+    { "html": "plain.html" }
+  ],
+  "testClicks": [
+    { "slide": 1, "eval": "who()" },
+    { "slide": 2, "x": 640, "y": 300, "wait": 1800 },
+    { "slide": 2, "eval": "report()" },
+    { "slide": 3, "eval": "who()" },
+    { "slide": 4, "eval": "who()" }
+  ]
+}

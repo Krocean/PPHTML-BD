@@ -43,7 +43,10 @@ namespace DeskKit
         [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
         [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr hwnd);
         [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hwnd, uint cmd);
-        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
+        // user32.dll of a 32-bit process (Windows PowerShell (x86), or powershell.exe started by a 32-bit program) has no GetWindowLongPtrW
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] static extern IntPtr GetWindowLongPtr64(IntPtr hwnd, int index);
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] static extern int GetWindowLong32(IntPtr hwnd, int index);
+        static IntPtr GetWindowLongPtr(IntPtr hwnd, int index) { return IntPtr.Size == 8 ? GetWindowLongPtr64(hwnd, index) : new IntPtr(GetWindowLong32(hwnd, index)); }
         [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint mapType);
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
@@ -159,7 +162,7 @@ namespace DeskKit
         {
             RECT r; GetWindowRect(hwnd, out r);
             RECT c; GetClientRect(hwnd, out c);
-            long style = GetWindowLongPtr(hwnd, -16).ToInt64(), ex = GetWindowLongPtr(hwnd, -20).ToInt64();
+            long style = GetWindowLongPtr(hwnd, -16).ToInt64() & 0xFFFFFFFFL, ex = GetWindowLongPtr(hwnd, -20).ToInt64() & 0xFFFFFFFFL;     // 32 bits each (a 32-bit process hands a popup's style over as a negative number)
             return "hwnd=" + hwnd + " class=" + Cls(hwnd) + " title=[" + Text(hwnd) + "] rect=" + r.L + "," + r.T + " " + (r.R - r.L) + "x" + (r.B - r.T) + " client=" + c.R + "x" + c.B + " vis=" + IsWindowVisible(hwnd) + " style=0x" + style.ToString("X") + " ex=0x" + ex.ToString("X") + " parent=" + GetParent(hwnd) + " owner=" + GetWindow(hwnd, 4);
         }
         public static string Describe(string desk, IntPtr hwnd) { return On(desk, delegate() { return IsWindow(hwnd) ? DescribeCore(hwnd) : "hwnd=" + hwnd + " (not a window)"; }); }
@@ -226,6 +229,8 @@ namespace DeskKit
         }
 
         static IntPtr LP(int x, int y) { return new IntPtr((y << 16) | (x & 0xFFFF)); }
+        // an lParam with bit 31 set (key up): the same number in a 64-bit process as before; a 32-bit process can only hold it as a negative one
+        static IntPtr LPu(uint v) { return IntPtr.Size == 8 ? new IntPtr((long)v) : new IntPtr(unchecked((int)v)); }
         // Mouse input posted straight to a window (client coordinates); the real cursor is not moved.
         public static bool PostClick(string desk, IntPtr hwnd, int x, int y)
         {
@@ -290,7 +295,7 @@ namespace DeskKit
             {
                 uint sc = MapVirtualKey((uint)vk, 0);
                 PostMessage(hwnd, 0x0100, new IntPtr(vk), new IntPtr((long)(1 | (sc << 16))));
-                return PostMessage(hwnd, 0x0101, new IntPtr(vk), new IntPtr((long)(1 | (sc << 16) | 0xC0000000)));
+                return PostMessage(hwnd, 0x0101, new IntPtr(vk), LPu(1 | (sc << 16) | 0xC0000000));
             });
         }
 

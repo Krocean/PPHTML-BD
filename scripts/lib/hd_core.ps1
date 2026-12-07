@@ -27,7 +27,13 @@ function Get-HdApp {
   if (Test-HdDesk) {
     foreach ($f in (Get-HdFrames)) {
       $mdi = [DeskKit.Desk]::FindDescendant($script:HdDesk, $f.Hwnd, 'mdiClass', 0)
-      if ($mdi -ne [IntPtr]::Zero) { try { return ([DeskKit.Desk]::NativeOm($script:HdDesk, $mdi)).Application } catch {} }
+      if ($mdi -ne [IntPtr]::Zero) {
+        # an instance that is closing still has its window but no object model: that must count as "not reachable", never as $null
+        try {
+          $om = [DeskKit.Desk]::NativeOm($script:HdDesk, $mdi)
+          if ($null -ne $om) { $app = $om.Application; if ($null -ne $app) { return $app } }
+        } catch {}
+      }
     }
   }
   throw 'the hidden PowerPoint instance is not reachable'

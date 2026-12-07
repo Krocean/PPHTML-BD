@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>slow-start: a page that is busy for 12 s before it is ready</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #3a2f1f; color: #fff6e6; font: 600 64px/1.2 "Segoe UI", Arial, sans-serif; }
+  small { font-size: 28px; font-weight: 400; opacity: .8; }
+</style>
+</head>
+<body>
+<div id="what"></div>
+<small id="host"></small>
+<script>
+  // A healthy page that is slow to start, in the slide show only (the builder's own browser has no
+  // window.chrome.webview and draws the page at once): its script keeps the page busy before the page can say
+  // "ready". The show test asks a silent page after 8 s why it is silent; this page answers that question late,
+  // and has to be found live all the same, with its own answers to what the test asks next.
+  var BUSY = 12;
+  if (window.chrome && window.chrome.webview) { var began = Date.now(); while (Date.now() - began < BUSY * 1000) { /* busy */ } }
+  document.getElementById("what").textContent = "busy for " + BUSY + " s";
+  function report() { return "waited=" + BUSY + " host=" + (window.pptHtml ? window.pptHtml.host : "?"); }
+  window.addEventListener("load", function () { document.getElementById("host").textContent = report(); });
+</script>
+</body>
+</html>

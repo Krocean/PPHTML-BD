@@ -21,7 +21,10 @@ param(
   [string]$Fonts = '',     # auto (default): the fonts a page uses are embedded in it; off (job file: fonts)
   [string]$Images = '',    # auto (default): large pictures are scaled down / stored as JPEG while they are pulled in; keep (job file: images)
   [switch]$Portable,       # embed native interactive content blocks only, no macros (job file: portable)
-  [switch]$NoMac           # do not add the copy of each page for PowerPoint for Mac (job file: "mac": false)
+  [switch]$NoMac,          # do not add the copy of each page for PowerPoint for Mac (job file: "mac": false)
+  [int]$QueueWaitSec = -1  # how long to wait for the turn when another ppt-html command is using the hidden PowerPoint
+                           #   (default 240, or the environment variable PPTHTML_QUEUE_WAIT). When the turn does not come in
+                           #   that time, nothing is started: one line starting with BUSY, exit code 75. Run the same command again.
 )
 # Every .pptm also carries each page as an interactive content block on the same htmlArea (needs Python 3.9+
 # on the build PC): PowerPoint for Mac shows that one live, the Windows host below serves Windows.
@@ -30,27 +33,60 @@ param(
 # the engine of Microsoft Edge (WebView2, part of Windows 11 and of current Windows 10 / Office), so a page may
 # use whatever a current browser offers; the classic engine (Internet Explorer 11) is the fallback.
 # Exit codes: 0 done; 2 the pages need fixing (see the report); 3 the presentation / this PC cannot be used as
-# asked; 4 built, but the slide show test did not see the live page; 1 unexpected error.
+# asked; 4 built, but the slide show test did not see the live page; 1 unexpected error;
+# 75 BUSY: another ppt-html command was using the hidden PowerPoint for longer than -QueueWaitSec; nothing was started.
 $ErrorActionPreference = 'Stop'
 $PictureScale = 2     # still pictures are rendered at this multiple of the canvas (job file: pictureScale, 1-4)
 $ShotWidth = 1600    # slide show test pictures are shrunk to this width (job file: shotWidth; 8000 keeps the original size)
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }   # PowerShell 7 (pwsh): lib\common.ps1 has said what to run instead
 . (Join-Path $PSScriptRoot 'lib\pages.ps1')
 . (Join-Path $PSScriptRoot 'lib\modern.ps1')
 Initialize-Console
+# There is one hidden PowerPoint per PC: the commands that use it take turns (lib\common.ps1, Enter-HdQueue).
+$queue = Enter-HdQueue $QueueWaitSec 'html2ppt.ps1'
+if (-not $queue.Got) { Say $queue.Message; exit 75 }
 $exit = 0
 $hdStarted = $false
 $work = New-WorkDir 'html2ppt'
 $Res = [ordered]@{ ok = $false; out = ''; web = ''; webCheck = $null; shareFolder = ''; shareZip = ''; workDir = $work; engine = ''; pages = @(); notes = @(); warnings = @() }
+if ($queue.Message) { $Res.notes += $queue.Message; Say $queue.Message }
 function Note([string]$s) { $script:Res.notes += $s; Say "  $s" }
 function Warn([string]$s) { $script:Res.warnings += $s; Say "  WARNING: $s" }
 function Fail([int]$code, [string]$msg) { $script:exit = $code; throw $msg }
+# What the show test found out about a page that is not live (lib\show_test.ps1: why, whyInfo), as a sentence that
+# says what to look for. $t: the result of that slide, $all: the result of the whole test. '' = nothing is known.
+function Get-WhyNotLive($t, $all) {
+  $deck = "the deck had $([int]$all.slidesAtStart) slides when the test began and has $([int]$all.slidesAtEnd) now"
+  $loaded = "the page engine was given the page, but the page never told PowerPoint that it is ready (""wv-go $([int]$t.page)"" without ""wv-ready $([int]$t.page)"" in the host log). "
+  switch ([string]$t.why) {
+    'slide-gone' { return "its slide is no longer in the deck of the test ($deck): something removed it during the show, so the page could not be visited. The .pptm is as it was built." }
+    'not-shown' { return "the slide show did not go to the slide of this page ($([string]$t.whyInfo); $deck). The show or the deck changed under the test: that, and not a busy PC, is why the page was not seen." }
+    'not-finished' {
+      $state = ''; if ([string]$t.whyInfo -match 'state=(\w+)') { $state = $Matches[1] }
+      if ($state -eq 'complete') { return $loaded + 'The page itself answers, and the block the build adds before the end of the page did not run (document.readyState: complete). Look for what cuts the page short: document.write() or document.open() while or after the page loads, or a tag left open (script, style, textarea, title, a comment) that swallows the end of the page. This is no slow PC.' }
+      return $loaded + "The page itself answers, but it is still loading (document.readyState: $state), so the block the build adds before the end of the page has not run. Look for what holds the page back: a script or style sheet from the network that does not arrive, or a very large page on a slow PC."
+    }
+    'elsewhere' {
+      $at = ''; if ([string]$t.whyInfo -match ' at=(\S+)$') { $at = $Matches[1] }
+      $what = "another document than the page ($at)"; if ($at -match '^chrome-error:') { $what = "the error page of the engine instead of the page (an address that could not be opened)" }
+      return $loaded + "Its view holds $what. A script of the page sent the view away in the slide show (location = ..., a form that was sent, a meta refresh), or the page itself could not be opened. That, and not a busy PC, is why the page is not live."
+    }
+    'no-ready' {
+      if ([string]$t.whyInfo -match ' way=0 ') { return $loaded + 'The page itself answers and ran to its end, but it had no way to the host when it began (window.chrome.webview was not there): its "ready" could not be sent. This is no slow PC; the host log shows what the engine did.' }
+      return $loaded + 'The page itself answers and ran to its end, and its "ready" still did not reach the host. This is no slow PC: the host log shows what did arrive.'
+    }
+    'no-page' { return $loaded + 'Its view has not taken the page in yet (it still holds an empty document): a page engine that is stalled, or a PC that is too busy.' }
+    'no-answer' { return $loaded + 'The page does not answer either: a script of the page that never returns (an endless loop, a synchronous wait), or a page engine that is stalled. When other slides are live, it is this page.' }
+  }
+  return ''
+}
 
 try {
   $strings = Read-JsonFile (Join-Path $script:HdSkill 'assets\strings.json')
 
   # ---------------------------------------------------------------- what was asked
-  $base = (Get-Location).Path
+  $base = (Get-Location).ProviderPath
   $jobObj = $null
   if ($Job) {
     $jobPath = Resolve-UserPath $Job $base
@@ -87,15 +123,9 @@ try {
   }
   $python = $null; $pyArgs = @()
   if ($Portable -or (-not $NoMac -and $Engine -ne 'classic')) {
-    foreach ($name in 'py.exe', 'python.exe', 'python3.exe') {
-      $candidate = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-      if (-not $candidate) { continue }
-      $tryArgs = @(); if ($name -eq 'py.exe') { $tryArgs = @('-3') }
-      $global:LASTEXITCODE = 1
-      try { & $candidate.Source @tryArgs -c 'import sys; sys.exit(sys.version_info < (3, 9))' | Out-Null } catch {}
-      if ($LASTEXITCODE -eq 0) { $python = $candidate.Source; $pyArgs = $tryArgs; break }
-    }
-    if (-not $python -and $Portable) { Fail 3 'Install Python 3.9+ on the build computer to create a portable PPTM. Viewers do not need Python.' }
+    $found = Find-Python
+    if ($found) { $python = [string]$found.Exe; $pyArgs = @($found.Args) }
+    if (-not $python -and $Portable) { Fail 3 'Install Python 3.9+ on the build computer (or set the environment variable PPTHTML_PYTHON to a python.exe) to create a portable PPTM. Viewers do not need Python.' }
   }
   # the copy of each page for PowerPoint for Mac (an interactive content block on the same htmlArea)
   $macCopy = [bool]$python -and -not $Portable -and -not $NoMac -and $Engine -ne 'classic'
@@ -122,7 +152,7 @@ try {
   $deckCopy = ''
   if ($deckPath) {
     Say "[1/6] Reading the presentation (hidden PowerPoint) ..."
-    Start-Hd | Out-Null; $hdStarted = $true
+    try { Start-Hd | Out-Null } catch { Fail 3 "PowerPoint could not be started on this PC: $($_.Exception.Message)" }; $hdStarted = $true
     $deckCopy = Join-Path $work ('deck_in' + [IO.Path]::GetExtension($deckPath).ToLowerInvariant())
     $run = Invoke-HdChild -Script 'deck_stage.ps1' -WorkDir $work -Params @{ deck = $deckPath; copyTo = $deckCopy }
     if (-not $run.Ok) { Fail 3 (Format-ChildFailure $run 'Reading the presentation') }
@@ -297,7 +327,9 @@ try {
       $pg = $pages | Where-Object { $slideOf[[int]$_.n] -eq $i } | Select-Object -First 1
       if ($pg) {
         $tdoc = if ($pg.docM) { [string]$pg.docM } else { [string]$pg.doc }
-        if ($tdoc -match '<title[^>]*>([^<]*)</title>') { $entry['title'] = [Net.WebUtility]::HtmlDecode($Matches[1].Trim()) }
+        # CultureInvariant: under the Turkish regional format -match does not take <TITLE> for <title> (I is not i there)
+        $tm = [regex]::Match($tdoc, '<title[^>]*>([^<]*)</title>', 'IgnoreCase, CultureInvariant')
+        if ($tm.Success) { $entry['title'] = [Net.WebUtility]::HtmlDecode($tm.Groups[1].Value.Trim()) }
         if ($total -le 40 -and $pg.png -and (Test-Path -LiteralPath $pg.png)) { try { $entry['thumb'] = 'data:image/jpeg;base64,' + [ImgKit.Compare]::Thumb([string]$pg.png, $thumbW, 62) } catch {} }
       } elseif ($i -le @($info.slides).Count) { $entry['title'] = [string]@($info.slides)[$i - 1].title }
       [void]$list.Add($entry)
@@ -319,7 +351,7 @@ try {
 
   # ---------------------------------------------------------------- build
   Say "[3/6] Putting the pages on the slides ..."
-  if (-not $hdStarted) { Start-Hd | Out-Null; $hdStarted = $true }
+  if (-not $hdStarted) { try { Start-Hd | Out-Null } catch { Fail 3 "PowerPoint could not be started on this PC: $($_.Exception.Message)" }; $hdStarted = $true }
   $xml = New-Object Text.StringBuilder
   # generator: where the deck came from. Readers only look at the <page> children, so it changes nothing else.
   [void]$xml.Append('<?xml version="1.0" encoding="UTF-8"?><inlineHtml xmlns="urn:ppt-html:inline:v1" generator="PPHTML-BD https://github.com/Krocean/PPHTML-BD">')
@@ -351,6 +383,12 @@ try {
       $cov = @(@($cov | Where-Object { $_ -like '*(partly covered)' }) + @($cov | Where-Object { $_ -notlike '*(partly covered)' }))
       $list = (@($cov | Select-Object -First 6) -join '; ') + $(if ($cov.Count -gt 6) { "; and $($cov.Count - 6) more" } else { '' })
       Warn "Slide $($pl.slide): the HTML area lies over existing slide content, which the live page hides or cuts during the show: $list. Move or shrink the area (or those shapes) unless that is intended."
+    }
+    $ov = @($pl.over | Where-Object { $_ })
+    if ($ov.Count -gt 0) {
+      $list = (@($ov | Select-Object -First 6) -join '; ') + $(if ($ov.Count -gt 6) { "; and $($ov.Count - 6) more" } else { '' })
+      if ($Portable -or $Engine -eq 'classic') { Warn "Slide $($pl.slide): these shapes lie above the HTML area, but the live page hides them during the show (only the modern engine on Windows shows them over a live page): $list." }
+      else { Note "slide $($pl.slide): shapes above the HTML area stay visible during the show: the live page shows a picture of them over itself (modern engine on Windows; a still picture, so no animation and no click action of theirs; the classic engine and PowerPoint for Mac hide them): $list" }
     }
   }
 
@@ -393,7 +431,7 @@ try {
     foreach ($p in $pages) {
       if (-not $p.fileM -or -not (Test-Path -LiteralPath ([string]$p.fileM))) { $macSkipped += "slide $($p.slide) (the page has no modern-engine version)"; continue }
       $macDoc = [PptHtml.HtmlPrep]::StripHarness([IO.File]::ReadAllText([string]$p.fileM, [Text.Encoding]::UTF8))
-      if ($macDoc -match '<(iframe|frame)\b') { $macSkipped += "slide $($p.slide) (the page has an iframe; PowerPoint for Mac replaces such a slide with an error line)"; continue }
+      if ([regex]::IsMatch($macDoc, '<(iframe|frame)\b', 'IgnoreCase, CultureInvariant')) { $macSkipped += "slide $($p.slide) (the page has an iframe; PowerPoint for Mac replaces such a slide with an error line)"; continue }
       $macFile = Join-Path $work ("mac-{0}.html" -f $p.n)
       [IO.File]::WriteAllText($macFile, $macDoc, $script:Utf8NoBom)
       $macPages += @{ slide = [int]$p.slide; html = $macFile; canvas = @([int]$p.canvasW, [int]$p.canvasH) }
@@ -410,10 +448,13 @@ try {
     foreach ($x in $macSkipped) { Warn "On a Mac this slide shows its picture: $x." }
     $Res.mac = [ordered]@{ blocks = $macCount; skipped = @($macSkipped) }
   } elseif (-not $Portable -and -not $NoMac -and $Engine -ne 'classic') {
-    Warn 'Python 3.9 or later was not found on this PC, so the pages were not also stored for PowerPoint for Mac: on a Mac the slides show their pictures. Install Python and build again to make the file live on a Mac as well.'
+    Warn 'Python 3.9 or later was not found on this PC, so the pages were not also stored for PowerPoint for Mac: on a Mac the slides show their pictures. Install Python (or set the environment variable PPTHTML_PYTHON to a python.exe) and build again, or run scripts\upgrade_pptm.py --in-place on the file later, to make it live on a Mac as well.'
   }
 
-  $testFailed = $false
+  $testFailed = $false; $showErrors = $false
+  $hostFailed = $false      # the show test itself could not be run (PowerPoint / the show window failed twice)
+  $stutter = @()            # slides whose frames were slow in the show test (modern engine)
+  $measured = 0             # slides whose frames were measured
   if ($Portable) { Say '[5/6] Prepared pages rendered in Edge. Native slide show interaction requires a compatible PowerPoint client and has not been tested by this build.' }
   elseif ($NoTest) { Say "[5/6] Slide show test skipped (-NoTest)." }
   else {
@@ -424,9 +465,33 @@ try {
     $isFallback = ($pass -eq 'classic')
     if ($isFallback) { Say "      ... and once more with the classic engine (the fallback) ..." } else { Say "[5/6] Testing in a real slide show (hidden) ..." }
     $shots = Join-Path $work $(if ($isFallback) { 'shots_classic' } else { 'shots' }); New-Item -ItemType Directory -Force $shots | Out-Null
-    $run = Invoke-HdChild -Script 'show_test.ps1' -WorkDir $work -Params @{ file = $final; shotsDir = $shots; showType = 1; click = $click; maxShotWidth = $ShotWidth; engine = $pass; noClassic = @($pages | Where-Object { -not $_.doc } | ForEach-Object { [int]$_.n }) } -TimeoutSec (120 + 30 * $pages.Count)
+    # (the time allowed includes a second visit of slides that were slow to load: at most 6 of them)
+    $stTimeout = 120 + 30 * $pages.Count + 45 * [Math]::Min(6, $pages.Count)
+    $stParams = { param([int]$attempt) @{ file = $final; shotsDir = $shots; showType = 1; click = $click; maxShotWidth = $ShotWidth; engine = $pass; attempt = $attempt; noClassic = @($pages | Where-Object { -not $_.doc } | ForEach-Object { [int]$_.n }) } }
+    $run = Invoke-HdChild -Script 'show_test.ps1' -WorkDir $work -Params (& $stParams 1) -TimeoutSec $stTimeout
+    if (-not $run.Ok) {
+      # The show test fails as a whole only when the host side fails: PowerPoint, its slide show window, a time-out.
+      # (A page that does not come alive is reported per slide instead.) Seen on a busy PC: the show window or the
+      # presentation object is suddenly gone, and the same file passes when it is tested again. So: a fresh hidden
+      # PowerPoint and the test once more, before anything is called a failure.
+      $firstFail = Format-ChildFailure $run 'The slide show test (first try)'
+      $firstFile = Join-Path $work $(if ($isFallback) { 'show-test-first-try-classic.txt' } else { 'show-test-first-try.txt' })
+      try { [IO.File]::WriteAllText($firstFile, $firstFail, $script:Utf8NoBom) } catch {}
+      Note 'note: the hidden PowerPoint was lost during the show test; the test was run once more'
+      $restartWhy = ''
+      try { [void](Stop-Hd) } catch {}
+      try { Start-Hd | Out-Null; $hdStarted = $true } catch { $restartWhy = $_.Exception.Message }
+      if (-not $restartWhy) { $run = Invoke-HdChild -Script 'show_test.ps1' -WorkDir $work -Params (& $stParams 2) -TimeoutSec $stTimeout }
+      if (-not $run.Ok) {
+        $hostFailed = $true
+        $why1 = ''; if ($firstFail -match 'Error: ([^\r\n]+)') { $why1 = $Matches[1] } elseif ($firstFail -match 'did not finish in time') { $why1 = 'it did not finish in time' }
+        if ($why1.Length -gt 200) { $why1 = $why1.Substring(0, 200) + ' ...' }
+        Warn ("The slide show test could not be completed: the hidden PowerPoint failed twice in a row. This is an accident on the host side (PowerPoint or its slide show window), not a fault of the pages; the .pptm itself was built. Run the same command again. First try: $why1 (full text: $firstFile)$(if ($restartWhy) { ". The hidden PowerPoint could not be started again: $restartWhy" })")
+      }
+    }
     if (-not $run.Ok) { $testFailed = $true; Warn (Format-ChildFailure $run 'The slide show test') }
     else {
+      if (-not $isFallback -and $run.Result.storage -and [string]$run.Result.storage -notlike 'cleared*' -and [string]$run.Result.storage -notlike 'kept*') { Note "note: what earlier tests stored in the build browser (localStorage and the like) could not be cleared before this test: $($run.Result.storage)" }
       $shown = [string]$run.Result.engine
       if (-not $isFallback) {
         $Res.engine = $shown
@@ -451,15 +516,85 @@ try {
         }
         $engText = if ($shown -eq 'modern') { "modern engine$(if ($run.Result.browser) { " (Edge $($run.Result.browser))" })" } else { "classic engine (document mode $($t.docMode))" }
         Say ("  slide {0}: {1}  viewport {2} px, {3}{4}{5}  picture: {6}" -f $t.slide, $state, $t.view, $engText, $(if ($t.errors) { ", script errors: $($t.errors)" } else { '' }), ($clickNote + $fpsNote), $t.shot)
+        # The browser's own picture of the page (modern engine). The capture of the slide show window (the picture
+        # named in the line above) was seen to leave out what the browser composes in layers of its own: bars with
+        # backdrop-filter, an open <dialog>, text over WebGL. The page was fine every time; the capture was not.
+        $ownPic = [string]$t.pagePicture; $ownPic2 = [string]$t.pagePicture2; $missesLayers = $false; $cmpNote = ''
+        if ($shown -eq 'modern' -and $ownPic -and (Test-Path -LiteralPath $ownPic)) {
+          Say "      browser's own picture: $ownPic"
+          # compared only where both pictures show the same thing: a page that fills its slide
+          $fullSlide = ([double]$p.left -lt 0.5 -and [double]$p.top -lt 0.5 -and [Math]::Abs([double]$p.width - $SW) -lt 0.5 -and [Math]::Abs([double]$p.height - $SH) -lt 0.5)
+          if ($fullSlide -and $t.shot -and (Test-Path -LiteralPath ([string]$t.shot))) {
+            try {
+              if (-not ('ImgKit.Compare' -as [type])) { Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $script:HdScripts 'cs\ImgKit.cs'))) -ReferencedAssemblies System.Drawing }
+              # cells (of 144) in which the window capture differs from the browser's picture, less the cells in which
+              # two pictures of the browser taken one after the other differ (what the page itself moved in between)
+              $dc = [int](([ImgKit.Compare]::Differ([string]$t.shot, $ownPic) -split '\|')[0])
+              $dm = 0; if ($ownPic2 -and (Test-Path -LiteralPath $ownPic2)) { $dm = [int](([ImgKit.Compare]::Differ($ownPic2, $ownPic) -split '\|')[0]) }
+              $cmpNote = "window capture differs from the browser's picture in $dc of 144 cells; two browser pictures in a row differ in $dm"
+              if ($dc - $dm -ge 4) {
+                $missesLayers = $true
+                Say ("      note: the window capture misses layers that the browser's own picture has (backdrop-filter, dialog, WebGL). Trust {0}." -f [IO.Path]::GetFileName($ownPic))
+              }
+            } catch { $cmpNote = "not compared: $($_.Exception.Message)" }
+          } else { $cmpNote = 'not compared: the page does not fill its slide, or there is no window capture' }
+        }
+        if ($ownPic2) { try { Remove-Item -LiteralPath $ownPic2 -Force -ErrorAction SilentlyContinue } catch {} }
+        if (-not $isFallback) {
+          $p | Add-Member -NotePropertyName ownShot -NotePropertyValue $ownPic -Force
+          $p | Add-Member -NotePropertyName missesLayers -NotePropertyValue $missesLayers -Force
+          $p | Add-Member -NotePropertyName captureCompare -NotePropertyValue $cmpNote -Force
+          $p | Add-Member -NotePropertyName appearWorstMs -NotePropertyValue ([int]$t.appearWorstMs) -Force
+          $p | Add-Member -NotePropertyName actionWorstMs -NotePropertyValue ([int]$t.actionWorstMs) -Force
+        }
+        # a slide that was not live after 20 s was visited once more after the other slides (a busy PC loads slowly)
+        if ([bool]$t.secondVisit) {
+          if ($t.live) { Say "      note: slide $($t.slide) was slow to load ($([int]$t.slowSec) s); live on the second visit" }
+          else { Say "      note: slide $($t.slide) was visited a second time ($([int]$t.slowSec) s after the first) and was still not live" }
+        }
+        # why it is not live, where the test could tell (a fault with a name is not what a busy PC looks like)
+        $whyText = ''; if (-not $t.live -and -not $noDoc) { $whyText = Get-WhyNotLive $t $run.Result }
+        if ($whyText) { Say "      note: slide $($t.slide): $whyText" }
+        if (-not $isFallback) { $p | Add-Member -NotePropertyName notLiveWhy -NotePropertyValue $(if ($t.live) { '' } else { [string]$t.why }) -Force }
         if (-not $t.live -and -not $noDoc) { $testFailed = $true }
-        if ($t.errors) { Warn "Slide $($t.slide): script error during the show: $($t.errors)" }
+        if ($t.errors) { $showErrors = $true; Warn "Slide $($t.slide): script error during the show: $($t.errors)" }
         foreach ($ev in @($t.evals)) { Say "      eval: $ev" }
         $slowest = @([int]$t.appearFps, [int]$t.actionFps | Where-Object { $_ -gt 0 } | Sort-Object | Select-Object -First 1)
         if ($slowest.Count -gt 0 -and $slowest[0] -lt 30) { Warn "Slide $($t.slide) moves at $($slowest[0]) frames per second in the slide show ($engText; below 30 looks jerky)." }
+        # stutter: under 55 frames per second, or one frame longer than 100 ms, while appearing or during the test
+        # actions. (This test is short; smooth.ps1 measures idle time, a moving pointer and scrolling as well.)
+        if (-not $isFallback -and $shown -eq 'modern' -and $slowest.Count -gt 0) {
+          $measured++
+          $longest = [Math]::Max([int]$t.appearWorstMs, [int]$t.actionWorstMs)
+          # the kit switched the motion of this page off (it was slow while it appeared): numbers of a still page
+          if ([bool]$t.lite) { Say ("      warn: slide {0}: the design kit switched the motion of this page off (class ph-lite: the page was slow while it appeared). The frame numbers above are those of a page standing still." -f $t.slide) }
+          $stut = ($slowest[0] -lt 55 -or $longest -gt 100)
+          $p | Add-Member -NotePropertyName stutters -NotePropertyValue ($stut -or [bool]$t.lite) -Force
+          if ([bool]$t.lite -and -not $stut) { $stutter += [int]$t.slide }
+          if ($stut) {
+            $stutter += [int]$t.slide
+            Say ("      warn: slide {0} stutters ({1} fps, longest frame {2} ms). Measure it with smooth.ps1 (references/smooth.md)." -f $t.slide, $slowest[0], $longest)
+          }
+        }
+      }
+      # A page added slides to the deck while it was tested (pptHtml.addShapes(.., "new")): every slide after it
+      # moved. The test followed the pages (lib\show_test.ps1); the report says so, and where each one was found.
+      $grew = @($run.Result.slides | Where-Object { [int]$_.slidesAdded -ne 0 })
+      if ($grew.Count -gt 0) {
+        $parts = @($grew | ForEach-Object { $g = [int]$_.slidesAdded; "$(if ($g -gt 0) { 'grew by' } else { 'lost' }) $([Math]::Abs($g)) slide$(if ([Math]::Abs($g) -ne 1) { 's' }) while slide $($_.slide) was tested" })
+        $moved = @($run.Result.slides | Where-Object { [int]$_.slideInShow -gt 0 -and [int]$_.slideInShow -ne [int]$_.slide })
+        $places = ''
+        for ($mi = 0; $mi -lt $moved.Count -and $mi -lt 8; $mi++) { $places += $(if ($mi -eq 0) { "slide $($moved[$mi].slide) was shown as slide $($moved[$mi].slideInShow)" } else { ", slide $($moved[$mi].slide) as slide $($moved[$mi].slideInShow)" }) }
+        if ($moved.Count -gt 8) { $places += ", and $($moved.Count - 8) more" }
+        $asker = ''; if (@($grew | Where-Object { [int]$_.slidesAdded -gt 0 }).Count -gt 0) { $asker = ' (a page asked PowerPoint for it: pptHtml.addShapes(.., "new"))' }
+        Note ("note: the deck $($parts -join ', and ')$asker. " + $(if ($places) { "The pages after it were followed to their new places: $places. " } else { '' }) + 'The slide numbers of this report are those of the .pptm, which the test does not change.')
       }
       if ([int]$run.Result.tempLeft -gt 0) { Warn "$($run.Result.tempLeft) temporary page file(s) were left in %TEMP% after the show." }
       foreach ($d in $run.Dialogs) { Warn "PowerPoint showed a dialog during the test: $d" }
       if ($testFailed) { [IO.File]::WriteAllText((Join-Path $work 'show-status.txt'), [string]$run.Result.statusLog, $script:Utf8NoBom); Warn "The live page was not seen on every slide. Host log: $(Join-Path $work 'show-status.txt')" }
+      # several visits in a row without a live page: the engine or the PC was stalled, not one page broken
+      # (visits whose fault has a name, see Get-WhyNotLive, are not counted: lib\show_test.ps1)
+      if ($testFailed -and [int]$run.Result.deadRun -ge 3) { Note "note: $([int]$run.Result.deadRun) visits in a row found no live page. That is what a stalled page engine or a PC that is too busy looks like (many browser processes, little free memory), not a fault of one page; after two in a row each further visit was given 5 s instead of 20 s, so that the test ends soon. Run the same command again when the PC is quieter." }
     }
     }
   }
@@ -517,15 +652,24 @@ try {
   }
 
   foreach ($p in $pages) {
-    $Res.pages += [ordered]@{ n = $p.n; html = $p.html; slide = $p.slide; area = @([Math]::Round($p.left, 1), [Math]::Round($p.top, 1), [Math]::Round($p.width, 1), [Math]::Round($p.height, 1)); canvas = @($p.canvasW, $p.canvasH); preview = $p.png; modern = [bool]$p.docM; fallback = [bool]$p.doc; scrolls = [bool]$p.scrolls; prepared = $(if ($p.docM) { $p.fileM } else { $p.readable }); converted = [bool]$p.converted; classicPicture = $p.classicPng; comparePicture = $p.comparePng; live = $p.live; showPicture = $p.shot; appearFps = $p.appearFps; actionFps = $p.actionFps; lintWarnings = $p.lintWarnings; lintErrors = $p.lintErrors }
+    $Res.pages += [ordered]@{ n = $p.n; html = $p.html; slide = $p.slide; area = @([Math]::Round($p.left, 1), [Math]::Round($p.top, 1), [Math]::Round($p.width, 1), [Math]::Round($p.height, 1)); canvas = @($p.canvasW, $p.canvasH); preview = $p.png; modern = [bool]$p.docM; fallback = [bool]$p.doc; scrolls = [bool]$p.scrolls; prepared = $(if ($p.docM) { $p.fileM } else { $p.readable }); converted = [bool]$p.converted; classicPicture = $p.classicPng; comparePicture = $p.comparePng; live = $p.live; showPicture = $p.shot; appearFps = $p.appearFps; actionFps = $p.actionFps; lintWarnings = $p.lintWarnings; lintErrors = $p.lintErrors
+      browserPicture = $p.ownShot; captureMissesLayers = $p.missesLayers; captureCompare = $p.captureCompare; appearWorstMs = $p.appearWorstMs; actionWorstMs = $p.actionWorstMs; stutters = $p.stutters; notLiveWhy = $p.notLiveWhy }
   }
   $Res.ok = $true
+  $Res.showTestHostFailed = $hostFailed
+  $Res.stutterSlides = @($stutter)
   if ($testFailed) { $exit = 4 }
   Say ''
-  if ($testFailed) { Say 'DONE, but the slide show test did not confirm every live page (see warnings).' }
+  if ($hostFailed) { Say 'DONE, but the slide show test could not be completed: the hidden PowerPoint failed twice (an accident on the host side, not a fault of the pages). The .pptm was built; run the same command again to test it.' }
+  elseif ($testFailed) { Say 'DONE, but the slide show test did not confirm every live page (see warnings).' }
   elseif ($Portable) { Say 'DONE. The PPTM contains the interactive pages. Native playback depends on the PowerPoint client and its settings.' }
   elseif ($NoTest) { Say 'DONE (not tested in a slide show).' }
+  elseif ($showErrors) { Say 'DONE. The .pptm was run as a real (hidden) slide show on this PC and every page was live (loaded, script running), but a page reported script errors during the show (see the warnings). Look at the pictures to judge the layout.' }
   else { Say 'DONE. The .pptm was run as a real (hidden) slide show on this PC and every page was live: loaded, script running, no script errors. Look at the pictures to judge the layout.' }
+  if ($measured -gt 0) {
+    if ($stutter.Count -gt 0) { Say ("Smoothness: {0} of {1} slide(s) stutter in this test (slide {2}): under 55 fps or a frame over 100 ms. Measure with smooth.ps1 (references/smooth.md)." -f $stutter.Count, $measured, ($stutter -join ', ')) }
+    else { Say ("Smoothness: none of the {0} slide(s) stuttered while appearing or during the test actions. Idle time, a moving pointer and scrolling are not part of this test: smooth.ps1 measures them (references/smooth.md)." -f $measured) }
+  }
 } catch {
   if ($exit -eq 0) { $exit = 1 }
   $Res.error = $_.Exception.Message
@@ -535,5 +679,6 @@ try {
   if ($hdStarted -and -not $KeepHidden) { try { [void](Stop-Hd) } catch {} }
   try { Write-JsonFile (Join-Path $work 'result.json') $Res } catch {}
   Say "Details: $(Join-Path $work 'result.json')"
+  Exit-HdQueue
 }
 exit $exit

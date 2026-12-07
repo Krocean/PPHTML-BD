@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>never-ready: a page whose end does not run in the slide show</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; background: #3d1f10; color: #ffffff; font: 600 56px/1.2 "Segoe UI", Arial, sans-serif; }
+</style>
+</head>
+<body>
+<div>fine in a browser, cut short in the show</div>
+<script>
+  // A stand-in for a page that passes every check in a browser and never tells PowerPoint that it is ready: only
+  // inside the page engine of the slide show (WebView2) the rest of the document is turned into plain text, so
+  // the block the build adds before the end of the page never runs. The page itself still answers.
+  if (window.chrome && window.chrome.webview) { document.write("<plaintext>"); }
+</script>
+</body>
+</html>

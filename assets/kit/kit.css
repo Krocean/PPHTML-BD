@@ -11,7 +11,7 @@ html, body { margin: 0; padding: 0; }
 /* the fixed page frame of the kit. A free page (<html class="ph-free">) is left alone: it sizes, scrolls and colours itself. */
 html:not(.ph-free), html:not(.ph-free) body { width: 100%; height: 100%; overflow: hidden; background: var(--ph-bg); }
 body { color: var(--ph-ink); font-family: var(--ph-body); font-size: 16px; line-height: 1.6; }
-html:not(.ph-free) body { word-break: keep-all; -ms-user-select: none; user-select: none; cursor: default; }
+html:not(.ph-free) body { word-break: keep-all; -webkit-user-select: none; -ms-user-select: none; user-select: none; cursor: default; }
 * { box-sizing: border-box; }
 b, strong { font-weight: var(--ph-strong-weight); }
 h1, h2, h3, p { margin: 0; }
@@ -105,7 +105,7 @@ svg { overflow: visible; }
 .ph-meter i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--ph-accent); transition: width .6s cubic-bezier(.2,.7,.2,1); }
 
 /* ---------- table ---------- */
-.ph-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.ph-table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: inherit; }   /* line-height: a quirks-mode document (the Mac content block) resets it on a table */
 .ph-table th { text-align: left; font-size: 12.5px; font-weight: var(--ph-strong-weight); letter-spacing: .3px; color: var(--ph-ink2); padding: 0 14px 10px; border-bottom: 1px solid var(--ph-line); white-space: nowrap; }
 .ph-table th.is-sortable { cursor: pointer; } .ph-table th.is-sortable:hover { color: var(--ph-ink); }
 .ph-table th i { font-style: normal; display: inline-block; width: 14px; color: var(--ph-accent); }
@@ -186,7 +186,8 @@ body.ph-in .ph-rise { opacity: 1; transform: none; }
 @keyframes ph-blink { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
 .ph-ring { position: absolute; left: -100px; top: -100px; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 1.5px solid var(--ph-accent); pointer-events: none; z-index: 99; }
 .ph-ring.is-big { width: 46px; height: 46px; margin: -23px 0 0 -23px; background: var(--ph-accent-soft); opacity: .7; }
-/* when the PC cannot keep up (measured by kit.js while the page appears), everything simply appears */
+/* when the PC cannot keep up (measured by kit.js every time the page appears), everything simply appears until the
+   slide appears the next time. The same class is on while a page is loaded ahead of its slide. PH.lite(false) switches the guard off. */
 html.ph-lite .ph-rise, html.ph-lite .ph-frag.is-on { opacity: 1; transform: none; }
 html.ph-lite * { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; }
 
@@ -199,7 +200,7 @@ html.ph-lite * { transition-duration: 0s !important; transition-delay: 0s !impor
 .ph-dock span.is-on { color: var(--ph-accent-ink); background: var(--ph-accent); }
 .ph-dock span.ph-dock-n { min-width: 54px; font-weight: var(--ph-strong-weight); }
 .ph-dock i { display: inline-block; width: 1px; height: 16px; background: var(--ph-line); vertical-align: -3px; margin: 0 4px; }
-.ph-dock svg { position: static; vertical-align: -3px; }
+.ph-dock svg { position: static; vertical-align: top; margin-top: 9px; }   /* not on the baseline: a quirks-mode document (the Mac content block) gives a button that holds only an icon no line height */
 .ph-progress { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--ph-accent); z-index: 69; }
 .ph-shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0,0,0,.45); z-index: 78; }
 .ph-picker { position: absolute; left: 50%; top: 92px; max-height: 566px; z-index: 80; background: var(--ph-surface); border-radius: var(--ph-radius); box-shadow: var(--ph-shadow-pop); padding: 22px 12px 10px 26px; overflow: hidden; }
@@ -222,7 +223,7 @@ html.ph-lite * { transition-duration: 0s !important; transition-delay: 0s !impor
 .ph-editbar em { font-style: normal; font-size: 12.5px; margin-left: 12px; opacity: .75; }
 body.ph-editing [data-ph-t] { cursor: text; outline: 1px dashed var(--ph-ink3); outline-offset: 3px; }
 body.ph-editing [data-ph-t]:hover { outline: 2px dashed var(--ph-accent); }
-body.ph-editing [data-ph-t].is-edit { outline: 2px solid var(--ph-accent); -ms-user-select: text; user-select: text; }
+body.ph-editing [data-ph-t].is-edit { outline: 2px solid var(--ph-accent); -webkit-user-select: text; -ms-user-select: text; user-select: text; }
 body.ph-moving [data-ph-t], body.ph-moving .ph-card, body.ph-moving .ph-band, body.ph-moving .ph-chart, body.ph-moving img, body.ph-moving [data-move] { cursor: move; }
 body.ph-moving .ph-card:hover, body.ph-moving .ph-band:hover { outline: 2px dashed var(--ph-accent); outline-offset: 2px; }
 body.ph-editing .is-move { outline: 2px solid var(--ph-accent); outline-offset: 2px; }

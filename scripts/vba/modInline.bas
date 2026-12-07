@@ -174,6 +174,7 @@ Private mForceEngine As Long    ' 0 = automatic, 2 = always the classic engine (
 Private mHtmlM() As String      ' page documents for the modern engine ("" = the page has none)
 Private mCanvasH() As Long      ' page canvas heights in CSS px
 Private mBoxWv As LongPtr       ' container window of the modern views, a child of the slide show window
+Private mWarm As Long, mWarmOk As Boolean, mWarmT As Single   ' page drawing itself beside the box, about to take the place of the page on screen
 Private mHoldWv As LongPtr      ' window that is never shown: a page is drawn in it for its still picture after the show
 Private mWvShown As Boolean     ' the container is visible
 Private mWvX As Long, mWvY As Long, mWvW As Long, mWvH As Long   ' where the container is, in pixels of the show window
@@ -189,6 +190,9 @@ Private mWvRun As String        ' part of the file names of this show
 Private mWvFolder As String     ' temp folder of the page files of this show
 Private mWvAny As Boolean       ' a view was made in this show
 Private mEndLater As Boolean    ' the show ended while a sync was running: finish afterwards
+Private mShapeCalls As Long     ' how often pages asked for shapes in this show (pptHtml.addShapes), and the slides made for them
+Private mShapeSlides As Long
+Private mOverSeq As Long        ' pictures of the shapes above a page made so far (part of their file names)
 Private Const WV_HOST As String = "ppt-html.example"
 Private Const WV_MAXVIEWS As Long = 10
 
@@ -233,12 +237,17 @@ End Sub
 Public Sub InlineShowBegan(Optional ByVal unused As Long)
     On Error Resume Next
     LogIt "begin"
+    mShapeCalls = 0
+    mShapeSlides = 0
     If mEngine = 1 Then
         If mEndLater And Not mBusy Then EndModern "begin"
     ElseIf mUp And mStale And Not mBusy Then
         Unload frmInline
         mUp = False
         mStale = False
+        mEngine = 0
+    ElseIf Not mUp And Not mBusy Then
+        ' (an engine chosen for an earlier show whose host never came up: this show chooses again)
         mEngine = 0
     End If
     mFailed = False
@@ -306,11 +315,17 @@ Public Sub LogIt(ByVal s As String)
     End If
 End Sub
 
+' A Boolean as the fixed words True and False. Joined to a text with "&", a Boolean becomes the words of the
+' Windows region on some PCs (Wahr, Vrai, ...), and the tools that read the status line look for True and False.
+Public Function BoolText(ByVal b As Boolean) As String
+    If b Then BoolText = "True" Else BoolText = "False"
+End Function
+
 Public Function InlineHtml_Status() As String
     Dim r As String
     On Error Resume Next
-    r = "pages=" & mCount & " up=" & mUp & " busy=" & mBusy & " stale=" & mStale & " failed=" & mFailed & " cur=" & mCur
-    r = r & " top=" & CStr(mTop) & " host=" & CStr(mHost) & " hooked=" & Not (mApp Is Nothing)
+    r = "pages=" & mCount & " up=" & BoolText(mUp) & " busy=" & BoolText(mBusy) & " stale=" & BoolText(mStale) & " failed=" & BoolText(mFailed) & " cur=" & mCur
+    r = r & " top=" & CStr(mTop) & " host=" & CStr(mHost) & " hooked=" & BoolText(Not (mApp Is Nothing))
     If mUp Then
         If mEngine = 1 Then
             r = r & " | " & ModernDiag()
@@ -739,7 +754,17 @@ End Function
 
 Private Sub ShowOverlay(ByVal hTop As LongPtr, ByVal hHost As LongPtr, ByVal n As Long, ByVal x As Long, ByVal y As Long, ByVal w As Long, ByVal h As Long)
     Dim fresh As Boolean, i As Long
-    If mEngine = 0 Then DecideEngine
+    If mEngine = 0 Then
+        DecideEngine
+        ' The engine needs a moment to start, and the show may be over by then (its window is gone, and the end
+        ' of the show found no host to close): nothing is shown, and the next show chooses its engine again.
+        If IsWindow(hHost) = 0 Then
+            If mEngine = 1 Then WvStop
+            mEngine = 0
+            LogIt "no-window"
+            Exit Sub
+        End If
+    End If
     If mEngine = 1 Then
         ' (False = the modern engine could not make its first view: the classic engine takes over below)
         If ShowModern(hTop, hHost, n, x, y, w, h) Then Exit Sub
@@ -849,7 +874,7 @@ Public Sub InlineShowEnded(ByVal why As String)
         EndModern why
         Exit Sub
     End If
-    LogIt "end(" & why & ") busy=" & mBusy & " formAlive=" & (IsWindow(frmInline.FormHwnd) <> 0)
+    LogIt "end(" & why & ") busy=" & BoolText(mBusy) & " formAlive=" & BoolText(IsWindow(frmInline.FormHwnd) <> 0)
     mAbort = True
     frmInline.HideNow
     frmInline.Detach
@@ -1320,6 +1345,7 @@ Private Function ShowModern(ByVal hTop As LongPtr, ByVal hHost As LongPtr, ByVal
         mEndLater = False
         mAbort = False
         mCur = 0
+        mWarm = 0
         mUp = True
         LogIt "modern up"
     End If
@@ -1363,6 +1389,31 @@ Private Function ShowModern(ByVal hTop As LongPtr, ByVal hHost As LongPtr, ByVal
         End If
     End If
     If mWvState(n) = 2 Then
+        ' A view that was hidden needs 2 to 5 frames for its first picture: changing pages at once left the box
+        ' empty (black) for that long at every slide change. So while a page is on screen, the next one first draws
+        ' itself beside the box, where nobody sees it; the two change places when it says it has drawn ("warm"),
+        ' or after 0.4 s.
+        If mWarm <> 0 And mWarm <> n Then
+            If mWarm <> mCur Then WvVisible mWarm, False
+            mWarm = 0
+        End If
+        If n <> mCur And mWvShown And mCur >= 1 And mCur <= mCount And Not moved Then
+            If mWarm <> n Then
+                mWarm = n
+                mWarmOk = False
+                mWarmT = Timer
+                FitView n, mBoxWv
+                WvPlace n, mWvW + 64, mWvW, mWvH
+                WvVisible n, True
+                WvPost n, "warm"
+                LogIt "warm " & n
+                Exit Function
+            ElseIf Not mWarmOk Then
+                If WarmAge() < 0.4 Then Exit Function
+                LogIt "warm-late " & n
+            End If
+        End If
+        mWarm = 0
         If moved Or n <> mCur Then FitView n, mBoxWv
         If n <> mCur Then
             WvVisible n, True
@@ -1389,8 +1440,17 @@ Private Function ShowModern(ByVal hTop As LongPtr, ByVal hHost As LongPtr, ByVal
     End If
 End Function
 
+Private Function WarmAge() As Single
+    WarmAge = Timer - mWarmT
+    If WarmAge < 0 Then WarmAge = WarmAge + 86400!
+End Function
+
 Private Sub HideModern()
     On Error Resume Next
+    If mWarm <> 0 Then
+        If mWarm <> mCur Then WvVisible mWarm, False
+        mWarm = 0
+    End If
     If mWvShown Then
         If mCur >= 1 And mCur <= mCount Then
             WvPost mCur, "hide"
@@ -1421,7 +1481,8 @@ Private Sub StartView(ByVal n As Long)
     If mAbort Then Exit Sub
     mWvSeq(n) = mWvSeq(n) + 1
     nm = "p" & n & "_" & mWvRun & "_" & mWvSeq(n) & ".html"
-    p = WriteModernFile(nm, PageDoc(n, True))
+    ' (with the picture of the PowerPoint shapes that lie above the page on its slide, when there are any)
+    p = WriteModernFile(nm, WithOver(PageDoc(n, True), OverText(n)))
     If Len(p) = 0 Then
         LogIt "wv-file-fail " & n
         mWvState(n) = -1
@@ -1521,7 +1582,8 @@ Private Sub EvictViews(ByVal keep As Long)
 End Sub
 
 ' Called by modWv2 when a page sends a message (window.chrome.webview.postMessage("command\nargument")).
-' Commands: ready | vp (viewport) | err (script errors) | tick | key<code> | next | prev | goto<slide number> | save
+' Commands: ready | vp (viewport) | err (script errors) | tick | key<code> | next | prev | goto<slide number> | save |
+' shapes (a description of elements to draw on a slide, see modShapes)
 Public Sub InlineWvMsg(ByVal page As Long, ByVal c As String, ByVal a As String)
     Dim t As Single, k As Long, ssw As SlideShowWindow
     On Error GoTo Fail
@@ -1542,6 +1604,12 @@ Public Sub InlineWvMsg(ByVal page As Long, ByVal c As String, ByVal a As String)
         CheckFit page, a
     ElseIf c = "err" Then
         mWvErr(page) = Left$(Replace(Replace(Replace(Replace(a, "[", "("), "]", ")"), "{", "("), "}", ")"), 500)
+    ElseIf c = "warm" Then
+        ' the page that waits beside the box has drawn itself: it may take the place of the page on screen
+        If page = mWarm And Not mWarmOk Then
+            mWarmOk = True
+            If Not mAbort Then InlineSync "warm"
+        End If
     ElseIf page <> mCur Then
         ' only the page on screen may steer the show
     ElseIf Left$(c, 3) = "key" Then
@@ -1554,6 +1622,14 @@ Public Sub InlineWvMsg(ByVal page As Long, ByVal c As String, ByVal a As String)
         If Not mShowPres Is Nothing Then
             WriteState mShowPres, page, a
             mTouched(page) = True
+        End If
+    ElseIf c = "shapes" Then
+        ' the answer goes back to the page as a message ("shapes:ok slide=3 shapes=12 ..." or "shapes:SHAPES-...")
+        k = 0
+        WvPost page, "shapes:" & PageAddShapes(page, a, k)
+        ' the slide that got them shows a page that is running: its picture of the shapes above it is made again
+        If k >= 1 And k <= mCount Then
+            If mWvState(k) = 2 Then WvPost k, "over:" & OverText(k)
         End If
     ElseIf c = "next" Then
         ForwardKey 39
@@ -1574,11 +1650,359 @@ Fail:
     LogIt "wvmsg-err " & Err.Number & " " & Err.Description
 End Sub
 
-' Writes a page file of this show into its own temp folder (%TEMP%\ppthtml_<process>_m), UTF-8.
-Private Function WriteModernFile(ByVal nm As String, ByVal html As String) As String
-    Dim b() As Byte, f As Integer, p As String
+' ------------------------------------------------------------------ shapes (the drawing itself is in modShapes)
+
+' The page on screen asked for PowerPoint shapes (pptHtml.addShapes): a description of elements, drawn on
+'   "to": "here"   the slide of the page, measured on its HTML area and put right above it (the default)
+'   "to": "new"    a new blank slide right after the slide of the page
+'   "to": 3        that slide
+' A page may ask 300 times in a show and get 60 new slides; its pictures must be data: addresses.
+' shown: the page of the slide that got the shapes (0 = that slide has no page, or nothing was drawn).
+Private Function PageAddShapes(ByVal page As Long, ByVal json As String, ByRef shown As Long) As String
+    Dim spec As Collection, why As String, pres As Presentation, sld As Slide, own As Slide, area As Shape, dest As String, k As Long
+    Dim ssw As SlideShowWindow, aL As Single, aT As Single, aW As Single, aH As Single, r As String
     On Error GoTo Fail
-    If Len(html) = 0 Then Exit Function
+    mShapeCalls = mShapeCalls + 1
+    If mShapeCalls > 300 Then
+        PageAddShapes = "SHAPES-LIMIT too many calls in this show"
+        Exit Function
+    End If
+    If Len(json) > 30000000 Then
+        PageAddShapes = "SHAPES-LIMIT the description is too large"
+        Exit Function
+    End If
+    Set pres = mShowPres
+    If pres Is Nothing Then
+        Set ssw = FindShow()
+        If Not ssw Is Nothing Then Set pres = ssw.Presentation
+    End If
+    If pres Is Nothing Then
+        PageAddShapes = "SHAPES-NOPRES"
+        Exit Function
+    End If
+    why = JsonRead(json, spec)
+    If Len(why) > 0 Then
+        PageAddShapes = "SHAPES-JSON " & why
+        Exit Function
+    End If
+    Set own = PageSlide(pres, page)
+    If own Is Nothing Then
+        PageAddShapes = "SHAPES-NOSLIDE"
+        Exit Function
+    End If
+    dest = LCase$(JStr(spec, "to", "here"))
+    If dest = "new" Then
+        If mShapeSlides >= 60 Then
+            PageAddShapes = "SHAPES-LIMIT too many new slides in this show"
+            Exit Function
+        End If
+        Set sld = ShapesSlide(pres, -own.SlideIndex, JStr(spec, "bg"))
+        If Not sld Is Nothing Then mShapeSlides = mShapeSlides + 1
+    ElseIf dest = "here" Or Len(dest) = 0 Then
+        Set sld = own
+        Set area = own.Shapes(AREA_NAME)
+        aL = area.Left
+        aT = area.Top
+        aW = area.Width
+        aH = area.Height
+    Else
+        k = CLng(Val(dest))
+        If k >= 1 And k <= pres.Slides.Count Then Set sld = pres.Slides(k)
+    End If
+    If sld Is Nothing Then
+        PageAddShapes = "SHAPES-NOSLIDE " & dest
+        Exit Function
+    End If
+    r = ShapesDraw(sld, spec, aL, aT, aW, aH, False, SHAPES_MAX_PAGE, area)
+    LogIt "shapes " & page & " " & Left$(r, 90)
+    If Left$(r, 3) = "ok " Then shown = CLng(Val(sld.Tags(TAG_PAGE)))
+    PageAddShapes = r
+    Exit Function
+Fail:
+    PageAddShapes = "SHAPES-ERR " & Err.Number & " " & Err.Description
+    LogIt "shapes-err " & Err.Number & " " & Err.Description
+End Function
+
+' HTML -> PowerPoint (scripts\html2shapes.ps1): runs "js" in page n of the running show (modern engine). Its value
+' must be a description of elements (the page reader assets\kit\kit-shapes.js makes one from the page as the
+' browser laid it out); it is drawn as PowerPoint shapes on a slide of an open presentation.
+'   presName   "" = the deck of the show; otherwise the name or full name of an open presentation
+'   slideNo    1.. = that slide; 0 = a new slide at the end; -N = a new slide after slide N.
+'              With presName "": 0 = the slide of the page itself, on its HTML area and right above it
+'   aL..aH     area of the slide to fill, in points (nothing = the whole slide)
+'   pagePic    pictures of the page (the browser's own), separated by | (see ShapesDraw): what the page reader
+'              could not rebuild as a shape is cut out of them
+' Returns "ok slide=N shapes=N ..." or a line that starts with SHAPES-.
+Public Function InlineHtml_PageShapes(ByVal n As Long, ByVal js As String, ByVal presName As String, ByVal slideNo As Long, Optional ByVal aL As Single = 0, Optional ByVal aT As Single = 0, Optional ByVal aW As Single = 0, Optional ByVal aH As Single = 0, Optional ByVal pagePic As String = "") As String
+    Dim json As String, spec As Collection, why As String, pres As Presentation, sld As Slide, area As Shape, ssw As SlideShowWindow
+    On Error GoTo Fail
+    If mEngine <> 1 Or Not mUp Or n < 1 Or n > mCount Then
+        InlineHtml_PageShapes = "SHAPES-NOPAGE"
+        Exit Function
+    End If
+    json = WvEval(n, js, 40)
+    If Left$(json, 1) <> "{" Then
+        InlineHtml_PageShapes = "SHAPES-EVAL " & Left$(json, 300)
+        Exit Function
+    End If
+    why = JsonRead(json, spec)
+    If Len(why) > 0 Then
+        InlineHtml_PageShapes = "SHAPES-JSON " & why
+        Exit Function
+    End If
+    If JHas(spec, "error") Then
+        InlineHtml_PageShapes = "SHAPES-PAGE " & Left$(JStr(spec, "error"), 400)
+        Exit Function
+    End If
+    If Len(presName) = 0 Then
+        Set pres = mShowPres
+        If pres Is Nothing Then
+            Set ssw = FindShow()
+            If Not ssw Is Nothing Then Set pres = ssw.Presentation
+        End If
+        If Not pres Is Nothing And slideNo = 0 Then
+            Set sld = PageSlide(pres, n)
+            If Not sld Is Nothing Then
+                Set area = sld.Shapes(AREA_NAME)
+                aL = area.Left
+                aT = area.Top
+                aW = area.Width
+                aH = area.Height
+            End If
+        End If
+    Else
+        Set pres = ShapesPres(presName)
+    End If
+    If pres Is Nothing Then
+        InlineHtml_PageShapes = "SHAPES-NOPRES " & presName
+        Exit Function
+    End If
+    If sld Is Nothing Then Set sld = ShapesSlide(pres, slideNo, JStr(spec, "bg"))
+    If sld Is Nothing Then
+        InlineHtml_PageShapes = "SHAPES-NOSLIDE " & CStr(slideNo)
+        Exit Function
+    End If
+    InlineHtml_PageShapes = ShapesDraw(sld, spec, aL, aT, aW, aH, False, SHAPES_MAX, area, pagePic)
+    Exit Function
+Fail:
+    InlineHtml_PageShapes = "SHAPES-ERR " & Err.Number & " " & Err.Description
+End Function
+
+' ------------------------------------------------------------------ shapes over the page
+
+' PowerPoint shapes that lie above an HTML area - a logo, a note, an arrow, elements a page added with
+' pptHtml.addShapes - would not be seen during the show: the live page is a window of its own on top of the
+' slide. So they are drawn into one picture (PNG, see-through around them) that the page shows over itself; the
+' pointer goes through it to the page. Modern engine only.
+'
+' Shape.Export writes shapes with everything that belongs to them (outline, shadow, glow), so where such a
+' picture lies on the slide does not follow from the shapes alone. A box that is not seen (no fill, no outline)
+' is exported with them, for a moment: it holds all of them (and no more), so the picture is that box. When the picture comes
+' out larger than the box, something reached further than estimated, and the box is made much larger once.
+' (Measured: ScaleWidth w gives w / slide width x 4/3 pixels per point, ScaleHeight the same for the height;
+' the size is rounded up; the export mode changes nothing.)
+'
+' Returns "" (nothing lies above the area; or the deck has the tag HtmlOver = "0", which switches this off) or
+' "file|left|top|width|height": the picture (in the folder of the page files of this show) and where it lies,
+' in percent of the HTML area.
+Private Function OverText(ByVal n As Long) As String
+    Dim pres As Presentation, sld As Slide, area As Shape, shp As Shape, box As Shape, rg As Object
+    Dim idx() As Variant, cnt As Long, i As Long, z As Long, was As Long, pass As Long, changed As Boolean
+    Dim aL As Double, aT As Double, aW As Double, aH As Double
+    Dim uL As Double, uT As Double, uR As Double, uB As Double
+    Dim l As Double, t As Double, r As Double, b As Double, pad As Double, bw As Double, bh As Double
+    Dim sw As Double, sh As Double, k As Double, kx As Double, ky As Double, scw As Long, sch As Long
+    Dim f As String, nm As String, pw As Long, ph As Long, rc As RECT_T, fits As Boolean
+    On Error GoTo Fail
+    Set pres = mShowPres
+    If pres Is Nothing Then Exit Function
+    If pres.Tags("HtmlOver") = "0" Then Exit Function
+    Set sld = PageSlide(pres, n)
+    If sld Is Nothing Then Exit Function
+    Set area = sld.Shapes(AREA_NAME)
+    z = area.ZOrderPosition
+    If z >= sld.Shapes.Count Then Exit Function
+    aL = area.Left
+    aT = area.Top
+    aW = area.Width
+    aH = area.Height
+    If aW < 1 Or aH < 1 Then Exit Function
+    ReDim idx(0 To sld.Shapes.Count - z)
+    For i = z + 1 To sld.Shapes.Count
+        Set shp = sld.Shapes(i)
+        If OverTakes(shp) Then
+            OverReach shp, l, t, r, b
+            If r > aL + 0.5 And l < aL + aW - 0.5 And b > aT + 0.5 And t < aT + aH - 0.5 Then
+                If cnt = 0 Then
+                    uL = l
+                    uT = t
+                    uR = r
+                    uB = b
+                Else
+                    If l < uL Then uL = l
+                    If t < uT Then uT = t
+                    If r > uR Then uR = r
+                    If b > uB Then uB = b
+                End If
+                idx(cnt) = i
+                cnt = cnt + 1
+            End If
+        End If
+    Next i
+    If cnt = 0 Then Exit Function
+    ReDim Preserve idx(0 To cnt)
+    ' as sharp as the show: pixels of the show window per point of the slide
+    sw = pres.PageSetup.SlideWidth
+    sh = pres.PageSetup.SlideHeight
+    If mHost <> 0 Then
+        If GetClientRect(mHost, rc) <> 0 Then
+            k = (rc.Right - rc.Left) / sw
+            If (rc.Bottom - rc.Top) / sh < k Then k = (rc.Bottom - rc.Top) / sh
+        End If
+    End If
+    If k <= 0 Then k = 2
+    If k < 1 Then k = 1
+    If k > 6 Then k = 6
+    mOverSeq = mOverSeq + 1
+    nm = "ov" & CStr(n) & "_" & mWvRun & "_" & CStr(mOverSeq) & ".png"
+    f = ModernFolder()
+    If Len(f) = 0 Then Exit Function
+    f = f & "\" & nm
+    was = pres.Saved
+    changed = True
+    For pass = 1 To 2
+        If pass = 2 Then pad = 420
+        bw = uR - uL + 2 * pad
+        bh = uB - uT + 2 * pad
+        ' (not more than about 24 million pixels)
+        kx = k
+        If bw * bh * kx * kx > 24000000# Then kx = Sqr(24000000# / (bw * bh))
+        scw = CLng(kx * sw * 0.75)
+        sch = CLng(kx * sh * 0.75)
+        If scw < 16 Then scw = 16
+        If sch < 16 Then sch = 16
+        kx = scw / sw * 4 / 3
+        ky = sch / sh * 4 / 3
+        Set box = sld.Shapes.AddShape(1, CSng(uL - pad), CSng(uT - pad), CSng(bw), CSng(bh))
+        box.Fill.Visible = msoFalse
+        box.Line.Visible = msoFalse
+        box.Shadow.Visible = msoFalse
+        idx(cnt) = box.ZOrderPosition
+        If Len(Dir$(f)) > 0 Then Kill f
+        ' (late bound: Export is a hidden member of the shape range; 2 = PNG)
+        Set rg = sld.Shapes.Range(idx)
+        rg.Export f, 2, scw, sch
+        Set rg = Nothing
+        box.Delete
+        Set box = Nothing
+        fits = False
+        If PngSize(f, pw, ph) Then
+            If pw <= -Int(-bw * kx) + 2 And ph <= -Int(-bh * ky) + 2 Then fits = True
+        End If
+        If fits Then Exit For
+        LogIt "over " & n & " larger than its box (" & pw & "x" & ph & "), pass " & pass
+    Next pass
+    pres.Saved = was
+    changed = False
+    If Not fits Then
+        LogIt "over-skip " & n
+        Exit Function
+    End If
+    OverText = nm & "|" & Pct((uL - pad - aL) / aW) & "|" & Pct((uT - pad - aT) / aH) & "|" & Pct(pw / kx / aW) & "|" & Pct(ph / ky / aH)
+    LogIt "over " & n & " shapes=" & cnt & " " & pw & "x" & ph
+    Exit Function
+Fail:
+    LogIt "over-err " & n & " " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    If Not box Is Nothing Then box.Delete
+    If changed Then pres.Saved = was
+    OverText = ""
+End Function
+
+' A shape that is seen in the show: visible, and not a placeholder nobody filled.
+Private Function OverTakes(ByVal shp As Shape) As Boolean
+    On Error GoTo No
+    If shp.Visible <> msoTrue Then Exit Function
+    If shp.Name = AREA_NAME Then Exit Function
+    If shp.Type = 14 Then
+        If shp.HasTextFrame Then
+            If Not shp.TextFrame.HasText Then Exit Function
+        End If
+    End If
+    OverTakes = True
+No:
+End Function
+
+' How far a shape reaches on the slide, with what belongs to it: its box when turned, and an estimate of its
+' outline, shadow, glow, reflection and depth. (Too small an estimate is noticed after the export.)
+Private Sub OverReach(ByVal shp As Shape, ByRef l As Double, ByRef t As Double, ByRef r As Double, ByRef b As Double)
+    Dim w As Double, h As Double, cx As Double, cy As Double, a As Double, bw As Double, bh As Double, e As Double, big As Double
+    On Error Resume Next
+    w = shp.Width
+    h = shp.Height
+    cx = shp.Left + w / 2
+    cy = shp.Top + h / 2
+    a = shp.Rotation * 3.14159265358979 / 180
+    bw = Abs(w * Cos(a)) + Abs(h * Sin(a))
+    bh = Abs(w * Sin(a)) + Abs(h * Cos(a))
+    big = w
+    If h > big Then big = h
+    e = 8
+    If shp.Line.Visible = msoTrue Then e = e + 5 * shp.Line.Weight
+    If shp.Shadow.Visible = msoTrue Then e = e + Abs(shp.Shadow.OffsetX) + Abs(shp.Shadow.OffsetY) + 2 * shp.Shadow.Blur + big * 0.1
+    e = e + 2 * shp.Glow.Radius
+    If shp.Reflection.Type <> 0 Then e = e + h + 30
+    If shp.ThreeD.Visible = msoTrue Then e = e + big * 0.5 + Abs(shp.ThreeD.Depth)
+    If shp.Type = 6 Then e = e + 40
+    Err.Clear
+    l = cx - bw / 2 - e
+    t = cy - bh / 2 - e
+    r = cx + bw / 2 + e
+    b = cy + bh / 2 + e
+End Sub
+
+' Width and height of a PNG file, read from its head.
+Private Function PngSize(ByVal f As String, ByRef w As Long, ByRef h As Long) As Boolean
+    Dim b(0 To 23) As Byte, ff As Integer
+    On Error GoTo Fail
+    w = 0
+    h = 0
+    If Len(Dir$(f)) = 0 Then Exit Function
+    If FileLen(f) < 24 Then Exit Function
+    ff = FreeFile
+    Open f For Binary Access Read As #ff
+    Get #ff, , b
+    Close #ff
+    ff = 0
+    If b(1) <> 80 Or b(2) <> 78 Or b(3) <> 71 Then Exit Function
+    w = CLng(b(16)) * 16777216 + CLng(b(17)) * 65536 + CLng(b(18)) * 256& + CLng(b(19))
+    h = CLng(b(20)) * 16777216 + CLng(b(21)) * 65536 + CLng(b(22)) * 256& + CLng(b(23))
+    PngSize = (w > 0 And h > 0)
+    Exit Function
+Fail:
+    On Error Resume Next
+    If ff <> 0 Then Close #ff
+End Function
+
+' A share as percent, written with a point whatever the language of the PC ("-.5" is read by the page as -0.5).
+Private Function Pct(ByVal v As Double) As String
+    Pct = Trim$(Str$(Round(v * 100, 4)))
+End Function
+
+' The page document with the picture of the shapes above it handed over (window.__ihOver; the page code shows it).
+Private Function WithOver(ByVal doc As String, ByVal ov As String) As String
+    Dim p As Long
+    WithOver = doc
+    If Len(ov) = 0 Then Exit Function
+    p = InStr(1, doc, HEAD_MARK, vbBinaryCompare)
+    If p = 0 Then Exit Function
+    WithOver = Left$(doc, p + Len(HEAD_MARK) - 1) & "<script>window.__ihOver=""" & ov & """;</script>" & Mid$(doc, p + Len(HEAD_MARK))
+End Function
+
+' The temp folder of the page files of this show (%TEMP%\ppthtml_<process>_m); "" when it cannot be made.
+Private Function ModernFolder() As String
+    Dim p As String
+    On Error GoTo Fail
     If Len(mWvFolder) = 0 Then
         p = Environ$("TEMP")
         If Len(p) = 0 Then p = Environ$("TMP")
@@ -1588,7 +2012,20 @@ Private Function WriteModernFile(ByVal nm As String, ByVal html As String) As St
         If Len(Dir$(p, vbDirectory)) = 0 Then MkDir p
         mWvFolder = p
     End If
-    p = mWvFolder & "\" & nm
+    ModernFolder = mWvFolder
+    Exit Function
+Fail:
+    ModernFolder = ""
+End Function
+
+' Writes a page file of this show into its own temp folder (%TEMP%\ppthtml_<process>_m), UTF-8.
+Private Function WriteModernFile(ByVal nm As String, ByVal html As String) As String
+    Dim b() As Byte, f As Integer, p As String
+    On Error GoTo Fail
+    If Len(html) = 0 Then Exit Function
+    p = ModernFolder()
+    If Len(p) = 0 Then Exit Function
+    p = p & "\" & nm
     If Not Utf8Bytes(html, b) Then Exit Function
     If Len(Dir$(p)) > 0 Then Kill p
     f = FreeFile
@@ -1661,7 +2098,7 @@ End Function
 Private Function ModernDiag() As String
     Dim r As String, i As Long, st As String
     On Error Resume Next
-    r = "engine=modern box=" & CStr(mBoxWv) & " mode=4 shown=" & mWvShown & " cur=" & mCur & " place=" & mWvX & "," & mWvY & " " & mWvW & "x" & mWvH
+    r = "engine=modern box=" & CStr(mBoxWv) & " mode=4 shown=" & BoolText(mWvShown) & " cur=" & mCur & " place=" & mWvX & "," & mWvY & " " & mWvW & "x" & mWvH
     For i = 1 To mCount
         Select Case mWvState(i)
             Case 2: st = "alive,hooked"
@@ -1673,13 +2110,14 @@ Private Function ModernDiag() As String
         If Len(mWvErr(i)) > 0 Then r = r & " ERR{" & mWvErr(i) & "}"
         r = r & "]"
     Next i
-    ModernDiag = r
+    ' answers of pages that came after the host had stopped waiting for them (a page that was busy for long)
+    ModernDiag = r & " late=" & WvLate
 End Function
 
 ' The slide show is over (modern engine): stills of edited pages, then everything of the engine goes.
 Private Sub EndModern(ByVal why As String)
     On Error Resume Next
-    LogIt "end(" & why & ") modern busy=" & mBusy
+    LogIt "end(" & why & ") modern busy=" & BoolText(mBusy)
     mAbort = True
     HideModern
     mHost = 0

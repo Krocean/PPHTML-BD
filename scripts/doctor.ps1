@@ -1,14 +1,24 @@
 param(
-  [switch]$Full    # also build a one-page presentation from the kit and run it as a hidden slide show (about a minute)
+  [switch]$Full,   # also build a one-page presentation from the kit and run it as a hidden slide show (about a minute)
+  [int]$QueueWaitSec = -1   # -Full only: how long to wait for the turn when another ppt-html command is using the hidden PowerPoint
+                            # (default 240, or the environment variable PPTHTML_QUEUE_WAIT); after that: BUSY, exit code 75
 )
 # Tells whether this PC can use the skill, and how much of it. Reads only: nothing is installed or changed.
 # Every line starts with OK, NOTE (works, with a limit) or PROBLEM (a part will not work), followed by what it means.
-# Exit codes: 0 the skill can be used here; 3 it cannot; 1 unexpected error.
+# Exit codes: 0 the skill can be used here; 3 it cannot; 1 unexpected error;
+# 75 (-Full only) BUSY: another ppt-html command was using the hidden PowerPoint for longer than -QueueWaitSec; nothing was started.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }   # PowerShell 7 (pwsh): lib\common.ps1 has said what to run instead
 . (Join-Path $PSScriptRoot 'lib\edge.ps1')
 . (Join-Path $PSScriptRoot 'lib\fonts.ps1')
 Initialize-Console
+if ($Full) {
+  # the full test uses the hidden PowerPoint: it takes its turn like every command that does (lib\common.ps1, Enter-HdQueue)
+  $queue = Enter-HdQueue $QueueWaitSec 'doctor.ps1 -Full'
+  if (-not $queue.Got) { Say $queue.Message; exit 75 }
+  if ($queue.Message) { Say $queue.Message }
+}
 $script:bad = 0; $script:limits = 0
 function Ok([string]$s) { Say "OK       $s" }
 function Note([string]$s) { $script:limits++; Say "NOTE     $s" }
@@ -84,6 +94,11 @@ try {
   if ($edge) { Ok "Edge works as the build tool ($($edge.Browser)): pictures of the pages as the modern engine draws them, font embedding, the converted copies for the classic engine and the check of the web version are available."; Stop-EdgeTool }
   else { Note "No build browser ($(Get-EdgeWhyNot)). Presentations can then only be built for the classic engine: pages written for IE11 (the design kit and its example pages are) build as before; modern pages are not converted, fonts are not embedded, the web version is not opened for a check." }
 
+  # ---- Python: only for the copy of each page that keeps the same .pptm live in PowerPoint for Mac
+  $py = Find-Python
+  if ($py) { Ok "Python $($py.Version) ($($py.Exe)): presentations built here are also live in PowerPoint for Mac." }
+  else { Note 'Python 3.9 or later was not found: presentations built here are live on Windows only (on a Mac the slides show their pictures). Install Python, or set the environment variable PPTHTML_PYTHON to a python.exe, to make them live on a Mac as well.' }
+
   # ---- fonts
   $idx = Get-FontIndex
   foreach ($fam in 'Noto Sans KR', 'Noto Serif KR') {
@@ -109,8 +124,10 @@ try {
     else {
       $outFile = Join-Path $work 'doctor.pptm'
       $log = Join-Path $work 'doctor-build.txt'
+      # this process has the turn for the hidden PowerPoint: the build it starts must not wait for its own parent
+      $env:PPTHTML_QUEUE_HELD = [string]$PID
       $p = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'html2ppt.ps1') + '"'), '-Html', ('"' + (Join-Path $script:HdSkill 'assets\templates\kpi.html') + '"'), '-Out', ('"' + $outFile + '"'), '-Web') -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput $log
-      $tail = @(); try { $tail = @(Get-Content -LiteralPath $log -Encoding UTF8 | Where-Object { $_ -match 'slide 1:|fallback|checked in Edge|DONE|FAILED|WARNING|ERROR' }) } catch {}
+      $tail = @(); try { $tail = @(Get-Content -LiteralPath $log -Encoding UTF8 | Where-Object { $_ -match 'slide 1:|browser''s own picture|window capture misses|slow to load|stutters|Smoothness|fallback|checked in Edge|DONE|FAILED|WARNING|ERROR' }) } catch {}
       if ($p.ExitCode -eq 0) { Ok 'Full test passed: the page was live in a real (hidden) slide show (the line below names the engine) and the web version ran in Edge.' }
       elseif ($p.ExitCode -eq 4) { Note 'Full test: the presentation was built, but the live page was not seen in the slide show on this PC (macro setting or security software). Presentations built here still work on other PCs.' }
       else { Problem "Full test failed (exit code $($p.ExitCode)). Log: $log" }
@@ -127,5 +144,5 @@ try {
   $exit = 1
   Say "FAILED: $($_.Exception.Message)"
   Say $_.ScriptStackTrace
-} finally { try { Stop-EdgeTool } catch {} }
+} finally { try { Stop-EdgeTool } catch {}; $env:PPTHTML_QUEUE_HELD = $null; Exit-HdQueue }
 exit $exit

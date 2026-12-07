@@ -11,6 +11,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $skill = Split-Path -Parent $PSScriptRoot
 . (Join-Path $skill 'scripts\lib\common.ps1')
+if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }
 . (Join-Path $skill 'scripts\lib\pages.ps1')
 Initialize-Console
 $exit = 0

@@ -26,6 +26,53 @@ namespace ImgKit
             }
         }
 
+        // Like Small, but of one part of the picture only.
+        static byte[] SmallPart(Bitmap src, Rectangle part, int w, int h)
+        {
+            using (var b = new Bitmap(w, h, PixelFormat.Format24bppRgb))
+            {
+                using (var g = Graphics.FromImage(b)) { g.InterpolationMode = InterpolationMode.HighQualityBilinear; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.DrawImage(src, new Rectangle(0, 0, w, h), part, GraphicsUnit.Pixel); }
+                var data = b.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb);
+                var buf = new byte[data.Stride * h];
+                Marshal.Copy(data.Scan0, buf, 0, buf.Length);
+                b.UnlockBits(data);
+                var outp = new byte[w * h * 3];
+                for (int y = 0; y < h; y++) Buffer.BlockCopy(buf, y * data.Stride, outp, y * w * 3, w * 3);
+                return outp;
+            }
+        }
+
+        // How much two pictures of the same page differ: "differingCells|totalCells|similarity" (cells of a 16 x 9 grid
+        // whose mean difference per channel is above 12 of 255; similarity 0-100). For pictures taken by two different
+        // means a moment apart: the capture of the slide show window (a) and the browser's own picture (b).
+        // When a has another shape than b (the slide is shown with bars above and below, or left and right, of it),
+        // the middle part of a that has the shape of b is compared.
+        public static string Differ(string a, string b)
+        {
+            using (var ia = (Bitmap)Image.FromFile(a))
+            using (var ib = (Bitmap)Image.FromFile(b))
+            {
+                const int W = 320, H = 180, CX = 16, CY = 9;
+                var part = new Rectangle(0, 0, ia.Width, ia.Height);
+                double ra = ia.Width / (double)ia.Height, rb = ib.Width / (double)ib.Height;
+                if (ra < rb * 0.99) { int hh = Math.Min(ia.Height, (int)Math.Round(ia.Width / rb)); part = new Rectangle(0, (ia.Height - hh) / 2, ia.Width, hh); }
+                else if (ra > rb * 1.01) { int ww = Math.Min(ia.Width, (int)Math.Round(ia.Height * rb)); part = new Rectangle((ia.Width - ww) / 2, 0, ww, ia.Height); }
+                byte[] pa = SmallPart(ia, part, W, H), pb = Small(ib, W, H);
+                long total = 0; var cell = new long[CX * CY];
+                for (int y = 0; y < H; y++)
+                    for (int x = 0; x < W; x++)
+                    {
+                        int o = (y * W + x) * 3;
+                        int d = Math.Abs(pa[o] - pb[o]) + Math.Abs(pa[o + 1] - pb[o + 1]) + Math.Abs(pa[o + 2] - pb[o + 2]);
+                        total += d; cell[(y * CY / H) * CX + (x * CX / W)] += d;
+                    }
+                double sim = 100.0 - (total / (double)(W * H * 3 * 255)) * 100.0;
+                int per = (W / CX) * (H / CY) * 3, differing = 0;
+                for (int i = 0; i < cell.Length; i++) if (cell[i] / (double)per > 12.0) differing++;
+                return string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}|{1}|{2:F1}", differing, CX * CY, sim);
+            }
+        }
+
         // A small JPEG of a picture, as base64 (for the slide picker inside the pages).
         public static string Thumb(string file, int width, long quality)
         {

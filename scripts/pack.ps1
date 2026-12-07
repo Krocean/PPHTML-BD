@@ -8,17 +8,20 @@ param(
 # Exit codes: 0 done; 1 error.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }   # PowerShell 7 (pwsh): lib\common.ps1 has said what to run instead
 Initialize-Console
 $exit = 0
 try {
   Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
   $skill = $script:HdSkill
   $strings = Read-JsonFile (Join-Path $skill 'assets\strings.json')
-  $dest = if ($Out) { Resolve-UserPath $Out (Get-Location).Path } else { (Get-Location).Path }
+  $dest = if ($Out) { Resolve-UserPath $Out (Get-Location).ProviderPath } else { (Get-Location).ProviderPath }
   if (-not (Test-Path -LiteralPath $dest)) { New-Item -ItemType Directory -Force $dest | Out-Null }
   $work = New-WorkDir 'pack'
   $zipTmp = Join-Path $work 'ppt-html.zip'
-  $skip = @('(^|\\)\.git(\\|$)', '(^|\\)__pycache__\\', '^dev\\(node_modules|out)\\', '^dev\\package-lock\.json$', '\.(bak|tmp|log)$')
+  # .claude\ (work folders of coding sessions, a second copy of the whole skill among them), .playwright-mcp\ (page
+  # snapshots a browser tool leaves) and .DS_Store are of the developer's PC, not of the skill. .claude-plugin\ stays.
+  $skip = @('(^|\\)\.git(\\|$)', '(^|\\)\.claude\\', '^\.playwright-mcp\\', '(^|\\)\.DS_Store$', '(^|\\)__pycache__\\', '^dev\\(node_modules|out)\\', '^dev\\package-lock\.json$', '\.(bak|tmp|log)$')
   if ($NoFonts) { $skip += '^assets\\fonts\\.*\.(ttf|otf)$' }
   $files = @(Get-ChildItem -LiteralPath $skill -Recurse -File | Where-Object {
     $rel = $_.FullName.Substring($skill.Length).TrimStart('\')

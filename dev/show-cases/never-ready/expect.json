@@ -1,0 +1,16 @@
+{
+  "what": "pages that never tell PowerPoint they are ready are reported with what to look for, not as a PC that is too busy",
+  "exit": 4,
+  "notLive": [1, 2, 3, 4],
+  "says": [
+    "never told PowerPoint that it is ready (\"wv-go 1\" without \"wv-ready 1\" in the host log)",
+    "The page itself answers",
+    "did not run",
+    "note: slide 4: the page engine was given the page",
+    "Its view holds the error page of the engine instead of the page"
+  ],
+  "neverSays": [
+    "too busy",
+    "was visited a second time"
+  ]
+}

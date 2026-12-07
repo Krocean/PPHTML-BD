@@ -1,0 +1,70 @@
+/* Frame-time probe of scripts\smooth.ps1. A test action (eval) puts it into a page of the hidden slide show, so the
+   page source is never changed, and it does nothing until a test calls it:
+     __ihPerf.run('idle' | 'sweep' | 'scroll', ms)   and, when ms have passed:   __ihPerf.read()
+   idle   = the page left alone
+   sweep  = a pointer moving all over the page: pointermove and mousemove (and over / out when it enters another
+            element) are sent to whatever lies under it. Script handlers see them; CSS :hover does not react.
+   scroll = the tallest scrolling box moved to its end and back (6000 px at most)
+   Result: "<mode> <fps>fps max<longest frame, ms> s25:<frames over 25 ms> s42:<frames over 42 ms> n<frames>",
+           then "range<px>" or "noscroll" for scroll, then "lite" when the design kit had switched the motion of
+           the page off (class ph-lite on the html element: the numbers are then those of a page standing still),
+           then "cut" when read() came before the run had ended
+           (the page drew no frame for a long while: the wait is counted as one frame).
+   Plain ES5 and no line comments: smooth.ps1 folds this file into one line. */
+(function () {
+  var P = { r: null, cur: null };
+  function fin(c, cut) {
+    var d = c.d, n, sum = 0, mx = 0, s25 = 0, s42 = 0, i, lite = /(^|\s)ph-lite(\s|$)/.test(document.documentElement.className);
+    if (cut) { d.push(performance.now() - c.last); }
+    n = d.length;
+    for (i = 0; i < n; i++) { sum += d[i]; if (d[i] > mx) { mx = d[i]; } if (d[i] > 25) { s25++; } if (d[i] > 42) { s42++; } }
+    P.r = c.mode + ' ' + (n && sum > 0 ? (1000 * n / sum).toFixed(1) : '0.0') + 'fps max' + Math.round(mx) + ' s25:' + s25 + ' s42:' + s42 + ' n' + n + (c.extra ? ' ' + c.extra : '') + (lite ? ' lite' : '') + (cut ? ' cut' : '');
+    P.cur = null;
+  }
+  function scroller() {
+    var best = document.scrollingElement || document.documentElement, bestS = best.scrollHeight - best.clientHeight;
+    var all = document.querySelectorAll('*'), i, e, s, o;
+    for (i = 0; i < all.length; i++) {
+      e = all[i]; s = e.scrollHeight - e.clientHeight;
+      if (s > bestS + 40 && s > 200 && e.clientHeight > 300) { o = window.getComputedStyle(e).overflowY; if (o === 'auto' || o === 'scroll') { best = e; bestS = s; } }
+    }
+    return bestS > 200 ? { el: best, range: bestS } : null;
+  }
+  function ev(el, type, x, y) {
+    var o = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, screenX: x, screenY: y, view: window, pointerId: 1, pointerType: 'mouse', isPrimary: true };
+    try { el.dispatchEvent(type.charAt(0) === 'p' ? new PointerEvent(type, o) : new MouseEvent(type, o)); } catch (e) {}
+  }
+  P.run = function (mode, ms) {
+    ms = ms || 3000;
+    var c = { mode: mode, d: [], extra: '', last: 0 }, t0 = 0, k = 0, W = window.innerWidth, H = window.innerHeight, sc = null, lastEl = null, x = 0, y = 0;
+    if (mode === 'scroll') { sc = scroller(); c.extra = sc ? 'range' + Math.round(sc.range) : 'noscroll'; }
+    P.r = null; P.cur = c; c.last = performance.now();
+    function tick(t) {
+      var u, el, p;
+      if (P.cur !== c) { return; }
+      if (!t0) { t0 = t; }
+      if (k > 2) { c.d.push(t - c.last); }
+      c.last = t; k++; u = (t - t0) / ms;
+      if (mode === 'sweep') {
+        x = W * (0.5 + 0.44 * Math.sin(u * 9.42)); y = H * (0.5 + 0.40 * Math.sin(u * 15.7 + 1));
+        el = document.elementFromPoint(x, y) || document.body;
+        if (el !== lastEl) { if (lastEl) { ev(lastEl, 'pointerout', x, y); ev(lastEl, 'mouseout', x, y); } ev(el, 'pointerover', x, y); ev(el, 'mouseover', x, y); lastEl = el; }
+        ev(el, 'pointermove', x, y); ev(el, 'mousemove', x, y);
+      } else if (mode === 'scroll' && sc) {
+        p = u < 0.5 ? u * 2 : (1 - u) * 2; if (p < 0) { p = 0; }
+        sc.el.scrollTop = Math.min(sc.range, 6000) * p;
+      }
+      if (t - t0 < ms) { window.requestAnimationFrame(tick); return; }
+      if (mode === 'scroll' && sc) { sc.el.scrollTop = 0; }
+      if (lastEl) { ev(lastEl, 'pointerout', x, y); ev(lastEl, 'mouseout', x, y); }
+      fin(c, false);
+    }
+    window.requestAnimationFrame(tick);
+    return mode;
+  };
+  P.read = function () {
+    if (P.cur) { fin(P.cur, true); }
+    return P.r || 'not started';
+  };
+  window.__ihPerf = P;
+})();

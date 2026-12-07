@@ -1,5 +1,24 @@
 # Dot-source (entry scripts). Work folders, the hidden PowerPoint instance, child scripts, delivery of results.
 # Plain ASCII on purpose (see hd_core.ps1).
+
+# This skill runs in Windows PowerShell 5.1 (powershell.exe) only. PowerShell 6 and later (pwsh) has no powershell.exe
+# in $PSHOME, which starts the child scripts, and no System.Web.Extensions, so a run there could only fail later and
+# without naming the cause. Instead one line is printed here, before anything is done, that holds the command to run.
+# The command is not started from here: the arguments would have to be put together a second time.
+# "exit" in a dot-sourced file ends only that file and the script that dot-sourced it goes on (measured in 5.1), so
+# this block returns and every entry script ends itself on the line after its dot-source of this file:
+#   if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }
+# In Windows PowerShell both do nothing.
+if ($PSVersionTable.PSEdition -eq 'Core') {
+  try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false) } catch {}
+  $started = [string]$MyInvocation.ScriptName   # the script that dot-sources this file: the one that was started
+  if (-not $started) { $started = '<the script>' }
+  $what = 'FAILED: ppt-html runs in Windows PowerShell 5.1 (powershell.exe) only, and this is PowerShell ' + [string]$PSVersionTable.PSVersion + ' (pwsh). Nothing was done. '
+  if ($IsWindows -eq $false) { $what += 'This is not Windows: build here with Python as references/mac-powerpoint.md says (python3 scripts/portable_pptm.py).' }
+  else { $what += 'Start it again like this, with the same arguments after it: powershell -NoProfile -ExecutionPolicy Bypass -File "' + $started + '"' }
+  [Console]::Out.WriteLine($what)
+  return
+}
 . (Join-Path $PSScriptRoot 'hd_core.ps1')
 
 $script:Utf8NoBom = New-Object Text.UTF8Encoding($false)
@@ -40,7 +59,7 @@ function Initialize-HtmlPrep {
 function New-VbaProject([string]$OutFile) {
   if (-not ('OleKit.VbaProj' -as [type])) { Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $script:HdScripts 'cs\VbaKit.cs'))) }
   $src = Join-Path $script:HdScripts 'vba'
-  $mods = @('modInline.bas', 'modWv2.bas', 'clsAppEvents.cls', 'clsDomBridge.cls', 'frmInline.frm')
+  $mods = @('modInline.bas', 'modWv2.bas', 'modShapes.bas', 'clsAppEvents.cls', 'clsDomBridge.cls', 'frmInline.frm')
   foreach ($m in $mods) {
     $t = [IO.File]::ReadAllText((Join-Path $src $m))
     foreach ($ch in $t.ToCharArray()) { if ([int]$ch -gt 127) { throw "VBA source $m contains a non-ASCII character" } }
@@ -74,9 +93,146 @@ function Find-PowerPointExe {
   return $null
 }
 
+# Runs one program hidden and waits for it (no console window, nothing printed, no endless wait).
+# Returns @{ Code; Out } or $null when it could not be started or did not end in time.
+function Invoke-Quiet([string]$Exe, [string]$Arguments, [int]$TimeoutMs = 20000) {
+  $p = $null
+  try {
+    $psi = New-Object Diagnostics.ProcessStartInfo
+    $psi.FileName = $Exe; $psi.Arguments = $Arguments
+    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+    $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
+    $p = [Diagnostics.Process]::Start($psi)
+    $out = $p.StandardOutput.ReadToEndAsync(); $err = $p.StandardError.ReadToEndAsync()
+    if (-not $p.WaitForExit($TimeoutMs)) { try { $p.Kill() } catch {}; return $null }
+    $p.WaitForExit()
+    return @{ Code = $p.ExitCode; Out = [string]$out.Result }
+  } catch { return $null }
+  finally { if ($p) { try { $p.Dispose() } catch {} } }
+}
+
+# Python 3.9 or later, for the scripts that also store each page for PowerPoint for Mac (native_slides.py).
+# Looked for in this order: the environment variable PPTHTML_PYTHON (full path of a python.exe); py.exe,
+# python.exe and python3.exe on PATH (every hit: the Microsoft Store alias in WindowsApps answers to the name
+# without being a Python); a Python that uv keeps ("uv python find", which downloads nothing).
+# Returns @{ Exe; Args; Version } or $null. Nothing is installed or changed.
+function Find-Python {
+  $probe = '-c "import sys; print(int(sys.version_info >= (3, 9)), sys.version.split()[0])"'
+  $candidates = @()
+  # quotes around the value are taken off: cmd keeps them (set PPTHTML_PYTHON="C:\...\python.exe"), and the path was
+  # then not found and passed over without a word
+  $given = ([string]$env:PPTHTML_PYTHON).Trim().Trim('"').Trim()
+  if ($given) { $candidates += , @($given, '') }
+  foreach ($name in 'py.exe', 'python.exe', 'python3.exe') {
+    foreach ($c in @(Get-Command $name -CommandType Application -All -ErrorAction SilentlyContinue)) {
+      $candidates += , @([string]$c.Source, $(if ($name -eq 'py.exe') { '-3' } else { '' }))
+    }
+  }
+  $uv = Get-Command 'uv.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($uv) {
+    $found = Invoke-Quiet ([string]$uv.Source) 'python find --no-python-downloads ">=3.9"'
+    if ($found -and $found.Code -eq 0) {
+      $path = @(([string]$found.Out) -split "`r?`n" | Where-Object { $_.Trim() })
+      if ($path.Count -gt 0) { $candidates += , @($path[-1].Trim(), '') }
+    }
+  }
+  $seen = @{}
+  foreach ($c in $candidates) {
+    $exe = [string]$c[0]; $pre = [string]$c[1]
+    $key = ($exe + '|' + $pre).ToLowerInvariant()
+    if ($seen.ContainsKey($key)) { continue }
+    $seen[$key] = $true
+    if (-not (Test-Path -LiteralPath $exe)) { continue }
+    $run = Invoke-Quiet $exe (($pre + ' ' + $probe).Trim())
+    if (-not $run -or $run.Code -ne 0) { continue }
+    $words = @(([string]$run.Out).Trim() -split '\s+')
+    if ($words.Count -ge 2 -and $words[0] -eq '1') {
+      $pyArgs = @(); if ($pre) { $pyArgs = @($pre) }
+      return @{ Exe = $exe; Args = $pyArgs; Version = $words[1] }
+    }
+  }
+  return $null
+}
+
+# ---- one hidden PowerPoint per PC: the commands that use it take turns ---------------------------------------
+# The queue is a named mutex. (A wrapper around this skill that queues by itself must use another name: with the
+# same name, a command started inside the wrapper would wait for the wrapper for ever.)
+$script:HdQueueName = 'ppt-html-hidden-powerpoint'
+$script:HdQueue = $null          # the mutex, while this process holds it
+function Get-HdQueueNoteFile { return (Join-Path (Join-Path (Get-HdRoot) 'hd') 'queue.txt') }
+# How long a command waits for its turn: -QueueWaitSec when given (0 or more), else PPTHTML_QUEUE_WAIT, else 240 s.
+function Get-HdQueueWait([int]$Given = -1) {
+  if ($Given -ge 0) { return $Given }
+  if ([string]$env:PPTHTML_QUEUE_WAIT -match '^\s*(\d+)\s*$') { return [int]$Matches[1] }
+  return 240
+}
+# Takes the turn for the hidden PowerPoint. Returns an object:
+#   Got      $true = this command may use the hidden PowerPoint now (call Exit-HdQueue when done)
+#   Waited   seconds it waited
+#   Message  when Got is $false: the BUSY line (the caller prints it, starts nothing and exits with code 75);
+#            when it had to wait: the "note: waited ..." line; otherwise ''
+# A mutex left behind by a command that was killed counts as free. A command started by another command of the
+# skill that already holds the turn (PPTHTML_QUEUE_HELD = that process) does not wait for its own parent.
+function Enter-HdQueue([int]$WaitSec = -1, [string]$What = '') {
+  $held = 0; if ([string]$env:PPTHTML_QUEUE_HELD -match '^\d+$') { $held = [int]$env:PPTHTML_QUEUE_HELD }
+  if ($held -gt 0 -and $held -ne $PID -and (Get-Process -Id $held -ErrorAction SilentlyContinue)) {
+    return [pscustomobject]@{ Got = $true; Waited = 0; Message = '' }
+  }
+  $wait = Get-HdQueueWait $WaitSec
+  $m = New-Object Threading.Mutex($false, $script:HdQueueName)
+  $got = $false
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  try { $got = $m.WaitOne([TimeSpan]::FromSeconds($wait)) }
+  catch {
+    $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }
+    if ($e -is [Threading.AbandonedMutexException]) { $got = $true } else { try { $m.Dispose() } catch {}; throw }
+  }
+  $waited = [int][Math]::Round($sw.Elapsed.TotalSeconds)
+  if (-not $got) {
+    try { $m.Dispose() } catch {}
+    return [pscustomobject]@{ Got = $false; Waited = $waited; Message = "BUSY: another ppt-html command is using the hidden PowerPoint (waited $waited s). Nothing was started. Run the same command again." }
+  }
+  $script:HdQueue = $m
+  # who has the turn, for 'hd.ps1 status' (a convenience only: the mutex is what counts)
+  try {
+    $nf = Get-HdQueueNoteFile; $nd = Split-Path -Parent $nf
+    if (-not (Test-Path -LiteralPath $nd)) { New-Item -ItemType Directory -Force $nd | Out-Null }
+    [IO.File]::WriteAllText($nf, ("{0} (process {1}, since {2})" -f $(if ($What) { $What } else { 'a ppt-html command' }), $PID, (Get-Date -Format 'HH:mm:ss')), $script:Utf8NoBom)
+  } catch {}
+  return [pscustomobject]@{ Got = $true; Waited = $waited; Message = $(if ($waited -ge 1) { "note: waited $waited s for another ppt-html command" } else { '' }) }
+}
+# Gives the turn back (does nothing when this process does not hold it).
+function Exit-HdQueue {
+  if (-not $script:HdQueue) { return }
+  try { Remove-Item -LiteralPath (Get-HdQueueNoteFile) -Force -ErrorAction SilentlyContinue } catch {}
+  try { $script:HdQueue.ReleaseMutex() } catch {}
+  try { $script:HdQueue.Dispose() } catch {}
+  $script:HdQueue = $null
+}
+# '' when no other command has the turn right now; otherwise who has it (as far as that is known).
+function Get-HdQueueHolder {
+  $m = New-Object Threading.Mutex($false, $script:HdQueueName)
+  $free = $false
+  try { $free = $m.WaitOne(0) }
+  catch { $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }; if ($e -is [Threading.AbandonedMutexException]) { $free = $true } }
+  if ($free) { try { $m.ReleaseMutex() } catch {} }
+  try { $m.Dispose() } catch {}
+  if ($free) { return '' }
+  $who = ''; try { $who = [IO.File]::ReadAllText((Get-HdQueueNoteFile)).Trim() } catch {}
+  if (-not $who) { $who = 'another ppt-html command' }
+  return $who
+}
+
 # Starts the hidden PowerPoint instance (or reuses a running one). Returns 'started' or 'reused'; throws when it cannot.
 function Start-Hd([int]$WaitSec = 60) {
-  if (Get-HdPid) { try { [void](Get-HdApp); return 'reused' } catch {} }
+  if (Get-HdPid) {
+    try { [void](Get-HdApp); return 'reused' } catch {}
+    # There is an instance but it does not answer: usually the one of the command before, still closing.
+    # Give it a moment to go by itself, then end it, so that two instances never share the hidden desktop.
+    $gone = [Diagnostics.Stopwatch]::StartNew()
+    while ($gone.Elapsed.TotalSeconds -lt 8 -and (Get-HdPid)) { Start-Sleep -Milliseconds 400 }
+    if (Get-HdPid) { try { [void](Stop-Hd) } catch {} }
+  }
   $exe = Find-PowerPointExe
   if (-not $exe) { throw 'PowerPoint (the Windows desktop app) was not found on this PC.' }
   $dir = Join-Path (Get-HdRoot) 'hd'
@@ -194,7 +350,16 @@ function Invoke-HdChild {
   $logText = ''
   if (Test-Path -LiteralPath $log) { $logText = [IO.File]::ReadAllText($log, [Text.Encoding]::UTF8) }
   foreach ($f in $stderr, $stdout) {
-    if ((Test-Path -LiteralPath $f) -and (Get-Item -LiteralPath $f).Length -gt 0) { $logText += "`r`n" + [IO.File]::ReadAllText($f) }
+    if ((Test-Path -LiteralPath $f) -and (Get-Item -LiteralPath $f).Length -gt 0) {
+      # The child writes these two files in the code page of its own hidden console: the OEM code page of the PC (949
+      # on a Korean one), not UTF-8. An error that the system words in its own language came back as broken characters
+      # (measured: 57 of them in one message). When the text is not UTF-8 it is read in that code page.
+      $t = [IO.File]::ReadAllText($f)
+      if ($t.IndexOf([char]0xFFFD) -ge 0) {
+        try { $t = [Text.Encoding]::GetEncoding([int](Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Nls\CodePage' -Name OEMCP -ErrorAction Stop).OEMCP).GetString([IO.File]::ReadAllBytes($f)) } catch {}
+      }
+      $logText += "`r`n" + $t
+    }
   }
   $res = $null
   if (Test-Path -LiteralPath $result) { try { $res = Read-JsonFile $result } catch { $logText += "`r`nresult file unreadable: $($_.Exception.Message)" } }

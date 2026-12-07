@@ -1,0 +1,15 @@
+{
+  "what": "the late answer of a busy page is not taken for the answer of another page that is asked meanwhile",
+  "exit": 0,
+  "live": [1, 2],
+  "says": [
+    "eval: who() => this is page 1",
+    "eval: hold() => page 2 was asked this while page 1 answered late",
+    "eval: who() => this is page 2"
+  ],
+  "neverSays": [
+    "NOT LIVE",
+    "too busy",
+    "=> page 1 answers late"
+  ]
+}

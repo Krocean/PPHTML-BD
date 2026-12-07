@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import contextlib
 import hashlib
 import html
 from html.parser import HTMLParser
@@ -57,7 +58,7 @@ def data_uri(kind, data):
 # has no interactive content blocks: the VBA project, the ribbon hook that starts it, the pages in a custom XML
 # part (urn:ppt-html:inline:v1), the deck tag InlineHtml and a slide tag HtmlPage per page. PowerPoint for Mac
 # runs the content blocks; the host code stays idle there (it is compiled for Windows only).
-VBA_SOURCES = ('modInline.bas', 'modWv2.bas', 'clsAppEvents.cls', 'clsDomBridge.cls', 'frmInline.frm')
+VBA_SOURCES = ('modInline.bas', 'modWv2.bas', 'modShapes.bas', 'clsAppEvents.cls', 'clsDomBridge.cls', 'frmInline.frm')
 HOST_NS = 'urn:ppt-html:inline:v1'
 HEAD_OPEN, HEAD_CLOSE, TAIL_OPEN, TAIL_CLOSE = '<!--ih:head-->', '<!--/ih:head-->', '<!--ih:tail-->', '<!--/ih:tail-->'
 XUA = '<meta http-equiv="X-UA-Compatible" content="IE=edge"><meta charset="utf-8">'
@@ -78,7 +79,8 @@ def _markup(doc):
     """The document with comments and the text of scripts and style sheets blanked out (same length)."""
     def blank(m):
         return ' ' * len(m[0]) if m[1] is None else m[1] + ' ' * (len(m[0]) - len(m[1]))
-    return re.sub(r'<!--[\s\S]*?(?:-->|$)|(<(script|style)\b[^>]*>)[\s\S]*?(?=</\2\s*>|$)', blank, doc, flags=re.I)
+    # The text of a script or style sheet is taken a run without "<" at a time: an embedded font is megabytes long.
+    return re.sub(r'<!--[\s\S]*?(?:-->|$)|(<(script|style)\b[^>]*>)[^<]*(?:<(?!/\2\s*>)[^<]*)*', blank, doc, flags=re.I)
 
 
 def windows_page(doc, deck):
@@ -158,6 +160,23 @@ CSS_TOKENS = re.compile(r'/\*[\s\S]*?\*/|@import\s+(?:' + CSS_STRING + r')|'
                         + CSS_URL.pattern + '|' + CSS_STRING, re.I)
 
 
+def read_text(path):
+    """A page, style sheet or script as text: UTF-8, with or without a signature. A file in another encoding
+    (Windows PowerShell 5.1 writes UTF-16 or the PC's own code page) is named instead of only a byte offset."""
+    try:
+        return path.read_text(encoding='utf-8-sig')
+    except UnicodeDecodeError:
+        raise ValueError(f'{path.name}: the file is not UTF-8 text; save it as UTF-8') from None
+
+
+def replace_hint(error):
+    """Added to the system's message when the finished file could not be put in place of an existing one: Windows
+    does not replace a file that a program holds open, and says only "Access is denied"."""
+    if os.name == 'nt' and isinstance(error, PermissionError) and getattr(error, 'filename2', None):
+        return ' (is the presentation open in PowerPoint? Close it there and run again)'
+    return ''
+
+
 def local_path(ref, parent, trail):
     u = urlsplit(ref)
     if u.scheme or u.netloc or u.path.startswith(('/', '\\')):
@@ -177,7 +196,7 @@ def resource(ref, parent, trail, mime=None):
     path = local_path(ref, parent, trail)
     kind = mime or mimetypes.guess_type(path.name)[0] or 'application/octet-stream'
     if kind == 'text/css':
-        raw = bundle_css(path.read_text(encoding='utf-8-sig'), path, trail | {path}).encode()
+        raw = bundle_css(read_text(path), path, trail | {path}).encode()
     else:
         raw = path.read_bytes()
     url = data_uri(kind, raw)
@@ -204,7 +223,7 @@ class PageReader(HTMLParser):
     def __init__(self, path):
         super().__init__(convert_charrefs=False)
         self.path = path
-        self.source = path.read_text(encoding='utf-8-sig')
+        self.source = read_text(path)
         self.starts = [0] + [m.end() for m in re.finditer('\n', self.source)]
         self.edits = []
         self.context = ''
@@ -236,7 +255,7 @@ class PageReader(HTMLParser):
                       not {'disabled', 'integrity', 'onload', 'onerror'}.intersection(fields))
         if ref and not ref.lower().startswith('data:') and (inline_script or inline_css):
             path = local_path(ref, self.path, {self.path})
-            content = path.read_text(encoding='utf-8-sig')
+            content = read_text(path)
             if inline_css:
                 content = bundle_css(content, path, {self.path, path})
                 tag_name, omit = 'style', {'href', 'rel', 'crossorigin', 'referrerpolicy'}
@@ -333,6 +352,18 @@ class PageReader(HTMLParser):
             chunks.extend((self.source[previous:start], value))
             previous = end
         return ''.join(chunks) + self.source[previous:]
+
+
+@contextlib.contextmanager
+def work_folder():
+    """A temporary folder for one build. A headless browser's helper processes can hold a profile file for a
+    moment after it quits (Windows, WinError 32 on a busy PC): the deck is written by then, so a folder that
+    cannot be removed is left behind instead of failing the build (Python 3.9 has no ignore_cleanup_errors)."""
+    temp = tempfile.mkdtemp(prefix='pphtml-')
+    try:
+        yield temp
+    finally:
+        shutil.rmtree(temp, ignore_errors=True)
 
 
 def chrome_path():
@@ -720,10 +751,7 @@ def main():
                   file=sys.stderr)
         # Every content block of PowerPoint for Mac shares one localStorage: saved state is kept per deck and slide.
         deck = uuid.uuid4().hex[:12]
-        # A headless browser's helper processes can hold a profile file for a moment after it quits (Windows,
-        # WinError 32 on a busy PC): the deck is written by then, so a leftover temp folder is no failure.
-        keep = {'ignore_cleanup_errors': True} if sys.version_info >= (3, 10) else {}
-        with tempfile.TemporaryDirectory(prefix='pphtml-', **keep) as temp:
+        with work_folder() as temp:
             folder = Path(temp).resolve()
             for n, source in enumerate(args.pages, 1):
                 page = PageReader(source.resolve())
@@ -744,7 +772,9 @@ def main():
                 if not args.no_fit:
                     # Checked and captured as shipped (at 1280x720 the stage is not scaled).
                     doc = fit_stage(doc)
-                title = NOT_XML.sub('', ''.join(page.title or page.headline)).strip() or source.stem
+                # A name from a Mac folder can be decomposed Hangul (NFD), which Windows shows as loose letters.
+                title = (NOT_XML.sub('', ''.join(page.title or page.headline)).strip()
+                         or unicodedata.normalize('NFC', source.stem))
                 if args.preview:
                     image = args.preview[n-1].read_bytes()
                     if not image.startswith(PNG):
@@ -780,7 +810,7 @@ def main():
             else:
                 deliver_static(base, args.out)
     except (OSError, ValueError, BadZipFile) as exc:
-        parser.exit(1, f'{parser.prog}: {exc}\n')
+        parser.exit(1, f'{parser.prog}: {exc}{replace_hint(exc)}\n')
     print(args.out.resolve())
 
 

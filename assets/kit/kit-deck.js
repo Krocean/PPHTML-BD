@@ -315,23 +315,29 @@
 
   /* ---------------------------------------------------------------- pen */
   function setPen(on) {
+    var down, move;
     if (on && editing) { setEdit(false); }
     penOn = on;
     if (on && !pen) {
       pen = PH.svg("svg", { "class": "ph-pen", width: docEl.clientWidth, height: docEl.clientHeight }, document.body);
       PH.svg("rect", { x: 0, y: 0, width: "100%", height: "100%", fill: "#000000", "fill-opacity": 0 }, pen);
-      PH.on(pen, "mousedown", function (e) {
+      down = function (e) {
         lastX = e.clientX; lastY = e.clientY; pts = lastX + "," + lastY + " " + (lastX + 0.1) + "," + lastY;
         stroke = PH.svg("polyline", { fill: "none", stroke: PH.color("accent"), "stroke-width": 3.5, "stroke-linecap": "round", "stroke-linejoin": "round", points: pts }, pen);
-        e.preventDefault();
-      });
-      PH.on(document, "mousemove", function (e) {
+      };
+      move = function (e) {
         if (!stroke) { return; }
         if (Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY) < 3) { return; }
         lastX = e.clientX; lastY = e.clientY; pts += " " + lastX + "," + lastY;
         stroke.setAttribute("points", pts);
-      });
+      };
+      PH.on(pen, "mousedown", function (e) { down(e); e.preventDefault(); });
+      PH.on(document, "mousemove", move);
       PH.on(document, "mouseup", function () { stroke = null; });
+      /* a finger on a touch screen: a drag sends touch events and no mouse events */
+      PH.on(pen, "touchstart", function (e) { down(e.touches[0]); e.preventDefault(); });
+      PH.on(pen, "touchmove", function (e) { move(e.touches[0]); e.preventDefault(); });
+      PH.on(pen, "touchend", function () { stroke = null; });
     }
     if (pen) { pen.style.display = on ? "block" : "none"; pen.setAttribute("width", docEl.clientWidth); pen.setAttribute("height", docEl.clientHeight); }
     if (penBtn) { PH.toggle(penBtn, "is-on", on); }
@@ -418,14 +424,18 @@
     }
   }
 
-  /* PH.deck({ dock: true, progress: true, edit: true, pen: true, autoNext: 0 }) */
+  /* PH.deck({ dock: true, progress: true, edit: true, pen: true, autoNext: 0 })
+     progress (the thin bar along the bottom that shows how far the deck is): on by default in a kit page; off by
+     default in a free page (<html class="ph-free">), where it reads as a slide frame around a web page.
+     { progress: true } / { progress: false } says it either way. */
   PH.deck = function (o) {
-    var p;
+    var p, bar;
     opts = o || {};
     deck = window.__ihDeck || (window.pptHtml && window.pptHtml.deck) || null;
     load();
     if (opts.dock !== false) { buildDock(); }
-    if (opts.progress !== false && deck && deck.total > 1) { p = PH.make("div", "ph-progress", null, document.body); p.style.width = (deck.n / deck.total * 100) + "%"; }
+    bar = opts.progress === true || (opts.progress !== false && !PH.has(docEl, "ph-free"));
+    if (bar && deck && deck.total > 1) { p = PH.make("div", "ph-progress", null, document.body); p.style.width = (deck.n / deck.total * 100) + "%"; }
     PH.onShow(function () {
       resetFrags();
       if (opts.autoNext > 0 && !PH.preloading()) { PH.wait(opts.autoNext * 1000, function () { PH.next(); }); }

@@ -99,10 +99,15 @@ namespace EdgeKit
             ws = new ClientWebSocket();
             try { ws.Options.Proxy = null; } catch { }
             ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(20);
-            if (!ws.ConnectAsync(new Uri(wsUrl), CancellationToken.None).Wait(Math.Max(3000, startTimeoutMs - (int)sw.ElapsedMilliseconds))) { Kill(); throw new Exception("could not connect to the browser's DevTools socket"); }
-            Send("Page.enable", null, 10000);
-            Send("Runtime.enable", null, 10000);
-            Send("Log.enable", null, 10000);
+            // a browser that started but cannot be driven (the socket is refused, or it does not answer) is not left running
+            try
+            {
+                if (!ws.ConnectAsync(new Uri(wsUrl), CancellationToken.None).Wait(Math.Max(3000, startTimeoutMs - (int)sw.ElapsedMilliseconds))) throw new Exception("could not connect to the browser's DevTools socket");
+                Send("Page.enable", null, 10000);
+                Send("Runtime.enable", null, 10000);
+                Send("Log.enable", null, 10000);
+            }
+            catch { Kill(); throw; }
         }
 
         static string Http(string url)
@@ -223,9 +228,11 @@ namespace EdgeKit
         {
             const int piece = 4 * 1024 * 1024;
             Eval("window[" + json.Serialize(name) + "] = []; void 0", false, timeoutMs);
-            for (int i = 0; i < text.Length; i += piece)
+            for (int i = 0, n; i < text.Length; i += n)
             {
-                var part = text.Substring(i, Math.Min(piece, text.Length - i));
+                n = Math.Min(piece, text.Length - i);
+                if (i + n < text.Length && char.IsHighSurrogate(text[i + n - 1])) n--;     // a character made of two units (an emoji) is not cut in two: each half would arrive as U+FFFD
+                var part = text.Substring(i, n);
                 Eval("window[" + json.Serialize(name) + "].push(" + json.Serialize(part) + "); void 0", false, timeoutMs);
             }
             Eval("window[" + json.Serialize(name) + "] = window[" + json.Serialize(name) + "].join(''); void 0", false, timeoutMs);
