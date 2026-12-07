@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   upgrade:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +39,7 @@ jobs:
     needs: upgrade
     # real PowerPoint only when the commit message asks for it ([pp]) or on a manual run
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pp]')
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -70,7 +70,7 @@ jobs:
 
   webkit:
     needs: upgrade
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
