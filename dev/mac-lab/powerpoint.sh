@@ -181,6 +181,24 @@ if [ -n "$hybrid" ] && [ -f "$hybrid" ]; then
     i=$((i + 1))
   done
 fi
+# A deck built on Windows from the files page (fetch, XMLHttpRequest, modules, a worker, import()): in the block
+# it has to show "ALL 6 OK" as it does in the slide show on Windows.
+files="${5:-}"
+if [ -n "$files" ] && [ -f "$files" ]; then
+  killall "Microsoft PowerPoint" >/dev/null 2>&1; sleep 6
+  defaults write com.microsoft.PowerPoint VisualBasicMacroExecutionState -string DisabledWithoutWarnings
+  log 'Windows-built deck of the files page'
+  $tools ppsm "$files" "$out/windows-files.ppsm"
+  open -a "$app" "$out/windows-files.ppsm"
+  sleep 45; shot 50-windows-files-page
+  for k in 1 2 3; do
+    state="$(osascript -l JavaScript "$here/ui.js" state 2>&1)"
+    log "state: $state"
+    case "$state" in dialog*) ui dismiss; sleep 8 ;; *) break ;; esac
+  done
+  sleep 10; shot 51-windows-files-page
+  key esc; sleep 2; key esc; sleep 4
+fi
 log 'processes at the end'
 ps -axo pid,comm | grep -iE 'powerpoint|webkit|webcontent|addin|webview' | grep -v grep | tee -a "$out/steps.log"
 log 'done'

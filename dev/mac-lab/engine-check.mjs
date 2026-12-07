@@ -21,6 +21,12 @@ const viewports = [{ width: 1280, height: 720 }, { width: 967, height: 742 }];
 fs.mkdirSync(out, { recursive: true });
 const pages = fs.readdirSync(folder).filter((f) => /^slide-\d+\.html$/.test(f)).sort();
 
+// The content block of PowerPoint for Mac has a policy of its own (a meta element in its document, read in the
+// lab on 2026-12-08 with 16.115.2): requests, scripts and workers from data: and blob: addresses are refused and
+// no text is run with eval. The pages that load files are run a second time under a policy like it.
+const POLICY = process.env.BLOCK_POLICY || "default-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:";
+const underPolicy = (html) => /id=(&quot;|")filesOut/.test(html) || html.includes('module probe: waiting');
+
 // What the example decks should show after the documented interactions. t is the page's own frame.
 const scenarios = [
   {
@@ -103,13 +109,14 @@ const report = [];
 for (const name of engines) {
   const browser = await playwright[name].launch();
   for (const viewport of viewports) {
-    for (const file of pages) {
-      const html = fs.readFileSync(path.join(folder, file), 'utf8');
+    for (const [file, policy] of pages.flatMap((f) => (underPolicy(fs.readFileSync(path.join(folder, f), 'utf8')) ? [[f, false], [f, true]] : [[f, false]]))) {
+      const html = (policy ? `<meta http-equiv="Content-Security-Policy" content="${POLICY}">` : '') + fs.readFileSync(path.join(folder, file), 'utf8');
       const context = await browser.newContext({ viewport, deviceScaleFactor: 1, locale: 'ko-KR' });
       const page = await context.newPage();
       const problems = [];
       page.on('pageerror', (e) => problems.push('error: ' + e.message));
-      page.on('console', (m) => { if (m.type() === 'error') problems.push('console: ' + m.text()); });
+      // under the policy the browser reports every request it refuses: those are what the run is about
+      page.on('console', (m) => { if (m.type() === 'error' && !(policy && /Content Security Policy|Content-Security-Policy|Refused to|violates/i.test(m.text()))) problems.push('console: ' + m.text()); });
       // The page itself is served from a stand-in origin; everything else is refused.
       await context.route('**/*', (route) => {
         const url = route.request().url();
@@ -131,7 +138,7 @@ for (const name of engines) {
       }));
       // The stage fills the width and keeps the canvas aspect (16:9 here), from the top.
       const fits = Math.abs(stage.width - viewport.width) <= 1 && Math.abs(stage.height - Math.round(viewport.width * 9 / 16)) <= 1;
-      const row = { engine: name, viewport, file, problems, stage, fits, ...env, scenarios: [] };
+      const row = { engine: name, viewport, file, policy, problems, stage, fits, ...env, scenarios: [] };
       for (const s of scenarios.filter((x) => x.applies(html))) {
         try {
           const result = await s.run(t, page);
@@ -143,10 +150,10 @@ for (const name of engines) {
           failed = true;
         }
       }
-      await page.screenshot({ path: path.join(out, `${name}-${viewport.width}-${file.replace('.html', '')}.png`) });
+      await page.screenshot({ path: path.join(out, `${name}-${viewport.width}-${file.replace('.html', '')}${policy ? '-policy' : ''}.png`) });
       if (problems.length || row.host !== 'native' || !fits) failed = true;
       report.push(row);
-      console.log(`${name} ${viewport.width}x${viewport.height} ${file}: host=${row.host} inner=${env.viewport} stage=${JSON.stringify(stage)} fits=${fits} problems=${problems.length} fonts=${[...new Set(env.fonts)].join('|')}` +
+      console.log(`${name} ${viewport.width}x${viewport.height} ${file}${policy ? ' UNDER THE POLICY OF THE BLOCK' : ''}: host=${row.host} inner=${env.viewport} stage=${JSON.stringify(stage)} fits=${fits} problems=${problems.length} fonts=${[...new Set(env.fonts)].join('|')}` +
         row.scenarios.map((s) => `\n  ${s.ok ? 'PASS' : 'FAIL'} ${s.name} ${JSON.stringify(s.result || s.error)}`).join('') +
         problems.map((p) => '\n  ' + p).join(''));
       await context.close();
