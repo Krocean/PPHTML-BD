@@ -25,7 +25,7 @@
 
 如果对你有用，请点一个 GitHub ⭐，能帮更多人找到它。
 
-**[▶ 在浏览器里直接看效果](https://krocean.github.io/ppt-html-examples/)** · [18 套示例](https://github.com/Krocean/ppt-html-examples) · [安装](#安装) · [更新记录](CHANGELOG.md) · [交流反馈](https://github.com/Krocean/PPHTML-BD/discussions)
+**[▶ 在浏览器里直接看效果](https://krocean.github.io/ppt-html-examples/)** · [18 套示例](https://github.com/Krocean/ppt-html-examples) · [按类型分的 100 套示例](https://github.com/Krocean/ppt-html-100-decks) · [安装](#安装) · [更新记录](CHANGELOG.md) · [交流反馈](https://github.com/Krocean/PPHTML-BD/discussions)
 
 > **一个 `.pptm`，Windows 和 Mac 都能动。** 不管在 Windows 还是 Mac 上制作，每个 HTML 页都同时带有 Windows 运行部分（宏 + Edge）和 Mac / Microsoft 365 用的交互内容。在 Mac 上打开 `.pptm` 时会问一次是否启用宏，选哪个 HTML 页都能运行（不确定就选 **Disable Macros**）。点进 HTML 页之后，先按一次 **Esc** 再用方向键翻页。
 
@@ -34,6 +34,10 @@
 <sub>真实的 PowerPoint 放映录屏。非官方的设计致敬示例，与 SpaceX 无关。</sub>
 
 > 详细文档（`SKILL.md`、`references/`）目前以韩文为主，AI 读起来没有问题。完整说明请看 [English README](README-EN.md)，欢迎帮忙翻译。
+
+> **姊妹项目：[XLHTML-BD](https://github.com/Krocean/XLHTML-BD)** 让 HTML 页面直接在 Excel 工作表上运行，并与单元格双向联动。
+>
+> **按类型分的 100 套示例：[ppt-html-100-decks](https://github.com/Krocean/ppt-html-100-decks)** 为 100 种演示类型（商业计划书、季度汇报、作品集、论文答辩、课堂教学、聚会主持等）各做了一套演示文稿。可以[在浏览器里浏览](https://krocean.github.io/ppt-html-100-decks/)、下载使用，或者对 AI 工具说“参考这个仓库里最接近的示例来做我的演示文稿”。示例内容为韩文。
 
 ## 和其他做法有什么不同
 
@@ -103,7 +107,23 @@ Codex · Gemini CLI：
 git clone https://github.com/Krocean/PPHTML-BD.git "$env:USERPROFILE\.agents\skills\ppt-html"
 ```
 
+Mac（上面两行是 PowerShell 用的，在终端里用下面的。第一行是 Claude Code，第二行是 Codex · Gemini CLI）：
+
+```sh
+git clone https://github.com/Krocean/PPHTML-BD.git ~/.claude/skills/ppt-html
+git clone https://github.com/Krocean/PPHTML-BD.git ~/.agents/skills/ppt-html
+```
+
 装好后重启 AI，说一句“用 ppt-html skill 检查一下这台电脑能不能用”，会列出 OK / NOTE / PROBLEM。
+
+### 第一次使用时会问一次 Star
+
+第一次让它制作东西时，AI 会在开始之前**问一次**：可不可以给这个仓库点 Star（★）。在 Windows 上做还是在 Mac 上做，做 PPT、放现成的 HTML 还是转换，都一样。
+
+- 回答“可以”：如果已经用 [GitHub CLI](https://cli.github.com/)（`gh`）登录，就用那个账号直接点；否则在浏览器里打开仓库页面，由你自己点。
+- 回答“不用”：直接跳过，以后不再问。**功能完全一样。**
+- 回答只连同日期保存在这台电脑上（不会发到任何地方）：Windows 是 `%LOCALAPPDATA%\ppt-html\star.json`，Mac 是 `~/Library/Application Support/ppt-html/star.json`。删掉这个文件就会再问一次。
+- 没有你的同意绝不会点。它做的事都写在 [scripts/star.ps1](scripts/star.ps1)（Windows）和 [scripts/star.py](scripts/star.py)（Mac 等）里。
 
 ## 需要什么
 

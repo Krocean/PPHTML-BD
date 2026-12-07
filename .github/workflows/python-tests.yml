@@ -1,5 +1,13 @@
-# The Mac/portable builder is plain Python: its tests need neither Windows nor PowerPoint.
-# The Windows VBA path needs a real PowerPoint and is checked by hand (doctor.ps1 -Full).
+# What GitHub can check without PowerPoint, on every push and pull request.
+#   test    The Mac/portable builder is plain Python: its tests need neither Windows nor PowerPoint.
+#   static  The Windows side (PowerShell 5.1, C# through Add-Type, the VBA sources) is parsed, compiled and
+#           linted by dev/check-static.ps1. Nothing of it runs.
+# The slide show itself needs a real PowerPoint and is checked by hand (doctor.ps1 -Full).
+#
+# A macOS job that ends "cancelled" with "The job was not acquired by Runner of type hosted" never started:
+# GitHub had no Apple-silicon runner free for it within its waiting time. That is not a failed test. Run the
+# failed jobs again (gh run rerun <run id> --failed). One of the two macOS jobs runs on an Intel runner so
+# that they do not both wait for the same kind of runner, and a newer push cancels the run of an older one.
 name: Python tests
 
 on:
@@ -9,6 +17,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     strategy:
@@ -17,11 +29,14 @@ jobs:
         include:
           # What a Mac has out of the box: /usr/bin/python3 (3.9) from the command line tools.
           - { os: macos-latest, python: system }
-          - { os: macos-latest, python: "3.13" }
+          # An Intel Mac.
+          - { os: macos-15-intel, python: "3.13" }
           - { os: ubuntu-latest, python: "3.13" }
           # A Western code page: Korean names must not break the console output.
           - { os: windows-latest, python: "3.13" }
     runs-on: ${{ matrix.os }}
+    # The five suites take about a minute. This limit counts from the start of the job, not the wait for a runner.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -38,5 +53,16 @@ jobs:
           "$py" -B dev/test_portable_pptm.py -v
           "$py" -B dev/test_upgrade_pptm.py -v
           "$py" -B dev/test_docs.py -v
+          "$py" -B dev/test_star.py -v
           # the page preparation of the Windows build (compiled by Windows PowerShell; skipped elsewhere)
           "$py" -B dev/test_html_prep.py -v
+
+  static:
+    # A Windows checkout has CRLF line ends, as most Windows users get them; the macOS and Linux jobs above read LF.
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Static check of the Windows side
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File dev\check-static.ps1

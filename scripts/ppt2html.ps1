@@ -15,6 +15,7 @@ param(
 # 75 BUSY: another ppt-html command was using the hidden PowerPoint for longer than -QueueWaitSec; nothing was started.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }   # PowerShell 7 (pwsh): lib\common.ps1 has said what to run instead
 . (Join-Path $PSScriptRoot 'lib\webdeck.ps1')
 . (Join-Path $PSScriptRoot 'lib\edge.ps1')
 . (Join-Path $PSScriptRoot 'lib\webcheck.ps1')
@@ -28,7 +29,7 @@ $hdStarted = $false
 $work = New-WorkDir 'ppt2html'
 $Res = [ordered]@{ ok = $false; out = ''; webCheck = $null; workDir = $work; slides = 0; livePages = 0; bytes = 0; warnings = @() }
 try {
-  $base = (Get-Location).Path
+  $base = (Get-Location).ProviderPath
   $deckPath = Resolve-UserPath $Deck $base
   if (-not (Test-Path -LiteralPath $deckPath)) { $exit = 3; throw "Presentation not found: $deckPath" }
   if (-not $Out) { $Out = [IO.Path]::ChangeExtension($deckPath, '.html') }
@@ -45,7 +46,9 @@ try {
     $srcDir = Join-Path $work 'src'
     New-Item -ItemType Directory -Force $srcDir | Out-Null
     $copyPath = Join-Path $srcDir ('deck' + [IO.Path]::GetExtension($deckPath))
-    & cmd.exe /d /c copy /Y /B $deckPath $copyPath | Out-Null
+    # The quotes are given here: PowerShell adds them only around a path with a space, and cmd cuts an unquoted path
+    # at & , ; = ^ (and runs what follows an & as a command).
+    & cmd.exe /d /c copy /Y /B ('"' + $deckPath + '"') ('"' + $copyPath + '"') | Out-Null
     if ((Test-Path -LiteralPath $copyPath) -and ((Get-Item -LiteralPath $copyPath).Length -eq (Get-Item -LiteralPath $deckPath).Length)) { $readPath = $copyPath }
   } catch {}
   if ($readPath -eq $deckPath) { Say "  note: could not make a working copy; reading the presentation itself" }

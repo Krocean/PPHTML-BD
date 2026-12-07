@@ -1,5 +1,24 @@
 # Dot-source (entry scripts). Work folders, the hidden PowerPoint instance, child scripts, delivery of results.
 # Plain ASCII on purpose (see hd_core.ps1).
+
+# This skill runs in Windows PowerShell 5.1 (powershell.exe) only. PowerShell 6 and later (pwsh) has no powershell.exe
+# in $PSHOME, which starts the child scripts, and no System.Web.Extensions, so a run there could only fail later and
+# without naming the cause. Instead one line is printed here, before anything is done, that holds the command to run.
+# The command is not started from here: the arguments would have to be put together a second time.
+# "exit" in a dot-sourced file ends only that file and the script that dot-sourced it goes on (measured in 5.1), so
+# this block returns and every entry script ends itself on the line after its dot-source of this file:
+#   if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }
+# In Windows PowerShell both do nothing.
+if ($PSVersionTable.PSEdition -eq 'Core') {
+  try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false) } catch {}
+  $started = [string]$MyInvocation.ScriptName   # the script that dot-sources this file: the one that was started
+  if (-not $started) { $started = '<the script>' }
+  $what = 'FAILED: ppt-html runs in Windows PowerShell 5.1 (powershell.exe) only, and this is PowerShell ' + [string]$PSVersionTable.PSVersion + ' (pwsh). Nothing was done. '
+  if ($IsWindows -eq $false) { $what += 'This is not Windows: build here with Python as references/mac-powerpoint.md says (python3 scripts/portable_pptm.py).' }
+  else { $what += 'Start it again like this, with the same arguments after it: powershell -NoProfile -ExecutionPolicy Bypass -File "' + $started + '"' }
+  [Console]::Out.WriteLine($what)
+  return
+}
 . (Join-Path $PSScriptRoot 'hd_core.ps1')
 
 $script:Utf8NoBom = New-Object Text.UTF8Encoding($false)
@@ -104,7 +123,10 @@ function Invoke-Quiet([string]$Exe, [string]$Arguments, [int]$TimeoutMs = 20000)
 function Find-Python {
   $probe = '-c "import sys; print(int(sys.version_info >= (3, 9)), sys.version.split()[0])"'
   $candidates = @()
-  if ($env:PPTHTML_PYTHON) { $candidates += , @([string]$env:PPTHTML_PYTHON, '') }
+  # quotes around the value are taken off: cmd keeps them (set PPTHTML_PYTHON="C:\...\python.exe"), and the path was
+  # then not found and passed over without a word
+  $given = ([string]$env:PPTHTML_PYTHON).Trim().Trim('"').Trim()
+  if ($given) { $candidates += , @($given, '') }
   foreach ($name in 'py.exe', 'python.exe', 'python3.exe') {
     foreach ($c in @(Get-Command $name -CommandType Application -All -ErrorAction SilentlyContinue)) {
       $candidates += , @([string]$c.Source, $(if ($name -eq 'py.exe') { '-3' } else { '' }))
@@ -332,7 +354,16 @@ function Invoke-HdChild {
   $logText = ''
   if (Test-Path -LiteralPath $log) { $logText = [IO.File]::ReadAllText($log, [Text.Encoding]::UTF8) }
   foreach ($f in $stderr, $stdout) {
-    if ((Test-Path -LiteralPath $f) -and (Get-Item -LiteralPath $f).Length -gt 0) { $logText += "`r`n" + [IO.File]::ReadAllText($f) }
+    if ((Test-Path -LiteralPath $f) -and (Get-Item -LiteralPath $f).Length -gt 0) {
+      # The child writes these two files in the code page of its own hidden console: the OEM code page of the PC (949
+      # on a Korean one), not UTF-8. An error that the system words in its own language came back as broken characters
+      # (measured: 57 of them in one message). When the text is not UTF-8 it is read in that code page.
+      $t = [IO.File]::ReadAllText($f)
+      if ($t.IndexOf([char]0xFFFD) -ge 0) {
+        try { $t = [Text.Encoding]::GetEncoding([int](Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Nls\CodePage' -Name OEMCP -ErrorAction Stop).OEMCP).GetString([IO.File]::ReadAllBytes($f)) } catch {}
+      }
+      $logText += "`r`n" + $t
+    }
   }
   $res = $null
   if (Test-Path -LiteralPath $result) { try { $res = Read-JsonFile $result } catch { $logText += "`r`nresult file unreadable: $($_.Exception.Message)" } }

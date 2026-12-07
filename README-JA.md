@@ -25,7 +25,7 @@ AI（Claude Code、OpenAI Codex、Gemini CLI）に「この内容を、クリッ
 
 役に立ったら GitHub の ⭐ をひとつお願いします。ほかの人がこのツールを見つける助けになります。
 
-**[▶ ブラウザですぐ見る](https://krocean.github.io/ppt-html-examples/)** · [サンプルデッキ 18 本](https://github.com/Krocean/ppt-html-examples) · [インストール](#インストール) · [変更履歴](CHANGELOG.md) · [使ってみた結果を共有](https://github.com/Krocean/PPHTML-BD/discussions)
+**[▶ ブラウザですぐ見る](https://krocean.github.io/ppt-html-examples/)** · [サンプルデッキ 18 本](https://github.com/Krocean/ppt-html-examples) · [ジャンル別サンプル 100 本](https://github.com/Krocean/ppt-html-100-decks) · [インストール](#インストール) · [変更履歴](CHANGELOG.md) · [使ってみた結果を共有](https://github.com/Krocean/PPHTML-BD/discussions)
 
 > **`.pptm` ひとつが Windows でも Mac でも動きます。** Windows で作っても Mac で作っても、すべての HTML スライドに Windows 用の実行部（マクロ + Edge）と、Mac・Microsoft 365 用の対話型コンテンツが一緒に入ります。Mac で `.pptm` を開くとマクロについて一度聞かれますが、どちらを選んでも HTML スライドは動きます（迷ったら **Disable Macros**）。HTML スライドをクリックしたあとは **Esc** を一度押してから矢印キーで進みます。
 
@@ -34,6 +34,10 @@ AI（Claude Code、OpenAI Codex、Gemini CLI）に「この内容を、クリッ
 <sub>実際の PowerPoint スライドショーの録画です。SpaceX とは無関係な非公式のデザインオマージュです。</sub>
 
 > 詳しい文書（`SKILL.md`、`references/`）は今のところ韓国語が中心ですが、AI はそのまま読めます。全体の説明は [English README](README-EN.md) をご覧ください。翻訳の協力も歓迎します。
+
+> **姉妹プロジェクト: [XLHTML-BD](https://github.com/Krocean/XLHTML-BD)** は、Excel のシートの上で HTML ページをそのまま動かし、セルと双方向につなぎます。
+>
+> **ジャンル別サンプル 100 本: [ppt-html-100-decks](https://github.com/Krocean/ppt-html-100-decks)** は、事業計画書、四半期報告、ポートフォリオ、論文審査、授業、集まりの進行など、発表のジャンル 100 種類を 1 本ずつ作ったサンプル集です。[ブラウザで一覧を見て](https://krocean.github.io/ppt-html-100-decks/)ダウンロードするか、AI ツールに「このリポジトリのいちばん近いサンプルを参考に作って」と頼めます。サンプルの内容は韓国語です。
 
 ## ほかの方法と何が違うのか
 
@@ -103,7 +107,23 @@ Codex · Gemini CLI：
 git clone https://github.com/Krocean/PPHTML-BD.git "$env:USERPROFILE\.agents\skills\ppt-html"
 ```
 
+Mac（上の 2 行は PowerShell 用です。ターミナルではこちら。1 行目が Claude Code、2 行目が Codex · Gemini CLI）：
+
+```sh
+git clone https://github.com/Krocean/PPHTML-BD.git ~/.claude/skills/ppt-html
+git clone https://github.com/Krocean/PPHTML-BD.git ~/.agents/skills/ppt-html
+```
+
 入れたら AI を再起動して「ppt-html skill でこの PC で使えるか点検して」と頼むと、OK / NOTE / PROBLEM の一覧が出ます。
+
+### 初めて使うときに Star を一度だけ伺います
+
+初めて何かを作ってほしいと頼むと、AI が作業を始める前に、このリポジトリに Star（★）を付けてよいか**一度だけ**尋ねます。Windows で作っても Mac で作っても、PPT の作成・既存の HTML の掲載・変換のどれでも同じです。
+
+- 「はい」の場合：[GitHub CLI](https://cli.github.com/)（`gh`）でログインしていればそのアカウントですぐに付け、そうでなければリポジトリのページをブラウザで開きます（ご自身で押します）。
+- 「いいえ」の場合：そのまま進み、二度と尋ねません。**機能は同じです。**
+- 回答は日付と一緒にこの PC にだけ残ります（どこにも送りません）。Windows は `%LOCALAPPDATA%\ppt-html\star.json`、Mac は `~/Library/Application Support/ppt-html/star.json` です。このファイルを消すともう一度尋ねます。
+- 許可なく付けることはありません。していることは [scripts/star.ps1](scripts/star.ps1)（Windows）と [scripts/star.py](scripts/star.py)（Mac など）でそのまま確認できます。
 
 ## 必要なもの
 

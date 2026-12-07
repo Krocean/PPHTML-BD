@@ -25,6 +25,24 @@ param([Parameter(Mandatory)][string]$ArgsFile)
 # After two visits in a row without a live page each further visit waits 5 s instead of 20 s, until a page is live
 # again: a stalled engine or PC is then reported in about two minutes instead of ten or more (result: deadRun = the
 # longest such run, per slide waitLimitSec).
+# A page may add a slide to the deck while it is tested (pptHtml.addShapes(.., "new") puts one right after its own
+# slide): every slide after it then has a higher number than when the test began. So the slide of a page is found
+# by its SlideID at every visit, while the result, the pictures and the test actions keep the numbers of the file
+# (result per slide: slideInShow = its number in the show at that visit, slidesAdded = what the deck grew by during
+# that visit; as a whole: slidesAtStart, slidesAtEnd). The file is not saved, so the .pptm keeps its slides.
+# Why a page is not live is named where it can be told (result per slide: why, whyInfo). A page of the modern engine
+# that was given to its view and never said "ready" is asked itself; the view answers for the document it holds:
+#   slide-gone    its slide is no longer in the deck
+#   not-shown     the show did not go to its slide
+#   elsewhere     the view holds another document than the page (a script sent it away, or the page did not open)
+#   not-finished  the page answers, but the block the build adds at its end did not run
+#   no-ready      the page answers and ran to its end, and its "ready" did not reach the host (yet)
+#   no-page       the view answers, but the page has not arrived in it: it still holds an empty document
+#   no-answer     the view does not answer: a script of the page that never returns, or a stalled engine
+# A visit counts as one that found no live page (deadRun: a stalled engine, a PC that is too busy) when nothing is
+# known, for no-page and no-answer, and for not-finished while the document is still loading. The others are faults
+# with a name. slide-gone, elsewhere and not-finished with a complete document are not cured by waiting: such a page
+# is not visited twice, and the test stops waiting for it as soon as it says so (it is asked after 8 s of silence).
 # When this script fails as a whole (result: error, stage, hostSide), the host side failed, never a page.
 # Maintenance hooks (environment variables, for testing the recovery): PPTHTML_TEST_SLOW=N (or "2,3") treats those
 # slides as not live on their first visit; PPTHTML_TEST_DEAD=N (or "2,3,4") on every visit;
@@ -92,6 +110,25 @@ function Shrink([string]$path, [int]$maxW) {
   return "${maxW}x$nh"
 }
 function PageEval([int]$page, [string]$js) { return [string](Invoke-HdMacro $app $pres 'InlineHtml_Eval' @($page, $js)) }
+# The number a slide has in the deck now (0 = it is gone). $t: slide = its number when the test began, id = its SlideID.
+function SlideNow($t) {
+  if ([int]$t.id -le 0) { return [int]$t.slide }
+  try { return [int]$pres.Slides.FindBySlideID([int]$t.id).SlideIndex } catch { return 0 }
+}
+# Asked of a page that was given to its view and never said "ready": is this the page at all (the block at its
+# start makes window.pptHtml; a view that has not taken the page in yet answers for an empty document, about:blank),
+# did the block at its end run (it marks the body), does the page hold the way to the host (kept by the block at
+# its start), how far is the document, and what is its address.
+$probeJs = '(function(){try{var b=document.body,o=String(location.origin||"");return "head="+(window.pptHtml?1:0)+" tail="+((b&&b.getAttribute("data-ih-ready")==="1")?1:0)+" way="+(window.__ihWv?1:0)+" state="+document.readyState+" at="+encodeURI(((o===""||o==="null")?location.protocol:o)+location.pathname).slice(0,90);}catch(e){return "error "+e.message;}})()'
+# The reason such an answer gives (see the header; '' = no answer that can be read) ...
+function WhyOf([string]$said) {
+  if ($said -notmatch '^head=([01]) tail=([01]) way=[01] state=(\w+) at=(\S*)$') { return '' }
+  if ($Matches[1] -eq '0') { if ($Matches[4] -match '^about:') { return 'no-page' }; return 'elsewhere' }
+  if ($Matches[2] -eq '1') { return 'no-ready' }
+  return 'not-finished'
+}
+# ... and whether waiting can still cure it ($info: the answer of the page)
+function WhyIsFinal([string]$why, [string]$info) { return ($why -eq 'slide-gone' -or $why -eq 'elsewhere' -or ($why -eq 'not-finished' -and $info -match ' state=complete ')) }
 # "fps|longest frame ms|frames over 34 ms|frames" -> object (or $null when the page has no counter)
 function ReadFps([int]$page) {
   $r = PageEval $page 'window.__ihFps ? window.__ihFps(0) : ""'
@@ -151,8 +188,9 @@ try {
   $targets = @()
   for ($i = 1; $i -le $pres.Slides.Count; $i++) {
     $tag = ''; try { $tag = [string]$pres.Slides.Item($i).Tags.Item('HtmlPage') } catch {}
-    if ($tag) { $targets += [pscustomobject]@{ slide = $i; page = [int]$tag } }
+    if ($tag) { $sid = 0; try { $sid = [int]$pres.Slides.Item($i).SlideID } catch {}; $targets += [pscustomobject]@{ slide = $i; page = [int]$tag; id = $sid } }
   }
+  $slidesAtStart = [int]$pres.Slides.Count; $slideCount = $slidesAtStart
   if ($A.only) { $only = @($A.only | ForEach-Object { [int]$_ }); $targets = @($targets | Where-Object { $only -contains $_.slide }) }
   $showType = 1; if ($A.showType) { $showType = [int]$A.showType }
   $maxW = 1600; if ($A.maxShotWidth) { $maxW = [int]$A.maxShotWidth }
@@ -170,14 +208,21 @@ try {
   $results = @(); $firstLive = 0.0
   # the slides to visit, in order; a slide that is not live in time is put at the end once more (second = $true)
   $visits = New-Object Collections.ArrayList
-  foreach ($t0 in $targets) { [void]$visits.Add([pscustomobject]@{ slide = $t0.slide; page = $t0.page; second = $false; since = $null; index = -1 }) }
+  foreach ($t0 in $targets) { [void]$visits.Add([pscustomobject]@{ slide = $t0.slide; page = $t0.page; id = $t0.id; second = $false; since = $null; index = -1 }) }
   $revisits = 0
   $deadRun = 0; $deadMax = 0     # visits in a row that found no live page (now, and the longest such run)
+  $mute = 0                      # pages in a row that were asked why they are not live and did not answer
   for ($vi = 0; $vi -lt $visits.Count; $vi++) {
     $t = $visits[$vi]
     $stage = "showing slide $($t.slide)$(if ($t.second) { ' (second visit)' })"
-    try { if ($w.View.Slide.SlideIndex -ne $t.slide) { $w.View.GotoSlide($t.slide) } } catch { $w.View.GotoSlide($t.slide) }
-    $ie = $null; $status = ''
+    # where the slide is now: a page tested before this one may have added slides in front of it (see the header)
+    $now = SlideNow $t; $gone = ($now -lt 1)
+    if ($gone) { L "slide $($t.slide): its slide is no longer in the deck ($slidesAtStart slides when the test began, $slideCount now)" }
+    else {
+      if ($now -ne $t.slide) { L "slide $($t.slide): it is slide $now of the show now ($slidesAtStart slides when the test began, $slideCount now)" }
+      try { if ($w.View.Slide.SlideIndex -ne $now) { $w.View.GotoSlide($now) } } catch { $w.View.GotoSlide($now) }
+    }
+    $ie = $null; $status = ''; $early = ''
     $clock = [Diagnostics.Stopwatch]::StartNew()
     if (-not $t.second) { $t.since = [Diagnostics.Stopwatch]::StartNew() }
     # maintenance hook: this slide counts as "not live in time" on its first visit
@@ -190,7 +235,8 @@ try {
     # builds waiting behind it). So each further visit gets 5 s, until a page comes alive again.
     $limitSec = 20; if ($deadRun -ge 2) { $limitSec = 5; L "slide $($t.slide): given $limitSec s ($deadRun visits in a row found no live page)" }
     if ($simSlow) { L "PPTHTML_TEST_$(if ($simDead) { 'DEAD' } else { 'SLOW' }): slide $($t.slide) is treated as not live on this visit"; Start-Sleep -Milliseconds 1200; $status = ((Invoke-HdMacro $app $pres 'InlineHtml_Status') -split "`r`n")[0]; $modern = ($status -match ' engine=modern ') }
-    while (-not $simSlow -and $clock.Elapsed.TotalSeconds -lt $limitSec) {
+    if ($gone -and -not $simSlow) { $status = ((Invoke-HdMacro $app $pres 'InlineHtml_Status') -split "`r`n")[0]; $modern = ($status -match ' engine=modern ') }
+    while (-not $simSlow -and -not $gone -and $clock.Elapsed.TotalSeconds -lt $limitSec) {
       Start-Sleep -Milliseconds 400
       $status = ((Invoke-HdMacro $app $pres 'InlineHtml_Status') -split "`r`n")[0]
       $modern = ($status -match ' engine=modern ')
@@ -200,7 +246,17 @@ try {
       }
       # the classic engine has nothing to show for this page: its still picture is all there will be
       if (-not $modern -and $noClassic -contains $t.page -and $clock.Elapsed.TotalSeconds -gt 4) { break }
+      # A page of the modern engine that has been silent for 8 s is asked once while the test waits: when its view
+      # holds another document, or its document is complete without the block at its end, waiting longer is no use.
+      if ($modern -and -not $early -and $mute -lt 2 -and $limitSec -gt 8 -and $clock.Elapsed.TotalSeconds -ge 8 -and $status -match (' p' + $t.page + '\[loading\b')) {
+        $early = '-'; try { $heard = PageEval $t.page $probeJs; if ($heard) { $early = $heard } } catch {}
+        L "slide $($t.slide): silent for 8 s, asked why: $(if ($early -eq '-') { 'no answer in time' } else { $early })"
+        if (WhyIsFinal (WhyOf $early) $early) { break }
+      }
     }
+    # (A page that was asked while the test waited and did not answer in time answers late, perhaps while this page
+    # or another one is asked the next thing. The host drops such an answer: every question has a number there, and
+    # an answer is kept only for the question that still waits for it. The status line counts them as late=N.)
     $waitedSec = [int][Math]::Round($clock.Elapsed.TotalSeconds)                                             # this visit waited so long
     $sinceSec = 0; if ($t.since) { $sinceSec = [int][Math]::Round($t.since.Elapsed.TotalSeconds) }             # since the first visit began
     if ($modern -and $ie -and -not $browser) { $browser = PageEval $t.page '(navigator.userAgent.match(/Edg\/(\d+)/)||[0,""])[1]' }
@@ -214,6 +270,34 @@ try {
     $attach = 0; if ($status -match ' mode=(\d) ') { $attach = [int]$Matches[1] }
     $k = 0.0; if ($ie -and $view -match '^(\d+)x') { $k = $ie.w / [double]$Matches[1] }
     if ($modern -and $ie) { $k = 1.0 }     # the developer protocol takes CSS px of the page
+    # Why the page is not live, where that can be told (see the header). A page of the modern engine that was
+    # loaded and never said "ready" is asked itself: a page that answers is no stalled engine and no busy PC.
+    $why = ''; $whyInfo = ''
+    if (-not $ie -and -not $simSlow) {
+      $shownId = 0; $shownAt = 0; try { $shownId = [int]$w.View.Slide.SlideID; $shownAt = [int]$w.View.Slide.SlideIndex } catch {}
+      if ($gone) { $why = 'slide-gone' }
+      elseif ([int]$t.id -gt 0 -and $shownId -gt 0 -and $shownId -ne [int]$t.id) { $why = 'not-shown'; $whyInfo = "the test asked for slide $now of the show, the show is on slide $shownAt" }
+      elseif ($modern -and $pageInfo -match '^loading\b') {
+        # (after two pages in a row without an answer the next ones are not asked: each question waits up to 8 s)
+        if ($mute -ge 2) { $why = 'no-answer'; $whyInfo = 'not asked: the two pages before it did not answer' }
+        else {
+          # (asked a second time when no answer comes: a question was seen to get lost, once in six, on a page that
+          # answered the next one at once)
+          $said = ''; $asked = [Diagnostics.Stopwatch]::StartNew()
+          if (WhyIsFinal (WhyOf $early) $early) { $said = $early }     # it said so while the test waited
+          else { foreach ($ask in 1, 2) { try { $said = PageEval $t.page $probeJs } catch { $said = 'the question failed: ' + $_.Exception.Message }; if (WhyOf $said) { break } } }
+          $why = WhyOf $said
+          if ($why) { $mute = 0; $whyInfo = $said }
+          else { $mute++; $why = 'no-answer'; $whyInfo = "asked for $([Math]::Round($asked.Elapsed.TotalSeconds, 1)) s" + $(if ($said) { ': ' + $(if ($said.Length -gt 120) { $said.Substring(0, 120) } else { $said }) }) }
+        }
+      }
+      if ($why) { L "slide $($t.slide): not live: $why $(if ($whyInfo) { "($whyInfo)" })" }
+    }
+    # one that waiting does not cure; a fault with a name (no stalled engine, no busy PC); and one in which the
+    # view of this page showed that the engine works
+    $final = WhyIsFinal $why $whyInfo
+    $named = ($final -or $why -eq 'not-shown' -or $why -eq 'no-ready')
+    $answers = ($why -eq 'elsewhere' -or $why -eq 'no-ready' -or ($why -eq 'not-finished' -and $final))
     # how smoothly the page appears: the entrance is played once more with the frame counter running
     $appear = $null; $act = $null
     if ($perf -and $ie) {
@@ -287,26 +371,33 @@ try {
     if ($own2) { try { [void](Shrink $own2 640) } catch { $own2 = '' } }
     # what the page has stored in the presentation so far (edits, kept values): characters in its slide tags
     $stateChars = 0
-    for ($q = 0; $q -lt 200; $q++) { $piece = ''; try { $piece = [string]$pres.Slides.Item($t.slide).Tags.Item('HtmlState' + $q) } catch {}; if (-not $piece) { break }; $stateChars += $piece.Length }
+    $at = SlideNow $t
+    for ($q = 0; $q -lt 200 -and $at -ge 1; $q++) { $piece = ''; try { $piece = [string]$pres.Slides.Item($at).Tags.Item('HtmlState' + $q) } catch {}; if (-not $piece) { break }; $stateChars += $piece.Length }
+    # slides the deck gained (or lost) during this visit: a page drew PowerPoint shapes on a new slide
+    $added = 0; $count = 0; try { $count = [int]$pres.Slides.Count } catch {}
+    if ($count -gt 0 -and $count -ne $slideCount) { $added = $count - $slideCount; L "slide $($t.slide): the deck had $slideCount slides before this visit and has $count now"; $slideCount = $count }
     $one = [pscustomobject][ordered]@{ slide = $t.slide; page = $t.page; live = $live; engine = $(if ($modern) { 'modern' } else { 'classic' }); pagePicture = $own; pagePicture2 = $own2; view = $view; docMode = $docMode; attachMode = $attach; errors = $err; clicks = $clicks
+      slideInShow = $now; slidesAdded = $added; why = $(if ($live) { '' } else { $why }); whyInfo = $(if ($live) { '' } else { $whyInfo })
       appearFps = $(if ($appear) { $appear.fps } else { 0 }); appearWorstMs = $(if ($appear) { $appear.worst } else { 0 })
       actionFps = $(if ($act) { $act.fps } else { 0 }); actionWorstMs = $(if ($act) { $act.worst } else { 0 })
       evals = @($evals); stateChars = $stateChars; shot = $(if ($shotOk) { $shot } else { '' })
       secondVisit = [bool]$t.second; slowSec = $(if ($t.second) { $sinceSec } else { 0 }); waitLimitSec = $limitSec; lite = $lite }
     # (a page the classic engine has no document for is a still picture by design: it does not count)
-    if ($live) { $deadRun = 0 } elseif ($modern -or $noClassic -notcontains $t.page) { $deadRun++; if ($deadRun -gt $deadMax) { $deadMax = $deadRun } }
+    # (nor does a fault with a name; a page whose view answered for a loaded document shows that the engine is not stalled)
+    if ($live -or $answers) { $deadRun = 0 }
+    elseif (-not $named -and ($modern -or $noClassic -notcontains $t.page)) { $deadRun++; if ($deadRun -gt $deadMax) { $deadMax = $deadRun } }
     L ("slide {0} (page {1}){11}: live={2} view={3} docMode={4} attach={5} errors=[{6}] appear={7}fps/{8}ms actions={9}fps/{10}ms" -f $t.slide, $t.page, $live, $view, $docMode, $attach, $err, $(if ($appear) { $appear.fps } else { '-' }), $(if ($appear) { $appear.worst } else { '-' }), $(if ($act) { $act.fps } else { '-' }), $(if ($act) { $act.worst } else { '-' }), $(if ($t.second) { " second visit after $($one.slowSec) s" } else { '' }))
-    if ($t.second) { $results[$t.index] = $one }
+    if ($t.second) { $one.slidesAdded = [int]$one.slidesAdded + [int]$results[$t.index].slidesAdded; $results[$t.index] = $one }
     else {
       $results += $one
       # Not live in time: before that is called NOT LIVE the slide is seen once more, after the others. Only when
-      # the host code answers at all (with macros off nothing ever comes alive), and not for a page the classic
-      # engine has no document for.
+      # the host code answers at all (with macros off nothing ever comes alive), not for a page the classic
+      # engine has no document for, and not for a page that waiting does not bring alive ($final).
       $hostUp = ($status -match '^pages=\d+ up=')
       $nothingToShow = (-not $modern -and $noClassic -contains $t.page)
-      if (-not $live -and $hostUp -and -not $nothingToShow -and $revisits -lt 6) {
+      if (-not $live -and $hostUp -and -not $nothingToShow -and -not $final -and $revisits -lt 6) {
         $revisits++
-        [void]$visits.Add([pscustomobject]@{ slide = $t.slide; page = $t.page; second = $true; since = $t.since; index = ($results.Count - 1) })
+        [void]$visits.Add([pscustomobject]@{ slide = $t.slide; page = $t.page; id = $t.id; second = $true; since = $t.since; index = ($results.Count - 1) })
         L "slide $($t.slide): not live after $waitedSec s; it will be visited once more after the other slides"
       }
     }
@@ -329,7 +420,7 @@ try {
   if ([bool]$A.stills) {
     foreach ($t in $targets) {
       $sf = Join-Path ([string]$A.shotsDir) ("still_after_{0:D2}.png" -f $t.slide)
-      try { $pres.Slides.Item($t.slide).Export($sf, 'PNG', 1600, [int](1600 * $pres.PageSetup.SlideHeight / $pres.PageSetup.SlideWidth)) } catch { L "still export failed: $($_.Exception.Message)" }
+      try { $pres.Slides.Item((SlideNow $t)).Export($sf, 'PNG', 1600, [int](1600 * $pres.PageSetup.SlideHeight / $pres.PageSetup.SlideWidth)) } catch { L "still export failed: $($_.Exception.Message)" }
     }
   }
   if ($keep) { $pres.Save(); L 'saved (keep)' }
@@ -342,7 +433,7 @@ try {
   L "show window: $showDesc"
   L "status log: $full"
   L "after the show: $after ; temp pages left: $left"
-  Write-JsonFile $A.result ([ordered]@{ engine = $engineNow; engineWhy = $engineWhy; browser = $browser; slides = @($results); showWindow = $showDesc; statusLog = $full; tempLeft = $left; firstLiveSec = $firstLive; stills = $stillLog; storage = $storage; attempt = $attempt; revisited = $revisits; deadRun = $deadMax })
+  Write-JsonFile $A.result ([ordered]@{ engine = $engineNow; engineWhy = $engineWhy; browser = $browser; slides = @($results); showWindow = $showDesc; statusLog = $full; tempLeft = $left; firstLiveSec = $firstLive; stills = $stillLog; storage = $storage; attempt = $attempt; revisited = $revisits; deadRun = $deadMax; slidesAtStart = $slidesAtStart; slidesAtEnd = $slideCount })
 } catch {
   # Whatever ends up here is a failure of the host side (PowerPoint, the presentation object, the show window):
   # what a page does wrong is reported per slide above and never throws.

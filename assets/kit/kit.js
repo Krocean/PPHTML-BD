@@ -372,6 +372,9 @@
     PH.on(el, "mousedown", function (e) { drag = true; fromEvent(e); e.preventDefault(); });
     PH.on(document, "mousemove", function (e) { if (drag) { fromEvent(e); } });
     PH.on(document, "mouseup", function () { drag = false; });
+    /* a finger on a touch screen: a drag sends touch events and no mouse events */
+    PH.on(el, "touchstart", function (e) { fromEvent(e.touches[0]); e.preventDefault(); });
+    PH.on(el, "touchmove", function (e) { fromEvent(e.touches[0]); e.preventDefault(); });
     paint();
     return { set: function (v) { set(v, true); if (onChange) { onChange(val); } }, get: function () { return val; } };
   };

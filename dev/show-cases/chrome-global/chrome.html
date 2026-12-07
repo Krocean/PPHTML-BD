@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>chrome-global: a page with a global named chrome</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #2b2f36; color: #ffffff; font: 600 64px/1.2 "Segoe UI", Arial, sans-serif; }
+  small { font-size: 28px; font-weight: 400; opacity: .8; }
+</style>
+</head>
+<body>
+<div id="finish"></div>
+<small id="host"></small>
+<script>
+  // A product page about metal finishes. At the top level of a script this is window.chrome: it replaces the object
+  // through which the page engine of the slide show (WebView2) lets a page talk to PowerPoint.
+  var chrome = { finish: "mirror chrome", price: 42 };
+  document.getElementById("finish").textContent = chrome.finish;
+  function report() { return "finish=" + chrome.finish + " host=" + (window.pptHtml ? window.pptHtml.host : "?"); }
+  window.addEventListener("load", function () { document.getElementById("host").textContent = report(); });
+</script>
+</body>
+</html>

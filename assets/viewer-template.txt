@@ -16,7 +16,8 @@ html, body { margin: 0; height: 100%; background: #111111; color: #EEEEEE; font-
 #bar button:hover { background: #3A3A3A; }
 #bar .count { display: inline-block; min-width: 64px; text-align: center; line-height: 44px; color: #BBBBBB; vertical-align: top; }
 #bar .name { display: inline-block; line-height: 44px; margin-left: 10px; color: #999999; vertical-align: top; }
-#bar .right { float: right; }
+#bar .right { position: absolute; right: 0; top: 0; bottom: 0; padding: 0 10px 0 6px; background: #1C1C1C; }   /* always in the bar: over a title that is too long, and on a phone */
+@media (max-width: 400px) { #bar button { padding: 0 7px; } }
 #notes { position: absolute; right: 0; top: 0; bottom: 44px; width: 340px; background: #1C1C1C; border-left: 1px solid #333333; padding: 16px; overflow: auto; display: none; white-space: pre-wrap; line-height: 1.6; font-size: 15px; box-sizing: border-box; }
 body.notes #notes { display: block; }
 body.notes #wrap { right: 340px; }
@@ -28,6 +29,7 @@ body.grid #grid { display: block; }
 #grid .th span { display: block; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.full #bar { display: none; }
 body.full #wrap, body.full #grid, body.full #notes { bottom: 0; }
+@media (max-width: 600px) { #notes { left: 0; top: 50%; width: auto; border-left: 0; border-top: 1px solid #333333; } body.notes #wrap { right: 0; bottom: 50%; } }   /* a phone: the notes go under the slide, not beside it (340px would leave the slide 20px) */
 #print { display: none; }
 @media print {
   html, body { overflow: visible; height: auto; background: #FFFFFF; }
@@ -206,6 +208,8 @@ var DECK = /*__DECK__*/null;
   document.getElementById("bGrid").onclick = function () { toggleGrid(); };
   document.getElementById("bNotes").onclick = toggleNotes;
   document.getElementById("bFull").onclick = toggleFull;
+  /* a browser that cannot show a page full screen (Safari on an iPhone) gets no button that does nothing */
+  if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled || document.msFullscreenEnabled) && !embedded()) { document.getElementById("bFull").style.display = "none"; }
   window.addEventListener("beforeprint", function () {
     var p = document.getElementById("print"), k, im;
     if (p.children.length) { return; }

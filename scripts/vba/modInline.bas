@@ -246,6 +246,9 @@ Public Sub InlineShowBegan(Optional ByVal unused As Long)
         mUp = False
         mStale = False
         mEngine = 0
+    ElseIf Not mUp And Not mBusy Then
+        ' (an engine chosen for an earlier show whose host never came up: this show chooses again)
+        mEngine = 0
     End If
     mFailed = False
     InlineSync "begin"
@@ -312,11 +315,17 @@ Public Sub LogIt(ByVal s As String)
     End If
 End Sub
 
+' A Boolean as the fixed words True and False. Joined to a text with "&", a Boolean becomes the words of the
+' Windows region on some PCs (Wahr, Vrai, ...), and the tools that read the status line look for True and False.
+Public Function BoolText(ByVal b As Boolean) As String
+    If b Then BoolText = "True" Else BoolText = "False"
+End Function
+
 Public Function InlineHtml_Status() As String
     Dim r As String
     On Error Resume Next
-    r = "pages=" & mCount & " up=" & mUp & " busy=" & mBusy & " stale=" & mStale & " failed=" & mFailed & " cur=" & mCur
-    r = r & " top=" & CStr(mTop) & " host=" & CStr(mHost) & " hooked=" & Not (mApp Is Nothing)
+    r = "pages=" & mCount & " up=" & BoolText(mUp) & " busy=" & BoolText(mBusy) & " stale=" & BoolText(mStale) & " failed=" & BoolText(mFailed) & " cur=" & mCur
+    r = r & " top=" & CStr(mTop) & " host=" & CStr(mHost) & " hooked=" & BoolText(Not (mApp Is Nothing))
     If mUp Then
         If mEngine = 1 Then
             r = r & " | " & ModernDiag()
@@ -745,7 +754,17 @@ End Function
 
 Private Sub ShowOverlay(ByVal hTop As LongPtr, ByVal hHost As LongPtr, ByVal n As Long, ByVal x As Long, ByVal y As Long, ByVal w As Long, ByVal h As Long)
     Dim fresh As Boolean, i As Long
-    If mEngine = 0 Then DecideEngine
+    If mEngine = 0 Then
+        DecideEngine
+        ' The engine needs a moment to start, and the show may be over by then (its window is gone, and the end
+        ' of the show found no host to close): nothing is shown, and the next show chooses its engine again.
+        If IsWindow(hHost) = 0 Then
+            If mEngine = 1 Then WvStop
+            mEngine = 0
+            LogIt "no-window"
+            Exit Sub
+        End If
+    End If
     If mEngine = 1 Then
         ' (False = the modern engine could not make its first view: the classic engine takes over below)
         If ShowModern(hTop, hHost, n, x, y, w, h) Then Exit Sub
@@ -855,7 +874,7 @@ Public Sub InlineShowEnded(ByVal why As String)
         EndModern why
         Exit Sub
     End If
-    LogIt "end(" & why & ") busy=" & mBusy & " formAlive=" & (IsWindow(frmInline.FormHwnd) <> 0)
+    LogIt "end(" & why & ") busy=" & BoolText(mBusy) & " formAlive=" & BoolText(IsWindow(frmInline.FormHwnd) <> 0)
     mAbort = True
     frmInline.HideNow
     frmInline.Detach
@@ -2079,7 +2098,7 @@ End Function
 Private Function ModernDiag() As String
     Dim r As String, i As Long, st As String
     On Error Resume Next
-    r = "engine=modern box=" & CStr(mBoxWv) & " mode=4 shown=" & mWvShown & " cur=" & mCur & " place=" & mWvX & "," & mWvY & " " & mWvW & "x" & mWvH
+    r = "engine=modern box=" & CStr(mBoxWv) & " mode=4 shown=" & BoolText(mWvShown) & " cur=" & mCur & " place=" & mWvX & "," & mWvY & " " & mWvW & "x" & mWvH
     For i = 1 To mCount
         Select Case mWvState(i)
             Case 2: st = "alive,hooked"
@@ -2091,13 +2110,14 @@ Private Function ModernDiag() As String
         If Len(mWvErr(i)) > 0 Then r = r & " ERR{" & mWvErr(i) & "}"
         r = r & "]"
     Next i
-    ModernDiag = r
+    ' answers of pages that came after the host had stopped waiting for them (a page that was busy for long)
+    ModernDiag = r & " late=" & WvLate
 End Function
 
 ' The slide show is over (modern engine): stills of edited pages, then everything of the engine goes.
 Private Sub EndModern(ByVal why As String)
     On Error Resume Next
-    LogIt "end(" & why & ") modern busy=" & mBusy
+    LogIt "end(" & why & ") modern busy=" & BoolText(mBusy)
     mAbort = True
     HideModern
     mHost = 0

@@ -10,6 +10,7 @@ param(
 # Exit codes: 0 done; 75 another ppt-html command has the turn, nothing was done.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }   # PowerShell 7 (pwsh): lib\common.ps1 has said what to run instead
 Initialize-Console
 $code = 0
 switch ($Action) {

@@ -16,6 +16,7 @@ PPHTML-BD 에 관심 가져 주셔서 고맙습니다. 목표는 **누구나 Pow
 - **모든 변경은 Pull Request 로 들어오고, 관리자(@Krocean)가 검토·수락해야 반영됩니다.** `main` 에 바로 올릴 수는 없습니다.
 - 한 PR 에는 한 가지 변경만. 무엇을 왜 바꿨는지, **어떻게 확인했는지**(어느 PC, 어떤 명령, 결과)를 적어 주세요.
 - 숨은 슬라이드 쇼로 확인할 수 있는 변경이면 `doctor.ps1 -Full` 이나 `html2ppt.ps1` 결과의 `LIVE` 줄을 붙여 주세요.
+- PowerPoint 없이 되는 확인(`dev/test_*.py`, Windows 의 `dev\check-static.ps1`)은 PR 을 올리면 GitHub Actions 가 Windows · macOS · Linux 에서 돌립니다. 올리기 전에 직접 돌리는 법은 [dev/README.md](dev/README.md).
 
 ## 코드를 고칠 때 꼭 지킬 것
 

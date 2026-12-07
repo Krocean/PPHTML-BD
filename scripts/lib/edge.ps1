@@ -25,7 +25,9 @@ function Clear-EdgeLeftovers {
   try {
     $age = 60; if ([string]$env:PPTHTML_EDGE_LEFTOVER_MIN -match '^\d+$') { $age = [int]$env:PPTHTML_EDGE_LEFTOVER_MIN }
     $limit = (Get-Date).AddMinutes(-$age)
-    $mine = '\\ppt-html\\work\\[^\\"]+\\edge_[0-9a-f]{6}(\\|"|\s|$)'
+    # one to three folders below work\: <run>\, <run>\classic\ (the second pass of -Engine auto) and
+    # <run>\specimen_xxxxxx\out\ (the theme preview) all hold such a profile
+    $mine = '\\ppt-html\\work\\(?:[^\\"]+\\){1,3}edge_[0-9a-f]{6}(\\|"|\s|$)'
     foreach ($p in @(Get-CimInstance Win32_Process -Filter "Name='msedge.exe' OR Name='chrome.exe'" -ErrorAction Stop)) {
       if ([string]$p.CommandLine -match $mine -and $p.CreationDate -and $p.CreationDate -lt $limit) {
         try { Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop; $script:EdgeSwept++ } catch {}

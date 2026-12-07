@@ -19,7 +19,7 @@ Windows에서 실행부가 돌면 쇼 동안 블록을 숨겨 페이지가 한 �
 
 ## Mac에서 만들기
 
-Mac에는 Windows PowerShell과 PowerPoint 자동화가 없다. 그래서 SKILL.md의 절차 가운데 PowerShell 명령(`doctor.ps1`, `star.ps1`, `new-deck.ps1`, `check-html.ps1`, `html2ppt.ps1`)과 숨은 슬라이드 쇼 시험은 건너뛴다. 내용과 디자인을 정하고 페이지를 쓰는 법(SKILL.md "먼저 세 가지를 정한다", `modern-web.md`, `storytelling.md`)은 그대로 따른다.
+Mac에는 Windows PowerShell과 PowerPoint 자동화가 없다. 그래서 SKILL.md의 절차 가운데 PowerShell 명령(`doctor.ps1`, `new-deck.ps1`, `check-html.ps1`, `html2ppt.ps1`)과 숨은 슬라이드 쇼 시험은 건너뛴다. **Star 물음은 건너뛰지 않는다.** 만들기 전에 SKILL.md "처음 한 번: 저장소 Star 물어보기"를 `star.ps1` 대신 `python3 scripts/star.py`로 한다(나오는 줄은 같고 스위치는 `--yes`·`--no`, 대답은 `~/Library/Application Support/ppt-html/star.json`에 남는다). 내용과 디자인을 정하고 페이지를 쓰는 법(SKILL.md "먼저 세 가지를 정한다", `modern-web.md`, `storytelling.md`)은 그대로 따른다.
 
 덱 폴더는 손으로 시작한다. `assets/kit` 폴더를 덱 폴더의 `kit/`로 복사하고, `assets/page-blank.html`을 `pages/01.html`처럼 복사해 `{{TITLE}}`·`{{LABEL}}`을 채운다(빈 페이지는 `../kit/`의 테마·키트를 건다). 키트가 필요 없으면 그 줄을 지우고 평범한 HTML 한 파일로 써도 된다.
 
@@ -56,7 +56,7 @@ python3 scripts/portable_pptm.py -o 워크숍.pptm \
 | 종료 코드 | 뜻 | 나오는 것 |
 |---|---|---|
 | `0` | 만들었다 | 표준 출력 한 줄 = 결과 파일의 절대 경로 |
-| `1` | 입력을 쓸 수 없다. 파일은 만들어지지 않는다 | `portable_pptm.py: 이유` 한 줄. 빠진 로컬 파일(`missing resource`), 인터넷 주소로 건 자원(`use a relative local file or a data URL`), `<iframe>`·`<base href>`가 든 페이지, 잘못된 `--links`, PNG가 아닌 `--preview`, 오래된 Windows 실행부(아래) |
+| `1` | 입력을 쓸 수 없다. 파일은 만들어지지 않는다 | `portable_pptm.py: 이유` 한 줄. 빠진 로컬 파일(`missing resource`), 인터넷 주소로 건 자원(`use a relative local file or a data URL`), `<iframe>`·`<base href>`가 든 페이지, UTF-8이 아닌 HTML·CSS·스크립트 파일(`파일: the file is not UTF-8 text; save it as UTF-8`), 잘못된 `--links`, PNG가 아닌 `--preview`, 오래된 Windows 실행부(아래) |
 | `2` | 페이지를 고쳐야 한다. 파일은 만들어지지 않는다 | `Slide N (파일): ERROR …` 줄들(브라우저 검사), 또는 옵션을 잘못 준 경우의 사용법 안내 |
 
 표준 오류에 함께 나오는 알림 줄(실패가 아니다):
@@ -73,8 +73,8 @@ python3 scripts/portable_pptm.py -o 워크숍.pptm \
 
 - **버전을 모르는 여러 사람에게 공유할 때**는 선택 결과를 각각 한 장에 작성한다. 해당 장을 모두 `--static-slide N`으로 지정하고 `--links`로 연결하면 전체 덱을 PowerPoint 기본 기능만으로 발표할 수 있다. 각 단추는 `{"slide": 1, "to": 2, "label": "6팀 기준안 보기"}`처럼 쓰고, 이 항목들을 배열로 저장한다. 장 번호는 1부터 시작한다. [예제 단추 정의](../examples/mac/links.json)
 - **계산기·입력 양식처럼 페이지 내부 값이 바뀌는 장**은 기본값인 HTML 장으로 만든다. 글꼴, 이미지, CSS, 일반 JavaScript를 파일에 담을 수 있다. 서버 API, 외부 CDN, 실행 중 모듈을 내려받는 앱은 사전에 데이터를 포함하고 번들을 만들어야 한다. 슬라이드 이동에는 PowerPoint 기본 단추나 방향키를 사용한다.
-- **Windows용으로 쓴 페이지도 그대로 넣을 수 있다.** 제작기가 모든 HTML 장에 `pptHtml`을 넣어 준다(`host`는 `"native"`). `pptHtml.next()`·`prev()`·`gotoSlide(n)`은 장을 넘기지 않고 "Esc를 누른 뒤 →로 넘기세요" 안내를 띄운다. `pptshow`(와 `pptHtmlOnShow`)는 페이지가 실제로 보일 때 온다. PowerPoint는 문서의 `load`가 끝난 뒤에 페이지를 넣고, 다음 장의 블록은 숨긴 채(`visibilityState`가 `hidden`) 미리 불러 둔다(실측). 그래서 숨어 있는 동안에는 `pptshow`가 오지 않고, 늦게 붙은 처리기도 한 번 받는다. `saveState`로 남긴 값은 localStorage에 남지만 파일에는 저장되지 않는다. 키트의 도구 막대(오른쪽 아래 구석)는 연필·펜만 보인다. 장 고르기는 이 경로에 없고, 고친 내용은 슬라이드 그림이나 파일에 남지 않는다.
-- **페이지는 1280×720 그대로 그려지고 슬라이드에 맞춰 축소된다.** Windows 호스트처럼 쓴 그대로의 1280×720 화면을 HTML 영역의 너비에 맞춘다. 이를 위해 제작기가 문서 루트를 1280×720으로 고정하고 `transform: scale()`을 걸며(인라인 `!important`), 스타일 시트와 `style` 속성의 `vw`·`vh`·`vmin`·`vmax`(`svh`·`dvh` 등 포함)를 1280×720 기준 px로 바꾸고, `innerWidth`·`innerHeight`는 1280·720을 돌려준다. **페이지는 Windows에서처럼 1280×720 창 안에 있다고 읽는다.** `@media`의 너비·높이·비율·방향 조건(`<style>`, `media` 속성, `matchMedia`)은 1280×720 기준으로 답한다. 그래서 큰 외부 화면에서도 `min-width: 1450px` 같은 넓은 화면용 배치로 바뀌지 않는다. 마우스 좌표(`clientX` 등), `getBoundingClientRect`, `elementFromPoint`, SVG의 `getScreenCTM`도 1280×720 기준 px다. 그래서 끌기·그리기·구석 감지 코드가 축소된 화면에서도 맞는다. 자바스크립트가 문자열로 넣는 `vw`와 실행 중에 만드는 스타일 시트의 `@media`는 실제 블록 크기를 본다. 끄려면 `--no-fit`.
+- **Windows용으로 쓴 페이지도 그대로 넣을 수 있다.** 제작기가 모든 HTML 장에 `pptHtml`을 넣어 준다(`host`는 `"native"`). `pptHtml.next()`·`prev()`·`gotoSlide(n)`은 장을 넘기지 않고 "Esc를 누른 뒤 →로 넘기세요" 안내를 띄운다. `pptshow`(와 `pptHtmlOnShow`)는 페이지가 실제로 보일 때 온다. PowerPoint는 문서의 `load`가 끝난 뒤에 페이지를 넣고, 다음 장의 블록은 숨긴 채(`visibilityState`가 `hidden`) 미리 불러 둔다(실측). 그래서 숨어 있는 동안에는 `pptshow`가 오지 않고, 늦게 붙은 처리기도 한 번 받는다. 문서의 `load`가 따로 오지 않으므로 페이지가 건 `DOMContentLoaded`·`load` 처리기와 `<body onload>`는 장이 보일 때 `pptHtml`이 한 번 불러 주고, `pptshow`는 그 뒤에 온다(브라우저와 Windows 실행부의 순서. 이 순서와 `<body onload>`는 같은 문서 조건을 Chromium으로 흉내 내어 확인했고, 실제 Mac에서는 아직 확인하지 못했다). `--no-fit`으로 만든 장은 html·body 속성을 되살리지 않으므로 `<body onload>`가 불리지 않을 수 있다. `saveState`로 남긴 값은 localStorage에 남지만 파일에는 저장되지 않는다. 키트의 도구 막대(오른쪽 아래 구석)는 연필·펜만 보인다. 장 고르기는 이 경로에 없고, 고친 내용은 슬라이드 그림이나 파일에 남지 않는다.
+- **페이지는 1280×720 그대로 그려지고 슬라이드에 맞춰 축소된다.** Windows 호스트처럼 쓴 그대로의 1280×720 화면을 HTML 영역의 너비에 맞춘다. 이를 위해 제작기가 문서 루트를 1280×720으로 고정하고 `transform: scale()`을 걸며(인라인 `!important`), 스타일 시트와 `style` 속성의 `vw`·`vh`·`vmin`·`vmax`(`svh`·`dvh` 등 포함)를 1280×720 기준 px로 바꾸고, `innerWidth`·`innerHeight`는 1280·720을 돌려준다. PowerPoint의 문서는 호환(quirks) 모드라 표가 둘레의 글자 크기·줄 높이·굵기·색·정렬을 물려받지 않는데, 제작기가 이를 되돌려 준다(페이지가 표에 직접 준 값이 먼저다. Chromium의 호환 모드로 확인했고 실제 Mac에서는 아직 보지 못했다). **페이지는 Windows에서처럼 1280×720 창 안에 있다고 읽는다.** `@media`의 너비·높이·비율·방향 조건(`<style>`, `media` 속성, `matchMedia`)은 1280×720 기준으로 답한다. 그래서 큰 외부 화면에서도 `min-width: 1450px` 같은 넓은 화면용 배치로 바뀌지 않는다. 마우스 좌표(`clientX` 등), `getBoundingClientRect`, `elementFromPoint`, SVG의 `getScreenCTM`도 1280×720 기준 px다. 그래서 끌기·그리기·구석 감지 코드가 축소된 화면에서도 맞는다. 자바스크립트가 문자열로 넣는 `vw`와 실행 중에 만드는 스타일 시트의 `@media`는 실제 블록 크기를 본다. 끄려면 `--no-fit`.
 - **iframe을 쓰지 않는다.** PowerPoint for Mac은 페이지가 iframe을 만들면 그 장 전체를 "Simulated crash due to iframe addition." 한 줄로 바꾼다(실측). 지도·동영상 퍼가기·다른 페이지 끼워 넣기는 이 경로에서 쓸 수 없다. 제작기는 `<iframe>` 태그가 든 페이지를 받지 않는다(종료 코드 1). `--static-slide`로 둔 장도 같다.
 - **PowerPoint가 넣는 스타일은 끈다.** PowerPoint는 문서에 `.html-style`(html을 `width: min-content; height: fit-content; overflow: hidden`), `.no-body-styles`(body를 `display: block; width/height: fit-content`), `:root { color-scheme: light dark }`를 넣는다(실측). 그대로 두면 body 그리드·플렉스 배치가 무너지고 Mac이 다크 모드일 때 기본 색이 바뀐다. 제작기의 축소 코드가 이 스타일 시트를 꺼서 페이지가 쓴 그대로 그려진다. 예전에 쓰던 `html.html-style { width: 100% !important }` 같은 보정은 필요 없다.
 - **html·body의 속성을 되살린다.** PowerPoint는 페이지를 자기 문서에 써 넣는다. 그 문서의 html·body에는 이미 `class`가 있어서 페이지의 `class`·`lang`·`style`이 들어가지 않는다(HTML 파서 규칙). 그래서 `<html class="ph-free">` 자유 페이지에 키트의 틀 규칙과 테마의 흰 배경이 돌아왔다(18회차: HYBE 첫 장이 흰 화면, `lang="ko"`도 빠짐). 축소 코드가 페이지에 적힌 html·body 속성을 다시 넣는다. 클래스와 style은 더하고, 나머지는 페이지의 값으로 둔다.
@@ -107,13 +107,13 @@ python3 scripts/portable_pptm.py -o 워크숍.pptm \
 
 Mac의 블록 안에서는 페이지가 PowerPoint의 장을 넘길 방법이 없다. Office.js가 없고, 블록을 담은 상위 프레임은 다른 출처라 접근이 막힌다. Office 추가 기능의 Mac 통로(`window.webkit.messageHandlers.Agave`)로 Office.js와 같은 `goToByIdAsync` 메시지를 보내 보았지만, PowerPoint는 응답하지 않았고 장도 넘어가지 않았다(시간이 지나 저절로 보낸 경우와 단추를 누른 경우 모두, `dev/mac-lab/agave`). 그래서 Mac 블록에서 페이지의 "다음"·"이전" 단추를 누르거나, 페이지가 쓰지 않는 →·←·PageDown을 누르면 화면 아래에 "Esc를 누른 뒤 →로 넘기세요" 안내가 2.6초 뜬다. 눌렀는데 아무 반응이 없는 일은 없다. Mac에서 장을 넘길 때는 PowerPoint 단추(`--links`), 쇼 도구 막대의 →, 블록 바깥 클릭, 또는 Esc 뒤 방향키를 쓴다.
 
-- Windows 제작기(`html2ppt.ps1`)는 제작 PC에 Python 3.9 이상이 있으면 블록을 기본으로 넣는다. 없으면 경고하고 Windows용으로만 만든다. 끄려면 `-NoMac`(job `"mac": false`).
+- Windows 제작기(`html2ppt.ps1`)는 제작 PC에 Python 3.9 이상이 있으면 블록을 기본으로 넣는다. 없으면 경고하고 Windows용으로만 만든다. 끄려면 `-NoMac`(job `"mac": false`). `-Engine classic`으로 만들 때는 블록을 넣지 않고 알림도 없다. 그 덱을 Mac에서도 돌게 하려면 만든 뒤 `upgrade_pptm.py`를 돌린다(아래).
 - Mac 제작기(`portable_pptm.py`)는 Windows 실행부를 기본으로 넣는다(`assets/vbaProject.bin`). 끄려면 `--no-windows-host`. 그러면 매크로 경고는 없지만, 대화형 콘텐츠가 없는 Windows PowerPoint에서는 그림만 보인다.
 - Windows에서 고쳐 저장해도 블록·실행부·페이지 데이터가 그대로 남는다(PowerPoint 16.0.20625에서 글상자를 더해 저장한 뒤 확인).
 - Windows에서 쇼 중에 고친 내용(키트의 연필)은 Windows에서는 다시 열어도 남는다. 다만 이런 파일에서는 슬라이드 그림이 바뀌지 않고, Mac의 블록에는 옮겨 가지 않는다.
 - iframe이 든 장은 Mac에서 깨지므로(아래) Windows 제작기는 그 장에 블록을 넣지 않고 경고한다. Mac에서는 그 장의 그림이 보인다.
 
-**Windows PowerPoint의 편집 화면에서는 블록이 3초 뒤 쉰다.** 대화형 콘텐츠가 있는 Windows PowerPoint(16.0.20625에서 실측)는 편집 화면에서도 블록 페이지를 실제로 돌린다. 한 번 그린 블록은 다른 장으로 가도, 실행부가 쇼 동안 숨겨도, 쇼가 끝나도 파일을 닫을 때까지 초당 60번 그린다. 그 부하 때문에 실행부의 페이지가 쇼에서 20~100초 늦게 떴다(숨은 쇼 시험에서 8장 중 3~4장만 LIVE). 그래서 블록은 Windows PowerPoint 안에서 화면보다 작게(편집 화면에) 그려져 있으면 나타난 지 3초 뒤 쉰다. 페이지에는 장이 빠질 때처럼 `ppthide`가 가고, CSS 애니메이션과 영상·소리가 멈춘다. 마우스나 키가 닿으면 `pptshow`와 함께 다시 돈다. 화면을 채운 블록(매크로를 막은 쇼)은 그대로 돈다. 페이지가 직접 돌리는 `requestAnimationFrame`·타이머 루프는 PowerPoint의 로더가 고정해 두어 바깥에서 멈출 수 없다. 그러니 이런 루프는 `ppthide`에서 멈추고 `pptshow`에서 다시 시작하게 쓴다(키트와 Windows 실행부의 약속과 같다). Mac과 웹 브라우저의 블록은 바뀌지 않는다.
+**Windows PowerPoint의 편집 화면에서는 블록이 3초 뒤 쉰다.** 대화형 콘텐츠가 있는 Windows PowerPoint(16.0.20625에서 실측)는 편집 화면에서도 블록 페이지를 실제로 돌린다. 한 번 그린 블록은 다른 장으로 가도, 실행부가 쇼 동안 숨겨도, 쇼가 끝나도 파일을 닫을 때까지 초당 60번 그린다. 그 부하 때문에 실행부의 페이지가 쇼에서 20~100초 늦게 떴다(숨은 쇼 시험에서 8장 중 3~4장만 LIVE). 그래서 블록은 Windows PowerPoint 안에서 화면보다 작게(편집 화면에) 그려져 있으면 나타난 지 3초 뒤 쉰다. 페이지에는 장이 빠질 때처럼 `ppthide`가 가고, CSS 애니메이션과 영상·소리가 멈춘다. 마우스나 키가 닿으면 `pptshow`와 함께 다시 돈다. 쉬는 동안에는 PowerPoint 창이 가려졌다가 다시 보이거나 페이지의 `load`가 늦게 끝나도 `pptshow`가 가지 않는다. 화면을 채운 블록(매크로를 막은 쇼)은 그대로 돈다. Office가 편집 화면인지 쇼인지 알려 주지 않아서 기준은 블록이 그려진 크기 하나다. 너비나 높이가 화면의 80% 이상이면 쇼로 본다. 그래서 매크로를 막은 쇼를 작은 창으로 띄우면 그 블록도 3초 동안 입력이 없을 때 쉰다(코드의 규칙이며, 창으로 띄운 쇼는 실측하지 않았다). 페이지가 직접 돌리는 `requestAnimationFrame`·타이머 루프는 PowerPoint의 로더가 고정해 두어 바깥에서 멈출 수 없다. 그러니 이런 루프는 `ppthide`에서 멈추고 `pptshow`에서 다시 시작하게 쓴다(키트와 Windows 실행부의 약속과 같다). Mac과 웹 브라우저의 블록은 바뀌지 않는다.
 
 ## 예전에 만든 pptm을 양쪽용으로 바꾸기
 
@@ -132,6 +132,7 @@ Windows에서는 `py -3 scripts\upgrade_pptm.py --in-place 발표.pptm`처럼 �
 
 - 결과 줄(표준 출력): `경로: N page(s) also for PowerPoint for Mac`. 종료 코드는 `0` 모두 됨 · `1` 실패한 덱이 있음(나머지 덱은 계속 바꾼다, 이유는 `덱: 이유` 줄) · `2` 옵션을 잘못 줌.
 - 알림 줄(표준 오류): `덱: Slide N: the page has an iframe; on a Mac this slide shows its picture` 처럼 Mac용을 넣지 못한 장과 이유.
+- `--in-place`: 새 파일을 덱 옆에 다 쓴 뒤 한 번에 바꿔 넣는다. 도중에 끊기면 원래 덱이 그대로 남는다. Windows에서 그 덱이 PowerPoint에 열려 있으면 바꿔 넣지 못하고, 이유 줄 끝에 `(is the presentation open in PowerPoint? Close it there and run again)`이 붙는다. PowerPoint에서 닫고 다시 돌린다.
 - `--keep-host`: Windows 실행부와 페이지 안의 하네스는 그대로 두고 Mac용 블록만 더한다. `assets/vbaProject.bin is older than scripts/vba` 로 멈췄을 때 Mac에서 쓸 수 있는 길이기도 하다.
 - `--no-windows-host`로 만든 파일(Windows 페이지 데이터가 없다)과 이 스킬로 만들지 않은 파일은 바꿀 수 없다(`this is not a deck made by ppt-html`).
 

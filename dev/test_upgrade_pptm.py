@@ -1,12 +1,14 @@
 """Tests for scripts/upgrade_pptm.py: a deck from an earlier (Windows only) build gets the Mac copy and the
 current Windows host. Run: python -B dev/test_upgrade_pptm.py"""
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -117,6 +119,83 @@ class UpgradeTests(unittest.TestCase):
                               str(not_ours)], capture_output=True, check=False)
         self.assertEqual(run.returncode, 1)
         self.assertIn(b'not a deck made by ppt-html', run.stderr)
+
+
+class InPlaceTests(unittest.TestCase):
+    """--in-place and decks with large parts. The deck is built with a ready picture (no browser)."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / 'decks'
+        self.root.mkdir()
+        work = Path(self.temp.name)
+        (work / 'live.html').write_text('<!doctype html><title>Live</title><p>live</p>', encoding='utf-8')
+        (work / 'p.png').write_bytes(build.TRANSPARENT)
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(work / 'new.pptm'),
+                              '--no-check', '--preview', str(work / 'p.png'), str(work / 'live.html')],
+                             capture_output=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.deck = self.root / '발표 자료.pptm'
+        windows_only(work / 'new.pptm', self.deck)
+
+    def blocks(self):
+        with ZipFile(self.deck) as deck:
+            self.assertIsNone(deck.testzip())
+            return len([n for n in deck.namelist() if re.match(r'ppt/webextensions/webextension\d+\.xml$', n)])
+
+    def test_in_place_puts_the_new_file_in_one_step(self):
+        # On Windows the deck used to be copied over (shutil.move cannot rename onto a file there): a run cut off
+        # in the middle of that copy left half a deck. Here every move or copy onto a file is cut off like that;
+        # the new file has to arrive by os.replace alone.
+        code = ('import shutil, sys\n'
+                'def cut(src, dst, *args, **kwargs):\n'
+                '    open(dst, "wb").close()\n'
+                '    raise OSError("cut off while copying")\n'
+                'shutil.move = shutil.copy = shutil.copy2 = shutil.copyfile = cut\n'
+                'sys.path.insert(0, sys.argv[1])\n'
+                'import upgrade_pptm\n'
+                'sys.argv = ["upgrade_pptm.py", "--in-place", sys.argv[2]]\n'
+                'upgrade_pptm.main()\n')
+        run = subprocess.run([sys.executable, '-B', '-c', code, str(ROOT / 'scripts'), str(self.deck)],
+                             capture_output=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn(b'1 page(s) also for PowerPoint for Mac', run.stdout)
+        self.assertEqual(self.blocks(), 1)
+        # Nothing else is left next to the deck (no work folder, no temporary file).
+        self.assertEqual([p.name for p in self.root.iterdir()], [self.deck.name])
+
+    @unittest.skipUnless(os.name == 'nt', 'only Windows keeps an open file from being replaced')
+    def test_a_deck_held_open_is_left_whole_and_the_message_says_why(self):
+        original = self.deck.read_bytes()
+        with open(self.deck, 'rb'):     # no delete sharing, as a program holds its document
+            run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'upgrade_pptm.py'), '--in-place',
+                                  str(self.deck)], capture_output=True, check=False)
+        self.assertEqual(run.returncode, 1)
+        self.assertIn(b'open in PowerPoint', run.stderr)
+        self.assertNotIn(b'Traceback', run.stderr)
+        self.assertEqual(self.deck.read_bytes(), original)
+        self.assertEqual([p.name for p in self.root.iterdir()], [self.deck.name])
+
+    def test_parts_that_do_not_change_are_not_read_whole(self):
+        # A deck can carry a video of hundreds of megabytes: such a part is passed on in pieces.
+        media = bytes(range(256)) * 4096
+        with ZipFile(self.deck, 'a') as deck:
+            deck.writestr('ppt/media/media1.mp4', media)
+        read, whole = ZipFile.read, []
+
+        def spy(archive, name, *args, **kwargs):
+            whole.append(getattr(name, 'filename', name))
+            return read(archive, name, *args, **kwargs)
+        out = self.root / 'up.pptm'
+        with patch.object(ZipFile, 'read', spy):
+            self.assertEqual(upgrade.upgrade(self.deck, out, notes=lambda note: None), 1)
+        self.assertIn('ppt/presentation.xml', whole)
+        self.assertNotIn('ppt/media/media1.mp4', whole)
+        with ZipFile(out) as deck:
+            self.assertIsNone(deck.testzip())
+            self.assertEqual(deck.read('ppt/media/media1.mp4'), media)
+            self.assertEqual(deck.read('ppt/vbaProject.bin'), (ROOT / 'assets' / 'vbaProject.bin').read_bytes())
 
 
 if __name__ == '__main__':

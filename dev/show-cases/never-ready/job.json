@@ -1,0 +1,11 @@
+{
+  "out": "../../out/show-cases/never-ready.pptm",
+  "engine": "modern",
+  "mac": false,
+  "pages": [
+    { "html": "cut-short.html" },
+    { "html": "cut-short.html" },
+    { "html": "cut-short.html" },
+    { "html": "goes-away.html" }
+  ]
+}

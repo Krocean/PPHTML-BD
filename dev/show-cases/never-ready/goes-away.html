@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>goes away</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2A1F3D; color: #F3ECFF; font-family: "Segoe UI", sans-serif; }
+  main { position: absolute; left: 120px; top: 200px; width: 1040px; }
+  h1 { font-size: 64px; margin: 0 0 24px; }
+  p { font-size: 28px; line-height: 1.5; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>A page that leaves</h1>
+  <p>In a browser this page stays. In the slide show its script sends the view to an address that is not there, so the view ends up holding another document than the page.</p>
+</main>
+<script>
+  // only where the host of the slide show is there: the builder's own browser and the web version keep the page.
+  // (The rest of the page is swallowed as well: a page that leaves after its last block has run has said "ready"
+  // before it goes, and the show test then takes it for a live page.)
+  if (window.chrome && window.chrome.webview) { location.replace("not-there.html"); document.write("<plaintext>"); }
+</script>
+</body>
+</html>

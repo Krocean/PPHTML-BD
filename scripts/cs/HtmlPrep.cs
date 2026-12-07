@@ -269,6 +269,8 @@ namespace PptHtml
             if (m.Success)
             {
                 string cs = m.Groups[1].Value.ToLowerInvariant();
+                // as browsers read these two labels (.NET's own EUC-KR lacks the syllables added later, e.g. U+B42C; its ISO-8859-1 has no curly quotes, dashes or euro sign)
+                if (cs == "euc-kr") cs = "ks_c_5601-1987"; else if (cs == "iso-8859-1") cs = "windows-1252";
                 if (cs != "utf-8" && cs != "utf8")
                 {
                     try { Encoding enc = Encoding.GetEncoding(cs); LinkedFallback = enc; return enc.GetString(b); } catch { }
@@ -1437,6 +1439,15 @@ namespace PptHtml
             return n;
         }
 
+        // The same for indexes that come in rising order (the matches of one pattern): counts on from the last one
+        // instead of from the start of the text each time. pos and line start as 0 and 1.
+        static int LineOf(string text, int index, ref int pos, ref int line)
+        {
+            if (index < pos) { pos = 0; line = 1; }
+            for (; pos < index && pos < text.Length; pos++) if (text[pos] == '\n') line++;
+            return line;
+        }
+
         static string Snip(string text, int index)
         {
             int a = text.LastIndexOf('\n', Math.Max(0, Math.Min(index, text.Length - 1)));
@@ -1518,7 +1529,7 @@ namespace PptHtml
             return sb.ToString();
         }
 
-        class Rule { public string Sev, Id, Pattern, Msg; public Rule(string s, string id, string p, string m) { Sev = s; Id = id; Pattern = p; Msg = m; } }
+        class Rule { public string Sev, Id, Pattern, Msg; public Regex Rx; public Rule(string s, string id, string p, string m) { Sev = s; Id = id; Pattern = p; Msg = m; Rx = new Regex(p); } }
 
         static readonly Rule[] JsRules = new[]
         {
@@ -1599,16 +1610,16 @@ namespace PptHtml
             {
                 if (allow.Contains(rule.Id)) continue;
                 if (rule.Id == "css-user-select" && scan.IndexOf("-ms-user-select", StringComparison.OrdinalIgnoreCase) >= 0) continue;
-                MatchCollection mc = Regex.Matches(scan, rule.Pattern);
+                MatchCollection mc = rule.Rx.Matches(scan);
                 if (mc.Count == 0) continue;
                 var lines = new List<int>();
-                int count = 0; string snippet = null;
+                int count = 0, lp = 0, ll = 1; string snippet = null;
                 foreach (Match m in mc)
                 {
                     if (rule.Id == "css-gap" && Regex.IsMatch(Snip(original, m.Index), @"column-count|columns\s*:", IC)) continue;
                     count++;
-                    int ln = offsetLine + LineOf(scan, m.Index) - 1;
-                    if (!lines.Contains(ln)) lines.Add(ln);
+                    int ln = offsetLine + LineOf(scan, m.Index, ref lp, ref ll) - 1;
+                    if (lines.Count == 0 || lines[lines.Count - 1] != ln) lines.Add(ln);      // rising order: a line seen before is the last one
                     if (snippet == null) snippet = Snip(original, m.Index);
                 }
                 if (count == 0) continue;
@@ -1663,10 +1674,11 @@ namespace PptHtml
             string mk = markup.ToString();
             Apply(HtmlRules, mk, mk, 1, issues, allow);
             // style attributes and inline event handlers
+            int lp = 0, ll = 1;
             foreach (Match m in Regex.Matches(mk, @"\sstyle\s*=\s*(""[^""]*""|'[^']*')", IC))
-                Apply(CssRules, m.Groups[1].Value, m.Groups[1].Value, LineOf(mk, m.Index), issues, allow);
+                Apply(CssRules, m.Groups[1].Value, m.Groups[1].Value, LineOf(mk, m.Index, ref lp, ref ll), issues, allow);
             foreach (Match m in Regex.Matches(mk, @"\son[a-z]+\s*=\s*""([^""]*)""", IC))
-                Apply(JsRules, CodeOnlyJs(m.Groups[1].Value), m.Groups[1].Value, LineOf(mk, m.Index), issues, allow);
+                Apply(JsRules, CodeOnlyJs(m.Groups[1].Value), m.Groups[1].Value, LineOf(mk, m.Index, ref lp, ref ll), issues, allow);
             issues.Sort(delegate(Issue a, Issue b) { int c = string.CompareOrdinal(a.Severity, b.Severity); return c != 0 ? c : a.Line.CompareTo(b.Line); });
         }
 
@@ -1760,10 +1772,11 @@ namespace PptHtml
             }
             markup.Append(src, pos, src.Length - pos);
             markupOnly = markup.ToString();
+            int lp = 0, ll = 1;
             foreach (Match m in StyleAttrRx.Matches(markupOnly))
             {
                 string v = m.Groups[2].Value;
-                AddPerfPart(parts, "", false, AttrDecode(v.Substring(1, v.Length - 2)), LineOf(markupOnly, m.Groups[2].Index));
+                AddPerfPart(parts, "", false, AttrDecode(v.Substring(1, v.Length - 2)), LineOf(markupOnly, m.Groups[2].Index, ref lp, ref ll));
             }
             foreach (var f in st.R.Pulled) AddPerfPart(parts, f[0], f[1] == "js", f[2], 1, f[3]);
             return parts;

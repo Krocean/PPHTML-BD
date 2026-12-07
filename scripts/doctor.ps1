@@ -9,6 +9,7 @@ param(
 # 75 (-Full only) BUSY: another ppt-html command was using the hidden PowerPoint for longer than -QueueWaitSec; nothing was started.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }   # PowerShell 7 (pwsh): lib\common.ps1 has said what to run instead
 . (Join-Path $PSScriptRoot 'lib\edge.ps1')
 . (Join-Path $PSScriptRoot 'lib\fonts.ps1')
 Initialize-Console

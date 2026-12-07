@@ -1,0 +1,12 @@
+{
+  "what": "a page with a global of its own named chrome (var chrome = ...) still reaches PowerPoint and goes live",
+  "exit": 0,
+  "live": [1, 2],
+  "says": [
+    "eval: report() => finish=mirror chrome host=powerpoint"
+  ],
+  "neverSays": [
+    "NOT LIVE",
+    "too busy"
+  ]
+}

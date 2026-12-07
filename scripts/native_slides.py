@@ -79,6 +79,10 @@ FIT_MARK = "ppt-html fit stage"
 FIT_STYLE = ("<style>/* ppt-html fit stage */html{width:%(w)dpx!important;height:%(h)dpx!important;"
              "min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;"
              "margin:0!important;overflow:hidden!important;transform-origin:0 0!important}"
+             # PowerPoint's document is in quirks mode, where a table does not take these from around it (the browser's
+             # quirks sheet sets them back). Given back here, under whatever the page says about its tables.
+             ":where(table){line-height:inherit;font-size:inherit;font-weight:inherit;font-style:inherit;"
+             "font-variant:inherit;white-space:inherit;text-align:inherit;color:inherit}"
              # A page that scrolls the document scrolls its body inside the canvas (data-pphtml-scroll, set by the
              # script below): x / y when the reader may scroll that way, rel for boxes placed on the canvas.
              "html[data-pphtml-scroll] body{height:calc(%(h)dpx - var(--pphtml-mv,0px))!important;min-height:0!important;max-height:none!important;"
@@ -109,6 +113,9 @@ else if(e.getAttribute(n)!==v){e.setAttribute(n,v);}}catch(x){}}}
 own(d,A.html);own(document.body,A.body);
 if(!document.body&&window.MutationObserver){bo=new MutationObserver(function(){if(document.body){own(document.body,A.body);bo.disconnect();}});bo.observe(d,{childList:true});}
 document.addEventListener("DOMContentLoaded",function(){own(document.body,A.body);});
+// <body onload>: window.onload is the page's own handler then, whoever put the attribute there (the shim in
+// assets/harness-native.txt calls it once for a page that got no load event).
+for(i=0;A.body&&i<A.body.length;i++){if(A.body[i][0]==="onload"){window.__pphtmlOnload=1;}}
 // The real viewport from the getters saved before the page is shown its canvas (as in the Windows host).
 // In PowerPoint for Mac 16.115 the root's clientWidth/Height gave a wrong scale (run 8).
 function real(n){var o=Object.getOwnPropertyDescriptor(window,n)||Object.getOwnPropertyDescriptor(Window.prototype,n);
@@ -214,8 +221,11 @@ if(!(dx||dy)||inner(e.target,dx,dy)){return;}e.preventDefault();
 // A mouse wheel notch glides, as the Windows host scrolls it (a page that snaps to sections reads the glide), and
 // notches in a row add up to one glide; a trackpad's small steps follow the finger.
 var now=Date.now();if(Math.max(Math.abs(dx),Math.abs(dy))<50){gy=null;b.scrollBy(dx,dy);return;}
-if(gy===null||now-gt>450){gx=b.scrollLeft;gy=b.scrollTop;}gt=now;gx=Math.max(0,Math.min(b.scrollWidth-b.clientWidth,gx+dx));
-gy=Math.max(0,Math.min(b.scrollHeight-b.clientHeight,gy+dy));b.scrollTo({left:gx,top:gy,behavior:"smooth"});}
+if(gy===null||now-gt>450){gx=b.scrollLeft;gy=b.scrollTop;}gt=now;gx=Math.max(0,Math.min(b.scrollWidth-port("Width"),gx+dx));
+gy=Math.max(0,Math.min(b.scrollHeight-port("Height"),gy+dy));b.scrollTo({left:gx,top:gy,behavior:"smooth"});}
+// The body's own scroll box. In quirks mode its clientWidth / clientHeight are the viewport's (the canvas, above),
+// larger than the box by the body's margins: the glide stopped that far short of the end.
+function port(n){var b=document.body;return quirks()?b["offset"+n]:b["client"+n];}
 var wadd=window.addEventListener,wrm=window.removeEventListener;wadd.call(window,"wheel",wheel,{passive:false});
 window.addEventListener=function(type,fn){var r=wadd.apply(window,arguments);if(type==="wheel"&&fn!==wheel){
 wrm.call(window,"wheel",wheel,{passive:false});wadd.call(window,"wheel",wheel,{passive:false});}return r;};
@@ -330,8 +340,11 @@ _MEDIA_FEATURE = re.compile(
     re.I)
 _MEDIA_UNIT = {'px': 1, 'em': 16, 'rem': 16, 'pt': 4 / 3, 'pc': 16, 'in': 96, 'cm': 96 / 2.54, 'mm': 96 / 25.4, 'q': 96 / 101.6}
 MEDIA_TRUE, MEDIA_FALSE = '(min-width:0px)', '(min-width:100000px)'
+# url(...) as one CSS token. A quoted address may hold ")" (an inline SVG with filter='url(#n)'): read to the
+# first ")" it ended early, and the quote left over hid the rules up to the next quote from the two passes below.
+_CSS_URL = r'url\(\s*(?:"[^"\\]*(?:\\[\s\S][^"\\]*)*"|' r"'[^'\\]*(?:\\[\s\S][^'\\]*)*')" r'\s*\)|url\([^)]*\)'
 # @media preludes in CSS text, past comments, strings and url(...).
-_MEDIA_RULE = re.compile(r'/\*[\s\S]*?\*/|url\([^)]*\)|"(?:\\.|[^"\\])*"|' r"'(?:\\.|[^'\\])*'" r'|(@media\b)([^{;]*)', re.I)
+_MEDIA_RULE = re.compile(r'/\*[\s\S]*?\*/|' + _CSS_URL + r'|"(?:\\.|[^"\\])*"|' r"'(?:\\.|[^'\\])*'" r'|(@media\b)([^{;]*)', re.I)
 _MEDIA_ATTR = re.compile(r'(<(?:style|link|source)\b[^>]*?\smedia\s*=\s*)(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'>]+))', re.I)
 
 
@@ -395,7 +408,7 @@ def canvas_media_rules(css, width, height):
 
 
 # CSS tokens: comments, url(...), strings, or a length in viewport units (lvh, svw, dvh and the like included).
-_VIEWPORT_LENGTH = re.compile(r'/\*[\s\S]*?\*/|url\([^)]*\)|"(?:\\.|[^"\\])*"|' r"'(?:\\.|[^'\\])*'"
+_VIEWPORT_LENGTH = re.compile(r'/\*[\s\S]*?\*/|' + _CSS_URL + r'|"(?:\\.|[^"\\])*"|' r"'(?:\\.|[^'\\])*'"
                               r'|(?<![\w.#-])(-?(?:\d+\.\d*|\.\d+|\d+))[sld]?(vw|vh|vmin|vmax|vi|vb)\b', re.I)
 # HTML tokens: a comment, a raw-text element (its start tag, its text, its end tag) or a start tag. Text between
 # them (a <pre> that shows markup, say) is not CSS; neither is the text of a script.

@@ -60,6 +60,7 @@ VBA는 그것을 그 슬라이드의 꼬리표 `HtmlState0`, `HtmlState1`, … (
 - 페이지마다 WebView 하나, 모두 쇼 창 안의 컨테이너 창(`Static`, 창 글자 `InlineHtmlHost_7C41`)의 자식이다. 페이지 파일은 `%TEMP%\ppthtml_<프로세스>_m\` 에 쓰고 `SetVirtualHostNameToFolderMapping` 으로 `https://ppt-html.example/…` 주소로 연다(보안 컨텍스트). 쇼가 끝나면 지운다.
 - 창 폭은 확대 비율(`put_ZoomFactor`)로 캔버스 폭에 맞추고, 페이지가 알려 오는 실제 폭(`vp`)으로 한 번 더 고친다.
 - 페이지 → 호스트: `chrome.webview.postMessage("명령\n인자")`(`ready`/`vp`/`err`/`tick`/`key..`/`next`/`prev`/`goto..`/`save`). WebView2 의 처리기 안에서는 메시지 루프를 돌릴 수 없으므로 처리기는 줄에 넣기만 하고, `SetTimer` 콜백이 호스트에 넘긴다. 호스트 → 페이지: `PostWebMessageAsString("show"|"hide")` → 페이지의 `pptshow`/`ppthide` 이벤트.
+  호스트로 가는 길(`window.chrome.webview`)은 머리 연결 코드(`harness-head-wv.txt`)가 페이지의 스크립트보다 먼저 `window.__ihWv` 에 잡아 두고(바꿀 수 없는 속성), 끝 연결 코드는 그것만 쓴다. 페이지가 최상위에 `var chrome = …` 을 두면 그것이 곧 `window.chrome` 이라, 끝에 가서 찾던 때에는 길이 없어 `ready` 를 못 보냈다(브라우저와 웹 버전에서는 멀쩡하고 쇼에서만 `NOT LIVE`).
 - 다음 장의 페이지는 미리 불러 두고, 처음 화면에 나올 때까지 CSS 애니메이션을 멈춰 둔다(연결 코드 `harness-head-wv.txt`). 동시에 10장까지, 넘으면 오래 안 본 장부터 내린다.
 - 장을 넘길 때(3.4부터): 새 장의 화면을 먼저 상자 **옆(보이지 않는 자리)** 에 띄워 그리게 하고, 그 페이지가 다 그렸다고 답하면(`warm`, 연결 코드 `harness-tail-wv.txt`가 세 프레임 뒤에 보낸다. 0.4초 안에 답이 없으면 그냥 진행) 앞 장과 자리를 바꾼다. 숨겨 두었던 화면은 첫 그림을 내기까지 2~5프레임이 걸려서, 예전처럼 곧바로 바꾸면 그동안 상자가 비어 **장마다 0.07~0.17초씩 검게 깜빡였다**(2026-11-27 실제 화면을 프레임 단위로 찍어서 확인. 숨은 쇼 시험의 정지 그림으로는 보이지 않는다). `pptshow` 는 자리를 바꾼 순간에 간다.
 - 쇼 뒤 그림 갱신: 보이지 않는 창에 그 페이지를 보관값과 함께 다시 불러 `CapturePreview`(PNG)로 찍고 `ReplaceStill`.
@@ -95,9 +96,28 @@ VBA는 그것을 그 슬라이드의 꼬리표 `HtmlState0`, `HtmlState1`, … (
   두 번째에도 살아 있지 않으면 `note: slide N was visited a second time (N s after the first) and was still not live` 와 함께 `NOT LIVE` 다.
 - **엔진이 멈춘 것 같으면 오래 기다리지 않는다.** 살아 있는 페이지를 못 본 방문이 두 번 이어지면 그 뒤의 방문은 20초가 아니라 5초만 기다린다(다시 살아 있는 장을 보면 20초로 돌아온다).
   겪은 일: 브라우저 프로세스가 200개, 남은 메모리가 32GB 중 4GB 이던 PC 에서 둘째 장의 엔진이 9분 뒤에야 떴고, 장마다 20초씩 두 번 기다리느라 7장 덱의 시험이 14분 걸렸다(그동안 다른 빌드는 줄에서 기다렸다).
-  세 번 넘게 이어졌으면 보고에 `note: N visits in a row found no live page. …` 가 붙는다: 페이지 탓이 아니라 PC 가 바쁜 것이니 조용해진 뒤 다시 돌리라는 뜻이다.
+  세 번 넘게 이어졌으면 보고에 `note: N visits in a row found no live page. …` 가 붙는다: 페이지 탓이 아니라 PC 가 바쁜 것이니 조용해진 뒤 다시 돌리라는 뜻이다. 이유에 이름이 붙은 방문(아래 두 항목)은 여기에 세지 않는다.
+- **장을 슬라이드 번호가 아니라 SlideID 로 따라간다.** 시험 동작이 페이지에게 `pptHtml.addShapes(.., "new")` 를 부르게 하면 그 장 바로 뒤에 슬라이드가 생기고 뒤의 장이 모두 한 칸씩 밀린다. 호스트는 장을 표식으로 찾으므로 페이지는 제 슬라이드에서 뜨는데,
+  쇼 시험이 처음에 적어 둔 번호로 가면 엉뚱한 슬라이드를 보게 된다(뒤의 장이 전부 `NOT LIVE` 가 되고 PC 가 바쁘다는 말이 붙었다). 그래서 시작할 때 장마다 SlideID 를 적어 두고 갈 때마다 지금 번호를 다시 찾는다(`show_test.ps1` 의 `SlideNow`).
+  보고의 슬라이드 번호는 `.pptm` 의 번호 그대로다(시험은 파일을 읽기 전용으로 열어서 돌리므로 저장된 덱은 늘지 않는다). 덱이 늘었으면 보고 끝에 `note: the deck grew by N slide(s) while slide N was tested (…). The pages after it were followed to their new places: …` 가 붙는다.
+  장의 슬라이드가 시험 도중에 사라졌으면 `slide-gone`, 쇼가 그 슬라이드로 가지 않았으면 `not-shown` 으로 적고 그렇게 말한다.
+- **살아나지 않은 장에게 이유를 묻는다.** 최신 엔진이 페이지를 받았는데(`wv-go N`) `ready` 가 오지 않은(`wv-ready N` 없음, 상태 줄 `pN[loading …]`) 장에는 `InlineHtml_Eval` 로 직접 묻는다: 이 문서가 그 페이지가 맞는가(머리 연결 코드가 만든 `window.pptHtml`. 아직 페이지를 받지 못한 화면은 빈 문서 `about:blank` 로 답한다), 끝 연결 코드가 돌았는가(`data-ih-ready`), 호스트로 가는 길을 쥐고 있는가(`window.__ihWv`), 문서가 어디까지 왔는가(`document.readyState`), 주소가 무엇인가.
+
+  | 이유 | 뜻 | PC 가 바쁜 것으로 세는가 | 두 번째 방문 |
+  |---|---|---|---|
+  | `not-finished`, 문서는 다 불러짐 | 끝 연결 코드가 돌지 않았다: `document.write()`·`document.open()`, 닫히지 않은 태그 | 아니다 | 없다 |
+  | `not-finished`, 아직 부르는 중 | 오지 않는 외부 자료, 느린 PC 의 큰 페이지 | 센다 | 간다 |
+  | `elsewhere` | 화면에 그 페이지가 아닌 문서가 있다: 스크립트가 다른 주소로 보냈거나 페이지를 열지 못했다 | 아니다 | 없다 |
+  | `no-ready` | 끝까지 돌았는데 `ready` 가 (아직) 닿지 않았다 | 아니다 | 간다 |
+  | `no-page` | 화면이 아직 빈 문서다: 멈춘 엔진, 바쁜 PC | 센다 | 간다 |
+  | `no-answer` | 답이 없다: 끝나지 않는 스크립트이거나 멈춘 엔진(한 번 더 묻고, 두 장이 이어서 답하지 않으면 그 뒤로는 묻지 않는다) | 센다 | 간다 |
+
+  보고에는 그 장 밑에 `note: slide N: …` 으로, `result.json` 에는 장마다 `notLiveWhy` 로 나온다. 기다려도 낫지 않는 이유는 20초를 다 기다리지 않는다: 8초 동안 조용한 장에게 한 번 물어 그런 답이면 바로 다음 장으로 간다.
+  8초 안에 답하지 못한 페이지의 답은 늦게 온다. 호스트는 질문(`modWv2.bas` 의 `WvEval` · `WvCdp` · `WvSnap`)마다 번호를 매기고, 그 번호를 꼬리표로 단 완료 개체를 질문마다 따로 넘겨, 그 번호의 질문이 아직 기다리고 있을 때만 답을 받는다(`AskBegin` · `AskAnswered` · `AskEnd`). 기다리기를 그만둔 질문의 답은 버리므로, 늦은 답이 같은 장이나 **다른 장**의 다음 질문의 답으로 읽히지 않는다. 버린 수는 상태 줄 끝의 `late=N` 이다.
+  (전에는 답을 받는 자리가 하나였다. 1번 장이 40초 뒤에 한 답 `0` 이, 그때 2번 장에게 묻고 있던 질문의 답으로 보고에 적혔다. 질문의 글을 JavaScript 로 감싸 표식을 붙이는 방법은 쓰지 않는다: `ExecuteScript` 에 주는 글은 식이 아니라 문장일 수 있고, 페이지의 CSP 가 `eval` 을 막을 수 있으며, 스크립트의 오류는 바로 돌아와야 한다.)
+  이 판정들은 `dev\check-show.ps1` 이 작은 덱 다섯(`dev\show-cases`)으로 다시 확인한다.
 - **남은 도구 브라우저를 치운다.** 도중에 끊긴 실행(부르는 도구의 제한 시간, 닫힌 터미널)은 도구용 Edge 를 닫지 못한다. 하나가 프로세스 6~8개와 그 메모리를 쥐고 남는다(위의 PC 에서 81개가 남아 있었다).
-  `lib\edge.ps1` 의 `Clear-EdgeLeftovers` 가 실행마다 한 번, 첫 도구 브라우저를 띄우기 전에, 프로필 폴더가 이 스킬의 것(`…\ppt-html\work\<실행>\edge_xxxxxx`)이고 시작한 지 한 시간이 넘은 Edge 프로세스만 끝낸다.
+  `lib\edge.ps1` 의 `Clear-EdgeLeftovers` 가 실행마다 한 번, 첫 도구 브라우저를 띄우기 전에, 프로필 폴더가 이 스킬의 것(`…\ppt-html\work\<실행>\` 아래 세 단계 안의 `edge_xxxxxx`)이고 시작한 지 한 시간이 넘은 Edge 프로세스만 끝낸다.
   사용자의 Edge 에는 그런 폴더가 없으므로 닿지 않는다. 끝낸 것이 있으면 페이지 보고 끝에 `note: N leftover Edge process(es) of earlier runs of this skill were ended …`. 끄려면 `PPTHTML_KEEP_EDGE=1`.
 - **숨은 PowerPoint 를 잃으면 한 번 더 한다.** 쇼 시험이 통째로 실패하는 것은 호스트 쪽 사고다(쇼 창이나 프레젠테이션 개체가 사라짐, 시간 초과. 살아나지 않는 페이지는 장마다 따로 적힌다).
   그때는 숨은 PowerPoint 를 끝내고 새로 띄워 쇼 시험을 한 번 더 한다: `note: the hidden PowerPoint was lost during the show test; the test was run once more`. 첫 시도의 오류는 작업 폴더의 `show-test-first-try.txt` 에 남는다.
@@ -179,7 +199,7 @@ ppt-html/
   SKILL.md   VERSION
   scripts/
     html2ppt.ps1  html2shapes.ps1  smooth.ps1  ppt2html.ps1  check-html.ps1  new-deck.ps1  get-style.ps1  new-theme.ps1  doctor.ps1  pack.ps1  hd.ps1  star.ps1      ← 실행하는 것 (Windows)
-    portable_pptm.py  upgrade_pptm.py      ← Python 으로 실행하는 것: Mac(과 PowerPoint 없는 기기)의 제작기, 예전 덱을 양쪽용으로 바꾸는 변환기
+    portable_pptm.py  upgrade_pptm.py  star.py      ← Python 으로 실행하는 것: Mac(과 PowerPoint 없는 기기)의 제작기, 예전 덱을 양쪽용으로 바꾸는 변환기, Star 물음(star.ps1 과 같은 일)
     native_slides.py  font_pack.py         ← 위 둘과 html2ppt.ps1 이 쓰는 모듈(대화형 콘텐츠 블록 넣기, 글꼴 묶음)
     lib/     공통 모듈과 단계별 자식 스크립트 (pages·modern 페이지 준비(기존 엔진·최신 엔진), edge 도구, fonts 글꼴, render 렌더, webdeck/webcheck 웹 버전, deck_* PowerPoint 작업, style 테마 계산, deck_style PPT 디자인 읽기)
     cs/      DeskKit(숨은 데스크톱·창)  HtmlPrep(HTML 준비·검사)  VbaKit(VBA 프로젝트 쓰기)  EdgeKit(Edge 조종)  FontKit(글꼴 파일 읽기)  ImgKit(그림 비교·모아 보기)

@@ -1,6 +1,8 @@
 """Regression tests for package rewrites (run with python -B dev/test_native_slides.py)."""
 
 import json
+import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -11,6 +13,29 @@ from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import native_slides as native
+BROWSER_TESTS = os.environ.get("PPHTML_TEST_BROWSER") == "1"
+
+# The document PowerPoint for Mac has ready before the page goes in (mac-lab runs 10 and 18): no doctype (quirks
+# mode), its own classes on html and body, its own style element, readyState "complete". The page is written in
+# after the load event with its scripts run in order, and the attributes of its html and body are not taken over.
+# A stand-in for Chromium: what WebKit itself does differently is not seen here.
+MAC_HOST = ('<html lang="en" class="html-style"><head><style>.parent-iframe-html-style{}.no-body-styles{display:block;'
+            'width:fit-content;height:fit-content}</style></head><body class="no-body-styles"><script>/*HIDDEN*/'
+            'addEventListener("load",function(){setTimeout(function(){'
+            'var doc=new DOMParser().parseFromString(/*PAGE*/,"text/html");'
+            'function add(to,node){var c,k,l;if(node.nodeName==="SCRIPT"){c=document.createElement("script");'
+            'c.textContent=node.textContent;to.appendChild(c);return;}c=document.importNode(node,false);to.appendChild(c);'
+            'l=[].slice.call(node.childNodes);for(k=0;k<l.length;k++){add(c,l[k]);}}'
+            '[[doc.head,document.head],[doc.body,document.body]].forEach(function(p){var l=[].slice.call(p[0].childNodes),k;'
+            'for(k=0;k<l.length;k++){add(p[1],l[k]);}});},0);});</script></body></html>')
+# The block of the next slide: loaded while it cannot be seen yet, seen a moment later.
+MAC_HIDDEN = ('var vis="hidden";Object.defineProperty(document,"visibilityState",{get:function(){return vis;}});'
+              'setTimeout(function(){vis="visible";document.dispatchEvent(new Event("visibilitychange"));},400);')
+
+
+def mac_document(page, hidden=False):
+    data = json.dumps(page).replace("<", "\\u003c")
+    return MAC_HOST.replace("/*HIDDEN*/", MAC_HIDDEN if hidden else "").replace("/*PAGE*/", data)
 
 
 def rels(*rows):
@@ -131,6 +156,133 @@ class NativeBlocks(unittest.TestCase):
                 values.add(json.loads(web.find(f".//{{{native.WE}}}property").get("value")))
             self.assertEqual(values, {"<p>A</p>", "<p>B</p>"})
             self.assertNotIn("ppt/webextensions/webextension4.xml", package.namelist())
+
+
+class BlockPages(unittest.TestCase):
+    """The page inside a content block: the fit stage and the pptHtml shim."""
+
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name)
+
+    def dump(self, name, text, *extra, budget=None):
+        """The DOM of a page after it ran in a headless browser (its scripts leave data-t-* attributes)."""
+        import portable_pptm as build
+        browser = build.chrome_path()
+        self.assertIsNotNone(browser, "Install Chrome or Edge to run the browser test")
+        source = self.root / name
+        source.write_text(text, encoding="utf-8")
+        url = extra[-1] if extra and extra[-1].startswith("http") else source.as_uri()
+        args = build.browser_args(browser, self.root, *[a for a in extra if a != url], "--dump-dom", url)
+        args = [a if not a.startswith("--window-size=") else "--window-size=967,742" for a in args]
+        if budget:
+            args = [a if not a.startswith("--virtual-time-budget=") else f"--virtual-time-budget={budget}" for a in args]
+        dom = build.run_browser(args, output=True)
+        self.assertIsNotNone(dom, "The browser did not finish")
+        return dom.decode("utf-8")
+
+    def test_quoted_address_with_a_bracket_is_one_css_token(self):
+        # A grain texture as an inline SVG: the quoted address holds ")" and the other kind of quote.
+        svg = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'/%3E"
+               "%3Crect width='100vw' filter='url(%23n)'/%3E%3C/svg%3E")
+        page = ('<!doctype html><style>.a{background:url("' + svg + '")}.b{height:100vh;width:50vw}'
+                '@media (max-width:900px){.c{top:1vh}}.d{font-family:"A B";min-height:100vh}'
+                ".e{background:url( 'a\\'b)c.png' );left:10vw}.f{src:url(data:font/ttf;base64,AB+12vw/9vh==);right:10vw}"
+                '</style><p style="background:url(\'data:image/svg+xml,%3Csvg filter=%22url(%23n)%22/%3E\');'
+                "width:50vw;font-family:'A B'\">x</p>")
+        stage = native.fit_stage(page)
+        self.assertIn('.a{background:url("' + svg + '")}.b{height:720px;width:640px}', stage)
+        self.assertIn("@media " + native.MEDIA_FALSE + "{.c{top:7.2px}}", stage)
+        self.assertIn('.d{font-family:"A B";min-height:720px}', stage)
+        self.assertIn(".e{background:url( 'a\\'b)c.png' );left:128px}", stage)
+        self.assertIn(".f{src:url(data:font/ttf;base64,AB+12vw/9vh==);right:128px}", stage)
+        self.assertIn("%3E');width:640px;font-family:'A B'\">", stage)
+        # An address whose quote never closes is read as before, to the first ")".
+        self.assertEqual(native.canvas_units('a{b:url("x.png);c:1vw}d{e:"1vw"}', 1280, 720), 'a{b:url("x.png);c:12.8px}d{e:"1vw"}')
+
+    def test_fit_stage_and_shim_agree_on_the_body_onload_note(self):
+        # The fit stage puts the page's <body onload> back; the shim then cannot tell it from PowerPoint's own.
+        page = native.fit_stage(native.add_shim('<!doctype html><body onload="go()"><p>x</p>'))
+        self.assertIn('if(A.body[i][0]==="onload"){window.__pphtmlOnload=1;}', page)
+        self.assertIn("(window.onload!==hostLoad||window.__pphtmlOnload)", page)
+        # As the builders write it: the fit stage first, the shim before the page's own scripts.
+        self.assertLess(page.index(native.FIT_MARK), page.index(native.SHIM_MARK))
+
+    @unittest.skipUnless(BROWSER_TESTS, "opt-in browser test")
+    def test_load_handlers_run_before_pptshow_in_a_document_that_was_already_loaded(self):
+        # A page that sets up in its load handler and starts in "pptshow" (the order of a browser and of the
+        # Windows host) found nothing set up on the Mac: "pptshow" came first, and <body onload> never ran.
+        page = native.fit_stage(native.add_shim(
+            '<!doctype html><html lang="ko" class="mine"><head><meta charset="utf-8"></head>'
+            '<body class="b" onload="note(\'onload\')"><canvas id="c" width="4" height="4"></canvas><script>'
+            'var d=document.documentElement,seen=[],ctx=null;'
+            'function note(s){seen.push(s);d.setAttribute("data-t-order",seen.join());}'
+            'document.addEventListener("DOMContentLoaded",function(){note("dcl");});'
+            'addEventListener("load",function(){ctx=document.getElementById("c").getContext("2d");note("load");});'
+            'addEventListener("pptshow",function(){note(ctx?"show":"show before load");});'
+            '</script></body></html>'))
+        self.assertIn('data-t-order="dcl,onload,load,show"', self.dump("browser.html", page))
+        for name, hidden in (("first.html", False), ("next.html", True)):
+            dom = self.dump(name, mac_document(page, hidden))
+            self.assertIn('data-t-order="dcl,load,onload,show"', dom, name)
+            # The page's own attributes are back on the document PowerPoint made.
+            self.assertRegex(dom, r'<html[^>]*\bclass="html-style mine"', name)
+
+    @unittest.skipUnless(BROWSER_TESTS, "opt-in browser test")
+    def test_wheel_glide_reaches_the_end_of_the_page_in_quirks_mode(self):
+        # In quirks mode body.clientHeight is the viewport's, not the body's own box: with the default 8 px
+        # margins the glide of a mouse wheel stopped 16 px short of where a trackpad's small steps end.
+        page = native.fit_stage(native.add_shim(
+            '<!doctype html><html><head><meta charset="utf-8"><style>p{height:400px;margin:0 0 20px}</style></head>'
+            '<body><p>1</p><p>2</p><p>3</p><p>4</p><p>5</p><script>addEventListener("load",function(){'
+            'setTimeout(function(){var b=document.body,d=document.documentElement,tops=[],to=b.scrollTo,k;'
+            'b.scrollTo=function(o){tops.push(o&&o.top);return to.apply(this,arguments);};'
+            'for(k=0;k<30;k++){b.dispatchEvent(new WheelEvent("wheel",{deltaY:100,bubbles:true,cancelable:true}));}'
+            'b.scrollTop=1e6;d.setAttribute("data-t-wheel",[document.compatMode,tops.length,tops[tops.length-1],'
+            'Math.round(b.scrollTop),d.getAttribute("data-pphtml-scroll")].join());},100);});</script></body></html>'))
+        for name, text, mode in (("standards.html", page, "CSS1Compat"), ("quirks.html", mac_document(page), "BackCompat")):
+            found = re.search(r'data-t-wheel="(\w+),30,(\d+),(\d+),on y', self.dump(name, text))
+            self.assertIsNotNone(found, name)
+            self.assertEqual(found[1], mode)
+            self.assertGreater(int(found[3]), 1000)
+            self.assertEqual(found[2], found[3], name)
+
+    @unittest.skipUnless(BROWSER_TESTS, "opt-in browser test")
+    def test_block_at_rest_in_the_editing_view_is_not_shown_again_until_it_is_used(self):
+        # PowerPoint for Windows, editing view (see test_portable_pptm.py for the rest itself). The frame coming
+        # back into view or a load event after the 3 s sent "pptshow" to the resting block: its loops ran again
+        # with nothing left to stop them, as the rest only starts once.
+        import functools
+        import http.server
+        import threading
+
+        class Quiet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(self.root)))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        mock = ('<script>window.chrome={webview:{}};Object.defineProperty(window,"outerWidth",{get:function(){return 1300;}});'
+                'Object.defineProperty(window,"outerHeight",{get:function(){return 730;}});'
+                'Object.defineProperty(screen,"width",{get:function(){return 2000;}});'
+                'Object.defineProperty(screen,"height",{get:function(){return 1200;}});</script>')
+        probe = ('<script>var d=document.documentElement,seen=[];'
+                 'addEventListener("ppthide",function(){seen.push("hide");});addEventListener("pptshow",function(){seen.push("show");});'
+                 'function put(k){var a=document.getElementById("a").getAnimations()[0];'
+                 'd.setAttribute("data-t-"+k,[a?a.playState:"none"].concat(seen).join());}'
+                 'setTimeout(function(){document.dispatchEvent(new Event("visibilitychange"));dispatchEvent(new Event("load"));},4000);'
+                 'setTimeout(function(){put("rest");dispatchEvent(new PointerEvent("pointermove"));},5000);'
+                 'setTimeout(function(){put("woke");},5300);setTimeout(function(){put("again");},9000);</script>')
+        page = native.add_shim('<!doctype html><html><head><style>#a{animation:m 1s linear infinite}'
+                               '@keyframes m{to{margin-left:100px}}</style></head><body><div id=a>x</div></body></html>')
+        page = page.replace("<head>", "<head>" + mock, 1).replace("</body>", probe + "</body>", 1)
+        dom = self.dump("edit.html", page, "--host-resolver-rules=MAP block.resources.office.net 127.0.0.1",
+                        f"http://block.resources.office.net:{server.server_address[1]}/edit.html", budget=10000)
+        self.assertIn('data-t-rest="paused,show,hide"', dom)
+        self.assertIn('data-t-woke="running,show,hide,show"', dom)
+        self.assertIn('data-t-again="paused,show,hide,show,hide"', dom)
 
 
 if __name__ == "__main__":

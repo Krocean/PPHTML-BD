@@ -5,6 +5,7 @@
 $ErrorActionPreference = 'Stop'
 $skill = Split-Path -Parent $PSScriptRoot
 . (Join-Path $skill 'scripts\lib\common.ps1')
+if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }
 $out = Join-Path $skill 'assets\vbaProject.bin'
 [void](New-VbaProject $out)
 # The same digest as portable_pptm.vba_sources_hash: name, a line feed and the text (LF line ends), per module.

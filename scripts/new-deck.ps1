@@ -20,6 +20,7 @@ param(
 # Exit codes: 0 done; 3 cannot be done as asked; 1 unexpected error.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+if ($PSVersionTable.PSEdition -eq 'Core') { exit 3 }   # PowerShell 7 (pwsh): lib\common.ps1 has said what to run instead
 Initialize-Console
 $exit = 0
 try {
@@ -47,7 +48,7 @@ try {
     if (-not $List) { Say ''; Say 'Give -To "<folder>" to create a project.' }
     exit 0
   }
-  $here = (Get-Location).Path
+  $here = (Get-Location).ProviderPath
   if ($Recipe) {
     $r = @($index.recipes) | Where-Object { $_.id -eq $Recipe.ToLowerInvariant() } | Select-Object -First 1
     if (-not $r) { $exit = 3; throw "Unknown recipe '$Recipe' (see -List)." }
