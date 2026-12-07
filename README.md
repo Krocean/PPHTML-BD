@@ -275,7 +275,7 @@ AI 가 읽기 좋게 줄인 설명은 [llms.txt](llms.txt) 에 있습니다.
 ## 지금 상태 (정직하게)
 
 - 개발한 PC 한 대(Windows 11, PowerPoint LTSC 2024 64비트, Edge 157)의 숨은 슬라이드 쇼에서 확인했습니다. 다른 PC·다른 Office 버전은 아직 확인하지 못했습니다. `doctor.ps1 -Full` 이 그 PC 에서 직접 시험합니다.
-- Mac은 GitHub의 macOS 러너에 설치한 PowerPoint for Mac 16.115.1(Microsoft 365 로그인 없음)에서 실제 마우스·키 입력으로 확인했습니다([실험 기록](references/mac-powerpoint.md#실제-mac에서-확인한-것-2026-11-30)). 로그인한 Mac, Retina 화면, 발표자 보기는 아직입니다.
+- Mac은 GitHub의 macOS 러너에 설치한 PowerPoint for Mac 16.115.1(Microsoft 365 로그인 없음)에서 실제 마우스·키 입력으로 확인했습니다([실험 기록](references/mac-powerpoint.md#실제-mac에서-확인한-것-2026-11-30)). 실행 중에 파일을 부르는 페이지(`fetch`, 모듈, Worker)는 16.115.2 에서 Windows 에서 만든 덱과 Mac 에서 만든 덱이 Windows 쇼와 같은 값을 내는 것을 확인했습니다(2026-12-08). 로그인한 Mac, Retina 화면, 발표자 보기는 아직입니다.
 - 실제 모니터에서 사람이 눌러 보는 것, 한글 입력기 조합, 터치, 소리·동영상 재생은 아직 확인 못 했습니다.
 - 매끄러움의 숫자(초당 프레임, 가장 긴 프레임)는 전부 이 PC 의 숨은 슬라이드 쇼(4K, `devicePixelRatio` 3)에서 페이지가 스스로 센 것입니다. 실제 화면에서 사람 눈에 매끄러운지는 재지 못합니다. 빌드에서 평균 55~60 으로 통과한 덱을 본 사용자가 "전부 끊긴다"고 한 것이 `smooth.ps1` 을 만든 이유입니다.
 - 도형으로 바꾸기(3.5)는 같은 PC 에서 시험 페이지 네 종류와 쇼 중 추가, HTML 위의 PowerPoint 도형을 숨은 쇼로 확인했습니다. PowerPoint 가 그린 결과와 브라우저 그림의 차이는 255 단계 중 평균 0.9~2.9 였습니다. 옮긴 것이지 같은 것은 아닙니다(글자 폭, 그림자). 확인 범위는 [references/shapes.md](references/shapes.md) 9장.

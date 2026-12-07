@@ -275,7 +275,7 @@ A short description written for AI agents is in [llms.txt](llms.txt).
 ## Where it stands (honestly)
 
 - Checked on one development PC (Windows 11, PowerPoint LTSC 2024 64-bit, Edge 157) with a hidden slide show. Other PCs and Office versions are not confirmed yet; `doctor.ps1 -Full` tests the PC it runs on.
-- On a Mac: checked with real mouse and key input in PowerPoint for Mac 16.115.1 installed on a GitHub macOS runner, not signed in to Microsoft 365 ([the record, in Korean](references/mac-powerpoint.md#실제-mac에서-확인한-것-2026-11-30)). Not yet checked: a signed-in Mac, a Retina screen, Presenter View.
+- On a Mac: checked with real mouse and key input in PowerPoint for Mac 16.115.1 installed on a GitHub macOS runner, not signed in to Microsoft 365 ([the record, in Korean](references/mac-powerpoint.md#실제-mac에서-확인한-것-2026-11-30)). Pages that load their own files while they run (`fetch`, modules, workers) were checked in 16.115.2: a deck built on Windows and a deck built on a Mac say the same as the Windows slide show (2026-12-08). Not yet checked: a signed-in Mac, a Retina screen, Presenter View.
 - Not yet checked: a person clicking on a real monitor, Korean IME composition, touch, sound and video playback.
 - Scope and limits are written up in the "Limits" part of [SKILL.md](SKILL.md) and at the end of [references/how-it-works.md](references/how-it-works.md).
 

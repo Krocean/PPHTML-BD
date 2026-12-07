@@ -135,7 +135,9 @@ pptHtml.keepKeys = true;                                // 아래의 키·휠 �
 | 모듈이 `import` 하는 파일 | 상대 주소(`./` `../` `/`)로 적혀 있다. 서로 `import` 하는 두 파일도 된다 |
 
 안 되는 것: 주소 전체를 계산으로 만드는 것(폴더 이름조차 적혀 있지 않은 것. 파일 이름들을 스크립트에 목록으로 적어 두면 된다), Worker 안의 `importScripts("…")` 와 모듈 Worker 의 `import`, `import.meta.url` 로 만든 주소, 넣지 않는 종류의 파일(보고에 `not put inside the page (a file type the build does not embed)`).
-기존 엔진(IE11)용 사본에는 이 표가 들어가지 않는다(`fetch` 와 모듈이 그 엔진에 없다). Mac 에서 직접 만드는 `portable_pptm.py` 도 같은 표와 import map 을 넣는다(`scripts/page_prep.py` 가 이 준비를 Python 으로 옮긴 것이다. 실제 Mac 에서 돌려 보지는 않았다: `mac-powerpoint.md`).
+기존 엔진(IE11)용 사본에는 이 표가 들어가지 않는다(`fetch` 와 모듈이 그 엔진에 없다). Mac 에서 직접 만드는 `portable_pptm.py` 도 같은 표와 import map 을 넣는다(`scripts/page_prep.py` 가 이 준비를 Python 으로 옮긴 것이다).
+
+**PowerPoint for Mac 에서도 같은 값이 나온다**(실제 PowerPoint for Mac 16.115.2 에서 확인). Mac 의 블록은 페이지의 스크립트를 모두 보통 스크립트로 다시 만들어 넣고(모듈 스크립트가 모듈이 아니게 된다) `data:`·`blob:` 주소의 요청·스크립트·Worker 를 막는다(실측). 그래서 그곳에서는 연결 코드가 파일을 주소 없이 내주고 모듈을 직접 불러 돌린다(`how-it-works.md`). 페이지를 쓸 때 알아 둘 차이는 다섯 가지다. ① 이름으로 가져온 값은 가져온 때의 값이다. 나중에 바뀌는 값은 `import * as m` 으로 가져와 `m.값` 으로 읽거나 함수로 내보낸다. ② Worker 의 일은 Mac 에서 페이지의 스레드에서 돈다. 긴 계산은 잘게 나눈다. ③ 모듈 Worker 는 Mac 블록에서 되지 않는다. ④ 인터넷 주소의 모듈(`import … from "https://…"`)은 Mac 블록에서 되지 않는다. 파일로 내려받아 페이지 폴더에 두고 상대 주소로 가져온다. ⑤ Mac 블록에서는 모듈 스크립트 하나마다 `error` 이벤트가 한 번 난다(빌드가 넣은 표시가 보통 스크립트가 된 모듈 스크립트를 세운 것이다). `window.onerror` 로 화면에 오류를 띄우는 페이지는 `Script error.` 한 줄은 넘기게 쓴다.
 
 ### 그 밖에 빌드가 맞춰 주는 것
 
