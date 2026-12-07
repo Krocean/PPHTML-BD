@@ -49,8 +49,13 @@ document.addEventListener("securitypolicyviolation", function (e) { window.__log
   });
   function show() {
     var lines = [], i, k, csp = [].slice.call(document.querySelectorAll("meta[http-equiv]")).map(function (m) { return String(m.content); }).join(" ## ") || "no meta";
-    for (i = 0; i < csp.length && i < 104 * 9; i += 104) { lines.push(csp.slice(i, i + 104)); }
+    for (i = 0; i < csp.length && i < 104 * 3; i += 104) { lines.push(csp.slice(i, i + 104)); }
+    if (csp.length > 104 * 3) { lines.push("... " + csp.length + " characters; after the styles: " + csp.slice(csp.indexOf("style-src")).replace(/(https|osf):\/\/\S+/g, "").replace(/\s+/g, " ").slice(0, 300)); }
     lines.push("first script: nonce " + window.__cur.nonce + ", in " + window.__cur.parent + "; I map: " + (window.__m3 === "a" ? "ok" : "no") + "; E: " + String(window.__m4 === "b" ? "ok" : window.__m4 || "no").slice(0, 40));
+    var kinds = {}, sc = document.scripts, mapText = 0, marks = 0, t;
+    for (i = 0; i < sc.length; i++) { t = (sc[i].getAttribute("type") || "plain") + (sc[i].src ? "+src" : ""); kinds[t] = (kinds[t] || 0) + 1; if (/^\s*\{"imports"/.test(sc[i].textContent)) { mapText++; } if (/^\s*\/\*ih-m\d+\*\//.test(sc[i].textContent)) { marks++; } }
+    lines.push("loader: " + (window.__ihModule ? "state " + window.__ihModule.state() + ", ran " + window.__ihModule.ran() : "none") + "; table " + (window.__ihMap ? Object.keys(window.__ihMap).length : "no") + "; map text in " + mapText + ", marks in " + marks + " script(s)");
+    lines.push("scripts: " + JSON.stringify(kinds).slice(0, 96));
     for (i = 0; i < order.length; i++) { k = order[i]; lines.push(k + ": " + (k in R ? R[k] : "no answer yet")); }
     for (i = 0; i < window.__log.length && i < 5; i++) { lines.push(String(window.__log[i]).slice(0, 100)); }
     document.getElementById("out").textContent = lines.join("\n");

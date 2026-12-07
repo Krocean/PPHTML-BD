@@ -25,6 +25,16 @@ const pages = fs.readdirSync(folder).filter((f) => /^slide-\d+\.html$/.test(f)).
 // lab on 2026-12-08 with 16.115.2): requests, scripts and workers from data: and blob: addresses are refused and
 // no text is run with eval. The pages that load files are run a second time under a policy like it.
 const POLICY = process.env.BLOCK_POLICY || "default-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:";
+// The block as a page meets it in the real PowerPoint for Mac (16.115.2): a finished document, every script of
+// the page made again as a plain script in its place, a policy in the document that lists data: and blob: for
+// scripts and workers, and another one (here: the header of the answer) that refuses them all the same.
+const BLOCK_SEEN = "default-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' 'unsafe-eval' blob: data:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' blob: data:; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:";
+const BLOCK_HIDDEN = "default-src 'self' 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src 'none'; img-src data: blob:; font-src data:; media-src data: blob:; style-src 'unsafe-inline' data: blob:";
+const blockHost = (page) => `<html lang="en"><head><meta http-equiv="Content-Security-Policy" content="${BLOCK_SEEN}"></head><body><script>` +
+  'addEventListener("load",function(){setTimeout(function(){var doc=new DOMParser().parseFromString(' + JSON.stringify(page).replace(/</g, '\\u003c') + ',"text/html");' +
+  'function add(to,node){var c,k,l;if(node.nodeName==="SCRIPT"){c=document.createElement("script");c.type="text/javascript";c.textContent=node.textContent;to.appendChild(c);return;}' +
+  'c=document.importNode(node,false);to.appendChild(c);l=[].slice.call(node.childNodes);for(k=0;k<l.length;k++){add(c,l[k]);}}' +
+  '[[doc.head,document.head],[doc.body,document.body]].forEach(function(p){var l=[].slice.call(p[0].childNodes),k;for(k=0;k<l.length;k++){add(p[1],l[k]);}});},0);});</script></body></html>';
 const underPolicy = (html) => /id=(&quot;|")(filesOut|wideOut)/.test(html) || html.includes('module probe: waiting');
 const WIDE = { json: '200:3:application/json;charset=utf-8', buffer: '31', sync: '200:3', events: 'loadstart,2,3,progress,4,load,loadend',
   aborted: 'quiet:0:0', script: 'classic', request: 'true:200:31:true', bytes: '31', worker: '11,12:true',
@@ -126,18 +136,20 @@ const report = [];
 for (const name of engines) {
   const browser = await playwright[name].launch();
   for (const viewport of viewports) {
-    for (const [file, policy] of pages.flatMap((f) => (underPolicy(fs.readFileSync(path.join(folder, f), 'utf8')) ? [[f, false], [f, true]] : [[f, false]]))) {
-      const html = (policy ? `<meta http-equiv="Content-Security-Policy" content="${POLICY}">` : '') + fs.readFileSync(path.join(folder, file), 'utf8');
+    for (const [file, policy] of pages.flatMap((f) => (underPolicy(fs.readFileSync(path.join(folder, f), 'utf8')) ? [[f, false], [f, 'policy'], [f, 'block']] : [[f, false]]))) {
+      const src = fs.readFileSync(path.join(folder, file), 'utf8');
+      const html = policy === 'block' ? blockHost(src) : (policy ? `<meta http-equiv="Content-Security-Policy" content="${POLICY}">` : '') + src;
       const context = await browser.newContext({ viewport, deviceScaleFactor: 1, locale: 'ko-KR' });
       const page = await context.newPage();
       const problems = [];
-      page.on('pageerror', (e) => problems.push('error: ' + e.message));
+      // in the block a module script is stopped on purpose (the mark at its start), and the import map is no script
+      page.on('pageerror', (e) => { if (policy !== 'block') problems.push('error: ' + e.message); });
       // under the policy the browser reports every request it refuses: those are what the run is about
       page.on('console', (m) => { if (m.type() === 'error' && !(policy && /Content Security Policy|Content-Security-Policy|Refused to|violates/i.test(m.text()))) problems.push('console: ' + m.text()); });
       // The page itself is served from a stand-in origin; everything else is refused.
       await context.route('**/*', (route) => {
         const url = route.request().url();
-        if (url === 'https://content-block.test/') return route.fulfill({ contentType: 'text/html; charset=utf-8', body: Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(html, 'utf8')]) });
+        if (url === 'https://content-block.test/') return route.fulfill({ contentType: 'text/html; charset=utf-8', headers: policy === 'block' ? { 'Content-Security-Policy': BLOCK_HIDDEN } : {}, body: Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(html, 'utf8')]) });
         if (url.startsWith('data:') || url.startsWith('blob:')) return route.continue();
         problems.push('request: ' + url.slice(0, 160));
         return route.abort();
@@ -156,7 +168,7 @@ for (const name of engines) {
       // The stage fills the width and keeps the canvas aspect (16:9 here), from the top.
       const fits = Math.abs(stage.width - viewport.width) <= 1 && Math.abs(stage.height - Math.round(viewport.width * 9 / 16)) <= 1;
       const row = { engine: name, viewport, file, policy, problems, stage, fits, ...env, scenarios: [] };
-      for (const s of scenarios.filter((x) => x.applies(html))) {
+      for (const s of scenarios.filter((x) => x.applies(src))) {
         try {
           const result = await s.run(t, page);
           const ok = s.expect(result);
@@ -167,10 +179,11 @@ for (const name of engines) {
           failed = true;
         }
       }
-      await page.screenshot({ path: path.join(out, `${name}-${viewport.width}-${file.replace('.html', '')}${policy ? '-policy' : ''}.png`) });
-      if (problems.length || row.host !== 'native' || !fits) failed = true;
+      await page.screenshot({ path: path.join(out, `${name}-${viewport.width}-${file.replace('.html', '')}${policy ? '-' + policy : ''}.png`) });
+      // put in the way the block does it, the page is only asked what it says: the stage is the real block's business
+      if (policy !== 'block' && (problems.length || row.host !== 'native' || !fits)) failed = true;
       report.push(row);
-      console.log(`${name} ${viewport.width}x${viewport.height} ${file}${policy ? ' UNDER THE POLICY OF THE BLOCK' : ''}: host=${row.host} inner=${env.viewport} stage=${JSON.stringify(stage)} fits=${fits} problems=${problems.length} fonts=${[...new Set(env.fonts)].join('|')}` +
+      console.log(`${name} ${viewport.width}x${viewport.height} ${file}${policy === 'block' ? ' PUT IN AS THE BLOCK DOES IT' : policy ? ' UNDER THE POLICY OF THE BLOCK' : ''}: host=${row.host} inner=${env.viewport} stage=${JSON.stringify(stage)} fits=${fits} problems=${problems.length} fonts=${[...new Set(env.fonts)].join('|')}` +
         row.scenarios.map((s) => `\n  ${s.ok ? 'PASS' : 'FAIL'} ${s.name} ${JSON.stringify(s.result || s.error)}`).join('') +
         problems.map((p) => '\n  ' + p).join(''));
       await context.close();
