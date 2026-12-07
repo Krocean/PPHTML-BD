@@ -542,7 +542,9 @@ class PortableDeckTests(unittest.TestCase):
             self.assertEqual(sorted(files), ['data/items.json', 'img/dot.png', 'worker.js'], name)
             for file, uri in files.items():
                 self.assertEqual(base64.b64decode(uri.split(',', 1)[1]), (page.parent / file).read_bytes(), name)
-            self.assertEqual(sorted(n.split('/', 2)[2] for n in modules), ['label.js', 'late.js', 'twice.js'], name)
+            self.assertEqual(sorted(n.split('/', 2)[2] for n in modules if n != 'ih-file/ok'), ['label.js', 'late.js', 'twice.js'], name)
+            self.assertEqual(modules['ih-file/ok'], 'data:text/javascript,export default 1', name)
+            self.assertEqual(doc.count('window.__ihImport = function'), 1, name)
             # the table, the code that hands the files out and the import map stand before everything of the page
             places = [doc.index(mark) for mark in ('window.__ihFiles=', 'window.__ihFilesOn', '<script type="importmap">',
                                                    'id="out"', '<script type="module">')]
@@ -581,6 +583,20 @@ class PortableDeckTests(unittest.TestCase):
             got = dict(re.findall(r'data-t-(\w+)="([^"]*)"', re.search(r'<html\b[^>]*>', dom.decode('utf-8'))[0]))
             self.assertEqual(got, {'module': 'okok', 'fetch': '한글1+2+3', 'xhr': '3', 'img': '1', 'worker': '42',
                                    'dynamic': 'late'}, name)
+            # The same copy under a policy like the one of the content block of PowerPoint for Mac (measured
+            # 2026-12-08, 16.115.2): no request, script or worker may start from a data: or blob: address, and
+            # no text may be run with eval. The page gets everything all the same: the answers are made from the
+            # bytes, the modules and the worker run as scripts of the page's own text.
+            policy = ("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'unsafe-inline'; "
+                      "img-src data:; font-src data:\">")
+            (folder / 'policy.html').write_text(policy + doc, encoding='utf-8-sig')
+            args = [a if not a.startswith('--virtual-time-budget=') else '--virtual-time-budget=6000'
+                    for a in build.browser_args(browser, folder, '--dump-dom', (folder / 'policy.html').as_uri())]
+            dom = build.run_browser(args, output=True)
+            self.assertIsNotNone(dom, name + ': the browser did not finish under the policy')
+            got = dict(re.findall(r'data-t-(\w+)="([^"]*)"', re.search(r'<html\b[^>]*>', dom.decode('utf-8'))[0]))
+            self.assertEqual(got, {'module': 'okok', 'fetch': '한글1+2+3', 'xhr': '3', 'img': '1', 'worker': '42',
+                                   'dynamic': 'late'}, name + ' under the policy')
 
     @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser test')
     def test_block_rests_in_the_editing_view_of_powerpoint_for_windows(self):

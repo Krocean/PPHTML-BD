@@ -408,18 +408,32 @@ def data_uri(url, base_dir, r, what):
 # the addresses are read out of the page's scripts, and assets/harness-files.txt hands the files out when the page
 # asks for them. Module files go into an import map.
 
-_shim = None
+_shims = {}
+
+
+def _folded(name):
+    """The text of a file of assets, folded into one line."""
+    if name not in _shims:
+        with open(os.path.join(ASSETS, name), encoding='utf-8') as file:
+            text = file.read().strip()
+        text = re.sub(r'/\*[\s\S]*?\*/', '', text)
+        _shims[name] = re.sub(r'\s*\n\s*', ' ', text.replace('\r', '')).strip().replace('</script', '<\\/script')
+    return _shims[name]
 
 
 def files_shim():
     """The text of assets/harness-files.txt, folded into one line."""
-    global _shim
-    if _shim is None:
-        with open(os.path.join(ASSETS, 'harness-files.txt'), encoding='utf-8') as file:
-            text = file.read().strip()
-        text = re.sub(r'/\*[\s\S]*?\*/', '', text)
-        _shim = re.sub(r'\s*\n\s*', ' ', text.replace('\r', '')).strip().replace('</script', '<\\/script')
-    return _shim
+    return _folded('harness-files.txt')
+
+
+def modules_shim():
+    """The text of assets/harness-modules.txt, folded into one line: it loads the module files itself where the
+    browser does not use the import map (the content block of PowerPoint for Mac)."""
+    return _folded('harness-modules.txt')
+
+
+# the entry of the import map that assets/harness-modules.txt asks for, to see whether the browser uses the map
+MODULE_CHECK = '"ih-file/ok":"data:text/javascript,export default 1"'
 
 
 def file_uri(path, r):
@@ -596,7 +610,13 @@ def module_links(code, folder, r):
     def link(m):
         name = module_name(m.group(3), folder, r)
         return m.group(0) if name is None else m.group(1) + '"' + name + '"'
-    return _IMP_DYN.sub(link, _IMP_BARE.sub(link, _IMP_FROM.sub(link, code)))
+
+    def late(m):
+        # import("./page.js") -> __ihImport("ih-file/1/page.js"): the browser's own import() where the import map
+        # is used, the loader of assets/harness-modules.txt where it is not
+        name = module_name(m.group(3), folder, r)
+        return m.group(0) if name is None else '__ihImport("' + name + '"'
+    return _IMP_DYN.sub(late, _IMP_BARE.sub(link, _IMP_FROM.sub(link, code)))
 
 
 def module_name(spec, folder, r):
@@ -1016,7 +1036,7 @@ def _runtime_block(out, base_dir, r):
         r.notes.append(str(len(r.files)) + ' file(s) that the page loads while it runs were put inside the page: '
                        + ', '.join(names) + (', ...' if len(r.files) > len(names) else ''))
     if r.modules:
-        entries = ','.join(js_string(n) + ':' + js_string(u) for n, u in r.modules)
+        entries = ','.join(js_string(n) + ':' + js_string(u) for n, u in r.modules) + ',' + MODULE_CHECK
         # one import map per page: the page's own one takes the entries, otherwise a new one is written
         merged = False
         for s in out:
@@ -1034,6 +1054,7 @@ def _runtime_block(out, base_dir, r):
             break
         if not merged:
             block += '<script type="importmap">{"imports":{' + entries + '}}</script>'
+        block += '<script>window.__ihDyn=function(u){return import(u)}</script><script>' + modules_shim() + '</script>'
         r.notes.append(str(len(r.modules)) + " module file(s) that the page's scripts import were put inside the page "
                        "(an import map leads to them)")
     if not block:
