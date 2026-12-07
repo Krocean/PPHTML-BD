@@ -82,7 +82,7 @@
     else { b = unescape(m[3]); }
     n = b.length; a = new Uint8Array(n);
     for (i = 0; i < n; i++) { a[i] = b.charCodeAt(i); }
-    return { a: a, mime: m[1] || "application/octet-stream" };
+    return { a: a, mime: m[1] || "application/octet-stream", type: (m[1] || "application/octet-stream") + m[2].replace(/;base64$/i, "") };
   }
   function utf8(a) {
     var s = "", i;
@@ -113,7 +113,7 @@
       try {
         if (init && init.signal && init.signal.aborted) { return Promise.reject(new window.DOMException("The operation was aborted.", "AbortError")); }
         d = bytes(k);
-        r = new window.Response(d.a, { status: 200, statusText: "OK", headers: { "Content-Type": d.mime, "Content-Length": String(d.a.length) } });
+        r = new window.Response(d.a, { status: 200, statusText: "OK", headers: { "Content-Type": d.type, "Content-Length": String(d.a.length) } });
         try { Object.defineProperty(r, "url", { configurable: true, value: full(u) }); } catch (e1) {}
         return Promise.resolve(r);
       } catch (e2) { return f0.call(this, F[k], init); }
@@ -131,16 +131,22 @@
       var a = Array.prototype.slice.call(arguments), k = null, i;
       try {
         if (this.__ihOwn) { for (i = 0; i < OWN.length; i++) { delete this[OWN[i]]; } this.__ihOwn = false; }
-        this.__ihK = null; this.__ihRun = (this.__ihRun || 0) + 1;
+        this.__ihK = null; this.__ihSent = false; this.__ihRun = (this.__ihRun || 0) + 1;
         if (a.length > 1) { k = key(a[1]); if (k !== null) { this.__ihK = k; this.__ihU = full(a[1]); this.__ihSync = a.length > 2 && a[2] === false; a[1] = F[k]; } }
       } catch (e) {}
       return xo.apply(this, a);
     };
-    XP.abort = function () { try { this.__ihRun = (this.__ihRun || 0) + 1; } catch (e) {} return xa.apply(this, arguments); };
+    XP.abort = function () {
+      var i;
+      try { this.__ihRun = (this.__ihRun || 0) + 1; if (this.__ihOwn) { for (i = 0; i < OWN.length; i++) { delete this[OWN[i]]; } this.__ihOwn = false; } } catch (e) {}
+      xa.apply(this, arguments);
+      /* a request that was sent and then given up is back at the start, as the browser's own */
+      try { if (this.__ihSent) { this.__ihSent = false; this.__ihOwn = true; Object.defineProperty(this, "readyState", { configurable: true, enumerable: true, get: function () { return 0; } }); } } catch (e2) {}
+    };
     XP.send = function () {
       var x = this, k = x.__ihK, run = x.__ihRun, d, kind = "", text = null, state = 1, parsed, has = false, xml, hasXml = false;
       if (k === null || k === undefined || !(asked === false || (asked === null && refuses(["connect-src", "default-src"], "data:")))) { return xs.apply(x, arguments); }
-      d = bytes(k);
+      d = bytes(k); x.__ihSent = true;
       try { kind = x.responseType || ""; } catch (e) {}
       function txt() { if (text === null) { text = utf8(d.a); } return text; }
       function put(name, get) { try { Object.defineProperty(x, name, { configurable: true, enumerable: true, get: get }); } catch (e) {} }
@@ -161,8 +167,8 @@
         put("status", function () { return state > 1 ? 200 : 0; });
         put("statusText", function () { return state > 1 ? "OK" : ""; });
         put("responseURL", function () { return x.__ihU; });
-        put("getResponseHeader", function () { return function (n) { n = String(n).toLowerCase(); return n === "content-type" ? d.mime : (n === "content-length" ? String(d.a.length) : null); }; });
-        put("getAllResponseHeaders", function () { return function () { return "content-length: " + d.a.length + "\r\ncontent-type: " + d.mime + "\r\n"; }; });
+        put("getResponseHeader", function () { return function (n) { n = String(n).toLowerCase(); return n === "content-type" ? d.type : (n === "content-length" ? String(d.a.length) : null); }; });
+        put("getAllResponseHeaders", function () { return function () { return "content-length: " + d.a.length + "\r\ncontent-type: " + d.type + "\r\n"; }; });
         if (kind === "" || kind === "text") { put("responseText", function () { return state > 2 ? txt() : ""; }); }
         put("responseXML", function () { return state === 4 && (kind === "" || kind === "document") ? doc() : null; });
         put("response", function () {
@@ -172,7 +178,7 @@
             if (kind === "" || kind === "text") { parsed = txt(); }
             else if (kind === "json") { try { parsed = JSON.parse(txt()); } catch (e) { parsed = null; } }
             else if (kind === "arraybuffer") { parsed = d.a.buffer; }
-            else if (kind === "blob") { parsed = new window.Blob([d.a], { type: d.mime }); }
+            else if (kind === "blob") { parsed = new window.Blob([d.a], { type: d.type }); }
             else if (kind === "document") { parsed = doc(); }
             else { parsed = null; }
           }

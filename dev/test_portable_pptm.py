@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -597,6 +598,41 @@ class PortableDeckTests(unittest.TestCase):
             got = dict(re.findall(r'data-t-(\w+)="([^"]*)"', re.search(r'<html\b[^>]*>', dom.decode('utf-8'))[0]))
             self.assertEqual(got, {'module': 'okok', 'fetch': '한글1+2+3', 'xhr': '3', 'img': '1', 'worker': '42',
                                    'dynamic': 'late'}, name + ' under the policy')
+
+    @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser test')
+    def test_page_says_the_same_under_the_policy_of_the_content_block(self):
+        # dev/policy-page asks for its files in the ways libraries do: XMLHttpRequest as JSON, as bytes, without
+        # waiting, given up half way, with every event counted; a script element made by a script; fetch of a
+        # Request; a worker that is ended; modules that import each other, pass exports on, import JSON and
+        # import() a file after an await at the top. Both copies of the page are loaded as they are and under a
+        # policy like the one of the content block of PowerPoint for Mac. The page has to say the same four times.
+        page = self.root / 'policy-page'
+        shutil.copytree(ROOT / 'dev' / 'policy-page', page)
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+                              str(page / 'index.html')], capture_output=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn(b"Slide 1: note: 7 module file(s) that the page's scripts import were put inside the page", run.stderr)
+        browser = build.chrome_path()
+        self.assertIsNotNone(browser, 'Install Chrome or Edge to run the browser test')
+        policy = ("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'unsafe-inline'; "
+                  "img-src data:; font-src data:\">")
+        said = {}
+        for name, doc in self.page_copies().items():
+            for tag, first in (('as it is', ''), ('under the policy', policy)):
+                folder = self.root / ('wide-' + name + '-' + tag.replace(' ', '-'))
+                folder.mkdir()
+                (folder / 'page.html').write_text(first + doc, encoding='utf-8-sig')
+                args = [a if not a.startswith('--virtual-time-budget=') else '--virtual-time-budget=8000'
+                        for a in build.browser_args(browser, folder, '--dump-dom', (folder / 'page.html').as_uri())]
+                dom = build.run_browser(args, output=True)
+                self.assertIsNotNone(dom, name + ' ' + tag + ': the browser did not finish')
+                said[name + ' ' + tag] = dict(re.findall(r'data-t-(\w+)="([^"]*)"', re.search(r'<html\b[^>]*>', dom.decode('utf-8'))[0]))
+        expected = {'json': '200:3:application/json;charset=utf-8', 'buffer': '31', 'sync': '200:3',
+                    'events': 'loadstart,2,3,progress,4,load,loadend', 'aborted': 'quiet:0:0', 'script': 'classic',
+                    'request': 'true:200:31:true', 'bytes': '31', 'worker': '11,12:true',
+                    'modules': '5,2,7,9,Shape,true,conf,late,fn,true', 'plain': 'ran'}
+        for where, got in said.items():
+            self.assertEqual(got, expected, where)
 
     @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser test')
     def test_block_rests_in_the_editing_view_of_powerpoint_for_windows(self):
