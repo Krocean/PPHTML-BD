@@ -324,6 +324,9 @@ namespace PptHtml
 
         // the entry of the import map that assets\harness-modules.txt asks for, to see whether the browser uses the map
         const string ModuleCheck = "\"ih-file/ok\":\"data:text/javascript,export default 1\"";
+        // import() as the browser has it, for the loader: with one argument, and (in a script of its own, because a
+        // browser that does not know the second argument refuses the whole script) with two
+        const string ModuleStart = "<script>window.__ihDyn=function(u){return import(u)}</script><script>window.__ihDyn2=function(u,o){return import(u,o)}</script><script>";
 
         static string Folded(string text)
         {
@@ -1148,6 +1151,19 @@ namespace PptHtml
                 if (s.Kind == 2 && IsJsType(s.Open)) RuntimeFiles(s.Text, baseDir, r);
                 else if (s.Kind == 0) RuntimeAttrs(s.Text, baseDir, r);
             }
+            // Every module script of the page starts with a mark: a comment with its number and "import.meta;", which
+            // is nothing in a module and an error in a plain script. The content block of PowerPoint puts the scripts
+            // of a page in as plain scripts; the mark stops a module script there as a whole and the loader of
+            // assets\harness-modules.txt runs it as the module it is.
+            int marked = 0;
+            foreach (var s in outSegs)
+            {
+                if (s.Kind == 2 && (Attr(s.Open, "type") ?? "").Trim().ToLowerInvariant() == "module" && Attr(s.Open, "src") == null && s.Text.Trim().Length > 0)
+                {
+                    s.Text = "/*ih-m" + marked + "*/import.meta;" + s.Text;
+                    marked++;
+                }
+            }
             var sb = new StringBuilder();
             if (r.Files.Count > 0 && FilesShim.Length > 0)
             {
@@ -1187,9 +1203,11 @@ namespace PptHtml
                     merged = true; break;
                 }
                 if (!merged) sb.Append("<script type=\"importmap\">{\"imports\":{").Append(entries).Append("}}</script>");
-                sb.Append("<script>window.__ihDyn=function(u){return import(u)}</script><script>").Append(ModulesShim).Append("</script>");
+                // the same table once more, for the places that do not keep an import map as an import map
+                sb.Append("<script>window.__ihMap={").Append(entries).Append("};</script>");
                 r.Notes.Add(r.Modules.Count + " module file(s) that the page's scripts import were put inside the page (an import map leads to them)");
             }
+            if (r.Modules.Count > 0 || marked > 0) sb.Append(ModuleStart).Append(ModulesShim).Append("</script>");
             if (sb.Length == 0) return;
             // before everything of the page: at the start of <head>, or of the page when it has none
             string block = sb.ToString();

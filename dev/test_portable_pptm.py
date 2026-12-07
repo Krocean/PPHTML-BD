@@ -23,6 +23,43 @@ import portable_pptm as build
 BROWSER_TESTS = os.environ.get('PPHTML_TEST_BROWSER') == '1'
 
 
+# The content block of PowerPoint as a page meets it (measured in PowerPoint for Mac 16.115.2, 2026-12-08): the
+# document is finished before the page arrives; the block makes every script of the page again as a plain script,
+# in its place (a module script is no module any more and the import map is no import map); the policy that can be
+# read in the document lets data: and blob: through for scripts and workers, and another one that cannot be read
+# refuses them all the same.
+BLOCK_HOST = ('<html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src \'self\' '
+              '\'unsafe-inline\'; script-src \'unsafe-inline\' \'unsafe-eval\'; worker-src \'none\'; img-src data: blob:; '
+              'font-src data:; media-src data: blob:; style-src \'unsafe-inline\' data: blob:"></head><body><script>'
+              '(function(){var hidden=document.querySelector("meta[http-equiv]"),seen=document.createElement("meta");'
+              'hidden.parentNode.removeChild(hidden);seen.setAttribute("http-equiv","Content-Security-Policy");'
+              'seen.setAttribute("content","default-src \'self\' \'unsafe-inline\'; script-src \'self\' '
+              '\'wasm-unsafe-eval\' \'unsafe-inline\' \'unsafe-eval\' blob: data:; worker-src \'self\' blob:; style-src '
+              '\'self\' \'unsafe-inline\' blob: data:; img-src \'self\' data: blob:; font-src \'self\' data:; media-src '
+              '\'self\' data: blob:");document.head.appendChild(seen);})();'
+              'addEventListener("load",function(){setTimeout(function(){'
+              'var doc=new DOMParser().parseFromString(/*PAGE*/,"text/html");'
+              'function add(to,node){var c,k,l;if(node.nodeName==="SCRIPT"){c=document.createElement("script");'
+              'c.type="text/javascript";c.textContent=node.textContent;to.appendChild(c);return;}'
+              'c=document.importNode(node,false);to.appendChild(c);'
+              'l=[].slice.call(node.childNodes);for(k=0;k<l.length;k++){add(c,l[k]);}}'
+              '[[doc.head,document.head],[doc.body,document.body]].forEach(function(p){var l=[].slice.call(p[0].childNodes),k;'
+              'for(k=0;k<l.length;k++){add(p[1],l[k]);}});},0);});</script></body></html>')
+# what the loader of the module files did: 1 the browser loaded them itself, 2 the loader did; then the number of
+# module scripts the loader ran
+STATE_TAIL = ('<script>setTimeout(function(){document.documentElement.setAttribute("data-ih-state",window.__ihModule?'
+              'window.__ihModule.state()+":"+window.__ihModule.ran():"none");},2500);</script>')
+POLICY_META = ("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'unsafe-inline'; "
+               "img-src data:; font-src data:\">")
+
+
+def three_ways(doc):
+    """The page as it is, under a policy that can be read, and as the content block puts it in."""
+    doc = doc + STATE_TAIL
+    return (('as it is', doc, '1'), ('under the policy', POLICY_META + doc, '2'),
+            ('as the block puts it in', BLOCK_HOST.replace('/*PAGE*/', json.dumps(doc).replace('<', '\\u003c')), '2'))
+
+
 class PortableDeckTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -573,39 +610,36 @@ class PortableDeckTests(unittest.TestCase):
         browser = build.chrome_path()
         self.assertIsNotNone(browser, 'Install Chrome or Edge to run the browser test')
         for name, doc in self.page_copies().items():
-            folder = self.root / ('alone-' + name)
-            folder.mkdir()
-            # with a byte order mark: the copy of the content block names no encoding (in the deck it is text)
-            (folder / 'page.html').write_text(doc, encoding='utf-8-sig')
-            args = [a if not a.startswith('--virtual-time-budget=') else '--virtual-time-budget=6000'
-                    for a in build.browser_args(browser, folder, '--dump-dom', (folder / 'page.html').as_uri())]
-            dom = build.run_browser(args, output=True)
-            self.assertIsNotNone(dom, name + ': the browser did not finish')
-            got = dict(re.findall(r'data-t-(\w+)="([^"]*)"', re.search(r'<html\b[^>]*>', dom.decode('utf-8'))[0]))
-            self.assertEqual(got, {'module': 'okok', 'fetch': '한글1+2+3', 'xhr': '3', 'img': '1', 'worker': '42',
-                                   'dynamic': 'late'}, name)
-            # The same copy under a policy like the one of the content block of PowerPoint for Mac (measured
-            # 2026-12-08, 16.115.2): no request, script or worker may start from a data: or blob: address, and
-            # no text may be run with eval. The page gets everything all the same: the answers are made from the
-            # bytes, the modules and the worker run as scripts of the page's own text.
-            policy = ("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'unsafe-inline'; "
-                      "img-src data:; font-src data:\">")
-            (folder / 'policy.html').write_text(policy + doc, encoding='utf-8-sig')
-            args = [a if not a.startswith('--virtual-time-budget=') else '--virtual-time-budget=6000'
-                    for a in build.browser_args(browser, folder, '--dump-dom', (folder / 'policy.html').as_uri())]
-            dom = build.run_browser(args, output=True)
-            self.assertIsNotNone(dom, name + ': the browser did not finish under the policy')
-            got = dict(re.findall(r'data-t-(\w+)="([^"]*)"', re.search(r'<html\b[^>]*>', dom.decode('utf-8'))[0]))
-            self.assertEqual(got, {'module': 'okok', 'fetch': '한글1+2+3', 'xhr': '3', 'img': '1', 'worker': '42',
-                                   'dynamic': 'late'}, name + ' under the policy')
+            # The copy as it is; under a policy like the one of the content block of PowerPoint for Mac (measured
+            # 2026-12-08, 16.115.2: no request, script or worker may start from a data: or blob: address); and put
+            # in the way the block does it (every script made again as a plain script, in a finished document).
+            # The page gets everything each time: the answers are made from the bytes, the modules and the worker
+            # run as scripts of the page's own text.
+            for tag, text, state in three_ways(doc):
+                folder = self.root / ('alone-' + name + '-' + tag.replace(' ', '-'))
+                folder.mkdir()
+                # with a byte order mark: the copy of the content block names no encoding (in the deck it is text)
+                (folder / 'page.html').write_text(text, encoding='utf-8-sig')
+                args = [a if not a.startswith('--virtual-time-budget=') else '--virtual-time-budget=8000'
+                        for a in build.browser_args(browser, folder, '--dump-dom', (folder / 'page.html').as_uri())]
+                dom = build.run_browser(args, output=True)
+                self.assertIsNotNone(dom, name + ' ' + tag + ': the browser did not finish')
+                top = re.search(r'<html\b[^>]*>', dom.decode('utf-8'))[0]
+                got = dict(re.findall(r'data-t-(\w+)="([^"]*)"', top))
+                self.assertEqual(got, {'module': 'okok', 'fetch': '한글1+2+3', 'xhr': '3', 'img': '1', 'worker': '42',
+                                       'dynamic': 'late'}, name + ' ' + tag)
+                # the browser loads the modules itself where it can; elsewhere the one module script of the page
+                # is run by the loader
+                self.assertIn('data-ih-state="' + ('1:0' if state == '1' else '2:1') + '"', top, name + ' ' + tag)
 
     @unittest.skipUnless(BROWSER_TESTS, 'opt-in browser test')
     def test_page_says_the_same_under_the_policy_of_the_content_block(self):
         # dev/policy-page asks for its files in the ways libraries do: XMLHttpRequest as JSON, as bytes, without
         # waiting, given up half way, with every event counted; a script element made by a script; fetch of a
         # Request; a worker that is ended; modules that import each other, pass exports on, import JSON and
-        # import() a file after an await at the top. Both copies of the page are loaded as they are and under a
-        # policy like the one of the content block of PowerPoint for Mac. The page has to say the same four times.
+        # import() a file after an await at the top. Both copies of the page are loaded as they are, under a
+        # policy like the one of the content block of PowerPoint for Mac, and put in the way the block puts a
+        # page in. The page has to say the same six times.
         page = self.root / 'policy-page'
         shutil.copytree(ROOT / 'dev' / 'policy-page', page)
         run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
@@ -614,19 +648,22 @@ class PortableDeckTests(unittest.TestCase):
         self.assertIn(b"Slide 1: note: 7 module file(s) that the page's scripts import were put inside the page", run.stderr)
         browser = build.chrome_path()
         self.assertIsNotNone(browser, 'Install Chrome or Edge to run the browser test')
-        policy = ("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'unsafe-inline'; "
-                  "img-src data:; font-src data:\">")
         said = {}
         for name, doc in self.page_copies().items():
-            for tag, first in (('as it is', ''), ('under the policy', policy)):
+            for tag, text, state in three_ways(doc):
                 folder = self.root / ('wide-' + name + '-' + tag.replace(' ', '-'))
                 folder.mkdir()
-                (folder / 'page.html').write_text(first + doc, encoding='utf-8-sig')
+                (folder / 'page.html').write_text(text, encoding='utf-8-sig')
                 args = [a if not a.startswith('--virtual-time-budget=') else '--virtual-time-budget=8000'
                         for a in build.browser_args(browser, folder, '--dump-dom', (folder / 'page.html').as_uri())]
                 dom = build.run_browser(args, output=True)
                 self.assertIsNotNone(dom, name + ' ' + tag + ': the browser did not finish')
-                said[name + ' ' + tag] = dict(re.findall(r'data-t-(\w+)="([^"]*)"', re.search(r'<html\b[^>]*>', dom.decode('utf-8'))[0]))
+                top = re.search(r'<html\b[^>]*>', dom.decode('utf-8'))[0]
+                said[name + ' ' + tag] = dict(re.findall(r'data-t-(\w+)="([^"]*)"', top))
+                # as it is the browser loads the modules itself; under the policy the loader runs the module
+                # script that imports files (the other one is still a module there); in the block it runs both
+                want = {'as it is': '1:0', 'under the policy': '2:1', 'as the block puts it in': '2:2'}[tag]
+                self.assertIn('data-ih-state="' + want + '"', top, name + ' ' + tag)
         expected = {'json': '200:3:application/json;charset=utf-8', 'buffer': '31', 'sync': '200:3',
                     'events': 'loadstart,2,3,progress,4,load,loadend', 'aborted': 'quiet:0:0', 'script': 'classic',
                     'request': 'true:200:31:true', 'bytes': '31', 'worker': '11,12:true',

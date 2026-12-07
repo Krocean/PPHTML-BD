@@ -109,14 +109,14 @@
         if (typeof input === "string" || (window.URL && input instanceof window.URL)) { u = String(input); k = key(u); }
         else if (input && typeof input.url === "string") { u = input.url; k = key(u); }
       } catch (e) {}
-      if (k === null) { return f0.call(this, input, init); }
+      if (k === null) { return f0.call(window, input, init); }
       try {
         if (init && init.signal && init.signal.aborted) { return Promise.reject(new window.DOMException("The operation was aborted.", "AbortError")); }
         d = bytes(k);
         r = new window.Response(d.a, { status: 200, statusText: "OK", headers: { "Content-Type": d.type, "Content-Length": String(d.a.length) } });
         try { Object.defineProperty(r, "url", { configurable: true, value: full(u) }); } catch (e1) {}
         return Promise.resolve(r);
-      } catch (e2) { return f0.call(this, F[k], init); }
+      } catch (e2) { return f0.call(window, F[k], init); }
     };
     /* does this place let a request go to a data: address? Asked once, for XMLHttpRequest below */
     try { f0.call(window, "data:text/plain,1").then(function () { asked = true; }, function () { asked = false; }); } catch (e5) {}
@@ -132,7 +132,7 @@
       try {
         if (this.__ihOwn) { for (i = 0; i < OWN.length; i++) { delete this[OWN[i]]; } this.__ihOwn = false; }
         this.__ihK = null; this.__ihSent = false; this.__ihRun = (this.__ihRun || 0) + 1;
-        if (a.length > 1) { k = key(a[1]); if (k !== null) { this.__ihK = k; this.__ihU = full(a[1]); this.__ihSync = a.length > 2 && a[2] === false; a[1] = F[k]; } }
+        if (a.length > 1) { k = key(a[1]); if (k !== null) { this.__ihK = k; this.__ihU = full(a[1]); this.__ihSync = a.length > 2 && !a[2]; a[1] = F[k]; } }
       } catch (e) {}
       return xo.apply(this, a);
     };
@@ -141,13 +141,18 @@
       try { this.__ihRun = (this.__ihRun || 0) + 1; if (this.__ihOwn) { for (i = 0; i < OWN.length; i++) { delete this[OWN[i]]; } this.__ihOwn = false; } } catch (e) {}
       xa.apply(this, arguments);
       /* a request that was sent and then given up is back at the start, as the browser's own */
-      try { if (this.__ihSent) { this.__ihSent = false; this.__ihOwn = true; Object.defineProperty(this, "readyState", { configurable: true, enumerable: true, get: function () { return 0; } }); } } catch (e2) {}
+      try {
+        if (this.__ihSent) {
+          this.__ihSent = false; this.__ihOwn = true;
+          Object.defineProperty(this, "readyState", { configurable: true, enumerable: true, get: function () { return 0; } });
+          if (this.__ihBusy) { this.__ihBusy = false; i = this.__ihRun; this.dispatchEvent(new window.ProgressEvent("abort")); if (this.__ihRun === i) { this.dispatchEvent(new window.ProgressEvent("loadend")); } }
+        }
+      } catch (e2) {}
     };
     XP.send = function () {
       var x = this, k = x.__ihK, run = x.__ihRun, d, kind = "", text = null, state = 1, parsed, has = false, xml, hasXml = false;
       if (k === null || k === undefined || !(asked === false || (asked === null && refuses(["connect-src", "default-src"], "data:")))) { return xs.apply(x, arguments); }
-      d = bytes(k); x.__ihSent = true;
-      try { kind = x.responseType || ""; } catch (e) {}
+      d = bytes(k); x.__ihSent = true; x.__ihBusy = true;
       function txt() { if (text === null) { text = utf8(d.a); } return text; }
       function put(name, get) { try { Object.defineProperty(x, name, { configurable: true, enumerable: true, get: get }); } catch (e) {} }
       function ev(type, plain) {
@@ -162,6 +167,7 @@
       }
       function finish() {
         if (x.__ihRun !== run) { return; }
+        try { kind = x.responseType || ""; } catch (e) {}
         x.__ihOwn = true;
         put("readyState", function () { return state; });
         put("status", function () { return state > 1 ? 200 : 0; });
@@ -190,6 +196,7 @@
         if (x.__ihRun !== run) { return; }
         state = 4; ev("readystatechange", true);
         if (x.__ihRun !== run) { return; }
+        x.__ihBusy = false;
         ev("load"); ev("loadend");
       }
       if (x.__ihSync) { finish(); return; }
@@ -210,24 +217,41 @@
     Object.defineProperty(proto, name, { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) { try { v = fix.call(this, v); } catch (e) {} if (v !== HOLD) { d.set.call(this, v); } } });
   }
   /* a script element that is given the address of a file of the page, where scripts of data: are refused: the
-     element takes the text of the file instead, runs when it is put into the page as any script made by a script
-     does, and gets its "load" event afterwards (loaded() below) */
+     element takes the text of the file instead, a moment after it is in the page (a script in the page whose text
+     arrives runs then), and gets its "load" event afterwards (loaded() below) */
   var HOLD = {};
   function inline(el, v) {
     var k;
     if (tagOf(el) !== "script" || String(el.type || "").toLowerCase() === "module") { return false; }
     k = key(v);
-    if (k === null || !refuses(["script-src-elem", "script-src", "default-src"], "data:")) { return false; }
-    el.__ihLoad = 1;
-    el.textContent = utf8(bytes(k).a);
+    if (k === null) { return false; }
+    /* the policy that can be read lets data: through: the element gets the data: address, and the file's name is
+       kept in case the place refuses it all the same (the listener for "error" below) */
+    if (!refuses(["script-src-elem", "script-src", "default-src"], "data:")) { el.__ihSrc = k; return false; }
+    el.__ihLoad = 1; el.__ihText = k;
     if (el.parentNode) { loaded(el); }
     return true;
   }
   function loaded(el) {
     if (el.__ihLoad !== 1) { return; }
     el.__ihLoad = 2;
-    setTimeout(function () { try { el.dispatchEvent(new window.Event("load")); } catch (e) {} }, 0);
+    setTimeout(function () {
+      try { el.textContent = utf8(bytes(el.__ihText).a); } catch (e0) {}
+      try { el.dispatchEvent(new window.Event("load")); } catch (e) {}
+    }, 0);
   }
+  /* A place may refuse a script from data: without saying so in a policy that can be read (the content block of
+     PowerPoint for Mac: its meta policy lists data:, the script is refused all the same). The element then gets an
+     "error" event. It is caught here before the page hears it: the text of the file runs as a script of the page's
+     own text and the element hears "load" instead. */
+  window.addEventListener("error", function (e) {
+    var el = e.target, k;
+    if (!el || el === window || tagOf(el) !== "script" || !el.__ihSrc) { return; }
+    k = el.__ihSrc; el.__ihSrc = null;
+    e.stopImmediatePropagation();
+    try { runText(utf8(bytes(k).a)); } catch (x) {}
+    setTimeout(function () { try { el.dispatchEvent(new window.Event("load")); } catch (x2) {} }, 0);
+  }, true);
   prop(window.HTMLImageElement, "src", map); prop(window.HTMLImageElement, "srcset", srcset);
   prop(window.HTMLMediaElement, "src", map); prop(window.HTMLSourceElement, "src", map); prop(window.HTMLSourceElement, "srcset", srcset);
   prop(window.HTMLScriptElement, "src", function (v) { return inline(this, v) ? HOLD : map(v); }); prop(window.HTMLLinkElement, "href", map); prop(window.HTMLEmbedElement, "src", map);
@@ -262,13 +286,27 @@
     A1.prototype = A0.prototype; window.Audio = A1;
   }
   if (window.Worker && window.Blob && window.URL && window.URL.createObjectURL) {
-    var W0 = window.Worker, wn = 0, W1 = function (u, o) {
+    var W0 = window.Worker, wn = 0, wOk = true, wp, W1;
+    /* A place with a policy of its own may refuse a worker from a blob, and not every one says so when the worker
+       is made (the content block of PowerPoint for Mac does, with an error at once; others send an "error" event
+       later). So where the document has a policy a worker is tried once, at the start; until it has answered, and
+       when it could not start, the files of workers run in the page (standIn below). */
+    try { wp = document.querySelectorAll("meta[http-equiv]"); } catch (e7) { wp = []; }
+    for (k0 = 0; k0 < wp.length; k0++) { if (String(wp[k0].getAttribute("http-equiv")).toLowerCase() === "content-security-policy") { wOk = null; } }
+    try {
+      if (wOk === null) {
+        wp = new W0(window.URL.createObjectURL(new window.Blob(["postMessage(1)"], { type: "text/javascript" })));
+        wp.onmessage = function () { wOk = true; try { wp.terminate(); } catch (e) {} };
+        wp.onerror = function (e) { wOk = false; try { e.preventDefault(); } catch (e2) {} };
+      }
+    } catch (e6) { wOk = false; }
+    W1 = function (u, o) {
       var k = null, d = null, plain;
       try { k = key(u); } catch (e) {}
       if (k === null) { return o === undefined ? new W0(u) : new W0(u, o); }
       try { d = bytes(k); } catch (e3) {}
       plain = d !== null && !(o && o.type === "module");
-      if (plain && refuses(["worker-src", "child-src", "script-src", "default-src"], "blob:")) { return standIn(d, o); }
+      if (plain && (wOk !== true || refuses(["worker-src", "child-src", "script-src", "default-src"], "blob:"))) { return standIn(d, o); }
       /* a worker starts from an address of the page's own place: a blob made from the file */
       try {
         if (d !== null) { u = window.URL.createObjectURL(new window.Blob([d.a], { type: /javascript|ecmascript/i.test(d.mime) ? d.mime : "text/javascript" })); }
@@ -283,7 +321,7 @@
        sees self, postMessage, onmessage, importScripts and close, and no window or document. Its work then takes
        its turns on the page's own thread. */
     function standIn(d, o) {
-      var w = Object.create(W0.prototype), out = target(), inn = target(), alive = true, timers = [], scope = {}, id;
+      var w = Object.create(W0.prototype), out = target(), inn = target(), alive = true, timers = [], scope = {}, seen = scope, id;
       function target() { try { return new window.EventTarget(); } catch (e) { return document.createElement("span"); } }
       function wire(obj, t, names) {
         var h = {};
@@ -317,15 +355,30 @@
       function stop() { var i; alive = false; for (i = 0; i < timers.length; i++) { window.clearTimeout(timers[i]); } timers = []; }
       function run(code) {
         id = "__ihW" + (++wn);
-        window[id] = { s: scope, f: fail };
+        window[id] = { s: seen, f: fail };
         try { runText("(function(self){try{with(self){" + code + "\n}}catch(e){window." + id + ".f(e);}}).call(window." + id + ".s,window." + id + ".s);"); }
         finally { try { delete window[id]; } catch (e) { window[id] = undefined; } }
       }
       wire(w, out, ["message", "messageerror", "error"]);
       wire(scope, inn, ["message", "messageerror", "error"]);
+      /* self.performance, self.fetch, self.crypto ...: what the stand-in does not have itself is the page's */
+      if (typeof window.Proxy === "function") {
+        try {
+          seen = new window.Proxy(scope, {
+            has: function (t, k) { return k in t; },
+            get: function (t, k) {
+              var v;
+              if (k in t) { return t[k]; }
+              if (typeof k !== "string") { return undefined; }
+              v = window[k];
+              return typeof v === "function" && !("prototype" in v) ? v.bind(window) : v;
+            }
+          });
+        } catch (e9) { seen = scope; }
+      }
       w.postMessage = function (v) { send(inn, v); };
       w.terminate = stop;
-      scope.self = scope; scope.globalThis = scope; scope.window = undefined; scope.document = undefined;
+      scope.self = seen; scope.globalThis = seen; scope.window = undefined; scope.document = undefined;
       scope.name = (o && o.name) || ""; scope.location = window.location; scope.navigator = window.navigator;
       scope.postMessage = function (v) { send(out, v); };
       scope.close = stop;

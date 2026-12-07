@@ -434,6 +434,10 @@ def modules_shim():
 
 # the entry of the import map that assets/harness-modules.txt asks for, to see whether the browser uses the map
 MODULE_CHECK = '"ih-file/ok":"data:text/javascript,export default 1"'
+# import() as the browser has it, for the loader: with one argument, and (in a script of its own, because a browser
+# that does not know the second argument refuses the whole script) with two
+MODULE_START = ('<script>window.__ihDyn=function(u){return import(u)}</script>'
+                '<script>window.__ihDyn2=function(u,o){return import(u,o)}</script><script>')
 
 
 def file_uri(path, r):
@@ -1027,6 +1031,16 @@ def _runtime_block(out, base_dir, r):
             runtime_files(s.text, base_dir, r)
         elif s.kind == 0:
             runtime_attrs(s.text, base_dir, r)
+    # Every module script of the page starts with a mark: a comment with its number and "import.meta;", which is
+    # nothing in a module and an error in a plain script. The content block of PowerPoint puts the scripts of a
+    # page in as plain scripts; the mark stops a module script there as a whole and the loader of
+    # assets/harness-modules.txt runs it as the module it is.
+    marked = 0
+    for s in out:
+        if (s.kind == 2 and (attr(s.open, 'type') or '').strip().lower() == 'module' and attr(s.open, 'src') is None
+                and s.text.strip()):
+            s.text = '/*ih-m' + str(marked) + '*/import.meta;' + s.text
+            marked += 1
     block = ''
     shim = files_shim()
     if r.files and shim:
@@ -1054,9 +1068,12 @@ def _runtime_block(out, base_dir, r):
             break
         if not merged:
             block += '<script type="importmap">{"imports":{' + entries + '}}</script>'
-        block += '<script>window.__ihDyn=function(u){return import(u)}</script><script>' + modules_shim() + '</script>'
+        # the same table once more, for the places that do not keep an import map as an import map
+        block += '<script>window.__ihMap={' + entries + '};</script>'
         r.notes.append(str(len(r.modules)) + " module file(s) that the page's scripts import were put inside the page "
                        "(an import map leads to them)")
+    if r.modules or marked:
+        block += MODULE_START + modules_shim() + '</script>'
     if not block:
         return
     # before everything of the page: at the start of <head>, or of the page when it has none

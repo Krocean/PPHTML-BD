@@ -776,7 +776,8 @@ class FilesHarness(unittest.TestCase):
             doc = (windows_build() / 'runtime' / 'out.modern.html').read_text(encoding='utf-8')
             self.assertIn('</script><script>' + shim + '</script>', doc)
             doc = (windows_build() / 'module' / 'out.modern.html').read_text(encoding='utf-8')
-            self.assertIn('<script>window.__ihDyn=function(u){return import(u)}</script><script>' + modules + '</script>', doc)
+            self.assertIn('<script>window.__ihDyn=function(u){return import(u)}</script>'
+                          '<script>window.__ihDyn2=function(u,o){return import(u,o)}</script><script>' + modules + '</script>', doc)
 
     def test_a_module_as_a_function_exports_what_the_module_exports(self):
         # Where the import map is not used (the content block of PowerPoint for Mac) assets/harness-modules.txt
