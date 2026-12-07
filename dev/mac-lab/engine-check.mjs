@@ -28,7 +28,7 @@ const scenarios = [
     name: 'module probe',
     applies: (html) => html.includes('module probe: waiting'),
     run: async (t) => { await t.waitForTimeout(2500); return { text: await t.evaluate(() => document.documentElement.getAttribute('data-probe')) }; },
-    expect: (r) => /I static import through the map of the builder: ok/.test(r.text || ''),
+    expect: (r) => /I map: ok; E: ok/.test(r.text || ''),
   },
   {
     // A page that loads its own files while it runs: the builder put them inside the page.
