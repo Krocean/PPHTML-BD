@@ -24,6 +24,19 @@ const pages = fs.readdirSync(folder).filter((f) => /^slide-\d+\.html$/.test(f)).
 // What the example decks should show after the documented interactions. t is the page's own frame.
 const scenarios = [
   {
+    // A page that loads its own files while it runs: the builder put them inside the page.
+    name: 'files of a page: fetch, XMLHttpRequest, modules, worker, picture, import()',
+    applies: (html) => /id=(&quot;|")filesOut/.test(html),
+    run: async (t) => {
+      for (let i = 0; i < 40; i++) {
+        if (await t.evaluate(() => document.documentElement.getAttribute('data-files')) === 'ok') break;
+        await t.waitForTimeout(250);
+      }
+      return { state: await t.evaluate(() => document.documentElement.getAttribute('data-files')), text: (await t.textContent('#filesOut')).replace(/\s+/g, ' ').trim() };
+    },
+    expect: (r) => r.state === 'ok',
+  },
+  {
     name: 'workshop simulator: fit the budget',
     applies: (html) => html.includes('id=&quot;fitBudget&quot;') || html.includes('id="fitBudget"'),
     run: async (t) => {

@@ -44,7 +44,7 @@ jobs:
             examples/mac/three-teams.html examples/mac/six-teams.html \
             examples/mac/calculator.html examples/mac/workshop-studio.html 2>&1 | tee lab/build.log
           ls -la lab
-          /usr/bin/python3 -B scripts/portable_pptm.py -o lab/probe.pptm dev/mac-lab/probe.html dev/mac-lab/kit-page.html
+          /usr/bin/python3 -B scripts/portable_pptm.py -o lab/probe.pptm dev/mac-lab/probe.html dev/mac-lab/files-page/index.html dev/mac-lab/kit-page.html 2>&1 | tee lab/build-probe.log
           /usr/bin/python3 -B dev/mac-lab/extract_blocks.py "lab/워크숍 Mac.pptm" lab/blocks-new
           /usr/bin/python3 -B dev/mac-lab/extract_blocks.py examples/mac/Workshop-Mac.pptm lab/blocks-example
           /usr/bin/python3 -B dev/mac-lab/extract_blocks.py dev/mac-lab/windows-built.pptm lab/blocks-windows

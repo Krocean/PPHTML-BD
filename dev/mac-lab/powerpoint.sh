@@ -98,9 +98,12 @@ click "$(at 1159 47)" 'probe Press again'
 log 'typing into the probe'
 cliclick t:abc >>"$out/steps.log" 2>&1
 sleep 3; shot 22-probe-after-typing
-log 'slide 2 of the probe deck: the kit blank page (body grid, PH.deck)'
+log 'slide 2 of the probe deck: a page that loads its files while it runs (fetch, modules, worker)'
 # Run 11: with the focus in the block the arrow keys stay in the page; Esc gives it back to PowerPoint.
 key esc; sleep 2
+key arrow-right; sleep 25; shot 22b-files-page
+log 'slide 3 of the probe deck: the kit blank page (body grid, PH.deck)'
+# (nothing was clicked on slide 2: the keys are still with PowerPoint)
 key arrow-right; sleep 25; shot 23-kit-page
 log 'pointer to the bottom-right corner (the kit tool bar shows there)'
 cliclick "m:$(at 1200 650)" "m:$(at 1272 712)" >>"$out/steps.log" 2>&1
