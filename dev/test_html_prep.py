@@ -200,6 +200,12 @@ PAGES = {
         'index.html': page('<img src="/_up/dot.png" alt=""><script src="/_up/lib.js"></script>'),
         '../_up/lib.js': 'window.up = 1;', '../_up/dot.png': PNG,
     },
+    'shorttext': {
+        'index.html': page('<script>var s = ""; var c = "x", d = \'\', e = ``; fetch("data.json").then(function (r) { return r.json(); });'
+                           ' var im = new Image(); im.alt = "" + s; im.src = "img/dot.png";</script>'),
+        'data.json': '{"short":1}',
+        'img/dot.png': PNG,
+    },
     'dataattr': {
         'index.html': page('<div data-bg="img/bg.png" data-list=\'["a.json","b.json"]\' data-json="{&quot;src&quot;:&quot;c.json&quot;}"></div>'
                            '<script>var here = "./", up = "../", all = "sub/"; fetch("/api/data.json?x=1#top"); var t = "text/plain", n = "one.json";</script>'),
@@ -530,6 +536,13 @@ class Checks:
         self.assertIn('window.up = 1;', doc)
         self.assertIn('src="data:image/png;base64,', doc)
         self.assertClean('rootup')
+
+    def test_empty_and_one_letter_texts_do_not_hide_the_files_after_them(self):
+        # "" and "x" on a line: the files named later on that line are still found
+        files = table(self.doc('shorttext'))
+        self.assertEqual(sorted(files), ['data.json', 'img/dot.png'])
+        self.assertEqual(decoded(files['data.json']), b'{"short":1}')
+        self.assertClean('shorttext')
 
     def test_which_quoted_texts_bring_a_file_in(self):
         # an address in a data- attribute, a folder, an address from the root with ?query, a bare file name.

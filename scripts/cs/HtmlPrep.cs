@@ -384,7 +384,9 @@ namespace PptHtml
             return string.Join("/", parts.ToArray());
         }
 
-        static readonly Regex StrRx = new Regex(@"""([^""\\\n]{2,260})""|'([^'\\\n]{2,260})'|`([^`\\\n]{2,260})`");
+        // (from 0 characters on: with "" or "x" left out, the quote that closes one text was taken for the
+        // one that opens the next, and the files named later on that line were not found)
+        static readonly Regex StrRx = new Regex(@"""([^""\\\n]{0,260})""|'([^'\\\n]{0,260})'|`([^`\\\n]{0,260})`");
         static readonly Regex DataAttrRx = new Regex(@"\sdata-[\w-]+\s*=\s*(?:""([^""]{2,260})""|'([^']{2,260})')", IC);
         static readonly char[] NotAddr = { '<', '>', '"', '\'', '|', '*', ':', ';', '{', '}', '\t', '=', ',', '(', ')' };
 

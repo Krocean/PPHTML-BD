@@ -462,7 +462,9 @@ def file_key(addr):
     return '/'.join(parts)
 
 
-_STR = re.compile(r'''"([^"\\\n]{2,260})"|'([^'\\\n]{2,260})'|`([^`\\\n]{2,260})`''')
+# (from 0 characters on: with "" or "x" left out, the quote that closes one text was taken for the one that
+# opens the next, and the files named later on that line were not found)
+_STR = re.compile(r'''"([^"\\\n]{0,260})"|'([^'\\\n]{0,260})'|`([^`\\\n]{0,260})`''')
 _DATA_ATTR = re.compile(r'''\sdata-[\w-]+\s*=\s*(?:"([^"]{2,260})"|'([^']{2,260})')''', IC)
 _NOT_ADDR = '<>"\'|*:;{}\t=,()'
 
