@@ -9,6 +9,10 @@ on:
     branches: [mac-lab]
     paths-ignore: ['dev/mac-lab/examples.sh', 'dev/mac-lab/agave/**', '.github/workflows/mac-examples.yml', '.github/workflows/mac-agave.yml', '.github/workflows/mac-lab.yml']
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'runner of the PowerPoint job (macos-15-intel, macos-latest, macos-26)'
+        default: 'macos-15-intel'
 
 permissions:
   contents: read
@@ -66,7 +70,7 @@ jobs:
 
   powerpoint:
     needs: builder
-    runs-on: macos-15-intel
+    runs-on: ${{ github.event.inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
