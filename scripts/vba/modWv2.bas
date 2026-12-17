@@ -30,11 +30,14 @@ Private Const PTR As Long = 4
 
 Private Declare PtrSafe Function CreateCoreWebView2EnvironmentWithOptions Lib "WebView2Loader.dll" (ByVal browserFolder As LongPtr, ByVal userDataFolder As LongPtr, ByVal options As LongPtr, ByVal handler As LongPtr) As Long
 Private Declare PtrSafe Function LoadLibraryW Lib "kernel32" (ByVal lpFileName As LongPtr) As LongPtr
+Private Declare PtrSafe Function GetProcAddress Lib "kernel32" (ByVal hModule As LongPtr, ByVal lpProcName As String) As LongPtr
+Private Declare PtrSafe Function RegGetValueW Lib "advapi32" (ByVal hKey As LongPtr, ByVal lpSubKey As LongPtr, ByVal lpValue As LongPtr, ByVal dwFlags As Long, ByVal pdwType As LongPtr, ByVal pvData As LongPtr, ByRef pcbData As Long) As Long
 Private Declare PtrSafe Function DispCallFunc Lib "oleaut32" (ByVal pvInstance As LongPtr, ByVal oVft As LongPtr, ByVal cc As Long, ByVal vtReturn As Integer, ByVal cActuals As Long, ByRef prgvt As Integer, ByRef prgpvarg As LongPtr, ByRef pvargResult As Variant) As Long
 Private Declare PtrSafe Function CoTaskMemAlloc Lib "ole32" (ByVal cb As LongPtr) As LongPtr
 Private Declare PtrSafe Sub CoTaskMemFree Lib "ole32" (ByVal pv As LongPtr)
 Private Declare PtrSafe Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" (ByVal dest As LongPtr, ByVal src As LongPtr, ByVal cb As LongPtr)
 Private Declare PtrSafe Function lstrlenW Lib "kernel32" (ByVal psz As LongPtr) As Long
+Private Declare PtrSafe Function SHCreateMemStream Lib "shlwapi" (ByVal pInit As LongPtr, ByVal cbInit As Long) As LongPtr
 Private Declare PtrSafe Function CreateStreamOnHGlobal Lib "ole32" (ByVal hGlobal As LongPtr, ByVal fDeleteOnRelease As Long, ByRef ppstm As LongPtr) As Long
 Private Declare PtrSafe Function GetHGlobalFromStream Lib "ole32" (ByVal pstm As LongPtr, ByRef phglobal As LongPtr) As Long
 Private Declare PtrSafe Function GlobalLock Lib "kernel32" (ByVal hMem As LongPtr) As LongPtr
@@ -47,6 +50,7 @@ Private Declare PtrSafe Function KillTimer Lib "user32" (ByVal hWnd As LongPtr, 
 
 ' slots: environment
 Private Const S_ENV_CREATECONTROLLER As Long = 3
+Private Const S_ENV_CREATERESPONSE As Long = 4
 ' slots: controller
 Private Const S_CTL_PUT_VISIBLE As Long = 4
 Private Const S_CTL_PUT_BOUNDS As Long = 6
@@ -64,6 +68,8 @@ Private Const S_WV_CAPTUREPREVIEW As Long = 30
 Private Const S_WV_POSTSTRING As Long = 33
 Private Const S_WV_ADD_MESSAGE As Long = 34
 Private Const S_WV_CALLCDP As Long = 36
+Private Const S_WV_ADD_RESOURCE As Long = 55
+Private Const S_WV_ADD_FILTER As Long = 57
 Private Const S_WV3_MAPHOST As Long = 71
 ' slots: settings (put_...)
 Private Const S_SET_STATUSBAR As Long = 10
@@ -72,18 +78,25 @@ Private Const S_SET_CONTEXTMENUS As Long = 14
 Private Const S_SET_ZOOMCONTROL As Long = 18
 ' slots: message arguments, stream
 Private Const S_ARGS_TRYGETSTRING As Long = 5
+Private Const S_RES_GET_REQUEST As Long = 3
+Private Const S_RES_PUT_RESPONSE As Long = 5
+Private Const S_REQ_GET_URI As Long = 3
 Private Const S_STM_SEEK As Long = 5
 
 Private mLoaderTried As Boolean, mLoaderOk As Boolean
+Private mRunStart As LongPtr            ' start function of the WebView2 runtime, when it is started without the loader of Office (0 = with it)
 Private mEnv As LongPtr                 ' ICoreWebView2Environment
 Private mEnvDone As Boolean, mEnvHr As Long, mEnvFailed As Boolean
 Private mWhy As String                  ' why the engine is not available (troubleshooting)
-Private mVtEnv As LongPtr, mVtCtl As LongPtr, mVtMsg As LongPtr, mVtText As LongPtr, mVtSnap As LongPtr
+Private mVtEnv As LongPtr, mVtCtl As LongPtr, mVtMsg As LongPtr, mVtText As LongPtr, mVtSnap As LongPtr, mVtRes As LongPtr
 Private mObjEnv As LongPtr
 Private mN As Long                      ' pages
 Private mCtl() As LongPtr               ' ICoreWebView2Controller per page
 Private mWv() As LongPtr                ' ICoreWebView2 per page
-Private mObjCtl() As LongPtr, mObjMsg() As LongPtr
+Private mObjCtl() As LongPtr, mObjMsg() As LongPtr, mObjRes() As LongPtr
+Private mServes() As Boolean            ' the view gets its files from this module (WvServe), not from a folder
+Private mFiles() As Collection          ' per page: the files its view may ask for (key = name, item = the bytes)
+Private mBase As String                 ' their address: https://<host>/
 Private mCtlDone() As Boolean, mCtlHr() As Long
 ' Questions that wait for their answer (WvEval, WvCdp, WvSnap): see "questions and their answers" below.
 Private Const ASK_MAX As Long = 8
@@ -175,7 +188,7 @@ Private Function TagOf(ByVal this As LongPtr) As Long
     TagOf = CLng(t)
 End Function
 
-' IUnknown of the callback objects. Only IUnknown and the five handler interfaces are answered.
+' IUnknown of the callback objects. Only IUnknown and the handler interfaces are answered.
 Private Function WvQI(ByVal this As LongPtr, ByVal riid As LongPtr, ByVal ppv As LongPtr) As Long
     Dim d(0 To 3) As Long, ok As Boolean, z As LongPtr
     On Error Resume Next
@@ -186,7 +199,7 @@ Private Function WvQI(ByVal this As LongPtr, ByVal riid As LongPtr, ByVal ppv As
     CopyMemory VarPtr(d(0)), riid, 16
     If d(0) = 0 And d(1) = 0 And d(2) = &HC0 And d(3) = &H46000000 Then ok = True
     Select Case d(0)
-        Case &H4E8A3389, &H6C4819F3, &H57213F19, &H49511172, &H697E05E9, &H5C4889F0: ok = True
+        Case &H4E8A3389, &H6C4819F3, &H57213F19, &H49511172, &H697E05E9, &H5C4889F0, &HAB00B74C: ok = True
     End Select
     If ok Then
         CopyMemory ppv, VarPtr(this), PTR
@@ -244,6 +257,55 @@ Private Function MsgIn(ByVal this As LongPtr, ByVal sender As LongPtr, ByVal arg
     Else
         Enqueue i, s, ""
     End If
+End Function
+
+' A view asks for a file of its page (https://<host>/<name>): it gets the bytes that WvKeep holds.
+Private Function ResIn(ByVal this As LongPtr, ByVal sender As LongPtr, ByVal args As LongPtr) As Long
+    Dim i As Long, k As Long, pReq As LongPtr, pUri As LongPtr, pStm As LongPtr, pRes As LongPtr
+    Dim nm As String, why As String, head As String, code As Long, v As Variant, b() As Byte
+    On Error Resume Next
+    i = TagOf(this)
+    If i < 1 Or i > mN Or mEnv = 0 Then Exit Function
+    If VCall(args, S_RES_GET_REQUEST, VarPtr(pReq)) <> 0 Or pReq = 0 Then Exit Function
+    If VCall(pReq, S_REQ_GET_URI, VarPtr(pUri)) = 0 And pUri <> 0 Then
+        nm = PtrToStr(pUri)
+        CoTaskMemFree pUri
+    End If
+    VCall pReq, 2
+    If StrComp(Left$(nm, Len(mBase)), mBase, vbTextCompare) <> 0 Then Exit Function
+    nm = Mid$(nm, Len(mBase) + 1)
+    k = InStr(1, nm, "#", vbBinaryCompare)
+    If k > 0 Then nm = Left$(nm, k - 1)
+    k = InStr(1, nm, "?", vbBinaryCompare)
+    If k > 0 Then nm = Left$(nm, k - 1)
+    If Len(nm) > 0 Then
+        If Not mFiles(i) Is Nothing Then v = mFiles(i).Item(nm)
+    End If
+    Err.Clear
+    If IsArray(v) Then
+        b = v
+        pStm = SHCreateMemStream(VarPtr(b(0)), UBound(b) + 1)
+    End If
+    ' (no-store: the browser keeps no copy of the page in its profile)
+    head = "Cache-Control: no-store"
+    If pStm <> 0 Then
+        code = 200
+        why = "OK"
+        If LCase$(Right$(nm, 4)) = ".png" Then
+            head = "Content-Type: image/png" & vbCrLf & head
+        Else
+            head = "Content-Type: text/html; charset=utf-8" & vbCrLf & head
+        End If
+    Else
+        ' nothing of that name: said here, so that the request does not go out to the network
+        code = 404
+        why = "Not Found"
+    End If
+    If VCall(mEnv, S_ENV_CREATERESPONSE, pStm, code, StrPtr(why), StrPtr(head), VarPtr(pRes)) = 0 And pRes <> 0 Then
+        VCall args, S_RES_PUT_RESPONSE, pRes
+        VCall pRes, 2
+    End If
+    If pStm <> 0 Then VCall pStm, 2
 End Function
 
 Private Sub Enqueue(ByVal page As Long, ByVal c As String, ByVal a As String)
@@ -403,6 +465,64 @@ Private Function LoadLoader() As Boolean
     LoadLoader = mLoaderOk
 End Function
 
+' The loader (WebView2Loader.dll) comes with newer versions of Office only. Without it the runtime that Windows
+' has is started directly: the loader does nothing else than look up its folder in the registry, load
+' EmbeddedBrowserWebView.dll from there and call this function of it. 0 = there is no runtime on this PC.
+Private Function RuntimeStart() As LongPtr
+    Dim root As Variant, kind As Variant, kinds As Variant, folder As String, p As String, h As LongPtr
+    On Error Resume Next
+#If Win64 Then
+    kinds = Array("x64", "arm64")
+#Else
+    kinds = Array("x86")
+#End If
+    ' installed for everybody (HKEY_LOCAL_MACHINE), then for this user (HKEY_CURRENT_USER)
+    For Each root In Array(&H80000002, &H80000001)
+        folder = RegText(CLngPtr(root), "SOFTWARE\Microsoft\EdgeUpdate\ClientState\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}", "EBWebView")
+        If Len(folder) > 0 Then
+            For Each kind In kinds
+                p = folder & "\EBWebView\" & kind & "\EmbeddedBrowserWebView.dll"
+                h = LoadLibraryW(StrPtr(p))
+                If h <> 0 Then RuntimeStart = GetProcAddress(h, "CreateWebViewEnvironmentWithOptionsInternal")
+                If RuntimeStart <> 0 Then Exit Function
+            Next kind
+        End If
+    Next root
+End Function
+
+' A text value of the registry ("" = there is none). The 32-bit view: the installer of the runtime writes there.
+Private Function RegText(ByVal root As LongPtr, ByVal key As String, ByVal nm As String) As String
+    Dim buf As String, cb As Long
+    On Error Resume Next
+    buf = String$(1024, vbNullChar)
+    cb = 2046
+    ' 2 = text only, &H20000 = the 32-bit view
+    If RegGetValueW(root, StrPtr(key), StrPtr(nm), &H20002, 0, StrPtr(buf), cb) <> 0 Then Exit Function
+    RegText = Left$(buf, InStr(1, buf, vbNullChar, vbBinaryCompare) - 1)
+End Function
+
+' Asks for the engine with the browser profile udf (the answer comes to EnvDone). Returns the HRESULT.
+Private Function AskEnv(ByVal udf As String) As Long
+    Dim vt(0 To 4) As Integer, pv(0 To 4) As LongPtr, v(0 To 4) As Variant, r As Variant, i As Long, hr As Long
+    If mRunStart = 0 Then
+        AskEnv = CreateCoreWebView2EnvironmentWithOptions(0, StrPtr(udf), 0, mObjEnv)
+        Exit Function
+    End If
+    v(0) = 1&               ' a browser of this profile that already runs is used
+    v(1) = 0&               ' the installed runtime
+    v(2) = StrPtr(udf)
+    v(3) = CLngPtr(0)       ' no options
+    v(4) = mObjEnv
+    For i = 0 To 4
+        vt(i) = VarType(v(i))
+        pv(i) = VarPtr(v(i))
+    Next i
+    ' (no object: the address of the function itself)
+    hr = DispCallFunc(0, mRunStart, 4, vbLong, 5, vt(0), pv(0), r)
+    If hr = 0 Then hr = CLng(r)
+    AskEnv = hr
+End Function
+
 Private Sub MakeFolders(ByVal path As String)
     Dim parts() As String, i As Long, p As String
     On Error Resume Next
@@ -415,7 +535,8 @@ Private Sub MakeFolders(ByVal path As String)
 End Sub
 
 ' Starts the engine (once). False when WebView2 cannot be used on this PC: WvWhy says why.
-Public Function WvStart() As Boolean
+' direct: do not use the loader of Office even when it is there (tests).
+Public Function WvStart(Optional ByVal direct As Boolean = False) As Boolean
     Dim udf As String, hr As Long, t0 As Single, extra As String, attempt As Long
     If mEnv <> 0 Then
         WvStart = True
@@ -423,10 +544,16 @@ Public Function WvStart() As Boolean
     End If
     If mEnvFailed Then Exit Function
     On Error GoTo Fail
-    If Not LoadLoader() Then
-        mWhy = "the WebView2 loader was not found"
-        mEnvFailed = True
-        Exit Function
+    mRunStart = 0
+    If Not direct Then direct = Not LoadLoader()
+    If direct Then
+        mRunStart = RuntimeStart()
+        If mRunStart = 0 Then
+            mWhy = "neither the WebView2 loader of Office nor the WebView2 runtime was found"
+            mEnvFailed = True
+            Exit Function
+        End If
+        LogIt "wv-runtime without the loader"
     End If
     If mVtEnv = 0 Then
         mVtEnv = MakeVtbl(FnPtr(AddressOf EnvDone))
@@ -434,6 +561,7 @@ Public Function WvStart() As Boolean
         mVtMsg = MakeVtbl(FnPtr(AddressOf MsgIn))
         mVtText = MakeVtbl(FnPtr(AddressOf TextDone))
         mVtSnap = MakeVtbl(FnPtr(AddressOf SnapDone))
+        mVtRes = MakeVtbl(FnPtr(AddressOf ResIn))
         mObjEnv = MakeObj(mVtEnv, 0)
     End If
     ' A browser profile of its own, never shared with the views Office itself opens (views that share a profile
@@ -456,7 +584,7 @@ Public Function WvStart() As Boolean
         SetEnvironmentVariableW StrPtr("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"), StrPtr(extra)
         mEnvDone = False
         mEnvHr = 0
-        hr = CreateCoreWebView2EnvironmentWithOptions(0, StrPtr(udf), 0, mObjEnv)
+        hr = AskEnv(udf)
         SetEnvironmentVariableW StrPtr("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"), 0
         If hr = 0 Then
             t0 = Timer
@@ -501,11 +629,15 @@ Public Sub WvSetup(ByVal n As Long)
     ReDim mWv(1 To n)
     ReDim mObjCtl(1 To n)
     ReDim mObjMsg(1 To n)
+    ReDim mObjRes(1 To n)
+    ReDim mServes(1 To n)
+    ReDim mFiles(1 To n)
     ReDim mCtlDone(1 To n)
     ReDim mCtlHr(1 To n)
     For i = 1 To n
         mObjCtl(i) = MakeObj(mVtCtl, i)
         mObjMsg(i) = MakeObj(mVtMsg, i)
+        mObjRes(i) = MakeObj(mVtRes, i)
     Next i
 End Sub
 
@@ -571,7 +703,41 @@ Private Function BlueHigh(ByVal bg As Long) As Long
     End If
 End Function
 
+' From now on view i gets the files of https://<host>/ from memory: the ones that WvKeep holds for it. Nothing has
+' to be written to the disk for it. On a PC with document protection (DRM) a file that an Office program writes is
+' encrypted on its way to the disk; the browser is another program and would read cipher text, so the page never
+' started. There is no limit on the size (NavigateToString takes 2 MB, a page with its fonts inside is often
+' larger) and the page keeps its https address. Call before WvGo. False = not possible here: use WvMapFolder.
+Public Function WvServe(ByVal i As Long, ByVal host As String) As Boolean
+    Dim tok(0 To 1) As Long, all As String
+    On Error GoTo Fail
+    If i < 1 Or i > mN Then Exit Function
+    If mWv(i) = 0 Then Exit Function
+    If Not mServes(i) Then
+        mBase = "https://" & host & "/"
+        all = mBase & "*"
+        If VCall(mWv(i), S_WV_ADD_RESOURCE, mObjRes(i), VarPtr(tok(0))) <> 0 Then Exit Function
+        If VCall(mWv(i), S_WV_ADD_FILTER, StrPtr(all), 0&) <> 0 Then Exit Function
+        mServes(i) = True
+    End If
+    WvServe = True
+Fail:
+End Function
+
+' Holds the file nm for view i until the view is closed (the same name again: the new bytes).
+Public Sub WvKeep(ByVal i As Long, ByVal nm As String, ByRef b() As Byte)
+    Dim v As Variant
+    On Error Resume Next
+    If i < 1 Or i > mN Then Exit Sub
+    If mFiles(i) Is Nothing Then Set mFiles(i) = New Collection
+    mFiles(i).Remove nm
+    Err.Clear
+    v = b
+    mFiles(i).Add v, nm
+End Sub
+
 ' The folder whose files the pages may load ("https://<host>/file"). Call before WvGo. False = use file addresses.
+' Only for a browser that WvServe cannot work with.
 Public Function WvMapFolder(ByVal i As Long, ByVal host As String, ByVal folder As String) As Boolean
     Dim iid As GUID_T, p3 As LongPtr, hr As Long
     On Error Resume Next
@@ -768,6 +934,8 @@ Public Sub WvDrop(ByVal i As Long)
     If mWv(i) <> 0 Then VCall mWv(i), 2
     mCtl(i) = 0
     mWv(i) = 0
+    mServes(i) = False
+    Set mFiles(i) = Nothing
 End Sub
 
 ' Closes every view and lets the engine go (it is started again by the next show).

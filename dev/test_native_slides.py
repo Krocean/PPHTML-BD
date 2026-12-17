@@ -159,8 +159,8 @@ class NativeBlocks(unittest.TestCase):
 
 
 class BlocksOut(unittest.TestCase):
-    """remove_native_slides: the deck for the Windows host alone, for a PowerPoint that asks its add-in store for
-    the block and shows a message in place of the page."""
+    """remove_native_slides: the deck for the Windows host alone. A block that cannot start puts a message about an
+    add-in over the page."""
 
     def setUp(self):
         work = tempfile.TemporaryDirectory()

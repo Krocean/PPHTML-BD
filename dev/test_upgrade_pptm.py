@@ -58,7 +58,7 @@ class UpgradeTests(unittest.TestCase):
                                              '<button onclick="pptHtml.next()">next</button><p>live</p>', encoding='utf-8')
         (self.root / 'frame.html').write_text('<!doctype html><title>Frame</title><p>frame', encoding='utf-8')
         self.deck = self.root / 'new.pptm'
-        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.deck),
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '--one-file', '-o', str(self.deck),
                               '--no-check', '--static-slide', '1', str(self.root / 'cover.html'), str(self.root / 'live.html'),
                               str(self.root / 'frame.html')], capture_output=True, check=False)
         self.assertEqual(run.returncode, 0, run.stderr)
@@ -126,11 +126,12 @@ class UpgradeTests(unittest.TestCase):
         # With the current host (the default), from the command line, in place; a second run finds nothing.
         copy = self.root / 'copy.pptm'
         copy.write_bytes(self.deck.read_bytes())
-        for line in (b'2 page(s) for Windows only', b'nothing to take out'):
+        for line in (b'for Windows (2 content block(s) of an earlier version taken out)', b'for Windows'):
             run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'upgrade_pptm.py'), '--no-mac', '--in-place',
                                   str(copy)], capture_output=True, check=False)
             self.assertEqual(run.returncode, 0, run.stderr)
-            self.assertIn(line, run.stdout)
+            self.assertTrue(run.stdout.rstrip().endswith(line), run.stdout)
+            self.assertFalse((self.root / 'copy_Mac.pptm').exists())
             self.assertEqual(blocks(copy)[:3], (0, 0, 0))
             self.assertEqual(blocks(copy)[3], (ROOT / 'assets' / 'vbaProject.bin').read_bytes())
         # The deck for Windows alone is a deck the upgrade takes: the copy for a Mac goes in again.
@@ -148,7 +149,23 @@ class UpgradeTests(unittest.TestCase):
         run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'upgrade_pptm.py'), '--in-place', str(copy)],
                              capture_output=True, check=False)
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertIn(b'2 page(s) also for PowerPoint for Mac', run.stdout)
+        # The deck is the file for Windows; the one for the Mac is written next to it.
+        mac = self.root / 'copy_Mac.pptm'
+        self.assertIn(b'copy_Mac.pptm: for PowerPoint for Mac, 2 page(s)', run.stdout)
+
+        def parts(path):
+            with ZipFile(path) as deck:
+                self.assertIsNone(deck.testzip())
+                return len([n for n in deck.namelist() if re.match(r'ppt/webextensions/webextension\d+\.xml$', n)])
+        self.assertEqual((parts(copy), parts(mac)), (0, 2))
+        # A file for the Mac stays one; --one-file puts both into one file.
+        for option, deck in (([], mac), (['--one-file'], copy)):
+            run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'upgrade_pptm.py'), *option, '--in-place',
+                                  str(deck)], capture_output=True, check=False)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertIn(b'2 page(s) for PowerPoint for Mac, and the Windows host', run.stdout)
+            self.assertEqual(parts(deck), 2)
+        self.assertFalse((self.root / 'copy_Mac_Mac.pptm').exists())
         not_ours = self.root / 'plain.pptm'
         with ZipFile(not_ours, 'w') as deck:
             deck.writestr('ppt/presentation.xml', '<p/>')
@@ -169,7 +186,7 @@ class InPlaceTests(unittest.TestCase):
         work = Path(self.temp.name)
         (work / 'live.html').write_text('<!doctype html><title>Live</title><p>live</p>', encoding='utf-8')
         (work / 'p.png').write_bytes(build.TRANSPARENT)
-        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(work / 'new.pptm'),
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '--one-file', '-o', str(work / 'new.pptm'),
                               '--no-check', '--preview', str(work / 'p.png'), str(work / 'live.html')],
                              capture_output=True, check=False)
         self.assertEqual(run.returncode, 0, run.stderr)
@@ -197,10 +214,13 @@ class InPlaceTests(unittest.TestCase):
         run = subprocess.run([sys.executable, '-B', '-c', code, str(ROOT / 'scripts'), str(self.deck)],
                              capture_output=True, check=False)
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertIn(b'1 page(s) also for PowerPoint for Mac', run.stdout)
+        self.assertIn(b'for PowerPoint for Mac, 1 page(s)', run.stdout)
+        self.assertEqual(self.blocks(), 0)
+        # Nothing else is left next to the deck (no work folder, no temporary file) but the file for the Mac.
+        mac = self.deck.with_name(self.deck.stem + '_Mac.pptm')
+        self.assertEqual(sorted(p.name for p in self.root.iterdir()), sorted([self.deck.name, mac.name]))
+        self.deck = mac
         self.assertEqual(self.blocks(), 1)
-        # Nothing else is left next to the deck (no work folder, no temporary file).
-        self.assertEqual([p.name for p in self.root.iterdir()], [self.deck.name])
 
     @unittest.skipUnless(os.name == 'nt', 'only Windows keeps an open file from being replaced')
     def test_a_deck_held_open_is_left_whole_and_the_message_says_why(self):

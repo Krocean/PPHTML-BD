@@ -27,7 +27,7 @@ AI（Claude Code、OpenAI Codex、Gemini CLI）に「この内容を、クリッ
 
 **[▶ ブラウザですぐ見る](https://krocean.github.io/ppt-html-examples/)** · [サンプルデッキ 18 本](https://github.com/Krocean/ppt-html-examples) · [ジャンル別サンプル 100 本](https://github.com/Krocean/ppt-html-100-decks) · [インストール](#インストール) · [変更履歴](CHANGELOG.md) · [使ってみた結果を共有](https://github.com/Krocean/PPHTML-BD/discussions)
 
-> **`.pptm` ひとつが Windows でも Mac でも動きます。** Windows で作っても Mac で作っても、すべての HTML スライドに Windows 用の実行部（マクロ + Edge）と、Mac・Microsoft 365 用の対話型コンテンツが一緒に入ります。Mac で `.pptm` を開くとマクロについて一度聞かれますが、どちらを選んでも HTML スライドは動きます（迷ったら **Disable Macros**）。HTML スライドをクリックしたあとは **Esc** を一度押してから矢印キーで進みます。
+> **一度作ると、Windows 用と Mac 用の 2 つのファイルができます。** Windows で作っても Mac で作っても、Windows 用の `deck.pptm`（マクロ + Edge）と Mac 用の `deck_Mac.pptm`（Microsoft 365 の対話型コンテンツ）が一緒にでき、どちらも同じ画面で動きます。3.6 までは 1 つのファイルに入れていましたが、対話型コンテンツのない Windows 版 PowerPoint がそれをインストールされていないアドインとみなしてページの上にエラーを出すため、3.7 から分けました。Mac で `_Mac.pptm` を開くとマクロについて一度聞かれますが、どちらを選んでも HTML スライドは動きます（迷ったら **Disable Macros**）。HTML スライドをクリックしたあとは **Esc** を一度押してから矢印キーで進みます。
 
 ![普通のスライドでスライドショーを始めると、スライドが燃え落ちてその場でロケットが打ち上がる（実際の録画）](assets/spacex.gif)
 
@@ -127,7 +127,7 @@ git clone https://github.com/Krocean/PPHTML-BD.git ~/.agents/skills/ppt-html
 
 ## 必要なもの
 
-- **Windows で作る**：Windows 10 / 11 と PowerPoint デスクトップアプリ（Microsoft 365 または Office 2013 以降）。同じファイルを Mac でも動かすなら **Python 3.9 以上**も入れておきます。
+- **Windows で作る**：Windows 10 / 11 と PowerPoint デスクトップアプリ（Microsoft 365 または Office 2013 以降）。Mac 用のファイルも作るなら **Python 3.9 以上**も入れておきます。
 - **Mac で作る**：Python 3.9 以上（macOS 付属の `/usr/bin/python3` でも可）：`python3 scripts/portable_pptm.py -o deck.pptm first.html second.html`
 - Claude Code、OpenAI Codex、Gemini CLI のいずれか。claude.ai・ChatGPT・Gemini の Web チャットでは動きません。
 
@@ -135,7 +135,7 @@ git clone https://github.com/Krocean/PPHTML-BD.git ~/.agents/skills/ppt-html
 
 - スライドショーが始まると、ファイルの中の小さなマクロが **Microsoft Edge のエンジン（WebView2）** をスライドショーのウィンドウの中、HTML の位置にぴったり重ねて表示します。ページはファイルの中に入っています。
 - WebView2 がない PC では Internet Explorer 11 のエンジンと自動変換したコピーに切り替わり、それも無理なら同じ位置に静止画が出ます。ファイルは壊れません。
-- 同じ位置に、ページを Microsoft 365 の**対話型コンテンツ**としても入れてあります。PowerPoint for Mac や、マクロが禁止された新しい Windows 版 PowerPoint は、マクロなしでこれを動かします。
+- Mac 用のファイル（`deck_Mac.pptm`）には、同じ位置にページを Microsoft 365 の**対話型コンテンツ**として入れます。PowerPoint for Mac や、マクロが禁止された新しい Microsoft 365 の Windows 版 PowerPoint は、マクロなしでこれを動かします。Windows 用のファイルにはアドインが一切入っていません。
 
 ### マクロが入っていますが、信用できますか
 

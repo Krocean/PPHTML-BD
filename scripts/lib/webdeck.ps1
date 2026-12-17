@@ -94,7 +94,7 @@ function New-WebDeck {
 # A folder (and a zip of it) to hand to other people: the .pptm, the web version and a read-me that says how
 # to allow the macros of a received file and what to use when that is not possible.
 function New-ShareBundle {
-  param([Parameter(Mandatory)][string]$Pptm, [Parameter(Mandatory)][string]$Web, [Parameter(Mandatory)][string]$WorkDir, [Parameter(Mandatory)]$Strings, [switch]$Portable, [switch]$Mac)
+  param([Parameter(Mandatory)][string]$Pptm, [Parameter(Mandatory)][string]$Web, [Parameter(Mandatory)][string]$WorkDir, [Parameter(Mandatory)]$Strings, [switch]$Portable, [switch]$Mac, [string]$MacFile = '')
   Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
   $name = [IO.Path]::GetFileNameWithoutExtension($Pptm) + [string]$Strings.shareSuffix
   $stageRoot = Join-Path $WorkDir 'share'
@@ -102,10 +102,18 @@ function New-ShareBundle {
   if (Test-Path -LiteralPath $stageRoot) { Remove-Item -LiteralPath $stageRoot -Recurse -Force }
   New-Item -ItemType Directory -Force $stage | Out-Null
   Invoke-Retry { [IO.File]::Copy($Pptm, (Join-Path $stage ([IO.Path]::GetFileName($Pptm))), $true) } | Out-Null
+  # the file for PowerPoint for Mac, under the name that goes with the .pptm
+  $macName = ''
+  if ($MacFile) {
+    $macName = [IO.Path]::GetFileNameWithoutExtension($Pptm) + '_Mac.pptm'
+    Invoke-Retry { [IO.File]::Copy($MacFile, (Join-Path $stage $macName), $true) } | Out-Null
+  }
   [IO.File]::Copy($Web, (Join-Path $stage ([IO.Path]::GetFileName($Web))), $true)
   $instructions = if ($Portable) { $Strings.portableReadme } else { $Strings.readme }
   $readme = (@($instructions) -join "`r`n").Replace('{pptm}', [IO.Path]::GetFileName($Pptm)).Replace('{html}', [IO.Path]::GetFileName($Web)) + "`r`n"
-  # the pages are also in the file for PowerPoint for Mac (html2ppt.ps1 without -NoMac)
+  if ($macName -and $Strings.readmeMacFile) { $readme = $readme.Replace([string]$Strings.readmeWinNote, [string]$Strings.readmeWinNote + "`r`n`r`n" + (@($Strings.readmeMacFile) -join "`r`n").Replace('{mac}', $macName)) }
+  if ($macName -and $Strings.readmeMacStillNote) { $readme = $readme.Replace([string]$Strings.readmeStillNote, ([string]$Strings.readmeMacStillNote).Replace('{mac}', $macName)) }
+  # the pages are also in the same file for PowerPoint for Mac (html2ppt.ps1 -OneFile)
   if ($Mac -and $Strings.readmeWinNote) { $readme = $readme.Replace([string]$Strings.readmeWinNote, [string]$Strings.readmeBothNote) }
   if ($Mac -and $Strings.readmeStillNote -and $Strings.readmeBothStillNote) { $readme = $readme.Replace([string]$Strings.readmeStillNote, [string]$Strings.readmeBothStillNote) }
   [IO.File]::WriteAllText((Join-Path $stage ([string]$Strings.readmeName)), $readme, (New-Object Text.UTF8Encoding($true)))

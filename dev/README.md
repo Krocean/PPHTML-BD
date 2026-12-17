@@ -42,3 +42,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File dev\check-static.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File dev\check-show.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File dev\check-show.ps1 -Case slide-shift
 ```
+
+## 다 만든 덱을 확인하기: run-deck.ps1
+
+이미 만들어진 `.pptm`을 숨은 슬라이드 쇼로 돌려 장마다 `LIVE` / `NOT LIVE`를 말한다. 다시 만들지 않으므로 공개한 예시 덱이나 받은 파일을 확인할 때 쓴다. 덱 파일은 바꾸지 않는다. 종료 코드는 `0` 모두 LIVE · `1` 아닌 장이 있음 · `3` 돌리지 못함.
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File dev\run-deck.ps1 C:\work\덱.pptm
+powershell -NoProfile -ExecutionPolicy Bypass -File dev\run-deck.ps1 C:\work\덱.pptm -Protect -Only 1,2 -Shots C:\work\shots
+```
+
+- `-Protect` — 문서 보안(DRM) 프로그램이 있는 PC를 흉내 낸다. 시작한 뒤에 `%TEMP%`에 새로 생긴 페이지 파일을 알아볼 수 없게 바꾼다. 3.6까지의 실행부는 여기서 `NOT LIVE`가 되고, 3.7부터는 파일을 쓰지 않아 `LIVE`다.
+- `-Engine classic` · `-Engine runtime` — 기존 엔진(IE11)으로, 또는 Office의 `WebView2Loader.dll` 없이 설치된 런타임을 직접 불러 돌린다.

@@ -1,19 +1,23 @@
-# Windows와 Mac에서 같은 PPTM 쓰기
+# Windows용 파일과 Mac용 파일
 
-**Windows에서 만들든 Mac에서 만들든 PPTM 한 파일이 두 운영체제에서 같은 페이지를 보여 준다.** 두 제작기는 모든 HTML 장에 두 가지를 함께 넣는다.
+**Windows에서 만들든 Mac에서 만들든 결과는 두 파일이고, 두 파일은 같은 페이지를 보여 준다.**
 
-- **Windows 실행부**(VBA, Edge WebView2): PowerPoint for Windows(2013 이상)에서 매크로를 허용하면 페이지가 HTML 자리에서 그대로 돈다. 페이지 안의 넘기기(`pptHtml.next()` 등), 파일에 남는 `saveState`, 키트의 장 고르기·고치기·펜이 모두 된다.
-- **대화형 콘텐츠 블록**(Microsoft 365): 같은 `htmlArea`에 같은 페이지를 한 번 더 담는다. PowerPoint for Mac과, 이 기능이 있는 Windows PowerPoint(매크로를 막았을 때 포함)가 매크로 없이 이것을 돌린다.
+| 파일 | 어디서 여나 | HTML 장을 돌리는 것 |
+|---|---|---|
+| `발표.pptm` | PowerPoint for Windows(2013 이상) | **Windows 실행부**(VBA, Edge WebView2). 매크로를 허용하면 페이지가 HTML 자리에서 돈다. 페이지 안의 넘기기(`pptHtml.next()` 등), 파일에 남는 `saveState`, 키트의 장 고르기·고치기·펜이 모두 된다. 추가 기능은 들어 있지 않다 |
+| `발표_Mac.pptm` | PowerPoint for Mac, 매크로가 막힌 최신 Microsoft 365 Windows PowerPoint | **대화형 콘텐츠 블록**(Microsoft 365). 같은 `htmlArea`에 같은 페이지를 담았고 매크로 없이 돈다. Windows 실행부도 들어 있다 |
 
-Windows에서 실행부가 돌면 쇼 동안 블록을 숨겨 페이지가 한 번만 돈다(쇼가 끝나면 되돌림). Mac에서는 VBA가 아무 일도 하지 않는다(Windows 코드는 `#If Mac`으로 Mac에서 컴파일되지 않는다).
+3.2~3.6은 둘을 한 파일에 담았다. 3.7부터 나눈 까닭은 [아래](#왜-한-파일이-아닌가)에 있다. 한 파일이 꼭 필요하면 `-OneFile`(Windows 제작기)·`--one-file`(Mac 제작기, 변환기)을 쓴다.
+
+`_Mac.pptm`을 Windows에서 열어 실행부가 돌면 쇼 동안 블록을 숨겨 페이지가 한 번만 돈다(쇼가 끝나면 되돌림). Mac에서는 VBA가 아무 일도 하지 않는다(Windows 코드는 `#If Mac`으로 Mac에서 컴파일되지 않는다).
 
 ## 목차
 
 1. [Mac에서 만들기](#mac에서-만들기) — 명령, 옵션, 출력 줄과 종료 코드, 페이지를 쓸 때 알 것
 2. [받는 사람에게 알릴 것](#받는-사람에게-알릴-것) — 쇼 시작, 매크로 질문, Esc
 3. [Windows와 Mac의 차이](#windows와-mac의-차이) — 되는 것과 안 되는 것
-4. [예전에 만든 pptm을 양쪽용으로 바꾸기](#예전에-만든-pptm을-양쪽용으로-바꾸기) — `upgrade_pptm.py`, 블록을 빼는 `--no-mac`
-5. [Windows에서 만들기](#windows에서-만들기) — `html2ppt.ps1`, `-NoMac`, `-Portable`
+4. [예전에 만든 pptm 바꾸기](#예전에-만든-pptm-바꾸기) — `upgrade_pptm.py`
+5. [Windows에서 만들기](#windows에서-만들기) — `html2ppt.ps1`, `-NoMac`, `-OneFile`, `-Portable`
 6. [예제 열기](#예제-열기) — `examples/mac/Workshop-Mac.pptm`
 7. [지원 범위와 검증](#지원-범위와-검증) — 실제 Mac에서 확인한 것과 못 한 것
 
@@ -42,20 +46,21 @@ python3 scripts/portable_pptm.py -o 워크숍.pptm \
 
 | 옵션 | 하는 일 |
 |---|---|
-| `-o 발표.pptm` | 결과 파일(꼭 `.pptm`, 폴더는 이미 있어야 한다) |
+| `-o 발표.pptm` | 결과 파일(꼭 `.pptm`, 폴더는 이미 있어야 한다). 이것이 Windows용이고, Mac용은 옆에 `발표_Mac.pptm`으로 나온다. 이름이 `_Mac`으로 끝나면 그 이름의 Mac용 파일 하나만 만든다 |
+| `--one-file` | 두 파일로 나누지 않고 한 파일에 담는다. 대화형 콘텐츠가 없는 Windows PowerPoint에서는 페이지 위에 추가 기능 오류가 나온다 |
 | `--static-slide N` | N번째 장(1부터)을 HTML 장이 아닌 일반 슬라이드(그림)로 둔다. 여러 번 쓸 수 있다 |
 | `--links 단추.json` | PowerPoint 기본 단추를 넣는다: `[{"slide": 1, "to": 2, "label": "6팀 기준안 보기"}]` |
 | `--preview 그림.png` | 장마다의 정지 그림을 직접 준다(장 수만큼 순서대로) |
 | `--fonts off` | 스킬 글꼴 묶음을 페이지에 넣지 않는다 |
 | `--no-fit` | 1280×720으로 고정해 축소하지 않고 페이지를 그대로 넘긴다 |
 | `--no-check` | 제작 전 브라우저 검사를 건너뛴다 |
-| `--no-windows-host` | Windows 실행부(VBA)를 넣지 않는다: 매크로 질문이 없어지지만, 대화형 콘텐츠가 없는 Windows PowerPoint에서는 그림만 보인다 |
+| `--no-windows-host` | Windows 실행부(VBA)를 넣지 않고 대화형 블록만 담은 파일 하나를 만든다: 매크로 질문이 없어지지만, 대화형 콘텐츠가 없는 Windows PowerPoint에서는 페이지를 볼 수 없다 |
 
 ### 출력 줄과 종료 코드
 
 | 종료 코드 | 뜻 | 나오는 것 |
 |---|---|---|
-| `0` | 만들었다 | 표준 출력 한 줄 = 결과 파일의 절대 경로 |
+| `0` | 만들었다 | 표준 출력 두 줄 = Windows용 파일과 Mac용 파일의 절대 경로(파일이 하나면 한 줄) |
 | `1` | 입력을 쓸 수 없다. 파일은 만들어지지 않는다 | `portable_pptm.py: 이유` 한 줄. 빠진 로컬 파일(`missing resource`), 인터넷 주소로 건 자원(`use a relative local file or a data URL`. `<base href="https://…">`가 있으면 상대 주소가 모두 여기에 든다), `--no-windows-host`로 만드는데 `<iframe>`이 든 페이지, UTF-8이 아닌데 인코딩을 밝히지 않은 HTML·CSS·스크립트 파일(`파일: the file is not UTF-8 text; save it as UTF-8`), 잘못된 `--links`, PNG가 아닌 `--preview`, 오래된 Windows 실행부(아래) |
 | `2` | 페이지를 고쳐야 한다. 파일은 만들어지지 않는다 | `Slide N (파일): ERROR …` 줄들(브라우저 검사), 또는 옵션을 잘못 준 경우의 사용법 안내 |
 
@@ -95,20 +100,21 @@ python3 scripts/portable_pptm.py -o 워크숍.pptm \
 
 ## 받는 사람에게 알릴 것
 
+- **어느 파일을 여나.** Windows에서는 `발표.pptm`, Mac에서는 `발표_Mac.pptm`이다. 받는 사람이 무엇을 쓰는지 모르면 둘 다 보내고 이것을 적는다.
 - **여는 법.** PowerPoint 데스크톱 앱에서 열고 **슬라이드 쇼 → 처음부터**. Mac에서는 청중용 슬라이드 쇼 창에서 조작한다. PowerPoint 기본 단추(`--links`)를 넣었으면 단추의 이름을, Microsoft 365 대화형 콘텐츠가 있어야 움직이는 장이 있으면 그 장을 알려 준다.
 - **Mac에서 `.pptm`을 열면 매크로 질문이 한 번 나온다.** 질문은 "This presentation contains macros. Do you want to disable macros before opening the file?"이고, Windows 실행부가 들어 있어서 나온다(실측). **어느 쪽을 눌러도 된다.** HTML 장은 매크로와 상관없이 대화형 블록으로 돈다. 모르면 기본 단추인 **Disable Macros**를 누른다. 받는 사람에게 이것을 미리 알려 준다. 질문 없이 열리게 하려면 두 가지 방법이 있다.
   - 슬라이드 쇼 파일(`.ppsm`, PowerPoint의 "PowerPoint 쇼" 형식)로 저장해 보낸다. Mac PowerPoint는 이 파일을 질문 없이 바로 쇼로 열었다(실측).
   - Windows가 필요 없으면 VBA 없는 파일로 만든다. Mac에서는 `--no-windows-host`, Windows에서는 `-Portable`이다.
 - **Mac에서 HTML 장을 누른 뒤에는 키보드가 그 페이지로 간다.** 단추나 슬라이더를 누른 뒤의 방향키는 슬라이드를 넘기지 않았다(실측). **Esc를 한 번 눌러 PowerPoint로 돌아간 뒤** 방향키나 리모컨으로 넘긴다. 슬라이더 뒤에도 그렇게 하면 된다. 제작기가 넣는 `pptHtml`이 슬라이더와 Esc 때 포커스를 놓기 때문이다(17회차). 아래 단추 줄(PowerPoint 기본 단추), 쇼 도구 막대의 →, 블록 바깥 클릭은 언제나 동작한다. 발표자에게 이것을 알려 준다.
-- **Windows에서 HTML 자리에 추가 기능을 설치할 수 없다는 메시지가 나올 수 있다.** 받는 사람의 PowerPoint에 Microsoft 365 대화형 콘텐츠가 없을 때다. 파일은 멀쩡하다. 메시지를 닫고 **[콘텐츠 사용]** 을 누른 뒤 쇼를 시작하라고 알려 준다. 그런 사람이 많으면 블록을 뺀 Windows 전용 사본을 함께 준다(아래 "Windows와 Mac의 차이").
-- 받는 사람에게는 **[Workshop-Mac.pptm](../examples/mac/Workshop-Mac.pptm)**처럼 PPTM 하나만 보낸다. 프로젝트 폴더와 HTML 원본은 제작자에게만 필요하다.
+- **Windows에서 HTML 자리에 "올바르게 설치되지 않아 이 기능을 시작할 수 없습니다" 오류가 나오면** Mac용 파일(`_Mac.pptm`)이나 3.2~3.6으로 만든 파일을 연 것이다. `_Mac`이 없는 파일을 주고, 예전 파일은 [바꿔서](#예전에-만든-pptm-바꾸기) 다시 준다.
+- 받는 사람에게는 PPTM만 보낸다(Mac용 예: **[Workshop-Mac.pptm](../examples/mac/Workshop-Mac.pptm)**). 프로젝트 폴더와 HTML 원본은 제작자에게만 필요하다.
 - **확인한 범위.** 제작기의 검사와 브라우저에서 본 것, 실제 PowerPoint for Mac에서 돌려 본 것을 구분해서 전한다. 이 Mac에 PowerPoint가 없으면 "파일과 브라우저 검사까지만 했다"고 말한다.
 
 ## Windows와 Mac의 차이
 
-| | Windows, 매크로 허용 | Windows, 매크로 막힘 | Mac |
+| | Windows, 매크로 허용(`발표.pptm`) | Windows, 매크로 막힘 | Mac(`발표_Mac.pptm`) |
 |---|---|---|---|
-| HTML 장 | Windows 실행부 | 대화형 블록(지원하는 빌드). 지원하지 않는 빌드에서는 추가 기능 메시지(아래) | 대화형 블록 |
+| HTML 장 | Windows 실행부 | `발표.pptm`은 정지 그림. 최신 Microsoft 365라면 `발표_Mac.pptm`이 대화형 블록으로 돈다 | 대화형 블록 |
 | 페이지 안의 넘기기 `pptHtml.next()`·`gotoSlide()` | 됨 | 안내만 뜸 | 안내만 뜸("Esc를 누른 뒤 →로 넘기세요") |
 | `saveState` | 파일(슬라이드 태그)에 남음 | 페이지가 열려 있는 동안 | 페이지가 열려 있는 동안 |
 | 키트 도구 막대 | 장 고르기·연필·펜 | 연필·펜 | 연필·펜 |
@@ -116,61 +122,63 @@ python3 scripts/portable_pptm.py -o 워크숍.pptm \
 
 Mac의 블록 안에서는 페이지가 PowerPoint의 장을 넘길 방법이 없다. Office.js가 없고, 블록을 담은 상위 프레임은 다른 출처라 접근이 막힌다. Office 추가 기능의 Mac 통로(`window.webkit.messageHandlers.Agave`)로 Office.js와 같은 `goToByIdAsync` 메시지를 보내 보았지만, PowerPoint는 응답하지 않았고 장도 넘어가지 않았다(시간이 지나 저절로 보낸 경우와 단추를 누른 경우 모두, `dev/mac-lab/agave`). 그래서 Mac 블록에서 페이지의 "다음"·"이전" 단추를 누르거나, 페이지가 쓰지 않는 →·←·PageDown을 누르면 화면 아래에 "Esc를 누른 뒤 →로 넘기세요" 안내가 2.6초 뜬다. 눌렀는데 아무 반응이 없는 일은 없다. Mac에서 장을 넘길 때는 PowerPoint 단추(`--links`), 쇼 도구 막대의 →, 블록 바깥 클릭, 또는 Esc 뒤 방향키를 쓴다.
 
-- Windows 제작기(`html2ppt.ps1`)는 제작 PC에 Python 3.9 이상이 있으면 블록을 기본으로 넣는다. 없으면 경고하고 Windows용으로만 만든다. 끄려면 `-NoMac`(job `"mac": false`). `-Engine classic`으로 만들 때는 블록을 넣지 않고 알림도 없다. 그 덱을 Mac에서도 돌게 하려면 만든 뒤 `upgrade_pptm.py`를 돌린다(아래).
-- Mac 제작기(`portable_pptm.py`)는 Windows 실행부를 기본으로 넣는다(`assets/vbaProject.bin`). 끄려면 `--no-windows-host`. 그러면 매크로 경고는 없지만, 대화형 콘텐츠가 없는 Windows PowerPoint에서는 그림만 보인다.
-- Windows에서 고쳐 저장해도 블록·실행부·페이지 데이터가 그대로 남는다(PowerPoint 16.0.20625에서 글상자를 더해 저장한 뒤 확인).
-- Windows에서 쇼 중에 고친 내용(키트의 연필)은 Windows에서는 다시 열어도 남는다. 다만 이런 파일에서는 슬라이드 그림이 바뀌지 않고, Mac의 블록에는 옮겨 가지 않는다.
+- Windows 제작기(`html2ppt.ps1`)는 제작 PC에 Python 3.9 이상이 있으면 Mac용 파일을 함께 만든다. 없으면 경고하고 Windows용만 만든다. 끄려면 `-NoMac`(job `"mac": false`). `-Engine classic`으로 만들 때는 Mac용을 만들지 않고 알림도 없다. 그 덱을 Mac에서도 돌게 하려면 만든 뒤 `upgrade_pptm.py`를 돌린다(아래).
+- Mac 제작기(`portable_pptm.py`)도 두 파일을 만든다(Windows 실행부는 `assets/vbaProject.bin`). `--no-windows-host`면 대화형 블록만 담은 파일 하나다.
+- `_Mac.pptm`을 Windows에서 고쳐 저장해도 블록·실행부·페이지 데이터가 그대로 남는다(PowerPoint 16.0.20625에서 글상자를 더해 저장한 뒤 확인).
+- Windows에서 쇼 중에 고친 내용(키트의 연필)은 연 파일에만 남는다. `발표.pptm`은 쇼가 끝나면 슬라이드 그림도 고친 모습으로 바뀐다. 한 파일로 만든 덱과 `_Mac.pptm`에서는 그림이 바뀌지 않고, Mac의 블록에는 옮겨 가지 않는다.
 - iframe이 든 장은 Mac에서 깨지므로 두 제작기 모두 그 장에 블록을 넣지 않고 알린다. Mac에서는 그 장의 그림이 보인다.
 
-**대화형 콘텐츠가 없는 Windows PowerPoint는 블록 자리에 추가 기능 메시지를 보인다.** 블록은 PowerPoint 2013부터 있는 콘텐츠 추가 기능의 틀(`mc:Choice Requires="we pca"`)에 들어가고, 그 틀은 Microsoft 카탈로그의 `fa000000210`(`storeType="sdxcatalog"`)을 가리킨다. 그림은 그 틀의 `mc:Fallback`에 있다. 2013 이후의 PowerPoint는 모두 이 틀을 알기 때문에 그림이 아니라 틀을 고른다. 그런데 Microsoft 365 대화형 콘텐츠가 없는 PowerPoint(영구 라이선스 판, 오래된 Microsoft 365 빌드, 추가 기능이나 스토어를 막은 조직)는 그 추가 기능을 받지 못한다. 그래서 그림 대신 추가 기능을 설치할 수 없다는 메시지가 나온다(공개 예시 덱을 받은 사용자의 제보, 2026-12. 우리가 가진 PowerPoint는 이 기능이 있어서 재현하지 못했고, 메시지의 정확한 문구도 보지 못했다). 파일이 깨진 것은 아니다.
+### 왜 한 파일이 아닌가
 
-- 매크로를 허용하고 쇼를 시작하면 실행부가 블록을 숨기고(`blocks hidden N`) 그 자리에 페이지를 띄운다. 메시지는 편집 화면에 남는다. 이 순서는 대화형 콘텐츠가 있는 PowerPoint(16.0.20625)에서 확인한 것이고, 메시지가 나오는 PowerPoint의 쇼에서는 확인하지 못했다.
-- 매크로가 막혀 있으면(받은 파일의 차단 표식, 조직 정책) 쇼에서도 그 자리에 메시지가 보인다. 블록이 없던 3.2 전의 파일은 이때 그림이 보였다.
-- 그런 PowerPoint를 쓰는 사람에게는 블록을 뺀 Windows 전용 파일을 준다. 만들 때는 `html2ppt.ps1 -NoMac`, 이미 만든 파일은 `upgrade_pptm.py --no-mac`이다([아래](#블록을-빼서-windows-전용으로-만들기)). 받는 사람의 PowerPoint를 모르면 두 파일을 함께 주고 어느 쪽이 Mac·Microsoft 365용인지 적는다.
+블록은 PowerPoint 2013부터 있는 콘텐츠 추가 기능의 틀(`mc:Choice Requires="we pca"`)에 들어가고, 그 틀은 Microsoft 카탈로그의 `fa000000210`(`storeType="sdxcatalog"`)을 가리킨다. 그림은 그 틀의 `mc:Fallback`에 있다. 2013 이후의 Windows PowerPoint는 모두 이 틀을 알기 때문에 그림이 아니라 틀을 고른다. 그 추가 기능이 없는 PowerPoint(영구 라이선스 판, 오래된 Microsoft 365 빌드, 추가 기능이나 스토어를 막은 조직)는 페이지 자리에 이렇게 띄운다.
+
+> 오류 — 올바르게 설치되지 않아 이 기능을 시작할 수 없습니다. [다시 시도] [닫기]
+
+공개 예시 덱을 받은 사용자가 알려 줬고(2026-12), PowerPoint 16.0.20625에서 블록의 카탈로그 번호를 없는 번호로 바꾼 파일을 매크로 없이 열어 같은 자리에 같은 종류의 오류가 나오는 것을 확인했다(2026-12-18. 제보한 사람의 PowerPoint에서 직접 본 것은 아니다). 대화형 콘텐츠가 있는 Windows PowerPoint에서도 블록은 편집 화면에서 돌기 때문에 쇼의 첫 화면이 늦어진다.
+
+한 파일 안에서 두 PowerPoint를 갈라 보려고 해 본 것(2026-12-18, Windows 16.0.20625와 Mac 16.115.3). 모두 실패했다.
+
+| 해 본 것 | Windows | Mac |
+|---|---|---|
+| `Requires`에 Mac 전용으로 보이는 이름공간을 더함(`ma`, `ma14`, `mv`, `mp`, `mo`) | 그림 | 그림 |
+| 두 프로그램 파일에 든 이름공간 목록을 견줌 | 한쪽에만 있는 문서 이름공간은 없다 | 같음 |
+| 2026년에 생긴 이름공간(`…/2026/10/main/morphV2`) | 그림 | 그림 |
+| 2023년 이름공간(`…/2023/02/main`) | 블록(오류를 막지 못함) | 블록 |
+| `<we:webextension frozen="1">` | 오류 없이 그림 | 그림(페이지가 시작되지 않음) |
 
 **Windows PowerPoint의 편집 화면에서는 블록이 3초 뒤 쉰다.** 대화형 콘텐츠가 있는 Windows PowerPoint(16.0.20625에서 실측)는 편집 화면에서도 블록 페이지를 실제로 돌린다. 한 번 그린 블록은 다른 장으로 가도, 실행부가 쇼 동안 숨겨도, 쇼가 끝나도 파일을 닫을 때까지 초당 60번 그린다. 그 부하 때문에 실행부의 페이지가 쇼에서 20~100초 늦게 떴다(숨은 쇼 시험에서 8장 중 3~4장만 LIVE). 그래서 블록은 Windows PowerPoint 안에서 화면보다 작게(편집 화면에) 그려져 있으면 나타난 지 3초 뒤 쉰다. 페이지에는 장이 빠질 때처럼 `ppthide`가 가고, CSS 애니메이션과 영상·소리가 멈춘다. 마우스나 키가 닿으면 `pptshow`와 함께 다시 돈다. 쉬는 동안에는 PowerPoint 창이 가려졌다가 다시 보이거나 페이지의 `load`가 늦게 끝나도 `pptshow`가 가지 않는다. 화면을 채운 블록(매크로를 막은 쇼)은 그대로 돈다. Office가 편집 화면인지 쇼인지 알려 주지 않아서 기준은 블록이 그려진 크기 하나다. 너비나 높이가 화면의 80% 이상이면 쇼로 본다. 그래서 매크로를 막은 쇼를 작은 창으로 띄우면 그 블록도 3초 동안 입력이 없을 때 쉰다(코드의 규칙이며, 창으로 띄운 쇼는 실측하지 않았다). 페이지가 직접 돌리는 `requestAnimationFrame`·타이머 루프는 PowerPoint의 로더가 고정해 두어 바깥에서 멈출 수 없다. 그러니 이런 루프는 `ppthide`에서 멈추고 `pptshow`에서 다시 시작하게 쓴다(키트와 Windows 실행부의 약속과 같다). Mac과 웹 브라우저의 블록은 바뀌지 않는다.
 
-## 예전에 만든 pptm을 양쪽용으로 바꾸기
+## 예전에 만든 pptm 바꾸기
 
-Mac용 블록이 없는 덱(3.2 이전에 Windows에서 만든 덱, 또는 Python이 없는 PC에서 만들어 Mac에서는 그림으로 보이는 덱)은 변환기로 바꾼다. 3.2.0~3.3.0으로 만든 덱도 같은 명령으로 지금 판의 블록(Windows 편집 화면에서 3초 뒤 쉬는 것)으로 바뀐다. 슬라이드, 페이지, 저장된 값은 그대로 두고 두 가지를 한다.
-- 각 장을 Mac용 대화형 블록으로 더한다.
-- Windows 실행부(VBA)와 페이지 안의 엔진 하네스를 지금 판으로 바꾼다.
+이 스킬로 만든 덱은 다시 만들지 않고 변환기로 지금 판의 두 파일로 바꾼다. 슬라이드, 페이지, 저장된 값은 그대로 둔다.
 
-Python 3.9 이상이면 Windows·Mac 어디서나 된다. 다시 돌려도 블록이 겹치지 않는다.
+- `발표.pptm`: Windows용. Windows 실행부(VBA)와 페이지 안의 엔진 하네스가 지금 판으로 바뀌고, 3.2~3.6이 넣은 대화형 블록이 빠진다. 그래서 추가 기능 오류가 나오지 않고, 페이지를 임시 파일로 쓰지 않는다(문서 보안 프로그램이 있는 PC).
+- `발표_Mac.pptm`: Mac용. 모든 장이 지금 판의 대화형 블록이다.
+
+Python 3.9 이상이면 Windows·Mac 어디서나 된다. 다시 돌려도 된다.
 
 ```sh
 python3 scripts/upgrade_pptm.py --in-place 발표.pptm 다른발표.pptm
-python3 scripts/upgrade_pptm.py 발표.pptm -o 발표_양쪽.pptm
+python3 scripts/upgrade_pptm.py 예전발표.pptm -o 발표.pptm
 ```
 
 Windows에서는 `py -3 scripts\upgrade_pptm.py --in-place 발표.pptm`처럼 쓴다.
 
-- 결과 줄(표준 출력): `경로: N page(s) also for PowerPoint for Mac`. 종료 코드는 `0` 모두 됨 · `1` 실패한 덱이 있음(나머지 덱은 계속 바꾼다, 이유는 `덱: 이유` 줄) · `2` 옵션을 잘못 줌.
-- 알림 줄(표준 오류): `덱: Slide N: the page has an iframe; on a Mac this slide shows its picture` 처럼 Mac용을 넣지 못한 장과 이유.
+- 결과 줄(표준 출력): `발표.pptm: for Windows`(블록이 빠졌으면 뒤에 `(N content block(s) of an earlier version taken out)`)와 `발표_Mac.pptm: for PowerPoint for Mac, N page(s)`. 종료 코드는 `0` 모두 됨 · `1` 실패한 덱이 있음(나머지 덱은 계속 바꾼다, 이유는 `덱: 이유` 줄) · `2` 옵션을 잘못 줌.
+- 알림 줄(표준 오류): `덱: Slide N: the page has an iframe; on a Mac this slide shows its picture` 처럼 Mac용을 넣지 못한 장과 이유. Mac용으로 만들 수 있는 장이 하나도 없으면 `no file for the Mac was written` 을 적고 Windows용만 만든다.
+- 이름이 `_Mac`으로 끝나는 덱은 Mac용으로 남는다. 블록과 실행부만 지금 판으로 바뀌고 다른 파일은 생기지 않는다.
+- `--no-mac`: Windows용만 만든다.
+- `--one-file`: 3.6까지처럼 한 파일에 담는다(위의 오류가 나올 수 있다).
 - `--in-place`: 새 파일을 덱 옆에 다 쓴 뒤 한 번에 바꿔 넣는다. 도중에 끊기면 원래 덱이 그대로 남는다. Windows에서 그 덱이 PowerPoint에 열려 있으면 바꿔 넣지 못하고, 이유 줄 끝에 `(is the presentation open in PowerPoint? Close it there and run again)`이 붙는다. PowerPoint에서 닫고 다시 돌린다.
-- `--keep-host`: Windows 실행부와 페이지 안의 하네스는 그대로 두고 Mac용 블록만 더한다. `assets/vbaProject.bin is older than scripts/vba` 로 멈췄을 때 Mac에서 쓸 수 있는 길이기도 하다.
+- `--keep-host`: Windows 실행부와 페이지 안의 하네스는 그대로 두고 블록만 빼거나 더한다. `assets/vbaProject.bin is older than scripts/vba` 로 멈췄을 때 Mac에서 쓸 수 있는 길이기도 하다.
+- 블록을 뺄 때 모든 `htmlArea`는 블록 안에 보관돼 있던 그림(`mc:Fallback`)으로 돌아가고, 블록의 부분(`ppt/webextensions/…`)과 그 관계, 콘텐츠 형식 항목이 파일에서 빠진다. 이 스킬의 블록이 아닌 다른 Office 추가 기능은 건드리지 않는다.
 - `--no-windows-host`로 만든 파일(Windows 페이지 데이터가 없다)과 이 스킬로 만들지 않은 파일은 바꿀 수 없다(`this is not a deck made by ppt-html`).
-
-### 블록을 빼서 Windows 전용으로 만들기
-
-반대로 가는 길이다. 대화형 콘텐츠가 없는 Windows PowerPoint가 블록 자리에 추가 기능 메시지를 보일 때(위 "Windows와 Mac의 차이"), 블록을 뺀 사본을 만들어 준다.
-
-```sh
-python3 scripts/upgrade_pptm.py --no-mac 발표.pptm -o 발표_Windows.pptm
-python3 scripts/upgrade_pptm.py --no-mac --in-place 발표.pptm 다른발표.pptm
-```
-
-- 모든 `htmlArea`가 블록 안에 보관돼 있던 그림(`mc:Fallback`)으로 돌아가고, 블록의 부분(`ppt/webextensions/…`)과 그 관계, 콘텐츠 형식 항목이 파일에서 빠진다. 슬라이드, 페이지 데이터, 저장된 값은 그대로다. 이 스킬의 블록이 아닌 다른 Office 추가 기능은 건드리지 않는다.
-- 결과 줄(표준 출력): `경로: N page(s) for Windows only (the copy for PowerPoint for Mac was taken out)`. 블록이 없는 덱이면 `경로: nothing to take out (the deck has no copy for PowerPoint for Mac)`이고 파일은 그대로 나온다. 종료 코드는 위와 같다.
-- Windows 실행부와 하네스는 기본으로 지금 판으로 바뀐다. 블록만 빼고 나머지는 한 글자도 바꾸지 않으려면 `--keep-host`를 함께 준다.
-- 이 사본은 Mac과 매크로가 막힌 Windows에서 그림으로 보인다. 블록을 다시 넣으려면 `--no-mac` 없이 같은 명령을 돌린다.
-- 확인한 것(2026-12-17, Linux의 Python 3.13): 공개 예시 덱 18개(133장)에 `--keep-host`와 함께 돌려, 133장 모두 슬라이드가 보관돼 있던 그림 그대로이고 원래 파일과 다른 부분이 슬라이드·슬라이드 관계·콘텐츠 형식 목록뿐인 것, 3.5~3.6으로 만든 덱 3개와 Mac 제작 예제에서도 블록이 남지 않는 것, 뺀 파일에 블록을 다시 넣을 수 있는 것. 확인하지 못한 것: 이 사본을 실제 PowerPoint에서 여는 것(슬라이드의 모양은 블록을 넣기 전인 3.2 전의 파일과 같다).
 
 iframe이 든 장은 Windows용만 남는다. IE11용 페이지만 든 덱(오래된 classic 제작)은 그 페이지로 Mac용을 만든다. 공개 예시 덱 18개(133장)를 이렇게 바꿨다. Windows 숨은 쇼 시험에서는 133장 모두 LIVE였고 최저 59fps였다.
 
 ## Windows에서 만들기
 
-평소처럼 `html2ppt.ps1`로 만들면 Mac용 블록도 들어간다(Python 3.9 이상이 있을 때, 결과 줄 `PowerPoint for Mac: N page(s) ...`). 기존 발표에 넣는 경우도 같다.
+평소처럼 `html2ppt.ps1`로 만들면 `발표.pptm` 옆에 `발표_Mac.pptm`도 나온다(Python 3.9 이상이 있을 때). 기존 발표에 넣는 경우도 같고, 그 발표가 3.2~3.6으로 만든 것이면 남아 있던 블록을 Windows용에서 뺀다. `-Share`의 묶음에는 두 파일과 어느 쪽을 열지 적은 안내문이 들어간다.
 
 VBA가 전혀 없는 파일이 필요하면 `-Portable`(job `"portable": true`)을 쓴다. 기존 슬라이드와 HTML 영역의 위치는 유지하고 Windows 실행부는 넣지 않는다. `-Web`과 `-Share`는 별도 웹 버전 또는 공유 묶음이 필요할 때 선택한다. [job 파일 옵션](job-file.md)
 

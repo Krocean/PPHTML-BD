@@ -27,7 +27,7 @@
 
 **[▶ 在浏览器里直接看效果](https://krocean.github.io/ppt-html-examples/)** · [18 套示例](https://github.com/Krocean/ppt-html-examples) · [按类型分的 100 套示例](https://github.com/Krocean/ppt-html-100-decks) · [安装](#安装) · [更新记录](CHANGELOG.md) · [交流反馈](https://github.com/Krocean/PPHTML-BD/discussions)
 
-> **一个 `.pptm`，Windows 和 Mac 都能动。** 不管在 Windows 还是 Mac 上制作，每个 HTML 页都同时带有 Windows 运行部分（宏 + Edge）和 Mac / Microsoft 365 用的交互内容。在 Mac 上打开 `.pptm` 时会问一次是否启用宏，选哪个 HTML 页都能运行（不确定就选 **Disable Macros**）。点进 HTML 页之后，先按一次 **Esc** 再用方向键翻页。
+> **一次制作，得到 Windows 用和 Mac 用两个文件。** 不管在 Windows 还是 Mac 上制作，都会同时生成 Windows 用的 `deck.pptm`（宏 + Edge）和 Mac 用的 `deck_Mac.pptm`（Microsoft 365 交互内容），两个文件显示同样的画面。3.6 及以前是放在一个文件里的，但没有交互内容功能的 Windows PowerPoint 会把它当成未安装的加载项并在页面上显示错误，所以从 3.7 起分成两个文件。在 Mac 上打开 `_Mac.pptm` 时会问一次是否启用宏，选哪个 HTML 页都能运行（不确定就选 **Disable Macros**）。点进 HTML 页之后，先按一次 **Esc** 再用方向键翻页。
 
 ![在普通幻灯片上开始放映，幻灯片烧掉，火箭原地发射（真实录屏）](assets/spacex.gif)
 
@@ -127,7 +127,7 @@ git clone https://github.com/Krocean/PPHTML-BD.git ~/.agents/skills/ppt-html
 
 ## 需要什么
 
-- **在 Windows 上制作**：Windows 10 / 11 和 PowerPoint 桌面版（Microsoft 365 或 Office 2013 及以上）。想让同一个文件在 Mac 上也能动，再装一个 **Python 3.9+**。
+- **在 Windows 上制作**：Windows 10 / 11 和 PowerPoint 桌面版（Microsoft 365 或 Office 2013 及以上）。想同时得到 Mac 用的文件，再装一个 **Python 3.9+**。
 - **在 Mac 上制作**：Python 3.9+（系统自带的 `/usr/bin/python3` 也可以）：`python3 scripts/portable_pptm.py -o deck.pptm first.html second.html`
 - Claude Code、OpenAI Codex、Gemini CLI 之一。claude.ai、ChatGPT、Gemini 的网页聊天里不能用。
 - 需要 Microsoft PowerPoint，WPS 上没有验证过。
@@ -136,7 +136,7 @@ git clone https://github.com/Krocean/PPHTML-BD.git ~/.agents/skills/ppt-html
 
 - 放映开始时，文件里的一小段宏把 **Microsoft Edge 的引擎（WebView2）** 放进放映窗口，正好盖在 HTML 区域上。页面就存在文件里。
 - 没有 WebView2 的电脑会退回 IE11 引擎和自动转换的副本，再不行就显示同一位置的静态图片，文件不会坏。
-- 同一个位置还以 Microsoft 365 **交互内容**的形式保存了页面。PowerPoint for Mac 和禁用宏的新版 Windows PowerPoint 不用宏也能运行。
+- Mac 用的文件（`deck_Mac.pptm`）在同一个位置以 Microsoft 365 **交互内容**的形式保存页面。PowerPoint for Mac 和禁用宏的新版 Microsoft 365 Windows PowerPoint 不用宏也能运行。Windows 用的文件里没有任何加载项。
 
 ### 里面有宏，可以放心吗
 

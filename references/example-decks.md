@@ -16,7 +16,7 @@
 
 - 덱 폴더(설명, 원본 페이지, 빌드 설정): `https://github.com/Krocean/ppt-html-100-decks/tree/main/decks/<폴더>`
 - 원본을 직접 읽을 때: `https://raw.githubusercontent.com/Krocean/ppt-html-100-decks/main/decks/<폴더>/README.md`, `.../pages/01-....html`, `.../job.json`, `.../card.json`
-- PowerPoint 파일: `https://github.com/Krocean/ppt-html-100-decks/releases/download/v1.0/<폴더>.pptm` · 웹 버전: `.../<폴더>.html`
+- PowerPoint 파일: `https://github.com/Krocean/ppt-html-100-decks/releases/download/v1.0/<폴더>.pptm`(Windows), `.../<폴더>_Mac.pptm`(Mac) · 웹 버전: `.../<폴더>.html`
 - 브라우저로 넘겨 보기: `https://krocean.github.io/ppt-html-100-decks/view.html?d=<폴더>` · 전체 둘러보기: <https://krocean.github.io/ppt-html-100-decks/>
 - 전체 목록 데이터(발표자·청중·목표·결정적 장면·쓰인 기능까지): <https://raw.githubusercontent.com/Krocean/ppt-html-100-decks/main/catalog.json>
 

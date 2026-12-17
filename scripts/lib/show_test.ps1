@@ -15,6 +15,7 @@ param([Parameter(Mandatory)][string]$ArgsFile)
 #         any action may carry  wait: ms  (pause after it, default 900)
 #         stills = true saves a picture of each visited slide as it looks OUTSIDE the show afterwards (still_after_NN.png)
 #         engine = 'classic' makes the show use the classic engine (the fallback) even where the modern one is there;
+#         'runtime' = the modern engine, started without the loader that newer versions of Office bring;
 #         noClassic = [ page numbers ] that have no document for the classic engine (they are not waited for then)
 #         only = [ slide numbers ] visits just those slides; keep = true opens the file for writing and saves it
 #         after the show (what the pages stored during the test stays in the file: for testing that, nothing else)
@@ -178,11 +179,11 @@ try {
   $stage = 'opening the presentation'
   $pres = $app.Presentations.Open([string]$A.file, $(if ($keep) { 0 } else { -1 }), 0, -1)
   Start-Sleep -Milliseconds 800
-  # which engine the show may use: a tag of the presentation (set here in memory only) asks for the classic one.
+  # which engine the show may use: a tag of the presentation (set here in memory only) asks for another one.
   # (No macro is called before the show: a call that early, while PowerPoint is still loading the code, fails
   # and was seen to leave every later call failing as well.)
   try { $pres.Tags.Delete('HtmlEngine') } catch {}
-  if ([string]$A.engine -eq 'classic') { [void]$pres.Tags.Add('HtmlEngine', 'classic') }
+  if (@('classic', 'runtime') -contains [string]$A.engine) { [void]$pres.Tags.Add('HtmlEngine', [string]$A.engine) }
   $noClassic = @(); if ($A.noClassic) { $noClassic = @($A.noClassic | ForEach-Object { [int]$_ }) }
   $modern = $false; $browser = ''
   $targets = @()

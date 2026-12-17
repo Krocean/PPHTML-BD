@@ -1,6 +1,6 @@
 # PPHTML-BD
 
-> PPHTML-BD (skill name: ppt-html) makes PowerPoint decks whose slides are live web pages. Modern HTML (scrolling, animation, glass effects, 3D, canvas/WebGL, forms, View Transitions) runs in place inside the PowerPoint slide show. The result is one .pptm file, plus a web version .html built alongside: no server, no add-in. It is an agent skill for Claude Code, OpenAI Codex and Gemini CLI, and its scripts also run from the command line. It can also turn HTML into editable PowerPoint shapes (.pptx, no macros) and turn a .pptx into a single HTML file. MIT license.
+> PPHTML-BD (skill name: ppt-html) makes PowerPoint decks whose slides are live web pages. Modern HTML (scrolling, animation, glass effects, 3D, canvas/WebGL, forms, View Transitions) runs in place inside the PowerPoint slide show. The result is a .pptm for Windows, a second one for PowerPoint for Mac (deck_Mac.pptm), and a web version .html built alongside: no server, no add-in to install. It is an agent skill for Claude Code, OpenAI Codex and Gemini CLI, and its scripts also run from the command line. It can also turn HTML into editable PowerPoint shapes (.pptx, no macros) and turn a .pptx into a single HTML file. MIT license.
 
 - Repository: https://github.com/Krocean/PPHTML-BD
 - Live demo in a browser: https://krocean.github.io/ppt-html-examples/
@@ -49,12 +49,12 @@ With the skills command (Node.js 22.20 or later):
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts\html2ppt.ps1 -Job C:\work\mydeck\job.json
     python3 scripts/portable_pptm.py -o deck.pptm first.html second.html
 
-The last line builds on a Mac (or anywhere with Python 3.9+). Other scripts: `html2shapes.ps1` (HTML to editable shapes), `ppt2html.ps1` (PPT to HTML), `get-style.ps1` and `new-theme.ps1` (design from a reference), `check-html.ps1` (checks one page in seconds without PowerPoint), `upgrade_pptm.py` (adds the Mac copy to an older deck; with `--no-mac` takes it out again, for a PowerPoint for Windows that shows an add-in message in place of the page).
+The last line builds on a Mac (or anywhere with Python 3.9+). Other scripts: `html2shapes.ps1` (HTML to editable shapes), `ppt2html.ps1` (PPT to HTML), `get-style.ps1` and `new-theme.ps1` (design from a reference), `check-html.ps1` (checks one page in seconds without PowerPoint), `upgrade_pptm.py` (brings an older deck up to date: deck.pptm for Windows, without the content blocks that make some PowerPoints for Windows show an add-in error over the page, and deck_Mac.pptm next to it).
 
 ## Where a built deck runs
 
-- PowerPoint for Windows with macros allowed: a small macro hosts Microsoft Edge's engine (WebView2) over the HTML area during the slide show. Without WebView2 it falls back to the Internet Explorer 11 engine, and failing that to a still picture.
-- PowerPoint for Mac, and current Microsoft 365 PowerPoint with macros blocked: the same page runs as a Microsoft 365 interactive content block, without macros.
+- PowerPoint for Windows with macros allowed (deck.pptm): a small macro hosts Microsoft Edge's engine (WebView2) over the HTML area during the slide show. Without WebView2 it falls back to the Internet Explorer 11 engine, and failing that to a still picture.
+- PowerPoint for Mac, and current Microsoft 365 PowerPoint with macros blocked (deck_Mac.pptm): the same page runs as a Microsoft 365 interactive content block, without macros.
 - PowerPoint for the web, older Office with macros blocked: share the web version .html that is built alongside.
 
 ## What ships with it
@@ -63,7 +63,7 @@ The last line builds on a Mac (or anywhere with Python 3.9+). Other scripts: `ht
 
 ## Requirements
 
-Windows 10 / 11 or a Mac, the PowerPoint desktop app (Microsoft 365 or Office 2013 or later), and Python 3.9+ for the Mac copy of each page. Building needs no internet.
+Windows 10 / 11 or a Mac, the PowerPoint desktop app (Microsoft 365 or Office 2013 or later), and Python 3.9+ for the file for the Mac. Building needs no internet.
 
 ## Documents
 

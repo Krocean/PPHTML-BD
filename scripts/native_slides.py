@@ -37,6 +37,7 @@ PCA = "http://schemas.microsoft.com/office/powerpoint/2013/contentapp"
 WEB_REL = "http://schemas.microsoft.com/office/2011/relationships/webextension"
 WEB_TYPE = "application/vnd.ms-office.webextension+xml"
 CATALOG_ID = "fa000000210"
+MAC_SUFFIX = "_Mac"
 SHIM_FILE = Path(__file__).resolve().parents[1] / "assets" / "harness-native.txt"
 SHIM_MARK = "ppt-html portable shim"
 
@@ -598,6 +599,19 @@ def _web_part(html, image_rid):
     return _xml(doc)
 
 
+def mac_path(deck):
+    """The file for PowerPoint for Mac that belongs to a deck: talk.pptm -> talk_Mac.pptm.
+
+    Why there are two files: no single one is right in both programs. The content block is the only thing that
+    runs a page in PowerPoint for Mac. PowerPoint for Windows takes the same block for an add-in: without the
+    interactive content of Microsoft 365 it says "cannot start because it isn't set up properly" over the page,
+    and with it the slide comes up late. What was tried to tell the two apart inside one file (December 2026,
+    PowerPoint for Windows 16.0.20625 and for Mac 16.115.3): both know the same namespaces in mc:Choice Requires,
+    and both leave a block with frozen="1" a picture. See references/mac-powerpoint.md."""
+    deck = Path(deck)
+    return deck.with_name(deck.stem + MAC_SUFFIX + deck.suffix)
+
+
 def _locate_shape(tree, name):
     found = []
     for child in tree.childNodes:
@@ -910,10 +924,9 @@ def _blocks_out(archive):
 def remove_native_slides(source, output):
     """Take the interactive content blocks out again: every htmlArea is the picture it was before
     add_native_slides, and the webextension parts leave the package. What is left is the deck for the Windows
-    host alone. A PowerPoint for Windows without Microsoft 365 interactive content does not show the picture of
-    a block: it asks its add-in store for the block (catalog id fa000000210) and puts a message about an add-in
-    it cannot get in its place (a user's report, December 2026; not reproduced here). Without the blocks it
-    shows the picture. Other Office add-ins on a slide stay.
+    host alone, which opens without a message in every PowerPoint for Windows (see mac_path: a block that cannot
+    start puts "cannot start because it isn't set up properly" over the page). Other Office add-ins on a slide
+    stay.
     Source and output may be the same file. Returns the number of blocks taken out.
     """
     source, output = Path(source), Path(output)
@@ -952,14 +965,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--pages", required=True, type=Path,
+    parser.add_argument("--remove", action="store_true",
+                        help="take the content blocks out instead: the deck for Windows (no --pages)")
+    parser.add_argument("--pages", type=Path,
                         help='UTF-8 JSON array of {"slide": 1, "html": "page.html", "shape": "htmlArea"}')
     parser.add_argument("--shim", action="store_true",
                         help="add the pptHtml API of the Windows host (no-op navigation) to every page")
     parser.add_argument("--fit", action="store_true",
                         help='show each page at its "canvas": [w, h] (default 1280x720), scaled to the block (no iframe)')
     args = parser.parse_args()
+    if bool(args.pages) == args.remove:
+        parser.error("give --pages or --remove")
     try:
+        if args.remove:
+            remove_native_slides(args.source, args.output)
+            return
         rows = json.loads(args.pages.read_text(encoding="utf-8-sig"))
         if not isinstance(rows, list):
             raise ValueError("The page manifest must be an array")

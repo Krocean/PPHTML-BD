@@ -19,17 +19,17 @@ description: HTML과 PowerPoint를 잇는 스킬. PPT·발표 자료·슬라이�
 | Windows + PowerPoint 데스크톱 | `scripts\html2ppt.ps1` (PowerShell) | 이 문서 |
 | Mac, 또는 PowerPoint 가 없는 기기 | `python3 scripts/portable_pptm.py` | **[references/mac-powerpoint.md](references/mac-powerpoint.md) 를 먼저 읽고 그 절차를 따른다.** 이 문서에서는 "처음 한 번: 저장소 Star 물어보기"(`star.py` 로), "먼저 세 가지를 정한다", "글(문구)을 쓰는 모델", 페이지를 쓰는 법(A-3)만 쓰고, PowerShell 명령은 건너뛴다 |
 
-**어느 쪽에서 만들든 결과 `.pptm` 하나가 Windows 와 Mac 에서 같은 페이지를 보여 준다.** 모든 HTML 장에 Windows 실행부(VBA + Edge WebView2)와, 같은 페이지를 담은 Microsoft 365 대화형 콘텐츠 블록이 함께 들어간다. Mac(과 매크로가 막힌 최신 Windows PowerPoint)은 블록을 돌리고, Windows 에서 매크로가 돌면 실행부가 쇼 동안 블록을 숨기고 페이지를 띄운다.
+**어느 쪽에서 만들든 결과는 두 파일이고, 두 파일은 같은 페이지를 보여 준다.** `발표.pptm` 은 Windows 용이다. Windows 실행부(VBA + Edge WebView2)만 들어 있고 추가 기능은 없다. `발표_Mac.pptm` 은 Mac 용이다. 모든 HTML 장에 같은 페이지를 담은 Microsoft 365 대화형 콘텐츠 블록이 더 들어 있다(매크로가 막힌 최신 Microsoft 365 Windows PowerPoint 도 이것을 돌린다). **한 파일로 합치지 않는다**: 대화형 콘텐츠가 없는 Windows PowerPoint 는 블록을 설치되지 않은 추가 기능으로 보고 페이지 자리에 "올바르게 설치되지 않아 이 기능을 시작할 수 없습니다" 오류를 띄운다.
 
-- **Windows 제작기는 Python 3.9 이상이 있어야 블록을 넣는다.** `PPTHTML_PYTHON` 환경 변수(python.exe 경로) → PATH 의 `py`·`python`·`python3` → uv 가 관리하는 Python 순으로 찾는다. 없으면 빌드 끝에 경고가 나오고 그 파일은 Mac 에서 그림으로 보인다. 이때는 사용자에게 Python 설치를 권한다(`doctor.ps1` 이 미리 알려 준다). 블록이 필요 없으면 `-NoMac`.
+- **Windows 제작기는 Python 3.9 이상이 있어야 Mac 용 파일을 만든다.** `PPTHTML_PYTHON` 환경 변수(python.exe 경로) → PATH 의 `py`·`python`·`python3` → uv 가 관리하는 Python 순으로 찾는다. 없으면 빌드 끝에 경고가 나오고 Windows 용만 나온다. 이때는 사용자에게 Python 설치를 권한다(`doctor.ps1` 이 미리 알려 준다). Mac 용이 필요 없으면 `-NoMac`. 한 파일로 꼭 합쳐야 하면 `-OneFile`(위의 오류가 나올 수 있다).
 - **Mac 에서도 살아야 하는 페이지를 쓸 때 지킬 것.** ① `<iframe>` 을 쓰지 않는다(Mac 에서 그 장이 오류 한 줄로 바뀐다. Windows 제작기는 그 장에 블록을 넣지 않고 경고한다). ② 겹쳐 띄우는 창은 `popover` 대신 `<dialog>`. ③ 계속 도는 루프는 `ppthide` 에서 멈추고 `pptshow` 에서 다시 시작한다. ④ 장을 넘기는 일을 페이지에만 맡기지 않는다: Mac 의 블록 안에서는 `pptHtml.next()` 가 "Esc 를 누른 뒤 →" 안내만 띄운다.
-- **예전에 만든 `.pptm`**(Mac 용 블록이 없는 것)은 다시 만들 필요 없이 `python3 scripts/upgrade_pptm.py --in-place 덱.pptm`(Windows: `py -3 scripts\upgrade_pptm.py ...`)으로 바꾼다.
+- **예전에 만든 `.pptm`** 은 다시 만들 필요 없이 `python3 scripts/upgrade_pptm.py --in-place 덱.pptm`(Windows: `py -3 scripts\upgrade_pptm.py ...`)으로 바꾼다. `덱.pptm` 은 지금 판의 Windows 용이 되고(블록이 있었으면 빠진다) `덱_Mac.pptm` 이 옆에 생긴다.
 - VBA 가 전혀 없는 파일이 필요할 때만 `html2ppt.ps1 -Portable`(job 의 `"portable": true`).
 - 두 운영체제의 차이(페이지 안 넘기기·파일에 남는 `saveState`·장 고르기는 Windows 실행부에서만), Mac 사용자에게 알릴 것(매크로 질문, **Esc 를 누른 뒤 방향키**)은 [mac-powerpoint.md](references/mac-powerpoint.md) 에 있다.
 
 ## 명령 (Windows)
 
-Windows 기본 PowerShell 5.1, PowerPoint, Windows 에 들어 있는 Edge 를 쓴다(설치·서버·레지스트리 변경 없음. Mac 용 블록에만 Python 이 더 필요하다).
+Windows 기본 PowerShell 5.1, PowerPoint, Windows 에 들어 있는 Edge 를 쓴다(설치·서버·레지스트리 변경 없음. Mac 용 파일에만 Python 이 더 필요하다).
 PowerPoint 작업은 화면에 보이지 않는 별도 인스턴스에서 하므로 사용자가 열어 둔 PowerPoint 창은 건드리지 않는다.
 
 | 하려는 일 | 명령 (`scripts\`) | 결과 |
@@ -221,7 +221,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\html2ppt.p
 
 ## 빌드 보고 읽기 (`html2ppt.ps1`)
 
-`html2ppt.ps1` 은 ① 페이지 준비(파일 합치기, 글꼴 내장)와 Edge 로 그린 그림 ② 대비용 기존 엔진 사본 만들기(되는 장만) ③ 슬라이드에 배치 ④ 호스트 코드 삽입(과 Mac 용 블록) ⑤ **숨은 화면에서 진짜 슬라이드 쇼를 돌려 확인** ⑥ 저장, 웹 버전을 Edge 로 열어 확인까지 한 번에 한다.
+`html2ppt.ps1` 은 ① 페이지 준비(파일 합치기, 글꼴 내장)와 Edge 로 그린 그림 ② 대비용 기존 엔진 사본 만들기(되는 장만) ③ 슬라이드에 배치 ④ 호스트 코드 삽입(과 Mac 용 파일) ⑤ **숨은 화면에서 진짜 슬라이드 쇼를 돌려 확인** ⑥ 저장, 웹 버전을 Edge 로 열어 확인까지 한 번에 한다.
 
 - 줄머리의 뜻: `ERROR` 고쳐야 함(종료 코드 2: 빠진 파일, 페이지 자신의 스크립트 오류) · `warn` / `WARNING` 확인할 것(인터넷이 필요한 자원, Mac 용 블록이 빠진 장 등) · `note` 한 일.
   `page N: fallback ready …` / `no fallback …` 은 대비용 사본 이야기다(위 "엔진이 둘이다").
@@ -236,7 +236,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\html2ppt.p
 - **눌러 본다.** `testClicks` 에 동작을 주면 쇼 안에서 실제로 해 본 뒤의 화면을 찍고, `eval` 의 값을 보고에 적는다.
 - 쇼 시험 줄: `slide N: LIVE  viewport 1280x720 px, modern engine (Edge 157), 60 fps while appearing (longest frame 17 ms)`.
   `LIVE` 는 그 장이 쇼에서 뜨고 스크립트가 돌고 있다는 뜻이다. 쇼 중에 스크립트 오류가 났으면 같은 줄에 `script errors: …` 가 붙고 경고가 나온다(종료 코드는 0 이어도 고친다). `classic engine` 이라고 나오면 이 PC 의 쇼가 최신 엔진을 쓰지 못한 것이다(경고가 이유를 말한다).
-- `PowerPoint for Mac: N page(s) are also in the file …` 가 있으면 Mac 용 블록이 들어간 것이다. `Python 3.9 or later was not found …` 경고가 나오면 그 파일은 Windows 전용이다.
+- 저장 줄이 둘이면(`… .pptm   (for Windows)`, `… _Mac.pptm   (the same deck for PowerPoint for Mac)`) Mac 용 파일도 나온 것이다. `Python 3.9 or later was not found …` 경고가 나오면 Windows 용만 나온다.
 - **끊김 경고**(최신 엔진): `warn: slide N stutters (F fps, longest frame M ms). Measure it with smooth.ps1 (references/smooth.md).`
   나타날 때나 눌러 보는 동안 55fps 미만이거나 한 프레임이 100ms 를 넘은 장이다. `smooth.ps1` 로 재고 `smooth.md` 대로 고친다.
   최신 엔진으로 쇼 시험을 한 빌드의 끝에는 `Smoothness: …` 한 줄이 나온다(끊긴 장의 수와 번호, 없으면 없다고). 끊긴 장이 없어도 매끄럽다는 뜻은 아니다: 이 시험은 가만히 둘 때·마우스가 움직일 때·스크롤할 때를 재지 않는다고 그 줄이 말한다.
@@ -285,8 +285,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\html2shape
 |---|---|---|
 | Windows 11, 또는 요즘 Windows 10 + PowerPoint, 매크로 허용 | 쓴 그대로 동작 (최신 엔진) | 동작 |
 | WebView2 가 없는 Windows + PowerPoint | 대비용 사본이 있는 장은 동작, 없는 장은 정지 그림 | 동작 |
-| 메일·메신저로 받은 파일(Windows 가 매크로 차단) | Mac 용 블록이 들어 있고 그 PowerPoint 가 대화형 콘텐츠를 지원하면 동작, 아니면 정지 그림 → 파일 속성에서 [차단 해제] 후 동작 | 동작 |
-| Mac 용 PowerPoint (Microsoft 365) | Mac 용 블록이 들어 있으면 동작(매크로 질문은 어느 쪽을 눌러도 된다. HTML 장을 누른 뒤에는 Esc 뒤 방향키). 블록이 없으면 정지 그림 | 동작 |
+| 메일·메신저로 받은 파일(Windows 가 매크로 차단) | 정지 그림 → 파일 속성에서 [차단 해제] 후 동작. 최신 Microsoft 365 PowerPoint 라면 `_Mac.pptm` 이 매크로 없이 동작 | 동작 |
+| Mac 용 PowerPoint (Microsoft 365) | `_Mac.pptm` 이 동작(매크로 질문은 어느 쪽을 눌러도 된다. HTML 장을 누른 뒤에는 Esc 뒤 방향키). Windows 용 파일을 열면 정지 그림 | 동작 |
 | 웹·모바일 PowerPoint, 회사 정책으로 매크로와 대화형 콘텐츠가 모두 막힌 PC | 정지 그림 | 동작 |
 
 "누구에게나 보내야 한다"면 웹 버전을, "내가 PowerPoint 로 발표한다"면 `.pptm` 을 권한다. `.pptm` 은 매크로가 꺼져 있어도 깨지지 않는다(같은 자리에 정지 그림).
@@ -310,8 +310,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\html2shape
 - Windows 에서는 처음 열 때 노란 줄의 **[콘텐츠 사용]** 을 눌러야 Windows 실행부가 돈다(매크로 허용). Mac 에서는 매크로 질문에 어느 쪽을 눌러도 HTML 장이 움직이고, HTML 장을 누른 뒤에는 **Esc 를 한 번 누르고** 방향키로 넘긴다.
 - 도구 막대는 오른쪽 아래 구석에 마우스를 가져가야 나온다는 것. 스크롤되는 장이 있으면 휠로 내려 본다는 것.
 - 이 PC 의 숨은 슬라이드 쇼와 Edge 에서 확인한 것과, 사용자 화면에서는 아직 아무도 눌러 보지 않았다는 것을 구분해서 말한다. Mac 에서의 동작은 이 PC 에서 확인할 수 없다는 것도.
-- Mac 용 블록이 빠졌으면(Python 없음, iframe 이 든 장, `-NoMac`) 그 파일이나 그 장은 Mac 에서 그림으로 보인다는 것.
-- Mac 용 블록이 든 파일을 Microsoft 365 대화형 콘텐츠가 없는 Windows PowerPoint 로 열면 HTML 자리에 추가 기능을 설치할 수 없다는 메시지가 나올 수 있다는 것. 매크로를 허용하고 쇼를 시작하면 실행부가 그 블록을 숨기고 페이지를 띄운다. 받는 사람이 모두 Windows 면 `-NoMac` 으로 만들거나 `upgrade_pptm.py --no-mac` 으로 블록을 뺀 사본을 준다.
+- 결과가 두 파일이라는 것. Windows 에서는 `발표.pptm`, Mac 에서는 `발표_Mac.pptm` 을 연다. Mac 용 파일이 안 나왔거나(Python 없음, `-NoMac`) iframe 이 든 장이 있으면 Mac 에서 그 파일이나 그 장은 그림으로 보인다는 것.
+- Windows 를 쓰는 사람에게 `_Mac.pptm` 을 보내지 않도록 알린다. 대화형 콘텐츠가 없는 Windows PowerPoint 에서는 HTML 자리에 추가 기능 오류가 나온다. 받는 사람을 모르면 두 파일을 함께 주고(공유 묶음 `-Share` 의 안내문에 적혀 있다) 어느 쪽을 열지 적는다.
   매끄러움도 같다: `smooth.ps1` 의 숫자는 숨은 쇼에서 잰 것이고, 실제 화면에서 끊기는지는 사용자가 보고 알려 줘야 안다.
 - 레퍼런스를 따랐다면: 무엇을 따랐고(색·글꼴·모양), 무엇을 바꿨는지(없는 글꼴의 대체), 가져오지 않은 것(로고·사진).
 - 대비용 사본이 없는 장이 있으면(`no fallback`): 아주 오래된 PC 에서는 그 장이 정지 그림이라는 것. 그런 곳에 보낼 것이면 웹 버전을 권한다.
@@ -354,8 +354,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\html2shape
   여러 장이 **연달아** `NOT LIVE` 이고 보고에 `visits in a row found no live page` 가 있으면 페이지 탓이 아니라 PC 가 너무 바쁜 것이다(브라우저 프로세스가 많고 남은 메모리가 적을 때 실제로 겪었다). 페이지를 고치지 말고, 다른 작업이 줄어든 뒤 같은 명령을 다시 돌린다.
   보고 끝의 `note: the deck grew by N slide(s) while slide N was tested …` 는 시험 동작이 페이지에게 새 슬라이드를 만들게 했다는 뜻이다(`pptHtml.addShapes(.., "new")`). 뒤의 장은 밀린 자리에서 시험했고 저장된 `.pptm` 은 늘지 않는다. 고칠 것은 없다.
 - 도중에 끊긴 실행(도구 제한 시간 등)은 도구용 Edge 를 닫지 못하고 남긴다. 스킬은 명령을 시작할 때 자기 작업 폴더의 것이고 한 시간이 넘은 것만 골라 스스로 정리하고 `note: N leftover Edge process(es) … were ended` 로 알린다(사용자의 Edge 는 건드리지 않는다).
-- 받은 사람의 Windows PowerPoint 가 HTML 자리에 "추가 기능을 설치할 수 없습니다" 같은 메시지를 보인다: 그 PowerPoint 가 Mac 용 블록을 불러오지 못한 것이다(`references/mac-powerpoint.md` "Windows와 Mac의 차이"). 파일은 멀쩡하다. `python3 scripts/upgrade_pptm.py --no-mac 덱.pptm -o 덱_Windows.pptm` 으로 블록을 뺀 사본을 만들어 준다.
-- Mac 용 블록이 안 들어간다(`Python 3.9 or later was not found`): Python 을 설치하거나 `PPTHTML_PYTHON` 에 python.exe 경로를 준 뒤 다시 빌드한다. 이미 만든 파일은 나중에 `upgrade_pptm.py --in-place` 로 더할 수 있다.
+- 받은 사람의 Windows PowerPoint 가 HTML 자리에 "올바르게 설치되지 않아 이 기능을 시작할 수 없습니다" 같은 오류를 보인다: Mac 용 파일(`_Mac.pptm`)이거나 3.2~3.6 으로 만든 파일이다(`references/mac-powerpoint.md` "Windows와 Mac의 차이"). `_Mac` 이 없는 파일을 주고, 예전 파일은 `python3 scripts/upgrade_pptm.py --in-place 덱.pptm` 으로 바꿔 다시 준다.
+- 회사 PC 에서만 정지 그림으로 남는다(매크로는 허용): 문서 보안(DRM) 프로그램이 임시 파일을 암호화하는 PC 일 수 있다. 3.6 까지의 실행부는 페이지를 임시 파일로 썼고, 3.7 부터는 메모리에서 넘긴다. 위와 같이 `upgrade_pptm.py` 로 바꿔 준다(기존 엔진용 사본은 지금도 임시 파일을 쓴다).
+- Mac 용 파일이 안 나온다(`Python 3.9 or later was not found`): Python 을 설치하거나 `PPTHTML_PYTHON` 에 python.exe 경로를 준 뒤 다시 빌드한다. 이미 만든 파일은 나중에 `upgrade_pptm.py --in-place` 로 만들 수 있다.
 - 페이지가 엉뚱한 크기로 그려진다: 불러올 때 잰 크기를 계속 쓰는 경우다. `resize` 나 `pptshow` 에서 다시 재게 한다.
 - `Edge cannot be used as the build tool`: 이 PC 에서 Edge 를 도구로 쓰지 못한 것이다. `-Engine auto` 에서는 기존 엔진용으로만 만들어지고(키트 방식으로 쓴 페이지는 그대로 빌드된다), `-Engine modern` 이면 종료 코드 3 으로 멈춘다.
 - 그 밖의 구조·동작 원리·유지보수: `references/how-it-works.md`.

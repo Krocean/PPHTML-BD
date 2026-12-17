@@ -23,7 +23,8 @@ from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED
 
 import font_pack
-from native_slides import add_native_slides, add_shim, fit_stage, insert_early, keep_permissions, safe_output
+from native_slides import (MAC_SUFFIX, add_native_slides, add_shim, fit_stage, insert_early, keep_permissions, mac_path,
+                           safe_output)
 import page_prep
 
 
@@ -52,7 +53,8 @@ TRANSPARENT = base64.b64decode(
 # PowerPoint for Windows shows every page live with the same host (scripts/vba, Edge WebView2), also where it
 # has no interactive content blocks: the VBA project, the ribbon hook that starts it, the pages in a custom XML
 # part (urn:ppt-html:inline:v1), the deck tag InlineHtml and a slide tag HtmlPage per page. PowerPoint for Mac
-# runs the content blocks; the host code stays idle there (it is compiled for Windows only).
+# runs the content blocks of the second file (OUT_Mac.pptm); the host code stays idle there (it is compiled for
+# Windows only).
 VBA_SOURCES = ('modInline.bas', 'modWv2.bas', 'modShapes.bas', 'clsAppEvents.cls', 'clsDomBridge.cls', 'frmInline.frm')
 HOST_NS = 'urn:ppt-html:inline:v1'
 HEAD_OPEN, HEAD_CLOSE, TAIL_OPEN, TAIL_CLOSE = '<!--ih:head-->', '<!--/ih:head-->', '<!--ih:tail-->', '<!--/ih:tail-->'
@@ -585,7 +587,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('pages', type=Path, nargs='+',
                         help='HTML pages in slide order; the local files a page uses are put inside it')
-    parser.add_argument('-o', '--out', type=Path, required=True, help='output .pptm')
+    parser.add_argument('-o', '--out', type=Path, required=True,
+                        help='output .pptm: the file for Windows. The same deck for PowerPoint for Mac is written next '
+                             'to it, as OUT_Mac.pptm')
     parser.add_argument('--preview', type=Path, action='append', help='16:9 still PNG, once per page in order')
     parser.add_argument('--links', type=Path, help='JSON array of native navigation buttons')
     parser.add_argument('--static-slide', type=int, action='append', default=[],
@@ -596,6 +600,9 @@ def main():
                         help='hand the page to PowerPoint as it is instead of holding it at 1280x720 scaled to the slide')
     parser.add_argument('--no-check', action='store_true',
                         help='skip loading every page in Chrome or Edge to look for script errors and file requests')
+    parser.add_argument('--one-file', action='store_true',
+                        help='one file for Windows and Mac. A PowerPoint for Windows without Microsoft 365 interactive '
+                             'content then shows a message about an add-in over its pages')
     parser.add_argument('--no-windows-host', action='store_true',
                         help='leave out the Windows host (VBA): no macro warning on opening, but PowerPoint for '
                              'Windows then shows a page live only where it runs interactive content blocks')
@@ -688,13 +695,21 @@ def main():
                 host = {'slides': order, 'data': data}
             base = folder / 'prepared.pptm'
             make_base(ASSETS / 'portable-template.pptx', base, pages, links, host)
-            if documents:
+            # Two files, one for each PowerPoint (native_slides.mac_path says why). Without the Windows host the
+            # content blocks are the only live copy there is, so that deck is one file.
+            one_file = args.one_file or args.out.stem.endswith(MAC_SUFFIX)
+            mac = mac_path(args.out) if documents and host and not one_file else None
+            if mac:
+                add_native_slides(base, mac, documents)
+            if documents and not mac:
                 add_native_slides(base, args.out, documents)
             else:
                 deliver_static(base, args.out)
     except (OSError, ValueError, BadZipFile) as exc:
         parser.exit(1, f'{parser.prog}: {exc}{replace_hint(exc)}\n')
     print(args.out.resolve())
+    if mac:
+        print(mac.resolve())
 
 
 if __name__ == '__main__':

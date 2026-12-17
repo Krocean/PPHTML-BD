@@ -55,9 +55,9 @@ VBA는 그것을 그 슬라이드의 꼬리표 `HtmlState0`, `HtmlState1`, … (
 웹 쪽: `deck_extract.ps1` 이 슬라이드 꼬리표의 보관 내용을 읽고 `webdeck.ps1` 이 해당 페이지에 `window.__ihState` 로 넣는다. 웹용 연결 코드의 `loadState` 는 브라우저에 저장된 것이 없을 때 그것을 쓴다.
 
 **최신 엔진** (v3, `vba\modWv2.bas` + `modInline.bas` 의 "modern engine" 부분).
-- VBA 가 Office 에 들어 있는 `WebView2Loader.dll`(POWERPNT.EXE 옆)을 불러 `CreateCoreWebView2EnvironmentWithOptions` 를 부른다. COM 호출은 메서드 표의 칸 번호로 `DispCallFunc` 를 거쳐 하고(참조·등록 불필요), 완료 처리기는 VBA 로 만든 작은 COM 개체(메서드 표 + `AddressOf`)다. 칸 번호는 Microsoft 의 interop 어셈블리에서 읽은 값으로, 공개된 인터페이스에서는 바뀌지 않는다.
+- VBA 가 Office 에 들어 있는 `WebView2Loader.dll`(POWERPNT.EXE 옆)을 불러 `CreateCoreWebView2EnvironmentWithOptions` 를 부른다. 그 파일이 없는 Office(오래된 판)에서는 설치된 WebView2 런타임을 레지스트리에서 찾아 그 안의 `EmbeddedBrowserWebView.dll` 을 직접 부른다(`RuntimeStart`, 3.7부터). COM 호출은 메서드 표의 칸 번호로 `DispCallFunc` 를 거쳐 하고(참조·등록 불필요), 완료 처리기는 VBA 로 만든 작은 COM 개체(메서드 표 + `AddressOf`)다. 칸 번호는 Microsoft 의 interop 어셈블리에서 읽은 값으로, 공개된 인터페이스에서는 바뀌지 않는다.
 - 브라우저 프로필은 `%LOCALAPPDATA%\ppt-html\wv2`(빌드용 숨은 PowerPoint 는 `PPTHTML_WV2_DATA` 로 따로). Office 자신의 WebView2 와 같은 프로필을 쓰면 창 만들기가 `8007139F` 로 실패한다. 같은 이유로 보이지 않는 그림용 창도 쇼 창과 같은 DPI 문맥에서 만든다.
-- 페이지마다 WebView 하나, 모두 쇼 창 안의 컨테이너 창(`Static`, 창 글자 `InlineHtmlHost_7C41`)의 자식이다. 페이지 파일은 `%TEMP%\ppthtml_<프로세스>_m\` 에 쓰고 `SetVirtualHostNameToFolderMapping` 으로 `https://ppt-html.example/…` 주소로 연다(보안 컨텍스트). 쇼가 끝나면 지운다.
+- 페이지마다 WebView 하나, 모두 쇼 창 안의 컨테이너 창(`Static`, 창 글자 `InlineHtmlHost_7C41`)의 자식이다. 페이지의 주소는 `https://ppt-html.example/…` 이고(보안 컨텍스트), 그 주소의 요청(`WebResourceRequested`)에 호스트가 메모리에 든 문서로 답한다(3.7부터). 디스크에는 아무것도 쓰지 않는다. 3.6까지는 `%TEMP%\ppthtml_<프로세스>_m\` 에 파일로 쓰고 `SetVirtualHostNameToFolderMapping` 으로 열었는데, 문서 보안(DRM) 프로그램이 그 파일을 암호화하는 PC 에서는 Edge 가 글자가 아닌 것을 읽어 페이지가 시작되지 않고 정지 그림만 남았다. 메모리로 넘기지 못하면(그 인터페이스가 없는 WebView2) 예전처럼 파일로 열고 기록에 `wv-file n` 을 남긴다. `dev\run-deck.ps1 -Protect` 가 그런 PC 를 흉내 내어 확인한다.
 - 창 폭은 확대 비율(`put_ZoomFactor`)로 캔버스 폭에 맞추고, 페이지가 알려 오는 실제 폭(`vp`)으로 한 번 더 고친다.
 - 페이지 → 호스트: `chrome.webview.postMessage("명령\n인자")`(`ready`/`vp`/`err`/`tick`/`key..`/`next`/`prev`/`goto..`/`save`). WebView2 의 처리기 안에서는 메시지 루프를 돌릴 수 없으므로 처리기는 줄에 넣기만 하고, `SetTimer` 콜백이 호스트에 넘긴다. 호스트 → 페이지: `PostWebMessageAsString("show"|"hide")` → 페이지의 `pptshow`/`ppthide` 이벤트.
   호스트로 가는 길(`window.chrome.webview`)은 머리 연결 코드(`harness-head-wv.txt`)가 페이지의 스크립트보다 먼저 `window.__ihWv` 에 잡아 두고(바꿀 수 없는 속성), 끝 연결 코드는 그것만 쓴다. 페이지가 최상위에 `var chrome = …` 을 두면 그것이 곧 `window.chrome` 이라, 끝에 가서 찾던 때에는 길이 없어 `ready` 를 못 보냈다(브라우저와 웹 버전에서는 멀쩡하고 쇼에서만 `NOT LIVE`).
@@ -200,7 +200,7 @@ ppt-html/
   SKILL.md   VERSION
   scripts/
     html2ppt.ps1  html2shapes.ps1  smooth.ps1  ppt2html.ps1  check-html.ps1  new-deck.ps1  get-style.ps1  new-theme.ps1  doctor.ps1  pack.ps1  hd.ps1  star.ps1      ← 실행하는 것 (Windows)
-    portable_pptm.py  upgrade_pptm.py  star.py      ← Python 으로 실행하는 것: Mac(과 PowerPoint 없는 기기)의 제작기, 예전 덱을 양쪽용으로 바꾸는 변환기, Star 물음(star.ps1 과 같은 일)
+    portable_pptm.py  upgrade_pptm.py  star.py      ← Python 으로 실행하는 것: Mac(과 PowerPoint 없는 기기)의 제작기, 예전 덱을 지금 판의 Windows 용·Mac 용 두 파일로 바꾸는 변환기, Star 물음(star.ps1 과 같은 일)
     native_slides.py  font_pack.py         ← 위 둘과 html2ppt.ps1 이 쓰는 모듈(대화형 콘텐츠 블록 넣기, 글꼴 묶음)
     page_prep.py                           ← portable_pptm.py 가 쓰는 모듈(페이지와 그 파일들을 한 문서로: cs/HtmlPrep 의 최신 엔진용 준비를 옮긴 것)
     lib/     공통 모듈과 단계별 자식 스크립트 (pages·modern 페이지 준비(기존 엔진·최신 엔진), edge 도구, fonts 글꼴, render 렌더, webdeck/webcheck 웹 버전, deck_* PowerPoint 작업, style 테마 계산, deck_style PPT 디자인 읽기)

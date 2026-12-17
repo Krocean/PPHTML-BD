@@ -20,14 +20,14 @@ AI(Claude Code·Codex·Gemini CLI)에게 "이 내용을 눌러 볼 수 있는 �
 
 - ✏️ **편집은 말로**: "3번 장 숫자 바꿔 줘", "이 사이트 느낌으로 바꿔 줘" 하면 AI 가 고칩니다. 발표 중에도 연필로 글자를 바로 고칩니다.
 - 🎨 **바로 쓰는 재료**: 예시 페이지 23종, 테마 17종, 순서 묶음 5종(투자 피칭, 분기 보고, 제품 발표, 업무 보고, 회의).
-- 📦 **파일 하나**: 서버·애드인 없이 `.pptm` 하나. 매크로가 막힌 곳을 위해 웹 버전 `.html` 도 같이 나옵니다.
+- 📦 **파일만 보내면 끝**: 서버·애드인 없이 `.pptm` 만 보내면 됩니다. 매크로가 막힌 곳을 위해 웹 버전 `.html` 도 같이 나옵니다.
 - 🧩 **설치 한 줄**: Claude Code 에서 `/plugin install ppt-html --marketplace Krocean/PPHTML-BD`
 
 쓸모 있었다면 GitHub ⭐ 하나 눌러 주세요. 다른 사람이 이 도구를 찾는 데 도움이 됩니다.
 
 **[▶ 브라우저로 바로 보기](https://krocean.github.io/ppt-html-examples/)** · [English](README-EN.md) · [예시 덱 18개](https://github.com/Krocean/ppt-html-examples) · [장르별 예제 덱 100개](https://github.com/Krocean/ppt-html-100-decks) · [설치](#설치) · [변경 이력](CHANGELOG.md) · [동작 원리](references/how-it-works.md) · [써 본 결과 나누기](https://github.com/Krocean/PPHTML-BD/discussions)
 
-> **Windows에서 만들든 Mac에서 만들든 `.pptm` 한 파일이 Windows와 Mac에서 같은 화면으로 움직입니다.** 모든 HTML 장에 Windows 실행부(매크로 + Edge)와 Mac·Microsoft 365용 대화형 콘텐츠가 함께 들어갑니다. 실제 PowerPoint for Mac 16.115와 Windows PowerPoint 16.0.20625에서 Windows 제작본은 Mac에서, Mac 제작본은 Windows에서 HTML 장째로 움직였습니다. Mac에서 `.pptm`을 열면 매크로 질문이 한 번 나오는데, 어느 쪽을 눌러도 HTML 장은 움직입니다(모르면 **Disable Macros**). HTML 장을 누른 뒤에는 **Esc**를 한 번 누르고 방향키로 넘깁니다. 웹 버전 `.html`은 휴대폰에서도 열립니다. **[워크숍 예제](examples/mac/Workshop-Mac.pptm)** · [Windows·Mac 호환과 검증](references/mac-powerpoint.md)
+> **Windows에서 만들든 Mac에서 만들든 Windows용 `발표.pptm` 과 Mac용 `발표_Mac.pptm` 이 함께 나오고, 두 파일은 같은 화면으로 움직입니다.** Windows용은 매크로 + Edge로, Mac용은 Microsoft 365 대화형 콘텐츠로 HTML 장을 돌립니다. 3.6까지는 둘을 한 파일에 담았는데, 대화형 콘텐츠가 없는 Windows PowerPoint가 그것을 설치되지 않은 추가 기능으로 보고 화면 위에 오류를 띄워서 3.7부터 나눴습니다. Mac에서 `_Mac.pptm`을 열면 매크로 질문이 한 번 나오는데, 어느 쪽을 눌러도 HTML 장은 움직입니다(모르면 **Disable Macros**). HTML 장을 누른 뒤에는 **Esc**를 한 번 누르고 방향키로 넘깁니다. 웹 버전 `.html`은 휴대폰에서도 열립니다. **[Mac용 워크숍 예제](examples/mac/Workshop-Mac.pptm)** · [Windows·Mac 호환과 검증](references/mac-powerpoint.md)
 
 ![평범한 슬라이드에서 슬라이드 쇼를 시작하면 슬라이드가 타 들어가며 로켓이 발사되는 실제 녹화 화면](assets/spacex.gif)
 
@@ -105,7 +105,7 @@ AI 로 발표 자료를 만드는 길은 크게 둘입니다. 브라우저에서
 
 - 슬라이드 쇼가 시작되면 파일 안의 작은 매크로가 **Microsoft Edge 의 엔진(WebView2)** 을 슬라이드 쇼 창 안, HTML 자리 위에 정확히 띄웁니다. 페이지는 파일 안에 들어 있습니다.
 - WebView2 가 없는 PC 에서는 Internet Explorer 11 엔진과 자동 변환한 사본으로 내려가고, 그것도 안 되면 같은 자리의 정지 그림이 보입니다. 파일이 깨지지 않습니다.
-- 같은 HTML 자리에 페이지를 Microsoft 365 **대화형 콘텐츠**로도 담습니다. PowerPoint for Mac과 매크로가 막힌 최신 Windows PowerPoint는 이것을 매크로 없이 돌립니다. Windows에서 매크로가 돌면 쇼 동안 이것을 숨겨 페이지가 한 번만 돕니다. Mac에서는 매크로가 아무 일도 하지 않습니다.
+- Mac용 파일(`발표_Mac.pptm`)에는 같은 HTML 자리에 페이지를 Microsoft 365 **대화형 콘텐츠**로 담습니다. PowerPoint for Mac과 매크로가 막힌 최신 Microsoft 365 Windows PowerPoint는 이것을 매크로 없이 돌립니다. Windows용 파일(`발표.pptm`)에는 추가 기능이 하나도 들어 있지 않아서 어느 Windows PowerPoint에서나 오류 없이 열립니다.
 - Microsoft 365에서 HTML을 재생할 수 없는 수신자에게도 선택지를 주려면 기본 슬라이드 이동 단추와 결과 장을 함께 만드세요. 브라우저용 단일 HTML도 따로 만들 수 있습니다.
 
 자세한 원리는 [references/how-it-works.md](references/how-it-works.md).
@@ -114,13 +114,13 @@ AI 로 발표 자료를 만드는 길은 크게 둘입니다. 브라우저에서
 
 - 매크로 원본은 [scripts/vba](scripts/vba) 에 글자 그대로 있습니다. 모든 덱에 같은 코드가 들어가고, 하는 일은 [동작 원리](references/how-it-works.md)에 적어 두었습니다.
 - 레지스트리·보안 설정·신뢰 위치를 바꾸지 않습니다. 받은 파일의 차단 표식을 대신 풀지도 않습니다.
-- 매크로를 켜고 싶지 않으면 안 켜도 됩니다. Microsoft 365 PowerPoint 에서는 대화형 콘텐츠로 HTML 장이 움직이고, 같이 나오는 웹 버전 `.html` 은 브라우저에서 열립니다.
+- 매크로를 켜고 싶지 않으면 안 켜도 됩니다. 슬라이드는 정지 그림으로 보이고, 같이 나오는 웹 버전 `.html` 은 브라우저에서 움직입니다. 최신 Microsoft 365 PowerPoint 라면 `_Mac.pptm` 이 매크로 없이 대화형 콘텐츠로 돕니다.
 - 보안 문제를 찾았다면 [SECURITY.md](SECURITY.md) 의 방법으로 알려 주세요.
 
 ## 필요한 것
 
-- **Mac에서 제작**하려면 Python 3.9 이상이 필요합니다. Python 패키지를 설치할 필요는 없습니다. Chrome 또는 Edge가 있으면 미리보기 그림을 자동으로 만들고, 만들기 전에 페이지를 불러 스크립트 오류를 검사합니다(없으면 검사를 건너뛰고 알려 줍니다). PNG를 직접 지정할 수도 있습니다. Windows 실행부도 자동으로 들어갑니다.
-- **Windows에서 제작**하려면 Windows 10 / 11과 PowerPoint 데스크톱 앱(Microsoft 365 또는 Office 2013 이상)이 필요합니다. 같은 파일을 Mac에서도 움직이게 하려면 **Python 3.9 이상**도 설치해 두세요(PATH의 `py`·`python`, uv가 관리하는 Python, 또는 `PPTHTML_PYTHON` 환경 변수로 지정한 python.exe를 씁니다). 없으면 경고가 나오고 Mac에서는 그림으로 보입니다. `doctor.ps1`이 Python이 있는지 알려 줍니다.
+- **Mac에서 제작**하려면 Python 3.9 이상이 필요합니다. Python 패키지를 설치할 필요는 없습니다. Chrome 또는 Edge가 있으면 미리보기 그림을 자동으로 만들고, 만들기 전에 페이지를 불러 스크립트 오류를 검사합니다(없으면 검사를 건너뛰고 알려 줍니다). PNG를 직접 지정할 수도 있습니다. Windows용 파일도 함께 나옵니다.
+- **Windows에서 제작**하려면 Windows 10 / 11과 PowerPoint 데스크톱 앱(Microsoft 365 또는 Office 2013 이상)이 필요합니다. Mac용 파일까지 만들려면 **Python 3.9 이상**도 설치해 두세요(PATH의 `py`·`python`, uv가 관리하는 Python, 또는 `PPTHTML_PYTHON` 환경 변수로 지정한 python.exe를 씁니다). 없으면 경고가 나오고 Windows용만 나옵니다. `doctor.ps1`이 Python이 있는지 알려 줍니다.
 - AI에 제작을 맡기려면 아래 에이전트 중 하나를 사용합니다. 두 제작 경로 모두 터미널에서 직접 실행할 수 있습니다.
 
 | AI | 쓰는 프로그램 |
@@ -186,7 +186,7 @@ npx skills add Krocean/PPHTML-BD -g
 
 ### Mac에서 만들기
 
-Mac에서 **보기만 할 때**는 위의 PPTM 예제를 바로 열면 됩니다. **만들 때**는 Python 3.9 이상(macOS에 들어 있는 `/usr/bin/python3`도 됩니다)으로, 이 저장소 폴더의 터미널에서 다음을 실행합니다. AI 스킬로 쓰려면 Codex·Gemini는 `~/.agents/skills/ppt-html`, Claude Code는 `~/.claude/skills/ppt-html`에 저장소를 둡니다. Windows 실행부도 자동으로 들어가서, 만든 파일은 Windows PowerPoint에서도 그대로 움직입니다.
+Mac에서 **보기만 할 때**는 위의 PPTM 예제를 바로 열면 됩니다. **만들 때**는 Python 3.9 이상(macOS에 들어 있는 `/usr/bin/python3`도 됩니다)으로, 이 저장소 폴더의 터미널에서 다음을 실행합니다. AI 스킬로 쓰려면 Codex·Gemini는 `~/.agents/skills/ppt-html`, Claude Code는 `~/.claude/skills/ppt-html`에 저장소를 둡니다. 명령 한 번에 Windows용과 Mac용(`_Mac.pptm`) 두 파일이 나옵니다.
 
 ```sh
 python3 scripts/portable_pptm.py -o 발표.pptm 첫장.html 둘째장.html
@@ -231,21 +231,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smooth.ps1 -Job C:\w
 
 ## 만든 파일을 열 때
 
-- **Mac**에서는 슬라이드 쇼로 엽니다. HTML 장은 매크로를 허용하지 않아도 움직입니다. 청중에게 보이는 슬라이드 쇼 화면에서 조작합니다.
-- **Windows**에서는 처음 열 때 노란 줄의 **[콘텐츠 사용]** 을 누르면 모든 기능(페이지 안의 장 넘기기, 파일에 남는 저장, 장 고르기)이 움직입니다. 매크로가 막혀 있어도 대화형 콘텐츠를 지원하는 Microsoft 365 PowerPoint에서는 HTML 장이 움직입니다. **슬라이드 쇼(F5)** 에서만 움직이고 편집 화면에서는 정지 그림입니다.
+- **Mac**에서는 `발표_Mac.pptm` 을 슬라이드 쇼로 엽니다. HTML 장은 매크로를 허용하지 않아도 움직입니다. 청중에게 보이는 슬라이드 쇼 화면에서 조작합니다.
+- **Windows**에서는 `발표.pptm` 을 열고, 처음 열 때 노란 줄의 **[콘텐츠 사용]** 을 누르면 모든 기능(페이지 안의 장 넘기기, 파일에 남는 저장, 장 고르기)이 움직입니다. **슬라이드 쇼(F5)** 에서만 움직이고 편집 화면에서는 정지 그림입니다.
 - Windows에서 메일로 받은 파일에는 매크로 차단이 적용될 수 있습니다.
 
 ## 자주 막히는 곳
 
 | 상황 | 이렇게 해 보세요 |
 |---|---|
-| Mac에서 만들거나 Mac 사용자에게 보내고 싶어요 | Mac에서는 `python3 scripts/portable_pptm.py -o 발표.pptm 첫장.html 둘째장.html`로 만듭니다. Windows에서는 평소처럼 만들면 됩니다(Python 3.9 이상이 있으면 Mac용이 자동으로 함께 들어갑니다). [Windows·Mac 안내](references/mac-powerpoint.md) |
+| Mac에서 만들거나 Mac 사용자에게 보내고 싶어요 | Mac에서는 `python3 scripts/portable_pptm.py -o 발표.pptm 첫장.html 둘째장.html`로 만듭니다. Windows에서는 평소처럼 만들면 됩니다(Python 3.9 이상이 있으면 Mac용 파일도 함께 나옵니다). 어느 쪽에서 만들든 Mac 사용자에게는 `발표_Mac.pptm`을 보냅니다. [Windows·Mac 안내](references/mac-powerpoint.md) |
 | 웹 채팅창(claude.ai, ChatGPT, Gemini)에서 안 돼요 | Claude Code, Codex, Gemini CLI 에서만 동작합니다. 위 "필요한 것"을 봐 주세요. |
 | AI 가 스킬을 모르는 것 같아요 | `SKILL.md` 가 이 위치에 있는지 봅니다. Claude Code 는 `%USERPROFILE%\.claude\skills\ppt-html\SKILL.md`, Codex·Gemini CLI 는 `%USERPROFILE%\.agents\skills\ppt-html\SKILL.md`(Mac 은 `~/.claude/skills/ppt-html/SKILL.md`, `~/.agents/skills/ppt-html/SKILL.md`). 그다음 그 AI 를 다시 시작합니다. |
-| 예전에 만든 pptm이 Mac에서 그림으로만 보여요 | Mac용 블록이 없는 파일입니다(3.2 전에 만들었거나, 만든 PC에 Python이 없었던 경우). `python3 scripts/upgrade_pptm.py --in-place 발표.pptm`(Windows: `py -3 scripts\upgrade_pptm.py --in-place 발표.pptm`)으로 바꾸면 Mac에서도 움직입니다. [안내](references/mac-powerpoint.md#예전에-만든-pptm을-양쪽용으로-바꾸기) |
+| pptm이 Mac에서 그림으로만 보여요 | Windows용 파일을 연 것입니다. 이름 끝이 `_Mac`인 파일을 여세요. 그 파일이 없으면 `python3 scripts/upgrade_pptm.py --in-place 발표.pptm`(Windows: `py -3 scripts\upgrade_pptm.py --in-place 발표.pptm`)을 돌리면 `발표_Mac.pptm`이 옆에 생깁니다. [안내](references/mac-powerpoint.md#예전에-만든-pptm-바꾸기) |
 | Mac 공유본의 HTML 장이 그림으로만 보여요 | Microsoft 365용 PowerPoint의 청중용 슬라이드 쇼 화면에서 확인하세요. 예제에서는 왼쪽 방향키로 돌아가 기본 단추로 두 기준안을 비교할 수 있습니다. |
-| Windows에서 HTML 자리에 "추가 기능을 설치할 수 없습니다" 같은 메시지가 나와요 | 파일이 깨진 것이 아닙니다. Mac·Microsoft 365용으로 함께 넣은 대화형 블록을 그 PowerPoint가 불러오지 못한 것입니다(Microsoft 365 대화형 콘텐츠가 없는 판, 추가 기능을 막은 조직). 메시지를 닫고, 노란 줄의 **[콘텐츠 사용]** 을 누른 뒤 슬라이드 쇼(F5)를 시작하세요. 쇼에서는 매크로가 그 블록을 숨기고 페이지를 띄웁니다. 메시지가 아예 없는 파일을 보내려면 `python3 scripts/upgrade_pptm.py --no-mac 발표.pptm -o 발표_Windows.pptm`으로 블록을 뺀 Windows 전용 사본을 만듭니다(그 사본은 Mac에서 그림으로 보입니다). [안내](references/mac-powerpoint.md#블록을-빼서-windows-전용으로-만들기) |
-| Windows에서 HTML이 안 움직여요 | 슬라이드 쇼인지, 파일의 매크로가 허용됐는지 확인하세요. 조직이 매크로를 막는 PC에서는 대화형 콘텐츠를 지원하는 Microsoft 365 PowerPoint라면 그대로 움직이고(제작 PC에 Python이 있었을 때), 아니면 웹 버전을 쓰세요. |
+| Windows에서 HTML 자리에 "올바르게 설치되지 않아 이 기능을 시작할 수 없습니다" 같은 오류가 나와요 | 3.6까지 만든 파일이거나 Mac용 파일(`_Mac.pptm`)입니다. 파일에 든 Mac용 대화형 콘텐츠를 그 Windows PowerPoint가 설치되지 않은 추가 기능으로 본 것입니다. `_Mac`이 붙지 않은 파일을 여세요. 예전 파일은 `py -3 scripts\upgrade_pptm.py --in-place 발표.pptm`을 한 번 돌리면 오류 없는 Windows용 파일이 되고, Mac용은 `발표_Mac.pptm`으로 따로 나옵니다. [안내](references/mac-powerpoint.md#예전에-만든-pptm-바꾸기) |
+| Windows에서 HTML이 안 움직여요 | 슬라이드 쇼인지, 파일의 매크로가 허용됐는지 확인하세요. 문서 보안(DRM) 프로그램이 있는 회사 PC에서 3.6까지 만든 파일이 정지 그림으로만 보였다면, 예전 실행부가 페이지를 임시 파일로 썼기 때문일 수 있습니다. 3.7부터는 페이지를 파일로 쓰지 않습니다(위의 `upgrade_pptm.py`로 바꾸면 됩니다). 조직이 매크로를 막는 PC에서는 웹 버전을 쓰세요. 최신 Microsoft 365 PowerPoint라면 `_Mac.pptm`도 됩니다. |
 | 그래도 안 돼요 | [이슈](https://github.com/Krocean/PPHTML-BD/issues) → "PC 실행 결과"에 점검 결과를 붙여 주세요. AI 에게 "ppt-html 스킬로 전체 점검해 줘"라고 하면 나옵니다. 사용자 이름·경로는 지워 주세요. |
 
 ## 자주 묻는 질문
@@ -263,10 +263,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smooth.ps1 -Job C:\w
 네. `ppt2html.ps1` 이 `.pptx` 를 어디서나 열리는 `.html` 하나로 바꿉니다.
 
 **받는 사람은 무엇을 설치해야 하나요?**
-아무것도 없습니다. Windows 에서는 [콘텐츠 사용]을 누르면 되고, 최신 Microsoft 365 PowerPoint 에서는(Mac 포함) 매크로 없이 대화형 콘텐츠로 돕니다. 그 밖의 곳에서는 함께 만들어지는 웹 버전 `.html` 을 브라우저로 엽니다.
+아무것도 없습니다. Windows 에서는 `발표.pptm` 을 열고 [콘텐츠 사용]을 누르면 되고, Mac 에서는 `발표_Mac.pptm` 을 열면 매크로 없이 움직입니다. 그 밖의 곳에서는 함께 만들어지는 웹 버전 `.html` 을 브라우저로 엽니다.
 
 **Mac 에서도 되나요?**
-네. `.pptm` 하나가 Windows 와 Mac 에서 함께 움직이고, 어느 쪽에서든 만들 수 있습니다.
+네. Windows용 `발표.pptm` 과 Mac용 `발표_Mac.pptm` 이 함께 나오고, 어느 쪽에서든 둘 다 만들 수 있습니다.
 
 **엑셀에서도 되나요?**
 자매 프로젝트 [XLHTML-BD](https://github.com/Krocean/XLHTML-BD) 가 엑셀 시트 위에서 HTML 을 그대로 돌리고 셀과 양방향으로 잇습니다.

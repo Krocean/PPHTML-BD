@@ -35,7 +35,8 @@
 | 항목 | 뜻 |
 |---|---|
 | `deck` | 올릴 대상 PPT. 없으면 새 PPT를 만든다(이때 모든 페이지는 새 슬라이드다. `pages[].slide` 에 번호를 주면 그 슬라이드가 없어서 종료 코드 3 으로 멈추니 생략하거나 `"new"` 로 둔다). |
-| `mac` | 기본값 `true`: 각 페이지를 같은 HTML 영역에 Microsoft 365 대화형 콘텐츠로도 넣어, 같은 PPTM이 PowerPoint for Mac에서도 움직이게 한다(제작 PC에 Python 3.9 이상 필요, 없으면 경고만 하고 Windows용으로 만든다). `false`면 넣지 않는다. 명령에서는 `-NoMac`. 결과는 `result.json`의 `mac.blocks`. [Mac에서 열기](mac-powerpoint.md) |
+| `mac` | 기본값 `true`: Windows 용 `<이름>.pptm` 옆에 Mac 용 `<이름>_Mac.pptm` 을 함께 만든다(각 페이지를 같은 HTML 영역에 Microsoft 365 대화형 콘텐츠로 담은 파일. 제작 PC에 Python 3.9 이상 필요, 없으면 경고만 하고 Windows 용만 만든다). `false`면 만들지 않는다. 명령에서는 `-NoMac`. 결과는 `result.json`의 `mac.file`(경로)과 `mac.blocks`(장 수). [Mac에서 열기](mac-powerpoint.md) |
+| `oneFile` | `true`이면 3.6까지처럼 두 가지를 `<이름>.pptm` 한 파일에 담는다. 대화형 콘텐츠가 없는 Windows PowerPoint에서는 페이지 위에 추가 기능 오류가 나온다. 명령에서는 `-OneFile`. `out`의 이름이 `_Mac`으로 끝나면 자동으로 켜진다. |
 | `portable` | `true`이면 Windows 제작기가 HTML을 Microsoft 365 대화형 콘텐츠로만 담은(VBA 없는) PPTM을 만든다. 명령에서는 `-Portable`이다. 이 경로의 쇼 실측 여부는 `result.json`의 `portable.slideShowVerified`에 표시된다. [사용 범위](mac-powerpoint.md) |
 | `out` | 결과 `.pptm`. 없으면 `덱이름_HTML.pptm`(덱 옆) 또는 첫 HTML 옆. |
 | `htmlDir` | `pages[].html` 과 `{{html:...}}` 표식의 상대 경로 기준 폴더. 없으면 job 파일 폴더. |

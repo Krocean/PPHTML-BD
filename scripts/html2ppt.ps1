@@ -21,13 +21,16 @@ param(
   [string]$Fonts = '',     # auto (default): the fonts a page uses are embedded in it; off (job file: fonts)
   [string]$Images = '',    # auto (default): large pictures are scaled down / stored as JPEG while they are pulled in; keep (job file: images)
   [switch]$Portable,       # embed native interactive content blocks only, no macros (job file: portable)
-  [switch]$NoMac,          # do not add the copy of each page for PowerPoint for Mac (job file: "mac": false)
+  [switch]$NoMac,          # do not write the second file, <name>_Mac.pptm, for PowerPoint for Mac (job file: "mac": false)
+  [switch]$OneFile,        # one .pptm for Windows and Mac instead of two files (job file: oneFile). A PowerPoint for Windows
+                           #   without Microsoft 365 interactive content shows a message about an add-in over its pages
   [int]$QueueWaitSec = -1  # how long to wait for the turn when another ppt-html command is using the hidden PowerPoint
                            #   (default 240, or the environment variable PPTHTML_QUEUE_WAIT). When the turn does not come in
                            #   that time, nothing is started: one line starting with BUSY, exit code 75. Run the same command again.
 )
-# Every .pptm also carries each page as an interactive content block on the same htmlArea (needs Python 3.9+
-# on the build PC): PowerPoint for Mac shows that one live, the Windows host below serves Windows.
+# The result is <name>.pptm for Windows and, next to it, <name>_Mac.pptm (needs Python 3.9+ on the build PC) with the
+# same pages as interactive content blocks, the only thing PowerPoint for Mac runs. They are two files because
+# PowerPoint for Windows takes such a block for an add-in (native_slides.py, mac_path).
 # HTML -> PowerPoint: puts HTML pages on slides so that they are live (clickable, animated) during the slide show.
 # The result is one self-contained .pptm; nothing is installed and no server runs. In the show the pages run in
 # the engine of Microsoft Edge (WebView2, part of Windows 11 and of current Windows 10 / Office), so a page may
@@ -109,6 +112,7 @@ try {
     if ($jobObj.share) { $Share = $true }
     if ($jobObj.portable) { $Portable = $true }
     if ($jobObj.mac -eq $false) { $NoMac = $true }
+    if ($jobObj.oneFile) { $OneFile = $true }
   }
   if ($SettleMs -lt 0) { $SettleMs = 1500 }
   if (-not $Convert) { $Convert = 'auto' }; if ($Convert -eq 'True') { $Convert = 'auto' }; if ($Convert -eq 'False') { $Convert = 'never' }
@@ -122,12 +126,14 @@ try {
     $Engine = 'modern'
   }
   $python = $null; $pyArgs = @()
-  if ($Portable -or (-not $NoMac -and $Engine -ne 'classic')) {
+  if ($Out -match '_Mac(\.pptm)?$') { $OneFile = $true }      # asked for by the name of the file for the Mac: that one file
+  if ($Portable -or $Deck -or (-not $NoMac -and $Engine -ne 'classic')) {
     $found = Find-Python
     if ($found) { $python = [string]$found.Exe; $pyArgs = @($found.Args) }
     if (-not $python -and $Portable) { Fail 3 'Install Python 3.9+ on the build computer (or set the environment variable PPTHTML_PYTHON to a python.exe) to create a portable PPTM. Viewers do not need Python.' }
   }
-  # the copy of each page for PowerPoint for Mac (an interactive content block on the same htmlArea)
+  # the file for PowerPoint for Mac (each page as an interactive content block on the same htmlArea)
+  $macFinal = ''
   $macCopy = [bool]$python -and -not $Portable -and -not $NoMac -and $Engine -ne 'classic'
   if ($Share) { $Web = $true }
   $deckPath = Resolve-UserPath $Deck $base
@@ -424,9 +430,10 @@ try {
   }
   $finalWin = $final
   if ($macCopy) {
-    # The same page as an interactive content block on the same htmlArea: PowerPoint for Mac runs that one (the
-    # host code stays idle there), PowerPoint for Windows hides it while the host code shows the page.
-    Say "      ... and each page for PowerPoint for Mac (interactive content blocks) ..."
+    # The same page as an interactive content block on the same htmlArea: PowerPoint for Mac runs that one, and
+    # the host code stays idle there. With -OneFile the blocks go into the file for Windows as well: the host code
+    # hides them while it shows the pages.
+    Say "      ... and the file for PowerPoint for Mac (each page as an interactive content block) ..."
     $macPages = @(); $macSkipped = @()
     foreach ($p in $pages) {
       if (-not $p.fileM -or -not (Test-Path -LiteralPath ([string]$p.fileM))) { $macSkipped += "slide $($p.slide) (the page has no modern-engine version)"; continue }
@@ -442,13 +449,30 @@ try {
       [IO.File]::WriteAllText($macManifest, (ConvertTo-Json -InputObject $macPages -Compress), $script:Utf8NoBom)
       $finalMac = Join-Path $work 'final_mac.pptm'
       & $python @pyArgs (Join-Path $PSScriptRoot 'native_slides.py') $final $finalMac --pages $macManifest --shim --fit
-      if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $finalMac)) { $final = $finalMac; $macCount = $macPages.Count; Note "PowerPoint for Mac: $macCount page(s) are also in the file as interactive content blocks." }
-      else { Warn 'The pages could not also be stored for PowerPoint for Mac (see the Python message above). On a Mac the slides show their pictures.' }
+      if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $finalMac)) {
+        $macCount = $macPages.Count
+        if ($OneFile) { $final = $finalMac; Note "PowerPoint for Mac: $macCount page(s) are also in the file as interactive content blocks." }
+        else { $macFinal = $finalMac; Note "PowerPoint for Mac: $macCount page(s) are in a file of their own as interactive content blocks." }
+      }
+      else { Warn 'The file for PowerPoint for Mac could not be made (see the Python message above). On a Mac the slides show their pictures.' }
     }
     foreach ($x in $macSkipped) { Warn "On a Mac this slide shows its picture: $x." }
     $Res.mac = [ordered]@{ blocks = $macCount; skipped = @($macSkipped) }
   } elseif (-not $Portable -and -not $NoMac -and $Engine -ne 'classic') {
-    Warn 'Python 3.9 or later was not found on this PC, so the pages were not also stored for PowerPoint for Mac: on a Mac the slides show their pictures. Install Python (or set the environment variable PPTHTML_PYTHON to a python.exe) and build again, or run scripts\upgrade_pptm.py --in-place on the file later, to make it live on a Mac as well.'
+    Warn 'Python 3.9 or later was not found on this PC, so no file for PowerPoint for Mac was made: on a Mac the slides show their pictures. Install Python (or set the environment variable PPTHTML_PYTHON to a python.exe) and build again, or run scripts\upgrade_pptm.py --in-place on the file later: it writes the file for the Mac next to it.'
+  }
+  if ($deckPath -and -not $Portable -and -not $OneFile) {
+    # A deck of version 3.2 to 3.6 brings content blocks along on the slides this build did not touch. They do not
+    # belong in the file for Windows.
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $za = [IO.Compression.ZipFile]::OpenRead($final)
+    try { $old = @($za.Entries | Where-Object { $_.FullName -like 'ppt/webextensions/*' }).Count } finally { $za.Dispose() }
+    if ($old -gt 0) {
+      $clean = Join-Path $work 'final_windows.pptm'
+      if ($python) { & $python @pyArgs (Join-Path $PSScriptRoot 'native_slides.py') $final $clean --remove }
+      if ($python -and $LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $clean)) { $final = $clean; $finalWin = $clean }
+      else { Warn 'The presentation brought content blocks for PowerPoint for Mac along, and they could not be taken out (Python 3.9 or later is needed). Some PowerPoints for Windows show a message about an add-in on those slides.' }
+    }
   }
 
   $testFailed = $false; $showErrors = $false
@@ -619,7 +643,14 @@ try {
   }
   if ($written -ne $outPath -and $written -ne $final) { Note "The name was in use (file open?), so a numbered name was used." }
   $Res.out = $written
-  Say "  $written"
+  Say "  $written$(if ($macFinal) { '   (for Windows)' })"
+  $macWritten = ''
+  if ($macFinal) {
+    $macWritten = Copy-Deliver $macFinal (Join-Path (Split-Path -Parent $written) ([IO.Path]::GetFileNameWithoutExtension($written) + '_Mac.pptm'))
+    if (-not $macWritten) { Warn "The file for PowerPoint for Mac could not be written next to it. It is here: $macFinal"; $macWritten = $macFinal }
+    Say "  $macWritten   (the same deck for PowerPoint for Mac)"
+    $Res.mac.file = $macWritten
+  }
 
   if ($Web) {
     . (Join-Path $PSScriptRoot 'lib\webdeck.ps1')
@@ -645,9 +676,9 @@ try {
       foreach ($s in @($wc.shots)) { Say "    picture: $s" }
     }
     if ($Share) {
-      $sb = New-ShareBundle -Pptm $written -Web $wd.out -WorkDir $work -Strings $strings -Portable:$Portable -Mac:($Res.mac -and $Res.mac.blocks -gt 0)
+      $sb = New-ShareBundle -Pptm $written -Web $wd.out -WorkDir $work -Strings $strings -Portable:$Portable -Mac:($OneFile -and $Res.mac -and $Res.mac.blocks -gt 0) -MacFile $macWritten
       $Res.shareFolder = $sb.folder; $Res.shareZip = $sb.zip
-      Say "  $($sb.zip)   (share bundle: the .pptm, the web version and a read-me)"
+      Say "  $($sb.zip)   (share bundle: the .pptm$(if ($macWritten) { ', the one for the Mac' }), the web version and a read-me)"
     }
   }
 

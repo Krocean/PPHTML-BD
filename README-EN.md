@@ -20,14 +20,14 @@ Tell your coding agent (Claude Code, OpenAI Codex or Gemini CLI) "turn this into
 
 - ✏️ **Edit by asking**: "change the numbers on slide 3", "make it look like this site". During the show you can also fix text in place with the pencil tool.
 - 🎨 **Ready-made pieces**: 23 example pages, 17 themes, 5 sequences (pitch, quarterly review, product launch, status report, meeting).
-- 📦 **One file**: no server, no add-in, just a `.pptm`. A web version `.html` is built alongside it for places where macros are blocked.
+- 📦 **Just send the file**: no server, no add-in, only a `.pptm`. A web version `.html` is built alongside it for places where macros are blocked.
 - 🧩 **One-line install**: in Claude Code, `/plugin install ppt-html --marketplace Krocean/PPHTML-BD`
 
 If it is useful to you, a GitHub ⭐ helps other people find it.
 
 **[▶ Live demo in your browser](https://krocean.github.io/ppt-html-examples/)** · [한국어](README.md) · [18 example decks](https://github.com/Krocean/ppt-html-examples) · [100 example decks by genre](https://github.com/Krocean/ppt-html-100-decks) · [Install](#install) · [Changelog](CHANGELOG.md) · [How it works](references/how-it-works.md) · [Share your results](https://github.com/Krocean/PPHTML-BD/discussions)
 
-> **One .pptm for Windows and Mac.** Whether a deck is built on Windows or on a Mac, every HTML slide carries both the Windows host (a macro that hosts Edge) and the same page as a Microsoft 365 interactive content block. On real PowerPoint for Mac 16.115 and PowerPoint for Windows 16.0.20625, decks built on Windows ran live on the Mac and decks built on the Mac ran live on Windows. On a Mac, opening a `.pptm` asks once about macros: either answer works (when unsure, **Disable Macros**). After clicking into an HTML slide, press **Esc** once, then the arrow keys. The web version `.html` also opens on phones. **[Workshop example](examples/mac/Workshop-Mac.pptm)** · [Windows and Mac: compatibility and verification](references/mac-powerpoint.md)
+> **A file for Windows and one for the Mac, from one build.** Whether a deck is built on Windows or on a Mac, you get `deck.pptm` for Windows (a macro that hosts Edge) and `deck_Mac.pptm` for PowerPoint for Mac (the same pages as Microsoft 365 interactive content), and both show the same screens. Up to 3.6 both were in one file. A PowerPoint for Windows without interactive content takes it for an add-in that is not installed and puts an error over the page, so 3.7 splits them. On a Mac, opening the `_Mac.pptm` asks once about macros: either answer works (when unsure, **Disable Macros**). After clicking into an HTML slide, press **Esc** once, then the arrow keys. The web version `.html` also opens on phones. **[Workshop example for the Mac](examples/mac/Workshop-Mac.pptm)** · [Windows and Mac: compatibility and verification](references/mac-powerpoint.md)
 
 ![Starting the slide show on a plain slide: the slide burns away and a rocket lifts off in place (real screen recording)](assets/spacex.gif)
 
@@ -107,7 +107,7 @@ It fits when people ask you for "a PowerPoint file" but you want the screen to b
 
 - When the slide show starts, a small macro in the file hosts **Microsoft Edge's engine (WebView2)** inside the slide-show window, exactly over the HTML area. The page lives inside the file.
 - On a PC without WebView2 it falls back to the Internet Explorer 11 engine with an automatically converted copy, and failing that to a still picture in the same place. The file never breaks.
-- The same HTML area also holds the page as a Microsoft 365 **interactive content block**. PowerPoint for Mac, and current Windows PowerPoint with macros blocked, run that one without macros. When the macro runs on Windows, it hides the block during the show so the page runs once; on a Mac the macro does nothing.
+- The file for the Mac (`deck_Mac.pptm`) holds the page as a Microsoft 365 **interactive content block** in the same HTML area. PowerPoint for Mac, and a current Microsoft 365 PowerPoint for Windows with macros blocked, run it without macros. The file for Windows (`deck.pptm`) has no add-in in it at all, so every PowerPoint for Windows opens it without an error.
 - Where neither can run (PowerPoint for the web, older Office with macros blocked), share the **web version `.html`** that is built alongside.
 
 Details: [references/how-it-works.md](references/how-it-works.md).
@@ -121,8 +121,8 @@ Details: [references/how-it-works.md](references/how-it-works.md).
 
 ## Requirements
 
-- **Building on Windows**: Windows 10 / 11. For the Mac copy of each page, also **Python 3.9+**: `py` / `python` on PATH, a Python kept by uv, or the python.exe named by the `PPTHTML_PYTHON` environment variable (without it you get a warning and the slides show pictures on a Mac; `doctor.ps1` tells you whether one was found).
-- **Building on a Mac**: Python 3.9+ (`/usr/bin/python3` will do) and Chrome or Edge for the rendered previews and the page check before the build (without a browser the check is skipped and the builder says so): `python3 scripts/portable_pptm.py -o deck.pptm first.html second.html`. The Windows host goes in automatically.
+- **Building on Windows**: Windows 10 / 11. For the file for the Mac, also **Python 3.9+**: `py` / `python` on PATH, a Python kept by uv, or the python.exe named by the `PPTHTML_PYTHON` environment variable (without it you get a warning and only the file for Windows; `doctor.ps1` tells you whether one was found).
+- **Building on a Mac**: Python 3.9+ (`/usr/bin/python3` will do) and Chrome or Edge for the rendered previews and the page check before the build (without a browser the check is skipped and the builder says so): `python3 scripts/portable_pptm.py -o deck.pptm first.html second.html`. Both files come out of that one command.
 - The PowerPoint desktop app (Microsoft 365 or Office 2013 or later). PowerPoint for the web cannot build decks.
 - One of these coding agents:
 
@@ -239,13 +239,14 @@ The first time you ask it to build something, the agent asks **once**, before st
 
 | Situation | Try this |
 |---|---|
-| I'm on a Mac | Build with `python3 scripts/portable_pptm.py -o deck.pptm first.html second.html`, or open a deck built on Windows: both run on a Mac. [Windows and Mac](references/mac-powerpoint.md) |
+| I'm on a Mac | Build with `python3 scripts/portable_pptm.py -o deck.pptm first.html second.html`. To show a deck on a Mac, open the file whose name ends in `_Mac`, wherever it was built. [Windows and Mac](references/mac-powerpoint.md) |
 | It doesn't work in the web chat (claude.ai, ChatGPT, Gemini) | It runs only in Claude Code, Codex and Gemini CLI. See Requirements. |
 | The agent doesn't seem to know the skill | Check that `SKILL.md` is at `%USERPROFILE%\.claude\skills\ppt-html\SKILL.md` (Claude Code) or `%USERPROFILE%\.agents\skills\ppt-html\SKILL.md` (Codex, Gemini CLI); on a Mac, `~/.claude/skills/ppt-html/SKILL.md` or `~/.agents/skills/ppt-html/SKILL.md`. Then restart the agent. |
 | The HTML shows as a still picture | Make sure you are in the slide show (F5) and pressed [Enable Content]. For files received by mail or messenger, use [Unblock] in Properties. |
-| On Windows the HTML area shows a message that an add-in cannot be installed or loaded | The file is not broken. That PowerPoint could not get the interactive content block that is in the deck for Mac and Microsoft 365 (a PowerPoint without Microsoft 365 interactive content, or an organization that blocks add-ins). Close the message, press **[Enable Content]** and start the slide show (F5): in the show the macro hides the block and shows the page. To send a file with no such message, make a copy for Windows alone: `python3 scripts/upgrade_pptm.py --no-mac deck.pptm -o deck-windows.pptm` (that copy shows pictures on a Mac). [Guide](references/mac-powerpoint.md#블록을-빼서-windows-전용으로-만들기) |
-| A deck I made earlier shows only pictures on a Mac | The file has no Mac copy of its pages (built before 3.2, or on a PC without Python). `python3 scripts/upgrade_pptm.py --in-place deck.pptm` (Windows: `py -3 scripts\upgrade_pptm.py --in-place deck.pptm`) adds the Mac copy without rebuilding. |
-| Macros are blocked on my work PC | Company policy can't be bypassed. A current Microsoft 365 PowerPoint still runs the pages as interactive content blocks (when Python was on the build PC); otherwise use the web version `.html` built alongside. |
+| On Windows the HTML area shows an error such as "cannot start because it isn't set up properly" | The file was made by version 3.6 or earlier, or it is the file for the Mac (`_Mac.pptm`). That PowerPoint takes the interactive content in it for an add-in that is not installed. Open the file without `_Mac`. For an older file, run `py -3 scripts\upgrade_pptm.py --in-place deck.pptm` once: the deck becomes a file for Windows without the error, and the one for the Mac is written next to it as `deck_Mac.pptm`. [Guide](references/mac-powerpoint.md#예전에-만든-pptm-바꾸기) |
+| A deck shows only pictures on a Mac | That is the file for Windows: open the one whose name ends in `_Mac`. If there is none, `python3 scripts/upgrade_pptm.py --in-place deck.pptm` (Windows: `py -3 scripts\upgrade_pptm.py --in-place deck.pptm`) writes `deck_Mac.pptm` without rebuilding. |
+| On a work PC with document security (DRM) software the pages stay pictures | Up to 3.6 the Windows host wrote each page to a temporary file for Edge to read, and such software can encrypt that file. Since 3.7 pages are handed to Edge from memory, with no file. Bring an older deck up to date with `upgrade_pptm.py` (above). |
+| Macros are blocked on my work PC | Company policy can't be bypassed. Use the web version `.html` built alongside; a current Microsoft 365 PowerPoint also runs the `_Mac.pptm` without macros. |
 | Still stuck | Open an [issue](https://github.com/Krocean/PPHTML-BD/issues) and paste the check result under "PC result". Asking the agent "run a full check with the ppt-html skill" produces it. Remove user names and paths. |
 
 ## FAQ
@@ -263,10 +264,10 @@ Yes, since 3.5: `html2shapes.ps1` redraws the page as boxes, text boxes, picture
 Yes: `ppt2html.ps1` converts a `.pptx` into a single `.html` that opens anywhere.
 
 **Does the person who gets the file need to install anything?**
-No. On Windows they press [Enable Content]. In a current Microsoft 365 PowerPoint, on a Mac too, the slides run as interactive content without macros. Anywhere else, the web version `.html` built alongside opens in a browser.
+No. On Windows they open `deck.pptm` and press [Enable Content]. On a Mac they open `deck_Mac.pptm`, which runs without macros. Anywhere else, the web version `.html` built alongside opens in a browser.
 
 **Does it work on a Mac?**
-Yes. One `.pptm` runs on Windows and on a Mac, and a deck can be built on either.
+Yes. Every build gives `deck.pptm` for Windows and `deck_Mac.pptm` for the Mac, and you can build on either.
 
 **And Excel?**
 The sister project [XLHTML-BD](https://github.com/Krocean/XLHTML-BD) runs live HTML on Excel sheets, linked both ways with the cells.

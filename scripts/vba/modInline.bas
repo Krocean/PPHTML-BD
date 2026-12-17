@@ -13,7 +13,8 @@ Option Explicit
 '  part of the slide surface: it moves, clips and closes with the show.
 '
 '  Self-contained: the pages travel inside the presentation, in a custom XML
-'  part (namespace DATA_NS), and are written to %TEMP% at run time. This code
+'  part (namespace DATA_NS). The modern engine gets them from memory; only the
+'  classic engine needs them as files in %TEMP% while the show runs. This code
 '  is the same for every deck. No server, no add-in, no registry entry.
 '
 '  A page talks to this host through two hidden elements that the build tool
@@ -1237,7 +1238,8 @@ End Sub
 Private Sub DecideEngine()
     Dim i As Long, some As Boolean, want As String
     mEngine = 2
-    ' the presentation tag HtmlEngine = classic asks for the classic engine (tests, troubleshooting)
+    ' the presentation tag HtmlEngine = classic asks for the classic engine, runtime for the modern one without the
+    ' loader that newer versions of Office bring (tests, troubleshooting)
     On Error Resume Next
     want = ""
     If Not mShowPres Is Nothing Then want = LCase$(mShowPres.Tags("HtmlEngine"))
@@ -1254,7 +1256,7 @@ Private Sub DecideEngine()
         LogIt "engine classic (the file has no pages for the modern engine)"
         Exit Sub
     End If
-    If WvStart() Then
+    If WvStart(want = "runtime") Then
         mEngine = 1
         LogIt "engine modern"
     Else
@@ -1465,7 +1467,7 @@ End Sub
 
 ' Makes the view of page n and loads the page into it (the view stays invisible until the page is shown).
 Private Sub StartView(ByVal n As Long)
-    Dim p As String, nm As String
+    Dim url As String
     If Len(mHtmlM(n)) = 0 Then
         mWvState(n) = -1
         Exit Sub
@@ -1479,11 +1481,9 @@ Private Sub StartView(ByVal n As Long)
     End If
     mWvAny = True
     If mAbort Then Exit Sub
-    mWvSeq(n) = mWvSeq(n) + 1
-    nm = "p" & n & "_" & mWvRun & "_" & mWvSeq(n) & ".html"
     ' (with the picture of the PowerPoint shapes that lie above the page on its slide, when there are any)
-    p = WriteModernFile(nm, WithOver(PageDoc(n, True), OverText(n)))
-    If Len(p) = 0 Then
+    url = ViewUrl(n, WithOver(PageDoc(n, True), OverText(n)))
+    If Len(url) = 0 Then
         LogIt "wv-file-fail " & n
         mWvState(n) = -1
         Exit Sub
@@ -1492,13 +1492,35 @@ Private Sub StartView(ByVal n As Long)
     mWvState(n) = 1
     mWvView(n) = ""
     mWvErr(n) = ""
-    If WvMapFolder(n, WV_HOST, mWvFolder) Then
-        WvGo n, "https://" & WV_HOST & "/" & nm
-    Else
-        WvGo n, FileUrl(p)
-    End If
+    WvGo n, url
     LogIt "wv-go " & n
 End Sub
+
+' Hands a document to the view of page n and returns the address under which the view finds it ("" = not possible).
+' The view gets it from memory (see WvServe). A browser that cannot do that gets a file, as in versions up to 3.6.
+Private Function ViewUrl(ByVal n As Long, ByVal html As String) As String
+    Dim nm As String, p As String, b() As Byte
+    On Error GoTo Fail
+    mWvSeq(n) = mWvSeq(n) + 1
+    nm = "p" & n & "_" & mWvRun & "_" & mWvSeq(n) & ".html"
+    If WvServe(n, WV_HOST) Then
+        If Not Utf8Bytes(html, b) Then Exit Function
+        WvKeep n, nm, b
+        ViewUrl = "https://" & WV_HOST & "/" & nm
+        Exit Function
+    End If
+    p = WriteModernFile(nm, html)
+    If Len(p) = 0 Then Exit Function
+    LogIt "wv-file " & n
+    If WvMapFolder(n, WV_HOST, mWvFolder) Then
+        ViewUrl = "https://" & WV_HOST & "/" & nm
+    Else
+        ViewUrl = FileUrl(p)
+    End If
+    Exit Function
+Fail:
+    ViewUrl = ""
+End Function
 
 ' Size and zoom of the view of page n: the page gets a viewport of exactly its canvas width in CSS px, whatever
 ' the size of the slide show on this screen. (The browser measures its window in whole device-independent
@@ -1812,7 +1834,7 @@ Private Function OverText(ByVal n As Long) As String
     Dim uL As Double, uT As Double, uR As Double, uB As Double
     Dim l As Double, t As Double, r As Double, b As Double, pad As Double, bw As Double, bh As Double
     Dim sw As Double, sh As Double, k As Double, kx As Double, ky As Double, scw As Long, sch As Long
-    Dim f As String, nm As String, pw As Long, ph As Long, rc As RECT_T, fits As Boolean
+    Dim f As String, nm As String, pw As Long, ph As Long, rc As RECT_T, fits As Boolean, png() As Byte
     On Error GoTo Fail
     Set pres = mShowPres
     If pres Is Nothing Then Exit Function
@@ -1908,6 +1930,15 @@ Private Function OverText(ByVal n As Long) As String
         LogIt "over-skip " & n
         Exit Function
     End If
+    ' PowerPoint can only export to a file; the page gets the picture from memory, like the page itself
+    If WvServe(n, WV_HOST) Then
+        If Not FileBytes(f, png) Then
+            LogIt "over-skip " & n & " unreadable"
+            Exit Function
+        End If
+        WvKeep n, nm, png
+        Kill f
+    End If
     OverText = nm & "|" & Pct((uL - pad - aL) / aW) & "|" & Pct((uT - pad - aT) / aH) & "|" & Pct(pw / kx / aW) & "|" & Pct(ph / ky / aH)
     LogIt "over " & n & " shapes=" & cnt & " " & pw & "x" & ph
     Exit Function
@@ -1961,6 +1992,23 @@ Private Sub OverReach(ByVal shp As Shape, ByRef l As Double, ByRef t As Double, 
     b = cy + bh / 2 + e
 End Sub
 
+' The bytes of a file.
+Private Function FileBytes(ByVal f As String, ByRef b() As Byte) As Boolean
+    Dim ff As Integer
+    On Error GoTo Fail
+    If FileLen(f) < 1 Then Exit Function
+    ff = FreeFile
+    Open f For Binary Access Read As #ff
+    ReDim b(0 To LOF(ff) - 1)
+    Get #ff, , b
+    Close #ff
+    FileBytes = True
+    Exit Function
+Fail:
+    On Error Resume Next
+    If ff <> 0 Then Close #ff
+End Function
+
 ' Width and height of a PNG file, read from its head.
 Private Function PngSize(ByVal f As String, ByRef w As Long, ByRef h As Long) As Boolean
     Dim b(0 To 23) As Byte, ff As Integer
@@ -1999,7 +2047,8 @@ Private Function WithOver(ByVal doc As String, ByVal ov As String) As String
     WithOver = Left$(doc, p + Len(HEAD_MARK) - 1) & "<script>window.__ihOver=""" & ov & """;</script>" & Mid$(doc, p + Len(HEAD_MARK))
 End Function
 
-' The temp folder of the page files of this show (%TEMP%\ppthtml_<process>_m); "" when it cannot be made.
+' The temp folder of this show (%TEMP%\ppthtml_<process>_m): pictures on their way from and to PowerPoint, and the
+' pages when the browser cannot take them from memory. "" when it cannot be made.
 Private Function ModernFolder() As String
     Dim p As String
     On Error GoTo Fail
@@ -2155,7 +2204,7 @@ End Sub
 ' once more, with what it stored, in a view inside a window that is never shown; the browser's own picture of
 ' it replaces the still on its slide.
 Private Sub RefreshStillsModern()
-    Dim i As Long, pres As Presentation, some As Boolean, hPop As LongPtr, nm As String, p As String, f As String
+    Dim i As Long, pres As Presentation, some As Boolean, hPop As LongPtr, url As String, f As String
     Dim t0 As Single, el As Single, w As Single
     On Error Resume Next
     Set pres = mShowPres
@@ -2180,17 +2229,11 @@ Private Sub RefreshStillsModern()
             WvDrop i
             mWvState(i) = 0
             If WvCreate(i, hPop, mBg(i)) Then
-                mWvSeq(i) = mWvSeq(i) + 1
-                nm = "p" & i & "_" & mWvRun & "_" & mWvSeq(i) & ".html"
-                p = WriteModernFile(nm, PageDoc(i, True))
+                url = ViewUrl(i, PageDoc(i, True))
                 FitView i, hPop
                 WvVisible i, True
                 mWvState(i) = 1
-                If WvMapFolder(i, WV_HOST, mWvFolder) Then
-                    WvGo i, "https://" & WV_HOST & "/" & nm
-                Else
-                    WvGo i, FileUrl(p)
-                End If
+                WvGo i, url
                 t0 = Timer
                 Do
                     DoEvents
@@ -2205,7 +2248,7 @@ Private Sub RefreshStillsModern()
                     If w < 0.9 Then w = 0.9
                     If w > 5 Then w = 5
                     PumpFor w
-                    f = mWvFolder & "\still" & CStr(i) & ".png"
+                    f = ModernFolder() & "\still" & CStr(i) & ".png"
                     If WvSnap(i, f) Then
                         ReplaceStill pres, i, f, "modern " & mWvView(i)
                     Else

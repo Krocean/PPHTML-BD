@@ -83,10 +83,39 @@ class PortableDeckTests(unittest.TestCase):
 
     def run_cli(self, *extra):
         return subprocess.run(
-            [sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+            [sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '--one-file', '-o', str(self.out),
              str(self.page), str(self.page), '--preview', str(self.preview), '--preview', str(self.preview),
              '--links', str(self.links), '--no-check', *extra],
             capture_output=True, check=False)
+
+    def test_one_file_for_windows_and_one_for_the_mac(self):
+        # A content block in the file for Windows is an add-in that cannot start on some PCs, and the message about
+        # it lies over the page. So the file with the plain name has none; the Mac gets a file of its own.
+        command = [sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out), str(self.page),
+                   '--preview', str(self.preview), '--no-check']
+        run = subprocess.run(command, capture_output=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        mac = self.root / '이동_Mac.pptm'
+        self.assertEqual(run.stdout.decode('utf-8').split('\n')[:2], [str(self.out.resolve()), str(mac.resolve())]
+                         if os.linesep == '\n' else [str(self.out.resolve()) + '\r', str(mac.resolve()) + '\r'])
+        with ZipFile(self.out) as windows, ZipFile(mac) as other:
+            self.assertFalse([n for n in windows.namelist() if 'webextension' in n])
+            slide = windows.read('ppt/slides/slide1.xml')
+            self.assertNotIn(b'AlternateContent', slide)
+            self.assertIn(b'name="htmlArea"', slide)
+            self.assertNotIn(b'webextension', windows.read('[Content_Types].xml'))
+            self.assertIn('ppt/webextensions/webextension1.xml', other.namelist())
+            # The host and its pages are the same in both.
+            for part in ('ppt/vbaProject.bin', 'customXml/item1.xml'):
+                self.assertEqual(windows.read(part), other.read(part))
+        # Without the Windows host the blocks are the only live copy: one file. So is a name that says "for the Mac".
+        for out, option in ((self.root / 'plain.pptm', ['--no-windows-host']), (self.root / 'x_Mac.pptm', [])):
+            command[4] = str(out)
+            run = subprocess.run(command + option, capture_output=True, check=False)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(run.stdout.decode('utf-8').strip(), str(out.resolve()))
+            with ZipFile(out) as deck:
+                self.assertIn('ppt/webextensions/webextension1.xml', deck.namelist())
 
     def test_native_buttons_and_embedded_interactive_slide(self):
         run = self.run_cli('--static-slide', '1')
@@ -174,7 +203,7 @@ class PortableDeckTests(unittest.TestCase):
         # Windows with a Western code page: printing the finished path used to crash after the file was written.
         env = dict(os.environ, PYTHONIOENCODING='cp1252')
         run = subprocess.run(
-            [sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out), str(self.page),
+            [sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '--one-file', '-o', str(self.out), str(self.page),
              '--preview', str(self.preview), '--no-check'], capture_output=True, check=False, env=env)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertEqual(run.stdout.decode('utf-8').strip(), str(self.out.resolve()))
@@ -231,7 +260,7 @@ class PortableDeckTests(unittest.TestCase):
         self.assertNotEqual(name, loose)
         page = self.root / (loose + '.html')
         page.write_text('<!doctype html><p>x</p>', encoding='utf-8')
-        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '--one-file', '-o', str(self.out),
                               str(page), '--preview', str(self.preview), '--no-check', '--no-windows-host'],
                              capture_output=True, check=False)
         self.assertEqual(run.returncode, 0, run.stderr)
@@ -433,7 +462,7 @@ class PortableDeckTests(unittest.TestCase):
         def build_deck(*pages, options=(), pictures=True):
             # pictures: the picture of each slide is given (otherwise a browser is started to take it)
             given = [x for _ in pages if pictures for x in ('--preview', str(self.preview))]
-            return subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+            return subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '--one-file', '-o', str(self.out),
                                    '--no-check', *map(str, pages), *given, *options], capture_output=True, check=False)
         frame = self.root / 'frame.html'
         frame.write_text('<!doctype html><title>x</title><iframe srcdoc="<p>x"></iframe>', encoding='utf-8')
@@ -486,7 +515,7 @@ class PortableDeckTests(unittest.TestCase):
 
     def test_address_of_the_internet_is_refused_and_base_href_is_followed(self):
         def build_deck(page):
-            return subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+            return subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '--one-file', '-o', str(self.out),
                                    '--no-check', '--preview', str(self.preview), str(page)], capture_output=True, check=False)
         # A content block has no network: what the Windows builder reports as "needs internet" stops this one.
         page = self.root / 'net.html'
@@ -564,7 +593,7 @@ class PortableDeckTests(unittest.TestCase):
         # The builder used to put in only what the markup names (script src, link href, img src): a page that
         # fetched its data or imported a module was refused by the check, or had nothing to show.
         page = self.live_page()
-        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '--one-file', '-o', str(self.out),
                               str(page), '--preview', str(self.preview), '--no-check'], capture_output=True, check=False)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertIn(b'Slide 1: note: 3 file(s) that the page loads while it runs were put inside the page: '
@@ -601,7 +630,7 @@ class PortableDeckTests(unittest.TestCase):
         # Each copy is taken out of the deck and loaded from a folder that has nothing else in it: no file of the
         # page is there to be read, and nothing answers on a network. What the page shows it got from itself.
         page = self.live_page()
-        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '--one-file', '-o', str(self.out),
                               str(page), '--preview', str(self.preview)], capture_output=True, check=False)
         # the builder's own check loads the page too: a request that the table did not answer would stop the build
         self.assertEqual(run.returncode, 0, run.stderr)
@@ -642,7 +671,7 @@ class PortableDeckTests(unittest.TestCase):
         # page in. The page has to say the same six times.
         page = self.root / 'policy-page'
         shutil.copytree(ROOT / 'dev' / 'policy-page', page)
-        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '--one-file', '-o', str(self.out),
                               str(page / 'index.html')], capture_output=True, check=False)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertIn(b"Slide 1: note: 7 module file(s) that the page's scripts import were put inside the page", run.stderr)
@@ -824,7 +853,7 @@ class PortableDeckTests(unittest.TestCase):
         broken.write_text('<!doctype html><title>t</title><script>pptHtml.next();'
                           'fetch("data.json").catch(function(){});setTimeout(function(){nope()},100)</script>',
                           encoding='utf-8')
-        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '-o', str(self.out),
+        run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'portable_pptm.py'), '--one-file', '-o', str(self.out),
                               str(broken)], capture_output=True, check=False)
         self.assertEqual(run.returncode, 2, run.stderr)
         self.assertIn(b'nope is not defined', run.stderr)

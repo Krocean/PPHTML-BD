@@ -1,21 +1,21 @@
-"""Bring a .pptm made by an earlier ppt-html (Windows only) up to date for Windows and Mac. Python 3.9+.
+"""Bring a .pptm made by an earlier ppt-html up to date: one file for Windows, one for Mac. Python 3.9+.
 
     python3 scripts/upgrade_pptm.py old.pptm -o new.pptm
     python3 scripts/upgrade_pptm.py --in-place deck1.pptm deck2.pptm ...
 
-The deck keeps its slides, its pages and its saved state. Added or replaced:
-- every page that has a slide also becomes an interactive content block on the same htmlArea (the copy
-  PowerPoint for Mac runs; see native_slides.py), with the pptHtml shim and the 1280x720 fit stage;
-- the Windows host (VBA, assets/vbaProject.bin) and the engines' harness inside each page are replaced by the
-  current ones, so the host knows to hide the blocks while it shows the pages and stays idle on a Mac.
-A page with an iframe keeps only its Windows copy (PowerPoint for Mac replaces such a block with an error line).
+The decks keep their slides, their pages and their saved state.
+- The output (new.pptm) is the file for Windows. The Windows host (VBA, assets/vbaProject.bin) and the engines'
+  harness inside each page are the current ones, and every htmlArea is a plain picture that the host brings to
+  life. Content blocks of an earlier version are taken out: PowerPoint for Windows takes them for an add-in, and
+  one without Microsoft 365 interactive content says that it cannot start it where the page should be.
+- new_Mac.pptm, next to it, is the file for PowerPoint for Mac: every page is an interactive content block on the
+  same htmlArea (see native_slides.py), with the pptHtml shim and the 1280x720 fit stage. A page with an iframe
+  stays a picture there (PowerPoint for Mac replaces such a block with an error line).
+A deck whose name ends in _Mac is a file for the Mac and stays one: its blocks and its host are brought up to
+date, and no second file is written.
 
-    python3 scripts/upgrade_pptm.py --no-mac deck.pptm -o deck-windows.pptm
-
---no-mac goes the other way: the content blocks are taken out and every htmlArea is a plain picture again, a
-copy for Windows alone. It is for the people whose PowerPoint for Windows has no Microsoft 365 interactive
-content: that PowerPoint asks its add-in store for the block and shows a message about an add-in it cannot get
-where the page should be (the editing view, and the show when macros are blocked).
+    --no-mac     only the file for Windows
+    --one-file   both in one file, as versions 3.2 to 3.6 made it: live on both, with the message above on some PCs
 """
 
 import argparse
@@ -29,8 +29,8 @@ from xml.dom import minidom
 from xml.parsers.expat import ExpatError
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
-from native_slides import (add_native_slides, add_shim, fit_stage, keep_permissions, remove_native_slides,
-                           safe_output)
+from native_slides import (MAC_SUFFIX, add_native_slides, add_shim, fit_stage, keep_permissions, mac_path,
+                           remove_native_slides, safe_output)
 from portable_pptm import (ASSETS, HEAD_CLOSE, HEAD_OPEN, HOST_NS, TAIL_CLOSE, TAIL_OPEN, XUA, replace_hint,
                            vba_sources_hash)
 
@@ -40,6 +40,10 @@ _HEAD = re.compile(re.escape(HEAD_OPEN) + r'[\s\S]*?' + re.escape(HEAD_CLOSE))
 _TAIL = re.compile(re.escape(TAIL_OPEN) + r'[\s\S]*?' + re.escape(TAIL_CLOSE))
 # The engines' harness (scripts/lib/modern.ps1 and pages.ps1): modern = Edge WebView2, classic = IE11.
 HARNESS = {'modern': ('harness-head-wv.txt', 'harness-tail-wv.txt'), 'classic': ('harness-head.txt', 'harness-tail-ppt.txt')}
+
+
+class NothingForMac(ValueError):
+    """No page of the deck can be a content block (every page has an iframe, or no page has a document)."""
 
 
 def harness(kind):
@@ -111,7 +115,8 @@ def slide_numbers(archive):
 
 
 def upgrade(source, output, refresh_host=True, notes=print, mac=True):
-    """The number of pages that are (mac) or were (not mac) also a content block for PowerPoint for Mac."""
+    """One file. With mac every page is also a content block (the file for PowerPoint for Mac), without it none is
+    (the file for Windows). Returns the number of pages that are (mac) or were (not mac) content blocks."""
     source, output = Path(source), Path(output)
     with ZipFile(source) as archive:
         part, dom, pages, order = read_deck(archive)
@@ -151,7 +156,7 @@ def upgrade(source, output, refresh_host=True, notes=print, mac=True):
             doc = fit_stage(add_shim(doc, f'{deck}:{show}'), page['w'], page['h'])
             rows.append({'slide': show, 'html': doc})
     if mac and not rows:
-        raise ValueError('no page could be added for PowerPoint for Mac')
+        raise NothingForMac('no page could be added for PowerPoint for Mac')
     with tempfile.TemporaryDirectory(prefix='pphtml-upgrade-') as temp:
         staged = Path(temp) / ('staged' + source.suffix)
         with ZipFile(source) as src, ZipFile(staged, 'w', ZIP_DEFLATED) as out:
@@ -176,13 +181,18 @@ def main():
     safe_output()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('decks', type=Path, nargs='+', help='.pptm made by ppt-html')
-    parser.add_argument('-o', '--out', type=Path, help='output .pptm (one input deck)')
-    parser.add_argument('--in-place', action='store_true', help='replace each input deck (written via a temporary file)')
+    parser.add_argument('-o', '--out', type=Path,
+                        help=f'output .pptm for Windows (one input deck); the file for Mac is OUT{MAC_SUFFIX}.pptm')
+    parser.add_argument('--in-place', action='store_true',
+                        help='replace each input deck (written via a temporary file); the file for Mac goes next to it')
     parser.add_argument('--keep-host', action='store_true', help="leave the deck's VBA project and page harness as they are")
-    parser.add_argument('--no-mac', action='store_true',
-                        help='take the copy for PowerPoint for Mac out instead: a deck for Windows alone, for a PowerPoint '
-                             'that shows an add-in message in place of the page')
+    parser.add_argument('--no-mac', action='store_true', help='do not write the file for PowerPoint for Mac')
+    parser.add_argument('--one-file', action='store_true',
+                        help='one file for Windows and Mac. A PowerPoint for Windows without Microsoft 365 interactive '
+                             'content shows a message about an add-in over its pages')
     args = parser.parse_args()
+    if args.no_mac and args.one_file:
+        parser.error('--no-mac and --one-file exclude each other')
     if bool(args.out) == args.in_place or (args.out and len(args.decks) != 1):
         parser.error('give -o OUT for one deck, or --in-place')
     failed = 0
@@ -194,14 +204,24 @@ def main():
             # add_native_slides). A run that is cut off, or a deck that is open in PowerPoint, leaves the old file
             # whole; copying over it (what shutil.move does on Windows) could leave half a file.
             target = deck if args.in_place else args.out
-            count = upgrade(deck, target, not args.keep_host, lambda s: print(f'{deck.name}: {s}', file=sys.stderr),
-                            mac=not args.no_mac)
-            if args.no_mac and not count:
-                print(f'{target.resolve()}: nothing to take out (the deck has no copy for PowerPoint for Mac)')
-            elif args.no_mac:
-                print(f'{target.resolve()}: {count} page(s) for Windows only (the copy for PowerPoint for Mac was taken out)')
-            else:
-                print(f'{target.resolve()}: {count} page(s) also for PowerPoint for Mac')
+            notes = lambda s: print(f'{deck.name}: {s}', file=sys.stderr)
+            if args.one_file or (target.stem.endswith(MAC_SUFFIX) and not args.no_mac):
+                count = upgrade(deck, target, not args.keep_host, notes)
+                print(f'{target.resolve()}: {count} page(s) for PowerPoint for Mac, and the Windows host')
+                continue
+            taken = upgrade(deck, target, not args.keep_host, notes, mac=False)
+            print(f'{target.resolve()}: for Windows'
+                  + (f' ({taken} content block(s) of an earlier version taken out)' if taken else ''))
+            if args.no_mac:
+                continue
+            # Made from the new file, which has every page: in place, the deck it came from is gone by now.
+            mac = mac_path(target)
+            try:
+                count = upgrade(target, mac, False, notes)
+            except NothingForMac as none:
+                notes(f'{none}; no file for the Mac was written')
+                continue
+            print(f'{mac.resolve()}: for PowerPoint for Mac, {count} page(s)')
         except (OSError, ValueError, BadZipFile, KeyError, ExpatError) as error:
             failed += 1
             print(f'{deck}: {error}{replace_hint(error)}', file=sys.stderr)
