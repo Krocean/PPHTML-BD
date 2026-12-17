@@ -806,6 +806,147 @@ def add_native_slides(source, output, pages):
             os.unlink(temp_name)
 
 
+def _is_content_block(archive, web_part):
+    try:
+        root = minidom.parseString(archive.read(web_part)).documentElement
+    except (KeyError, ExpatError):
+        return False
+    refs = _children(root, WE, "reference")
+    return (len(refs) == 1 and refs[0].getAttribute("id") == CATALOG_ID
+            and refs[0].getAttribute("storeType") == "sdxcatalog")
+
+
+def _keep_prefixes(doc, shape, holders):
+    """A picture that leaves its wrapper keeps the namespace prefixes that were declared on the wrapper."""
+    used = set()
+    for node in [shape] + list(shape.getElementsByTagName("*")):
+        names = [node.nodeName] + [node.attributes.item(i).name for i in range(node.attributes.length)]
+        used.update(name.split(":", 1)[0] for name in names if ":" in name and not name.startswith("xmlns:"))
+    for holder in holders:
+        for i in range(holder.attributes.length):
+            attr = holder.attributes.item(i)
+            prefix = attr.name[6:]
+            if (attr.name.startswith("xmlns:") and prefix in used and not shape.hasAttribute(attr.name)
+                    and doc.documentElement.getAttribute(attr.name) != attr.value):
+                shape.setAttribute(attr.name, attr.value)
+
+
+def _blocks_out(archive):
+    """(parts written anew, parts that leave the package, number of blocks) for remove_native_slides."""
+    changes, count, dropped_refs = {}, 0, {}
+    slides = _slide_parts(archive)
+    names = set(archive.namelist())
+    for number, part in enumerate(slides, 1):
+        if b"webextensionref" not in archive.read(part):
+            continue
+        doc = minidom.parseString(archive.read(part))
+        tree = _one(_one(doc.documentElement, P, "cSld"), P, "spTree")
+        rel_path = _rels_path(part)
+        rels = minidom.parseString(archive.read(rel_path))
+        found = 0
+        for wrapper in _children(tree, MC, "AlternateContent"):
+            choices = _children(wrapper, MC, "Choice")
+            refs = choices[0].getElementsByTagNameNS(WE, "webextensionref") if len(choices) == 1 else []
+            if len(refs) != 1:
+                continue
+            rid = refs[0].getAttributeNS(R, "id")
+            ref = _relationship(rels.documentElement, rid, WEB_REL)
+            web_part = _target(part, ref)
+            if not _is_content_block(archive, web_part):
+                continue    # another Office add-in on the slide: not ours to take out
+            fallback = _children(wrapper, MC, "Fallback")
+            shapes = [n for n in fallback[0].childNodes if n.nodeType == n.ELEMENT_NODE] if len(fallback) == 1 else []
+            if not shapes:
+                raise ValueError(f"Slide {number}: the content block has no picture to go back to")
+            for shape in shapes:
+                _keep_prefixes(doc, shape, (wrapper, fallback[0]))
+                tree.insertBefore(shape, wrapper)
+            tree.removeChild(wrapper)
+            if not any(node.getAttributeNS(R, "id") == rid
+                       for node in doc.getElementsByTagNameNS(WE, "webextensionref")):
+                rels.documentElement.removeChild(ref)
+                dropped_refs[web_part] = dropped_refs.get(web_part, 0) + 1
+            found += 1
+        if found:
+            changes[part] = _xml(doc)
+            changes[rel_path] = _xml(rels)
+            count += found
+    if not count:
+        return {}, set(), 0
+    inbound = _web_reference_counts(archive)
+    gone, loose = set(), set()
+    for web_part, dropped in dropped_refs.items():
+        if inbound.get(web_part, 0) > dropped:
+            continue    # a slide outside the show order still uses the block
+        gone.add(web_part)
+        web_rels = _rels_path(web_part)
+        if web_rels in names:
+            gone.add(web_rels)
+            root = minidom.parseString(archive.read(web_rels)).documentElement
+            loose.update(_target(web_part, rel) for rel in _children(root, PR, "Relationship")
+                         if rel.getAttribute("TargetMode") != "External")
+    # The picture of a block is the picture of its slide in a deck these builders made. One that only the
+    # block used (PowerPoint writes its own after a save) would be left with nothing pointing at it.
+    for rel_part in names:
+        if not loose:
+            break
+        if not rel_part.endswith(".rels") or rel_part in gone:
+            continue
+        source = rel_part.replace("/_rels/", "/")[:-5] if "/_rels/" in rel_part else ""
+        root = minidom.parseString(changes.get(rel_part) or archive.read(rel_part)).documentElement
+        folder = posixpath.dirname(source)
+        for rel in _children(root, PR, "Relationship"):
+            if rel.getAttribute("TargetMode") != "External":
+                loose.discard(posixpath.normpath(posixpath.join(folder, rel.getAttribute("Target"))).lstrip("/"))
+    gone.update(loose & names)
+    content_types = minidom.parseString(archive.read("[Content_Types].xml"))
+    for override in _children(content_types.documentElement, CT, "Override"):
+        if override.getAttribute("PartName").lstrip("/") in gone:
+            content_types.documentElement.removeChild(override)
+    changes["[Content_Types].xml"] = _xml(content_types)
+    return changes, gone, count
+
+
+def remove_native_slides(source, output):
+    """Take the interactive content blocks out again: every htmlArea is the picture it was before
+    add_native_slides, and the webextension parts leave the package. What is left is the deck for the Windows
+    host alone. A PowerPoint for Windows without Microsoft 365 interactive content does not show the picture of
+    a block: it asks its add-in store for the block (catalog id fa000000210) and puts a message about an add-in
+    it cannot get in its place (a user's report, December 2026; not reproduced here). Without the blocks it
+    shows the picture. Other Office add-ins on a slide stay.
+    Source and output may be the same file. Returns the number of blocks taken out.
+    """
+    source, output = Path(source), Path(output)
+    if source.suffix.lower() != output.suffix.lower() or output.suffix.lower() not in (".pptx", ".pptm"):
+        raise ValueError("Input and output must have matching .pptx or .pptm extensions")
+    temp_name = None
+    try:
+        with ZipFile(source) as archive:
+            if len(set(archive.namelist())) != len(archive.infolist()):
+                raise ValueError("Ambiguous duplicate part names in the presentation")
+            changes, gone, count = _blocks_out(archive)
+            with tempfile.NamedTemporaryFile(prefix=".pphtml-", suffix=output.suffix,
+                                             dir=output.parent, delete=False) as temp:
+                temp_name = temp.name
+            with ZipFile(temp_name, "w", compression=ZIP_DEFLATED) as result:
+                result.comment = archive.comment
+                for entry in archive.infolist():
+                    if entry.filename in gone:
+                        continue
+                    if entry.filename in changes:
+                        result.writestr(entry, changes[entry.filename])
+                    else:
+                        with archive.open(entry) as src, result.open(entry, "w") as dest:
+                            shutil.copyfileobj(src, dest)
+        os.replace(temp_name, output)
+        keep_permissions(output)
+        temp_name = None
+    finally:
+        if temp_name is not None:
+            os.unlink(temp_name)
+    return count
+
+
 def main():
     safe_output()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])

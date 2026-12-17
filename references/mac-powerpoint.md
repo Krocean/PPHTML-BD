@@ -12,7 +12,7 @@ Windows에서 실행부가 돌면 쇼 동안 블록을 숨겨 페이지가 한 �
 1. [Mac에서 만들기](#mac에서-만들기) — 명령, 옵션, 출력 줄과 종료 코드, 페이지를 쓸 때 알 것
 2. [받는 사람에게 알릴 것](#받는-사람에게-알릴-것) — 쇼 시작, 매크로 질문, Esc
 3. [Windows와 Mac의 차이](#windows와-mac의-차이) — 되는 것과 안 되는 것
-4. [예전에 만든 pptm을 양쪽용으로 바꾸기](#예전에-만든-pptm을-양쪽용으로-바꾸기) — `upgrade_pptm.py`
+4. [예전에 만든 pptm을 양쪽용으로 바꾸기](#예전에-만든-pptm을-양쪽용으로-바꾸기) — `upgrade_pptm.py`, 블록을 빼는 `--no-mac`
 5. [Windows에서 만들기](#windows에서-만들기) — `html2ppt.ps1`, `-NoMac`, `-Portable`
 6. [예제 열기](#예제-열기) — `examples/mac/Workshop-Mac.pptm`
 7. [지원 범위와 검증](#지원-범위와-검증) — 실제 Mac에서 확인한 것과 못 한 것
@@ -100,6 +100,7 @@ python3 scripts/portable_pptm.py -o 워크숍.pptm \
   - 슬라이드 쇼 파일(`.ppsm`, PowerPoint의 "PowerPoint 쇼" 형식)로 저장해 보낸다. Mac PowerPoint는 이 파일을 질문 없이 바로 쇼로 열었다(실측).
   - Windows가 필요 없으면 VBA 없는 파일로 만든다. Mac에서는 `--no-windows-host`, Windows에서는 `-Portable`이다.
 - **Mac에서 HTML 장을 누른 뒤에는 키보드가 그 페이지로 간다.** 단추나 슬라이더를 누른 뒤의 방향키는 슬라이드를 넘기지 않았다(실측). **Esc를 한 번 눌러 PowerPoint로 돌아간 뒤** 방향키나 리모컨으로 넘긴다. 슬라이더 뒤에도 그렇게 하면 된다. 제작기가 넣는 `pptHtml`이 슬라이더와 Esc 때 포커스를 놓기 때문이다(17회차). 아래 단추 줄(PowerPoint 기본 단추), 쇼 도구 막대의 →, 블록 바깥 클릭은 언제나 동작한다. 발표자에게 이것을 알려 준다.
+- **Windows에서 HTML 자리에 추가 기능을 설치할 수 없다는 메시지가 나올 수 있다.** 받는 사람의 PowerPoint에 Microsoft 365 대화형 콘텐츠가 없을 때다. 파일은 멀쩡하다. 메시지를 닫고 **[콘텐츠 사용]** 을 누른 뒤 쇼를 시작하라고 알려 준다. 그런 사람이 많으면 블록을 뺀 Windows 전용 사본을 함께 준다(아래 "Windows와 Mac의 차이").
 - 받는 사람에게는 **[Workshop-Mac.pptm](../examples/mac/Workshop-Mac.pptm)**처럼 PPTM 하나만 보낸다. 프로젝트 폴더와 HTML 원본은 제작자에게만 필요하다.
 - **확인한 범위.** 제작기의 검사와 브라우저에서 본 것, 실제 PowerPoint for Mac에서 돌려 본 것을 구분해서 전한다. 이 Mac에 PowerPoint가 없으면 "파일과 브라우저 검사까지만 했다"고 말한다.
 
@@ -107,7 +108,7 @@ python3 scripts/portable_pptm.py -o 워크숍.pptm \
 
 | | Windows, 매크로 허용 | Windows, 매크로 막힘 | Mac |
 |---|---|---|---|
-| HTML 장 | Windows 실행부 | 대화형 블록(지원하는 빌드), 아니면 그림 | 대화형 블록 |
+| HTML 장 | Windows 실행부 | 대화형 블록(지원하는 빌드). 지원하지 않는 빌드에서는 추가 기능 메시지(아래) | 대화형 블록 |
 | 페이지 안의 넘기기 `pptHtml.next()`·`gotoSlide()` | 됨 | 안내만 뜸 | 안내만 뜸("Esc를 누른 뒤 →로 넘기세요") |
 | `saveState` | 파일(슬라이드 태그)에 남음 | 페이지가 열려 있는 동안 | 페이지가 열려 있는 동안 |
 | 키트 도구 막대 | 장 고르기·연필·펜 | 연필·펜 | 연필·펜 |
@@ -120,6 +121,12 @@ Mac의 블록 안에서는 페이지가 PowerPoint의 장을 넘길 방법이 �
 - Windows에서 고쳐 저장해도 블록·실행부·페이지 데이터가 그대로 남는다(PowerPoint 16.0.20625에서 글상자를 더해 저장한 뒤 확인).
 - Windows에서 쇼 중에 고친 내용(키트의 연필)은 Windows에서는 다시 열어도 남는다. 다만 이런 파일에서는 슬라이드 그림이 바뀌지 않고, Mac의 블록에는 옮겨 가지 않는다.
 - iframe이 든 장은 Mac에서 깨지므로 두 제작기 모두 그 장에 블록을 넣지 않고 알린다. Mac에서는 그 장의 그림이 보인다.
+
+**대화형 콘텐츠가 없는 Windows PowerPoint는 블록 자리에 추가 기능 메시지를 보인다.** 블록은 PowerPoint 2013부터 있는 콘텐츠 추가 기능의 틀(`mc:Choice Requires="we pca"`)에 들어가고, 그 틀은 Microsoft 카탈로그의 `fa000000210`(`storeType="sdxcatalog"`)을 가리킨다. 그림은 그 틀의 `mc:Fallback`에 있다. 2013 이후의 PowerPoint는 모두 이 틀을 알기 때문에 그림이 아니라 틀을 고른다. 그런데 Microsoft 365 대화형 콘텐츠가 없는 PowerPoint(영구 라이선스 판, 오래된 Microsoft 365 빌드, 추가 기능이나 스토어를 막은 조직)는 그 추가 기능을 받지 못한다. 그래서 그림 대신 추가 기능을 설치할 수 없다는 메시지가 나온다(공개 예시 덱을 받은 사용자의 제보, 2026-12. 우리가 가진 PowerPoint는 이 기능이 있어서 재현하지 못했고, 메시지의 정확한 문구도 보지 못했다). 파일이 깨진 것은 아니다.
+
+- 매크로를 허용하고 쇼를 시작하면 실행부가 블록을 숨기고(`blocks hidden N`) 그 자리에 페이지를 띄운다. 메시지는 편집 화면에 남는다. 이 순서는 대화형 콘텐츠가 있는 PowerPoint(16.0.20625)에서 확인한 것이고, 메시지가 나오는 PowerPoint의 쇼에서는 확인하지 못했다.
+- 매크로가 막혀 있으면(받은 파일의 차단 표식, 조직 정책) 쇼에서도 그 자리에 메시지가 보인다. 블록이 없던 3.2 전의 파일은 이때 그림이 보였다.
+- 그런 PowerPoint를 쓰는 사람에게는 블록을 뺀 Windows 전용 파일을 준다. 만들 때는 `html2ppt.ps1 -NoMac`, 이미 만든 파일은 `upgrade_pptm.py --no-mac`이다([아래](#블록을-빼서-windows-전용으로-만들기)). 받는 사람의 PowerPoint를 모르면 두 파일을 함께 주고 어느 쪽이 Mac·Microsoft 365용인지 적는다.
 
 **Windows PowerPoint의 편집 화면에서는 블록이 3초 뒤 쉰다.** 대화형 콘텐츠가 있는 Windows PowerPoint(16.0.20625에서 실측)는 편집 화면에서도 블록 페이지를 실제로 돌린다. 한 번 그린 블록은 다른 장으로 가도, 실행부가 쇼 동안 숨겨도, 쇼가 끝나도 파일을 닫을 때까지 초당 60번 그린다. 그 부하 때문에 실행부의 페이지가 쇼에서 20~100초 늦게 떴다(숨은 쇼 시험에서 8장 중 3~4장만 LIVE). 그래서 블록은 Windows PowerPoint 안에서 화면보다 작게(편집 화면에) 그려져 있으면 나타난 지 3초 뒤 쉰다. 페이지에는 장이 빠질 때처럼 `ppthide`가 가고, CSS 애니메이션과 영상·소리가 멈춘다. 마우스나 키가 닿으면 `pptshow`와 함께 다시 돈다. 쉬는 동안에는 PowerPoint 창이 가려졌다가 다시 보이거나 페이지의 `load`가 늦게 끝나도 `pptshow`가 가지 않는다. 화면을 채운 블록(매크로를 막은 쇼)은 그대로 돈다. Office가 편집 화면인지 쇼인지 알려 주지 않아서 기준은 블록이 그려진 크기 하나다. 너비나 높이가 화면의 80% 이상이면 쇼로 본다. 그래서 매크로를 막은 쇼를 작은 창으로 띄우면 그 블록도 3초 동안 입력이 없을 때 쉰다(코드의 규칙이며, 창으로 띄운 쇼는 실측하지 않았다). 페이지가 직접 돌리는 `requestAnimationFrame`·타이머 루프는 PowerPoint의 로더가 고정해 두어 바깥에서 멈출 수 없다. 그러니 이런 루프는 `ppthide`에서 멈추고 `pptshow`에서 다시 시작하게 쓴다(키트와 Windows 실행부의 약속과 같다). Mac과 웹 브라우저의 블록은 바뀌지 않는다.
 
@@ -143,6 +150,21 @@ Windows에서는 `py -3 scripts\upgrade_pptm.py --in-place 발표.pptm`처럼 �
 - `--in-place`: 새 파일을 덱 옆에 다 쓴 뒤 한 번에 바꿔 넣는다. 도중에 끊기면 원래 덱이 그대로 남는다. Windows에서 그 덱이 PowerPoint에 열려 있으면 바꿔 넣지 못하고, 이유 줄 끝에 `(is the presentation open in PowerPoint? Close it there and run again)`이 붙는다. PowerPoint에서 닫고 다시 돌린다.
 - `--keep-host`: Windows 실행부와 페이지 안의 하네스는 그대로 두고 Mac용 블록만 더한다. `assets/vbaProject.bin is older than scripts/vba` 로 멈췄을 때 Mac에서 쓸 수 있는 길이기도 하다.
 - `--no-windows-host`로 만든 파일(Windows 페이지 데이터가 없다)과 이 스킬로 만들지 않은 파일은 바꿀 수 없다(`this is not a deck made by ppt-html`).
+
+### 블록을 빼서 Windows 전용으로 만들기
+
+반대로 가는 길이다. 대화형 콘텐츠가 없는 Windows PowerPoint가 블록 자리에 추가 기능 메시지를 보일 때(위 "Windows와 Mac의 차이"), 블록을 뺀 사본을 만들어 준다.
+
+```sh
+python3 scripts/upgrade_pptm.py --no-mac 발표.pptm -o 발표_Windows.pptm
+python3 scripts/upgrade_pptm.py --no-mac --in-place 발표.pptm 다른발표.pptm
+```
+
+- 모든 `htmlArea`가 블록 안에 보관돼 있던 그림(`mc:Fallback`)으로 돌아가고, 블록의 부분(`ppt/webextensions/…`)과 그 관계, 콘텐츠 형식 항목이 파일에서 빠진다. 슬라이드, 페이지 데이터, 저장된 값은 그대로다. 이 스킬의 블록이 아닌 다른 Office 추가 기능은 건드리지 않는다.
+- 결과 줄(표준 출력): `경로: N page(s) for Windows only (the copy for PowerPoint for Mac was taken out)`. 블록이 없는 덱이면 `경로: nothing to take out (the deck has no copy for PowerPoint for Mac)`이고 파일은 그대로 나온다. 종료 코드는 위와 같다.
+- Windows 실행부와 하네스는 기본으로 지금 판으로 바뀐다. 블록만 빼고 나머지는 한 글자도 바꾸지 않으려면 `--keep-host`를 함께 준다.
+- 이 사본은 Mac과 매크로가 막힌 Windows에서 그림으로 보인다. 블록을 다시 넣으려면 `--no-mac` 없이 같은 명령을 돌린다.
+- 확인한 것(2026-12-17, Linux의 Python 3.13): 공개 예시 덱 18개(133장)에 `--keep-host`와 함께 돌려, 133장 모두 슬라이드가 보관돼 있던 그림 그대로이고 원래 파일과 다른 부분이 슬라이드·슬라이드 관계·콘텐츠 형식 목록뿐인 것, 3.5~3.6으로 만든 덱 3개와 Mac 제작 예제에서도 블록이 남지 않는 것, 뺀 파일에 블록을 다시 넣을 수 있는 것. 확인하지 못한 것: 이 사본을 실제 PowerPoint에서 여는 것(슬라이드의 모양은 블록을 넣기 전인 3.2 전의 파일과 같다).
 
 iframe이 든 장은 Windows용만 남는다. IE11용 페이지만 든 덱(오래된 classic 제작)은 그 페이지로 Mac용을 만든다. 공개 예시 덱 18개(133장)를 이렇게 바꿨다. Windows 숨은 쇼 시험에서는 133장 모두 LIVE였고 최저 59fps였다.
 

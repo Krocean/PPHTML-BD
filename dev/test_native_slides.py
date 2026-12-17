@@ -158,6 +158,101 @@ class NativeBlocks(unittest.TestCase):
             self.assertNotIn("ppt/webextensions/webextension4.xml", package.namelist())
 
 
+class BlocksOut(unittest.TestCase):
+    """remove_native_slides: the deck for the Windows host alone, for a PowerPoint that asks its add-in store for
+    the block and shows a message in place of the page."""
+
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.source = Path(work.name) / "original.pptm"
+        self.out = Path(work.name) / "with blocks.pptm"
+        self.plain = Path(work.name) / "windows only.pptm"
+        fixture(self.source)
+
+    def rewrite(self, edit):
+        with ZipFile(self.out) as package:
+            parts = {name: package.read(name) for name in package.namelist()}
+        edit(parts)
+        with ZipFile(self.out, "w") as package:
+            for name, value in parts.items():
+                package.writestr(name, value)
+
+    def test_the_picture_is_as_it_was_and_the_parts_of_the_block_are_gone(self):
+        native.add_native_slides(self.source, self.out, {1: "<p>A</p>", 2: "<p>B</p>"})
+        self.assertEqual(native.remove_native_slides(self.out, self.plain), 2)
+        with ZipFile(self.source) as src, ZipFile(self.plain) as package:
+            self.assertIsNone(package.testzip())
+            self.assertEqual(sorted(package.namelist()), sorted(src.namelist()))
+            for part in ("ppt/media/image1.png", "ppt/vbaProject.bin", "ppt/webextensions/webextension1.xml",
+                         "ppt/presentation.xml"):
+                self.assertEqual(src.read(part), package.read(part))
+            for i in (1, 2):
+                self.assertEqual(ET.canonicalize(package.read(f"ppt/slides/slide{i}.xml")),
+                                 ET.canonicalize(src.read(f"ppt/slides/slide{i}.xml")))
+                self.assertEqual(ET.canonicalize(package.read(f"ppt/slides/_rels/slide{i}.xml.rels")),
+                                 ET.canonicalize(src.read(f"ppt/slides/_rels/slide{i}.xml.rels")))
+            self.assertNotIn(b"webextension", package.read("[Content_Types].xml"))
+        # Nothing left to take out: the file is passed on as it is. And the blocks can go in again.
+        self.assertEqual(native.remove_native_slides(self.plain, self.plain), 0)
+        native.add_native_slides(self.plain, self.plain, {1: "<p>A</p>"})
+        with ZipFile(self.plain) as package:
+            self.assertIn("ppt/webextensions/webextension2.xml", package.namelist())
+
+    def test_a_block_that_two_slides_share_and_a_picture_only_the_block_used(self):
+        native.add_native_slides(self.source, self.out, {1: "<p>Original</p>"})
+
+        def edit(parts):
+            # A copied slide shares the block. PowerPoint writes a picture of its own for a block it saves.
+            parts["ppt/slides/slide1.xml"] = parts["ppt/slides/slide2.xml"]
+            parts["ppt/slides/_rels/slide1.xml.rels"] = parts["ppt/slides/_rels/slide2.xml.rels"]
+            parts["ppt/media/image9.png"] = b"the picture PowerPoint drew of the block"
+            parts["ppt/webextensions/_rels/webextension2.xml.rels"] = rels(
+                ("rId1", native.R + "/image", "../media/image9.png"))
+        self.rewrite(edit)
+        self.assertEqual(native.remove_native_slides(self.out, self.out), 2)
+        with ZipFile(self.out) as package:
+            names = package.namelist()
+            self.assertNotIn("ppt/webextensions/webextension2.xml", names)
+            self.assertNotIn("ppt/webextensions/_rels/webextension2.xml.rels", names)
+            self.assertNotIn("ppt/media/image9.png", names)
+            self.assertIn("ppt/media/image1.png", names)
+            for i in (1, 2):
+                slide = package.read(f"ppt/slides/slide{i}.xml")
+                self.assertNotIn(b"AlternateContent", slide)
+                self.assertEqual(len(ET.fromstring(slide).findall(f".//{{{native.P}}}pic")), 1)
+                self.assertNotIn(b"webextension", package.read(f"ppt/slides/_rels/slide{i}.xml.rels"))
+
+    def test_another_add_in_stays_and_a_prefix_of_the_wrapper_is_kept(self):
+        native.add_native_slides(self.source, self.out, {1: "<p>A</p>", 2: "<p>B</p>"})
+        a16 = "http://schemas.microsoft.com/office/drawing/2014/main"
+
+        def edit(parts):
+            # Slide 1 (slide2.xml, webextension2): an add-in from the Office Store, not a content block of ours.
+            web = parts["ppt/webextensions/webextension2.xml"]
+            parts["ppt/webextensions/webextension2.xml"] = web.replace(
+                b'id="fa000000210"', b'id="wa000000000"').replace(b'storeType="sdxcatalog"', b'storeType="OMEX"')
+            # Slide 2 (slide1.xml, webextension3): the picture uses a prefix that only its wrapper declares.
+            slide = parts["ppt/slides/slide1.xml"].decode("utf-8")
+            slide = slide.replace("<mc:AlternateContent ", f'<mc:AlternateContent xmlns:a16="{a16}" ', 1)
+            head, tail = slide.split("<mc:Fallback>")
+            tail = tail.replace('descr="Poster"/>', 'descr="Poster"><a16:creationId id="{1}"/></p:cNvPr>', 1)
+            parts["ppt/slides/slide1.xml"] = (head + "<mc:Fallback>" + tail).encode("utf-8")
+        self.rewrite(edit)
+        self.assertEqual(native.remove_native_slides(self.out, self.out), 1)
+        with ZipFile(self.out) as package:
+            names = package.namelist()
+            self.assertIn("ppt/webextensions/webextension2.xml", names)
+            self.assertNotIn("ppt/webextensions/webextension3.xml", names)
+            self.assertIn(b"AlternateContent", package.read("ppt/slides/slide2.xml"))
+            plain = ET.fromstring(package.read("ppt/slides/slide1.xml"))
+            self.assertIsNotNone(plain.find(f".//{{{native.P}}}pic//{{{a16}}}creationId"))
+            self.assertIsNone(plain.find(f".//{{{native.MC}}}AlternateContent"))
+            types = package.read("[Content_Types].xml")
+            self.assertIn(b"/ppt/webextensions/webextension2.xml", types)
+            self.assertNotIn(b"/ppt/webextensions/webextension3.xml", types)
+
+
 class BlockPages(unittest.TestCase):
     """The page inside a content block: the fit stage and the pptHtml shim."""
 

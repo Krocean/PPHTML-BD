@@ -311,6 +311,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\html2shape
 - 도구 막대는 오른쪽 아래 구석에 마우스를 가져가야 나온다는 것. 스크롤되는 장이 있으면 휠로 내려 본다는 것.
 - 이 PC 의 숨은 슬라이드 쇼와 Edge 에서 확인한 것과, 사용자 화면에서는 아직 아무도 눌러 보지 않았다는 것을 구분해서 말한다. Mac 에서의 동작은 이 PC 에서 확인할 수 없다는 것도.
 - Mac 용 블록이 빠졌으면(Python 없음, iframe 이 든 장, `-NoMac`) 그 파일이나 그 장은 Mac 에서 그림으로 보인다는 것.
+- Mac 용 블록이 든 파일을 Microsoft 365 대화형 콘텐츠가 없는 Windows PowerPoint 로 열면 HTML 자리에 추가 기능을 설치할 수 없다는 메시지가 나올 수 있다는 것. 매크로를 허용하고 쇼를 시작하면 실행부가 그 블록을 숨기고 페이지를 띄운다. 받는 사람이 모두 Windows 면 `-NoMac` 으로 만들거나 `upgrade_pptm.py --no-mac` 으로 블록을 뺀 사본을 준다.
   매끄러움도 같다: `smooth.ps1` 의 숫자는 숨은 쇼에서 잰 것이고, 실제 화면에서 끊기는지는 사용자가 보고 알려 줘야 안다.
 - 레퍼런스를 따랐다면: 무엇을 따랐고(색·글꼴·모양), 무엇을 바꿨는지(없는 글꼴의 대체), 가져오지 않은 것(로고·사진).
 - 대비용 사본이 없는 장이 있으면(`no fallback`): 아주 오래된 PC 에서는 그 장이 정지 그림이라는 것. 그런 곳에 보낼 것이면 웹 버전을 권한다.
@@ -353,6 +354,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬>\scripts\html2shape
   여러 장이 **연달아** `NOT LIVE` 이고 보고에 `visits in a row found no live page` 가 있으면 페이지 탓이 아니라 PC 가 너무 바쁜 것이다(브라우저 프로세스가 많고 남은 메모리가 적을 때 실제로 겪었다). 페이지를 고치지 말고, 다른 작업이 줄어든 뒤 같은 명령을 다시 돌린다.
   보고 끝의 `note: the deck grew by N slide(s) while slide N was tested …` 는 시험 동작이 페이지에게 새 슬라이드를 만들게 했다는 뜻이다(`pptHtml.addShapes(.., "new")`). 뒤의 장은 밀린 자리에서 시험했고 저장된 `.pptm` 은 늘지 않는다. 고칠 것은 없다.
 - 도중에 끊긴 실행(도구 제한 시간 등)은 도구용 Edge 를 닫지 못하고 남긴다. 스킬은 명령을 시작할 때 자기 작업 폴더의 것이고 한 시간이 넘은 것만 골라 스스로 정리하고 `note: N leftover Edge process(es) … were ended` 로 알린다(사용자의 Edge 는 건드리지 않는다).
+- 받은 사람의 Windows PowerPoint 가 HTML 자리에 "추가 기능을 설치할 수 없습니다" 같은 메시지를 보인다: 그 PowerPoint 가 Mac 용 블록을 불러오지 못한 것이다(`references/mac-powerpoint.md` "Windows와 Mac의 차이"). 파일은 멀쩡하다. `python3 scripts/upgrade_pptm.py --no-mac 덱.pptm -o 덱_Windows.pptm` 으로 블록을 뺀 사본을 만들어 준다.
 - Mac 용 블록이 안 들어간다(`Python 3.9 or later was not found`): Python 을 설치하거나 `PPTHTML_PYTHON` 에 python.exe 경로를 준 뒤 다시 빌드한다. 이미 만든 파일은 나중에 `upgrade_pptm.py --in-place` 로 더할 수 있다.
 - 페이지가 엉뚱한 크기로 그려진다: 불러올 때 잰 크기를 계속 쓰는 경우다. `resize` 나 `pptshow` 에서 다시 재게 한다.
 - `Edge cannot be used as the build tool`: 이 PC 에서 Edge 를 도구로 쓰지 못한 것이다. `-Engine auto` 에서는 기존 엔진용으로만 만들어지고(키트 방식으로 쓴 페이지는 그대로 빌드된다), `-Engine modern` 이면 종료 코드 3 으로 멈춘다.

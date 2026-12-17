@@ -49,7 +49,7 @@ With the skills command (Node.js 22.20 or later):
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts\html2ppt.ps1 -Job C:\work\mydeck\job.json
     python3 scripts/portable_pptm.py -o deck.pptm first.html second.html
 
-The last line builds on a Mac (or anywhere with Python 3.9+). Other scripts: `html2shapes.ps1` (HTML to editable shapes), `ppt2html.ps1` (PPT to HTML), `get-style.ps1` and `new-theme.ps1` (design from a reference), `check-html.ps1` (checks one page in seconds without PowerPoint), `upgrade_pptm.py` (adds the Mac copy to an older deck).
+The last line builds on a Mac (or anywhere with Python 3.9+). Other scripts: `html2shapes.ps1` (HTML to editable shapes), `ppt2html.ps1` (PPT to HTML), `get-style.ps1` and `new-theme.ps1` (design from a reference), `check-html.ps1` (checks one page in seconds without PowerPoint), `upgrade_pptm.py` (adds the Mac copy to an older deck; with `--no-mac` takes it out again, for a PowerPoint for Windows that shows an add-in message in place of the page).
 
 ## Where a built deck runs
 

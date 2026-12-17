@@ -244,6 +244,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smooth.ps1 -Job C:\w
 | AI 가 스킬을 모르는 것 같아요 | `SKILL.md` 가 이 위치에 있는지 봅니다. Claude Code 는 `%USERPROFILE%\.claude\skills\ppt-html\SKILL.md`, Codex·Gemini CLI 는 `%USERPROFILE%\.agents\skills\ppt-html\SKILL.md`(Mac 은 `~/.claude/skills/ppt-html/SKILL.md`, `~/.agents/skills/ppt-html/SKILL.md`). 그다음 그 AI 를 다시 시작합니다. |
 | 예전에 만든 pptm이 Mac에서 그림으로만 보여요 | Mac용 블록이 없는 파일입니다(3.2 전에 만들었거나, 만든 PC에 Python이 없었던 경우). `python3 scripts/upgrade_pptm.py --in-place 발표.pptm`(Windows: `py -3 scripts\upgrade_pptm.py --in-place 발표.pptm`)으로 바꾸면 Mac에서도 움직입니다. [안내](references/mac-powerpoint.md#예전에-만든-pptm을-양쪽용으로-바꾸기) |
 | Mac 공유본의 HTML 장이 그림으로만 보여요 | Microsoft 365용 PowerPoint의 청중용 슬라이드 쇼 화면에서 확인하세요. 예제에서는 왼쪽 방향키로 돌아가 기본 단추로 두 기준안을 비교할 수 있습니다. |
+| Windows에서 HTML 자리에 "추가 기능을 설치할 수 없습니다" 같은 메시지가 나와요 | 파일이 깨진 것이 아닙니다. Mac·Microsoft 365용으로 함께 넣은 대화형 블록을 그 PowerPoint가 불러오지 못한 것입니다(Microsoft 365 대화형 콘텐츠가 없는 판, 추가 기능을 막은 조직). 메시지를 닫고, 노란 줄의 **[콘텐츠 사용]** 을 누른 뒤 슬라이드 쇼(F5)를 시작하세요. 쇼에서는 매크로가 그 블록을 숨기고 페이지를 띄웁니다. 메시지가 아예 없는 파일을 보내려면 `python3 scripts/upgrade_pptm.py --no-mac 발표.pptm -o 발표_Windows.pptm`으로 블록을 뺀 Windows 전용 사본을 만듭니다(그 사본은 Mac에서 그림으로 보입니다). [안내](references/mac-powerpoint.md#블록을-빼서-windows-전용으로-만들기) |
 | Windows에서 HTML이 안 움직여요 | 슬라이드 쇼인지, 파일의 매크로가 허용됐는지 확인하세요. 조직이 매크로를 막는 PC에서는 대화형 콘텐츠를 지원하는 Microsoft 365 PowerPoint라면 그대로 움직이고(제작 PC에 Python이 있었을 때), 아니면 웹 버전을 쓰세요. |
 | 그래도 안 돼요 | [이슈](https://github.com/Krocean/PPHTML-BD/issues) → "PC 실행 결과"에 점검 결과를 붙여 주세요. AI 에게 "ppt-html 스킬로 전체 점검해 줘"라고 하면 나옵니다. 사용자 이름·경로는 지워 주세요. |
 

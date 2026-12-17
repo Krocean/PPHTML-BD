@@ -100,6 +100,43 @@ class UpgradeTests(unittest.TestCase):
             self.assertEqual(len([n for n in deck.namelist() if re.match(r'ppt/webextensions/webextension\d+\.xml$', n)]), 2)
             self.assertEqual(deck.read('ppt/slides/slide2.xml').decode('utf-8').count('<mc:AlternateContent'), 1)
 
+    def test_no_mac_takes_the_blocks_out_and_they_can_go_in_again(self):
+        def blocks(path):
+            with ZipFile(path) as deck:
+                self.assertIsNone(deck.testzip())
+                text = b''.join(deck.read(n) for n in deck.namelist() if n.endswith(('.xml', '.rels')))
+                return (len([n for n in deck.namelist() if n.startswith('ppt/webextensions/')]),
+                        text.count(b'<mc:AlternateContent'), text.count(b'fa000000210'), deck.read('ppt/vbaProject.bin'))
+        self.assertEqual(blocks(self.deck)[:2], (4, 2))
+        # --keep-host: only the blocks go, the host in the deck stays as it is.
+        kept = self.root / 'kept.pptm'
+        windows_only(self.deck, kept)
+        native_slides.add_native_slides(kept, kept, {2: '<p>live</p>', 3: '<p>frame</p>'})
+        plain = self.root / 'windows.pptm'
+        notes = []
+        self.assertEqual(upgrade.upgrade(kept, plain, refresh_host=False, notes=notes.append, mac=False), 2)
+        self.assertEqual(blocks(plain)[:3], (0, 0, 0))
+        self.assertEqual(blocks(plain)[3], b'an older VBA project')
+        self.assertEqual(notes, [])
+        with ZipFile(plain) as deck, ZipFile(self.old) as old:
+            # The same slides as a build for Windows alone: a plain picture that starts the host.
+            for n in (1, 2, 3):
+                self.assertEqual(deck.read(f'ppt/slides/slide{n}.xml'), old.read(f'ppt/slides/slide{n}.xml'))
+                self.assertIn(b'name="htmlArea"', deck.read(f'ppt/slides/slide{n}.xml'))
+        # With the current host (the default), from the command line, in place; a second run finds nothing.
+        copy = self.root / 'copy.pptm'
+        copy.write_bytes(self.deck.read_bytes())
+        for line in (b'2 page(s) for Windows only', b'nothing to take out'):
+            run = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'upgrade_pptm.py'), '--no-mac', '--in-place',
+                                  str(copy)], capture_output=True, check=False)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertIn(line, run.stdout)
+            self.assertEqual(blocks(copy)[:3], (0, 0, 0))
+            self.assertEqual(blocks(copy)[3], (ROOT / 'assets' / 'vbaProject.bin').read_bytes())
+        # The deck for Windows alone is a deck the upgrade takes: the copy for a Mac goes in again.
+        self.assertEqual(upgrade.upgrade(plain, self.root / 'both.pptm', notes=notes.append), 2)
+        self.assertEqual(blocks(self.root / 'both.pptm')[:2], (4, 2))
+
     def test_harness_helpers_and_the_command_line(self):
         doc = '<head>' + build.XUA + build.HEAD_OPEN + 'x' + build.HEAD_CLOSE + '<p>a' + build.TAIL_OPEN + 'y' + build.TAIL_CLOSE
         self.assertEqual(upgrade.strip_harness(doc), '<head><p>a')
