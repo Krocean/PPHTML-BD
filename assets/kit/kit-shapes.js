@@ -1,1621 +1,1020 @@
-/* ppt-html design kit - the page reader. Describes the page as the browser has laid it out - every box, text,
-   picture and table with its place, colours and fonts - as a list of elements that are drawn as ordinary
-   PowerPoint shapes (scripts/shapes.py; references/shapes.md has the format of the list).
+/* ppt-html design kit - the page reader. Describes the page as the browser has laid it out - every box, text, picture and
+   table with its place, colours and fonts - as a list of elements that are drawn as ordinary PowerPoint shapes
+   (scripts/shapes.py; references/shapes.md has the format of the list).
 
-   The builder reads the page with it by itself; a page needs this file only to turn itself into shapes during
-   the slide show (load it after kit.js):
+   The builder reads the page with it by itself; a page needs this file only to turn itself into shapes during the slide
+   show (load it after kit.js):
      PH.toShapes()                  the page as shapes on a new slide right after its own
      PH.toShapes({ to: 3 })         ... on slide 3 ({ to: "here" }: on its own slide, over the live page)
      PHShapes.walk(options)         only the description (an object: { w, h, bg, items: [...] })
 
-   What PowerPoint has a shape for becomes a shape: a box with a colour or a straight gradient, a border, round
-   corners, a shadow; text with its fonts, sizes, colours and line breaks; pictures; lines; tables. What it has
-   none for (a round gradient, a background picture, blur, glass, a filter, a canvas, a video) is cut out of
-   the browser's own picture of the page when there is one (shapes.py takes them), so it looks the same;
-   the text on top of it stays text.
- */
-(function (window, document) {
+   What PowerPoint has a shape for becomes a shape: a box with a colour or a straight gradient, a border, round corners, a
+   shadow; text with its fonts, sizes, colours and line breaks; pictures; lines; tables. What it has none for (a round
+   gradient, a background picture, blur, glass, a filter, a canvas, a video) is cut out of the browser's own picture of the
+   page when there is one (shapes.py takes them), so it looks the same; the text on top of it stays text. */
+(() => {
   "use strict";
-  if (window.PHShapes && window.PHShapes.version) { return; }
-  var S = window.PHShapes = { version: 1, last: null };
-  var XHTML = "http://www.w3.org/1999/xhtml", SVGNS = "http://www.w3.org/2000/svg";
-  /* what belongs to the slide show, not to the slide */
-  var UI = ".ph-dock,.ph-progress,.ph-shade,.ph-picker,.ph-editbar,.ph-pen,.ph-hint,.ph-ring,.ph-nav,[data-noshape],[data-shape=skip]";
-  var SKIP = { script: 1, style: 1, noscript: 1, template: 1, head: 1, meta: 1, link: 1, title: 1, base: 1, wbr: 1, datalist: 1, source: 1, track: 1, param: 1, map: 1, area: 1, option: 1, optgroup: 1 };
-  var EMBED = { canvas: 1, video: 1, iframe: 1, object: 1, embed: 1, progress: 1, meter: 1, audio: 1 };
-  var REPLACED = { img: 1, canvas: 1, video: 1, iframe: 1, object: 1, embed: 1, input: 1, textarea: 1, select: 1, button: 1, progress: 1, meter: 1, audio: 1, br: 1, hr: 1 };
-  var NOPSEUDO = { img: 1, canvas: 1, video: 1, iframe: 1, object: 1, embed: 1, input: 1, textarea: 1, select: 1, br: 1, hr: 1, progress: 1, meter: 1, audio: 1, svg: 1 };
-  var W = 0, H = 0, opts = {}, pics = {}, notes = null, c2d = null, installed = null, bodyBgUsed = false, styleMemo = null;
-  var colorMemo = {}, sigMemo = {}, fontMemo = {}, metricMemo = {}, hasMemo = {}, wedge;
+  if (window.PHShapes) return;
+  const S = window.PHShapes = { version: 1, last: null }, doc = document, XHTML = "http://www.w3.org/1999/xhtml", SVGNS = "http://www.w3.org/2000/svg";
+  // what belongs to the slide show, not to the slide
+  const UI = ".ph-dock,.ph-progress,.ph-shade,.ph-picker,.ph-editbar,.ph-pen,.ph-hint,.ph-ring,.ph-nav,[data-noshape],[data-shape=skip]";
+  const words = s => new Set(s.split(" ")), SKIP = words("script style noscript template head meta link title base wbr datalist source track param map area option optgroup"),
+    FIELD = words("input textarea select"), EMBED = words("canvas video iframe object embed progress meter audio"), NOPSEUDO = new Set([...FIELD, ...EMBED, "img", "br", "hr", "svg"]), REPLACED = new Set([...FIELD, ...EMBED, "img", "br", "hr", "button"]);
+  let W = 0, H = 0, opts = {}, pics = {}, notes = null, c2d = null, wedge = null, installed = null, bodyBgUsed = false, styles = null, reading = null;
 
-  /* ---------------------------------------------------------------- small helpers */
-  function R(v) { return Math.round(v * 100) / 100; }
-  function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
-  function note(k) { notes.skipped[k] = (notes.skipped[k] || 0) + 1; }
-  function ctx2d() {
-    if (!c2d) { var cv = document.createElement("canvas"); cv.width = 64; cv.height = 64; c2d = cv.getContext("2d", { willReadFrequently: true }); }
-    return c2d;
-  }
-  function hex2(n) { n = Math.max(0, Math.min(255, Math.round(n))); return (n < 16 ? "0" : "") + n.toString(16); }
-  /* a colour as the browser gives it -> { c: "#rrggbb", o: opacity }, or null when nothing would be seen */
-  function color(str) {
-    var hit, m, r, g, b, a = 1, c, d;
-    if (!str || str === "transparent" || str === "none") { return null; }
-    hit = colorMemo[str];
-    if (hit !== undefined) { return hit; }
-    m = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,\/]\s*([\d.]+%?))?\s*\)$/.exec(str);
-    if (m) {
-      r = +m[1]; g = +m[2]; b = +m[3];
-      if (m[4]) { a = m[4].charAt(m[4].length - 1) === "%" ? parseFloat(m[4]) / 100 : +m[4]; }
-    } else {
-      c = ctx2d(); c.clearRect(0, 0, 1, 1); c.fillStyle = "rgba(0,0,0,0)"; c.fillStyle = str; c.fillRect(0, 0, 1, 1);
-      d = c.getImageData(0, 0, 1, 1).data; r = d[0]; g = d[1]; b = d[2]; a = d[3] / 255;
+  // ---- small helpers. A rectangle is { x, y, w, h }.
+  const { abs, atan2, ceil, cos, floor, hypot, max, min, PI, round, sin, sqrt } = Math, SIDES = ["Top", "Right", "Bottom", "Left"];
+  const R = v => round(v * 100) / 100, num = v => parseFloat(v) || 0, own = v => !!v && v !== "none", last = list => list[list.length - 1];
+  const note = what => { notes.skipped[what] = (notes.skipped[what] || 0) + 1; };
+  const lasting = new Map(), once = (memo, key, make) => { if (!memo.has(key)) memo.set(key, make()); return memo.get(key); };
+  const rect = q => ({ x: q.left, y: q.top, w: q.width, h: q.height }), at = r => ({ x: R(r.x), y: R(r.y), w: R(r.w), h: R(r.h) }), room = c => ({ x: c.x1, y: c.y1, w: c.x2 - c.x1, h: c.y2 - c.y1 });
+  const dim = (it, key, o) => { if (o < 0.995) it[key] = R(o); return it; };
+  const canvas = () => c2d = c2d || Object.assign(doc.createElement("canvas"), { width: 64, height: 64 }).getContext("2d", { willReadFrequently: true });
+  // a colour as the browser gives it -> { c: "#rrggbb", o: opacity }, or null when nothing would be seen
+  const color = str => !own(str) ? null : once(lasting, "color " + str, () => {
+    const m = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/.exec(str);
+    let [, r, g, b, a = 1] = m || [];
+    if (!m) {
+      const c = canvas(); c.clearRect(0, 0, 1, 1); c.fillStyle = "#0000"; c.fillStyle = str; c.fillRect(0, 0, 1, 1);
+      [r, g, b, a] = c.getImageData(0, 0, 1, 1).data; a /= 255;
     }
-    hit = a < 0.004 ? null : { c: "#" + hex2(r) + hex2(g) + hex2(b), o: R(a) };
-    colorMemo[str] = hit;
-    return hit;
-  }
-  /* "a, f(b, c), d" -> ["a", "f(b, c)", "d"] */
-  function splitTop(str, sep) {
-    var out = [], depth = 0, q = "", cur = "", i, ch;
-    sep = sep || ",";
-    for (i = 0; i < str.length; i++) {
-      ch = str.charAt(i);
-      if (q) { cur += ch; if (ch === q && str.charAt(i - 1) !== "\\") { q = ""; } continue; }
-      if (ch === '"' || ch === "'") { q = ch; cur += ch; continue; }
-      if (ch === "(") { depth++; } else if (ch === ")") { depth--; }
-      if (ch === sep && depth === 0) { out.push(cur.replace(/^\s+|\s+$/g, "")); cur = ""; } else { cur += ch; }
+    return a < 0.004 ? null : { c: "#" + [r, g, b].map(v => max(0, min(255, round(v))).toString(16).padStart(2, "0")).join(""), o: R(a) };
+  });
+  // "a, f(b, c), d" -> ["a", "f(b, c)", "d"]
+  function split(str) {
+    const out = [""]; let depth = 0;
+    for (const bit of str.match(/"(?:\\.|[^"\\])*"|[(),]|[^(),"]+/g) || []) {
+      depth += (bit === "(") - (bit === ")");
+      if (bit === "," && !depth) out.push(""); else out[out.length - 1] += bit;
     }
-    cur = cur.replace(/^\s+|\s+$/g, "");
-    if (cur) { out.push(cur); }
-    return out;
+    return out.map(s => s.trim()).filter(Boolean);
   }
   function inter(a, b) {
-    var x1 = Math.max(a.x, b.x), y1 = Math.max(a.y, b.y), x2 = Math.min(a.x + a.w, b.x + b.w), y2 = Math.min(a.y + a.h, b.y + b.h);
-    return x2 - x1 > 0.3 && y2 - y1 > 0.3 ? { x: x1, y: y1, w: x2 - x1, h: y2 - y1 } : null;
+    const x = max(a.x, b.x), y = max(a.y, b.y), w = min(a.x + a.w, b.x + b.w) - x, h = min(a.y + a.h, b.y + b.h) - y;
+    return w > 0.3 && h > 0.3 ? { x, y, w, h } : null;
   }
-  /* where a rectangle lies in what the content is clipped to: 0 inside, 1 partly, 2 outside */
-  function clipState(x, y, w, h, clip) {
-    var r, dx, dy, k, cx = [0, 0, 0, 0], cy = [0, 0, 0, 0];
-    if (!clip) { return 0; }
-    if (x >= clip.x2 - 0.3 || y >= clip.y2 - 0.3 || x + w <= clip.x1 + 0.3 || y + h <= clip.y1 + 0.3) { return 2; }
-    if (x < clip.x1 - 0.6 || y < clip.y1 - 0.6 || x + w > clip.x2 + 0.6 || y + h > clip.y2 + 0.6) { return 1; }
-    if (clip.rr) {
-      cx = [x - clip.bx1, clip.bx2 - (x + w), clip.bx2 - (x + w), x - clip.bx1];
-      cy = [y - clip.by1, y - clip.by1, clip.by2 - (y + h), clip.by2 - (y + h)];
-      for (k = 0; k < 4; k++) {
-        r = clip.rr[k]; dx = cx[k]; dy = cy[k];
-        if (r > 0.6 && dx < r && dy < r && (r - dx) * (r - dx) + (r - dy) * (r - dy) > r * r + 1) { return 1; }
-      }
-    }
-    return 0;
+  // where a rectangle lies in what the content is clipped to: 0 inside, 1 partly, 2 outside
+  function clipped({ x, y, w, h }, clip) {
+    if (x >= clip.x2 - 0.3 || y >= clip.y2 - 0.3 || x + w <= clip.x1 + 0.3 || y + h <= clip.y1 + 0.3) return 2;
+    if (x < clip.x1 - 0.6 || y < clip.y1 - 0.6 || x + w > clip.x2 + 0.6 || y + h > clip.y2 + 0.6) return 1;
+    const l = x - clip.bx1, t = y - clip.by1, r = clip.bx2 - x - w, b = clip.by2 - y - h;
+    return clip.rr && [[l, t], [r, t], [r, b], [l, b]].some(([dx, dy], k) => dx < clip.rr[k] && dy < clip.rr[k] && clip.rr[k] > 0.6 && (clip.rr[k] - dx) ** 2 + (clip.rr[k] - dy) ** 2 > clip.rr[k] ** 2 + 1) ? 1 : 0;
   }
 
-  /* ---------------------------------------------------------------- fonts */
-  var GENERIC = { "serif": 1, "sans-serif": 1, "monospace": 1, "cursive": 1, "fantasy": 1, "system-ui": 1, "ui-sans-serif": 1, "ui-serif": 1, "ui-monospace": 1, "ui-rounded": 1, "-apple-system": 1, "blinkmacsystemfont": 1, "emoji": 1, "math": 1, "fangsong": 1 };
-  var CAND = ["Arial", "Malgun Gothic", "Segoe UI", "Times New Roman", "Batang", "Gulim", "Dotum", "Consolas", "Courier New", "Georgia", "Verdana", "Tahoma", "Calibri", "Cambria", "Gungsuh", "Microsoft YaHei", "Yu Gothic", "Meiryo", "MS Gothic", "SimSun", "Trebuchet MS", "Impact"];
-  var BOTH = /^(arial|georgia|tahoma|times new roman|trebuchet ms|verdana|courier new)$/i;     // Windows and macOS have these, whatever this computer has
-  function families(list) {
-    var p = splitTop(list || ""), i, out = [];
-    for (i = 0; i < p.length; i++) { p[i] = p[i].replace(/^["']|["']$/g, ""); if (p[i]) { out.push(p[i]); } }
-    return out;
-  }
-  /* how a font draws a sample (a number that differs when the drawing differs) */
-  function sig(font, sample) {
-    var key = font + "|" + sample, v = sigMemo[key], c, d, i, h = 7;
-    if (v !== undefined) { return v; }
-    c = ctx2d(); c.clearRect(0, 0, 64, 64); c.font = "30px " + font; c.fillStyle = "#000"; c.textBaseline = "alphabetic"; c.fillText(sample, 2, 42);
-    d = c.getImageData(0, 0, 64, 64).data;
-    for (i = 3; i < d.length; i += 4) { if (d[i]) { h = (h * 31 + d[i] * 7 + i) | 0; } }
-    v = sigMemo[key] = h + ":" + Math.round(c.measureText(sample).width * 10);
-    return v;
-  }
-  /* Does the font itself draw the sample (a font of a page may have no more than the letters of the page)? Behind it
-     stands a font with one wedge for every letter. */
-  function has(name, sample) {
-    var key = name + "|" + sample;
+  // ---- fonts
+  const GENERIC = words("serif sans-serif monospace cursive fantasy system-ui ui-sans-serif ui-serif ui-monospace ui-rounded -apple-system blinkmacsystemfont emoji math fangsong");
+  const CAND = "Arial,Malgun Gothic,Segoe UI,Times New Roman,Batang,Gulim,Dotum,Consolas,Courier New,Georgia,Verdana,Tahoma,Calibri,Cambria,Gungsuh,Microsoft YaHei,Yu Gothic,Meiryo,MS Gothic,SimSun,Trebuchet MS,Impact".split(",");
+  const BOTH = /^(arial|georgia|tahoma|times new roman|trebuchet ms|verdana|courier new)$/i;        // Windows and macOS have these, whatever this computer has
+  const CJK = "\\u1100-\\u11ff\\u2e80-\\u9fff\\uac00-\\ud7af\\uf900-\\ufaff\\uff00-\\uffef", ONE = new RegExp(`[${CJK}]`), KINDS = new RegExp(`[${CJK}]+|[^${CJK}]+`, "g");
+  // the first letter of East Asia in a text, a Korean one if there is any; "" without
+  const cjkOf = s => (/[\uac00-\ud7af]/.exec(s) || ONE.exec(s) || [""])[0];
+  // how a font draws a sample (another value when the drawing differs)
+  const sig = (font, sample) => once(lasting, `sig ${font}|${sample}`, () => {
+    const c = canvas(); c.clearRect(0, 0, 64, 64); c.font = "30px " + font; c.fillStyle = "#000"; c.textBaseline = "alphabetic"; c.fillText(sample, 2, 42);
+    return c.getImageData(0, 0, 64, 64).data.reduce((h, v, i) => i % 4 === 3 && v ? h * 31 + v * 7 + i | 0 : h, 7) + ":" + round(c.measureText(sample).width * 10);
+  });
+  // Does the font itself draw the sample (a font of a page may have no more than the letters of the page)? Behind it stands a
+  // font with one wedge for every letter.
+  const has = (name, sample) => once(lasting, `has ${name}|${sample}`, () => {
     if (!wedge) {
-      wedge = new FontFace("ph-wedge", Uint8Array.from(atob("d09GMgABAAAAAADsAAoAAAAAAhwAAACmAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAKAoYNgE2AiQDCAsGAAQgBSIHIBuBAfifBU5ZFv8Trih6x2biHE0RjOfrr95zu/+ygu0+oL8CtANGLD7lqYBIAhJ+sAGnWSgRLHZyDpe3xFfeOtiA44kGkMQW5HGFG4EILtjAos4j35YWcKAnCrcxfLuBaDscHMEJENzUGAgosEDQWAEWgHTWX2aagSD8/LP2T/cf/K5XlalntAKh54E8455JAACViTwjKC2gAABQLloWW1Gckv70oQE="), function (c) { return c.charCodeAt(0); }));
-      document.fonts.add(wedge);
+      wedge = new FontFace("ph-wedge", Uint8Array.from(atob("d09GMgABAAAAAADsAAoAAAAAAhwAAACmAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAKAoYNgE2AiQDCAsGAAQgBSIHIBuBAfifBU5ZFv8Trih6x2biHE0RjOfrr95zu/+ygu0+oL8CtANGLD7lqYBIAhJ+sAGnWSgRLHZyDpe3xFfeOtiA44kGkMQW5HGFG4EILtjAos4j35YWcKAnCrcxfLuBaDscHMEJENzUGAgosEDQWAEWgHTWX2aagSD8/LP2T/cf/K5XlalntAKh54E8455JAACViTwjKC2gAABQLloWW1Gckv70oQE="), c => c.charCodeAt(0)));
+      doc.fonts.add(wedge);
     }
-    if (hasMemo[key] === undefined) { hasMemo[key] = sig('"' + name.replace(/"/g, "") + '","ph-wedge"', sample) !== sig('"ph-wedge"', sample); }
-    return hasMemo[key];
-  }
-  /* the font behind a general name ("sans-serif") */
+    return sig(`"${name.replace(/"/g, "")}","ph-wedge"`, sample) !== sig('"ph-wedge"', sample);
+  });
+  // the font behind a general name ("sans-serif")
   function generic(name, cjk) {
-    var sample = cjk || "Rg", want = sig(name, sample), i;
-    for (i = 0; i < CAND.length; i++) { if (has(CAND[i], sample) && sig('"' + CAND[i] + '"', sample) === want) { return CAND[i]; } }
-    return cjk ? (/serif$/.test(name) && !/sans/.test(name) ? "Batang" : "Malgun Gothic") : /mono/.test(name) ? "Courier New" : /serif$/.test(name) && !/sans/.test(name) ? "Times New Roman" : "Arial";
+    const sample = cjk || "Rg", serif = /serif$/.test(name) && !/sans/.test(name);
+    return CAND.find(n => has(n, sample) && sig(`"${n}"`, sample) === sig(name, sample)) || (cjk ? serif ? "Batang" : "Malgun Gothic" : /mono/.test(name) ? "Courier New" : serif ? "Times New Roman" : "Arial");
   }
-  function onPc(name) { return !installed || !!installed[name.toLowerCase()]; }
-  /* PowerPoint knows "bold" and nothing else; the other weights of a family are fonts of their own there
-     ("Segoe UI Semibold", "Pretendard ExtraBold"). The browser takes them for font-weight 600, 800 ... */
-  var FACES = { 100: ["thin", "extralight", "ultralight", "light"], 200: ["extralight", "ultralight", "light", "thin"], 300: ["light", "semilight", "demilight"], 350: ["semilight", "demilight", "light"],
-    500: ["medium"], 600: ["semibold", "demibold"], 800: ["extrabold", "ultrabold", "black", "heavy"], 900: ["black", "heavy", "extrabold", "ultrabold"] };
-  function weightClass(w) { return w < 150 ? 100 : (w < 250 ? 200 : (w < 325 ? 300 : (w < 375 ? 350 : (w < 450 ? 400 : (w < 550 ? 500 : (w < 650 ? 600 : (w < 750 ? 700 : (w < 850 ? 800 : 900)))))))); }
+  // PowerPoint knows "bold" and nothing else; the other weights of a family are fonts of their own there ("Segoe UI Semibold",
+  // "Pretendard ExtraBold"). The browser takes them for font-weight 600, 800 ...
+  const FACES = { 100: "thin extralight ultralight light", 200: "extralight ultralight light thin", 300: "light semilight demilight", 350: "semilight demilight light",
+    500: "medium", 600: "semibold demibold", 800: "extrabold ultrabold black heavy", 900: "black heavy extrabold ultrabold" };
   function face(name, w) {
-    var list = FACES[w], i, low = name.toLowerCase(), hit;
-    if (/(semibold|demibold|extrabold|ultrabold|black|heavy)$/i.test(name)) { return { n: name, b: false }; }
-    if (installed && list) { for (i = 0; i < list.length; i++) { hit = installed[low + " " + list[i]]; if (hit) { return { n: typeof hit === "string" ? hit : name + " " + list[i], b: false }; } } }
-    return { n: name, b: w >= 600 };
+    if (/((semi|demi|extra|ultra)bold|black|heavy)$/i.test(name)) return { n: name, b: false };
+    const cut = installed && FACES[w] && FACES[w].split(" ").map(f => installed.get(name.toLowerCase() + " " + f)).find(Boolean);
+    return cut ? { n: cut, b: false } : { n: name, b: w >= 600 };
   }
-  /* the fonts PowerPoint is to use for a font list of the page: f (Latin and everything else), fe (Korean,
-     Japanese, Chinese - when the text has such letters, cjk being one of them, and it is another font) */
+  // The fonts PowerPoint is to use for a font list of the page: f (Latin and everything else), fe (Korean, Japanese, Chinese -
+  // when the text has such letters, cjk being one of them, and it is another font).
   function fontFor(list, cjk, weight) {
-    var wc = weightClass(weight || 400), key = list + "|" + cjk + wc, v = fontMemo[key], fams, i, n, low, f = "", fe = "", miss = "", a, e;
-    if (v) { return v; }
-    fams = families(list);
-    for (i = 0; i < fams.length; i++) {
-      n = fams[i]; low = n.toLowerCase();
-      if (GENERIC[low]) {
-        if (!f) { f = generic(low, ""); }
-        if (cjk && !fe) { fe = generic(low, cjk); }
-        break;
+    const w = weight >= 325 && weight < 375 ? 350 : max(100, min(900, round(weight / 100) * 100));
+    return once(reading, `${list}|${cjk}${w}`, () => {
+      let f = "", fe = "", miss = "";
+      for (const n of split(list).map(s => s.replace(/^"|"$/g, ""))) {
+        const low = n.toLowerCase(), here = !installed || installed.has(low);
+        if (GENERIC.has(low)) { f = f || generic(low, ""); fe = fe || cjk && generic(low, cjk); break; }
+        if (!f && (has(n, "Rg") || BOTH.test(n))) { if (here) f = n; else miss = miss || n; }
+        if (cjk && !fe && has(n, cjk)) { if (here) fe = n; else miss = miss || n; }
+        if (f && (!cjk || fe)) break;
       }
-      if (!f && (has(n, "Rg") || BOTH.test(n))) { if (onPc(n)) { f = n; } else if (!miss) { miss = n; } }
-      if (cjk && !fe && has(n, cjk)) { if (onPc(n)) { fe = n; } else if (!miss) { miss = n; } }
-      if (f && (!cjk || fe)) { break; }
-    }
-    if (!f) { f = fe || "Arial"; }
-    if (cjk && !fe) { fe = has(f, cjk) ? f : "Malgun Gothic"; }
-    if (miss) { notes.missing[miss] = f; }
-    a = face(f, wc); e = fe ? face(fe, wc) : null;
-    notes.fonts[a.n] = 1;
-    if (e) { notes.fonts[e.n] = 1; }
-    v = fontMemo[key] = { f: a.n, b: a.b, fe: e && e.n !== a.n ? e.n : "", be: e ? e.b : a.b };
-    return v;
+      f = f || fe || "Arial";
+      if (cjk && !fe) fe = has(f, cjk) ? f : "Malgun Gothic";
+      if (miss) notes.missing[miss] = f;
+      const a = face(f, w), e = fe ? face(fe, w) : a;
+      notes.fonts[a.n] = notes.fonts[e.n] = 1;
+      return { f: a.n, b: a.b, fe: e.n !== a.n ? e.n : "", be: e.b };
+    });
   }
-  /* height of a font above and below the baseline (px at its size) */
+  // height of a font above and below the baseline, width of its space (px at its size)
   function metrics(cs) {
-    var key = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily, m = metricMemo[key], c, t, z;
-    if (!m) {
-      c = ctx2d(); c.font = key; t = c.measureText("Hg"); z = num(cs.fontSize);
-      m = metricMemo[key] = { a: t.fontBoundingBoxAscent || z * 0.9, d: t.fontBoundingBoxDescent || z * 0.22, sp: c.measureText(" ").width };
-    }
-    return m;
+    const font = [cs.fontStyle, cs.fontWeight, cs.fontSize, cs.fontFamily].join(" ");
+    return once(lasting, "metrics " + font, () => {
+      const c = canvas(); c.font = font;
+      const t = c.measureText("Hg");
+      return { a: t.fontBoundingBoxAscent, d: t.fontBoundingBoxDescent, sp: c.measureText(" ").width };
+    });
   }
-  /* Pixels of the screen to a px of the page. (The reader sizes no canvas by it: it only rounds as the browser does.) */
-  function screenPx() { return window.devicePixelRatio || 1; }
-  /* The browser lays fonts out in whole pixels of the screen: the height of a font above the baseline, in px of the page. */
-  function ascent(m) { var z = screenPx(); return Math.round(m.a * z) / z; }
-  /* the first letter of East Asia in a text, a Korean one if there is any; "" without */
-  function hasCjk(s) { return (/[\uac00-\ud7af]/.exec(s) || /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/.exec(s) || [""])[0]; }
+  // The browser lays fonts out in whole pixels of the screen: the height of a font above the baseline, in px of the page.
+  const ascent = m => round(m.a * devicePixelRatio) / devicePixelRatio, share = m => round(m.a / (m.a + m.d) * 1000) / 1000;
 
-  /* ---------------------------------------------------------------- what a box shows */
-  /* corner radii -> px on the page: r [top left, top right, bottom right, bottom left] */
+  // ---- what a box shows
+  // the corners of a box -> r (px on the page) [top left, top right, bottom right, bottom left]
   function radii(cs, w, h, sc) {
-    var names = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"], x = [], y = [], i, p, f = 1, out = { r: [0, 0, 0, 0], any: false, ellipse: false, same: true }, lw = w / sc, lh = h / sc, all = true;
-    function len(tok, base) { return /%$/.test(tok) ? parseFloat(tok) / 100 * base : num(tok); }
-    for (i = 0; i < 4; i++) {
-      p = String(cs[names[i]] || "0").split(" ");
-      x[i] = len(p[0], lw); y[i] = p.length > 1 ? len(p[1], lh) : len(p[0], /%$/.test(p[0]) ? lh : 1e9);
-      if (p.length < 2 && !/%$/.test(p[0])) { y[i] = x[i]; }
-    }
-    function fit(a, b, side) { if (a + b > side && a + b > 0) { f = Math.min(f, side / (a + b)); } }
-    fit(x[0], x[1], lw); fit(x[3], x[2], lw); fit(y[0], y[3], lh); fit(y[1], y[2], lh);
-    for (i = 0; i < 4; i++) {
-      x[i] *= f * sc; y[i] *= f * sc;
-      out.r[i] = R(Math.min(x[i], y[i]));
-      if (out.r[i] > 0.4) { out.any = true; }
-      if (Math.abs(out.r[i] - out.r[0]) > 0.6) { out.same = false; }
-      if (x[i] < w / 2 - 0.6 || y[i] < h / 2 - 0.6) { all = false; }
-    }
-    out.ellipse = all && out.any;
-    return out;
+    const lw = w / sc, lh = h / sc, len = (v, base) => v.endsWith("%") ? parseFloat(v) / 100 * base : num(v);
+    let xy = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map(n => { const [a, b = a] = cs[`border${n}Radius`].split(" "); return [len(a, lw), len(b, lh)]; });
+    const f = sc * min(1, ...[[0, 1, lw, 0], [3, 2, lw, 0], [0, 3, lh, 1], [1, 2, lh, 1]].map(([a, b, side, k]) => side / (xy[a][k] + xy[b][k] || 1e-9)));
+    xy = xy.map(([x, y]) => [x * f, y * f]);
+    const r = xy.map(([x, y]) => R(min(x, y))), any = r.some(v => v > 0.4);
+    return { r, any, same: r.every(v => abs(v - r[0]) <= 0.6), ellipse: any && xy.every(([x, y]) => x >= w / 2 - 0.6 && y >= h / 2 - 0.6) };
   }
-  /* "rgba(0, 0, 0, 0.3) 0px 10px 30px 0px, ... inset" -> [ { c, o, x, y, b, s, inset } ] */
-  function shadows(str) {
-    var out = [], parts, i, p, k, col, nums, m;
-    if (!str || str === "none") { return out; }
-    parts = splitTop(str);
-    for (i = 0; i < parts.length; i++) {
-      p = parts[i]; k = p.lastIndexOf(")");
-      col = k >= 0 ? color(p.slice(0, k + 1)) : null;
-      nums = []; m = (k >= 0 ? p.slice(k + 1) : p).match(/-?[\d.]+px/g) || [];
-      for (k = 0; k < m.length; k++) { nums.push(num(m[k])); }
-      if (col && nums.length >= 2) { out.push({ c: col.c, o: col.o, x: nums[0], y: nums[1], b: nums[2] || 0, s: nums[3] || 0, inset: /inset/.test(p) }); }
-    }
-    return out;
+  function corners(it, rad) {
+    if (rad.ellipse) { if (it.t === "img") it.oval = 1; } else if (rad.any) { if (rad.same) it.r = rad.r[0]; else it.rr = rad.r; }
+    return it;
   }
-  function toDeg(tok) {
-    var v = parseFloat(tok);
-    if (/rad$/.test(tok)) { return v * 180 / Math.PI; }
-    if (/turn$/.test(tok)) { return v * 360; }
-    if (/grad$/.test(tok)) { return v * 0.9; }
-    return v;
+  // "rgba(0, 0, 0, 0.3) 0px 10px 30px 0px, ... inset" -> [{ c, o, x, y, b, s, inset }]
+  const shadows = str => (own(str) ? split(str) : []).flatMap(p => {
+    const k = p.lastIndexOf(")") + 1, col = color(p.slice(0, k)), [x, y, b, s] = p.slice(k).match(/-?[\d.]+px/g).map(num);
+    return col ? [{ ...col, x, y, b, s, inset: /inset/.test(p) }] : [];
+  });
+  // a gradient that reaches from one end to the other: [[colour, position, opacity], ...]
+  function whole(s) {
+    const a = s[0], z = last(s);
+    if (a[1] > 0.004) s.unshift([a[0], 0, a[2]]);
+    if (z[1] < 0.996) s.push([z[0], 1, z[2]]);
+    return s;
   }
-  /* one straight gradient over the whole box -> { k: "l", a: degrees as in CSS, s: [[colour, position, opacity], ...] } */
+  const part = v => round(max(0, min(1, v)) * 1000) / 1000;
+  // one straight gradient over the whole box -> { k: "l", a: degrees as in CSS, s: [[colour, position, opacity], ...] }
   function linear(str, w, h) {
-    var m = /^linear-gradient\((.*)\)$/.exec(str), parts, first, a = 180, stops = [], i, p, k, col, rest, pos, len, j, n, lo, hi, out = [], dx = 0, dy = 0;
-    if (!m) { return null; }
-    parts = splitTop(m[1]);
-    first = parts[0];
-    if (/^-?[\d.]+(deg|rad|turn|grad)$/.test(first)) { a = toDeg(first); parts.shift(); }
-    else if (/^to /.test(first)) {
-      if (/left/.test(first)) { dx = -1; } else if (/right/.test(first)) { dx = 1; }
-      if (/top/.test(first)) { dy = -1; } else if (/bottom/.test(first)) { dy = 1; }
-      /* towards a corner: the line that halves the gradient runs through the two other corners */
-      if (dx && dy) { a = Math.atan2(dx * h, -dy * w) * 180 / Math.PI; } else { a = Math.atan2(dx, -dy) * 180 / Math.PI; }
-      parts.shift();
+    const m = /^linear-gradient\((.*)\)$/.exec(str), parts = m ? split(m[1]) : [], stops = [];
+    let a = 180;
+    if (/^-?[\d.]+deg$/.test(parts[0])) a = parseFloat(parts.shift());
+    else if (/^to /.test(parts[0])) {
+      const to = parts.shift(), dx = /right/.test(to) - /left/.test(to), dy = /bottom/.test(to) - /top/.test(to);
+      a = (dx && dy ? atan2(dx * h, -dy * w) : atan2(dx, -dy)) * 180 / PI;      // towards a corner: the line that halves the gradient runs through the two other corners
     }
-    len = Math.abs(w * Math.sin(a * Math.PI / 180)) + Math.abs(h * Math.cos(a * Math.PI / 180));
-    for (i = 0; i < parts.length; i++) {
-      p = parts[i]; k = p.lastIndexOf(")");
-      if (k >= 0) { col = p.slice(0, k + 1); rest = p.slice(k + 1); } else { k = p.indexOf(" "); col = k < 0 ? p : p.slice(0, k); rest = k < 0 ? "" : p.slice(k); }
-      if (/^[\d.]+(%|px)?$/.test(p)) { continue; }                 /* a hint between two colours */
-      rest = rest.replace(/^\s+|\s+$/g, "").split(/\s+/);
-      for (j = 0; j < Math.max(1, rest.length); j++) {
-        pos = null;
-        if (rest[j]) { if (/%$/.test(rest[j])) { pos = parseFloat(rest[j]) / 100; } else if (/px$/.test(rest[j]) && len > 0) { pos = parseFloat(rest[j]) / len; } }
-        stops.push({ col: color(col), raw: col, pos: pos });
-      }
+    const len = abs(w * sin(a * PI / 180)) + abs(h * cos(a * PI / 180));
+    for (const p of parts) {
+      const k = p.lastIndexOf(")") + 1;
+      if (k) for (const pos of p.slice(k).trim().split(/\s+/)) stops.push({ col: color(p.slice(0, k)), pos: /%$/.test(pos) ? parseFloat(pos) / 100 : /px$/.test(pos) && len ? parseFloat(pos) / len : null });        // without a colour: a hint between two
     }
-    n = stops.length;
-    if (n < 2) { return null; }
-    if (stops[0].pos === null) { stops[0].pos = 0; }
-    if (stops[n - 1].pos === null) { stops[n - 1].pos = 1; }
-    for (i = 1; i < n; i++) {
-      if (stops[i].pos === null) {
-        lo = i - 1; hi = i; while (stops[hi].pos === null) { hi++; }
-        for (j = lo + 1; j < hi; j++) { stops[j].pos = stops[lo].pos + (stops[hi].pos - stops[lo].pos) * (j - lo) / (hi - lo); }
-      }
-      if (stops[i].pos < stops[i - 1].pos) { stops[i].pos = stops[i - 1].pos; }
-    }
-    /* a see-through stop takes the colour of its neighbour */
-    for (i = 0; i < n; i++) {
-      if (!stops[i].col) { j = i > 0 && stops[i - 1].col ? i - 1 : i + 1; while (j < n && !stops[j].col) { j++; } if (j >= n || !stops[j].col) { return null; } stops[i].col = { c: stops[j].col.c, o: 0 }; }
-    }
-    if (stops[0].pos > 0.004) { out.push([stops[0].col.c, 0, stops[0].col.o]); }
-    for (i = 0; i < n; i++) { out.push([stops[i].col.c, Math.round(Math.max(0, Math.min(1, stops[i].pos)) * 1000) / 1000, stops[i].col.o]); }
-    if (stops[n - 1].pos < 0.996) { out.push([stops[n - 1].col.c, 1, stops[n - 1].col.o]); }
-    return { k: "l", a: R(a), s: out };
+    let seen = stops.find(s => s.col);
+    if (stops.length < 2 || !seen) return null;
+    stops[0].pos ??= 0; last(stops).pos ??= 1;
+    stops.forEach((s, i) => {
+      const from = i ? stops[i - 1].pos : 0, next = s.pos === null ? stops.findIndex((t, j) => j > i && t.pos !== null) : i;
+      s.pos = max(from, from + (stops[next].pos - from) / (next - i + 1));
+      seen = s.col ? s : Object.assign(s, { col: { c: seen.col.c, o: 0 } });        // a see-through stop takes the colour of its neighbour
+    });
+    return { k: "l", a: R(a), s: whole(stops.map(s => [s.col.c, part(s.pos), s.col.o])) };
   }
-  /* What the box of an element shows, and whether PowerPoint has a shape for it.
-     fill, grad, b / bc / bs (borders: widths, colours, styles), uniform, sh (the shadow), ring (a shadow that is an
-     outline), complex (no shape: it has to be cut out of the picture of the page), hold (the effect covers the
-     content as well), any */
+  // the four borders: { w: width, c: colour, s: style }
+  const borders = cs => SIDES.map(side => {
+    const c = color(cs[`border${side}Color`]), s = cs[`border${side}Style`];
+    return { w: c && s !== "none" && s !== "hidden" ? num(cs[`border${side}Width`]) : 0, c, s };
+  });
+  // What the box of an element shows, and whether PowerPoint has a shape for it: fill, grad, img; b (borders), border, uniform; sh
+  // (the shadow), ring (a shadow that is an outline); complex (no shape: it has to be cut out of the picture of the page), hold
+  // (the effect covers the content as well), any.
   function look(el, cs, w, h, sc) {
-    var L = { fill: color(cs.backgroundColor), grad: null, complex: false, hold: false, any: false, b: [0, 0, 0, 0], bc: [], bs: [], uniform: true, border: false, sh: null, ring: null },
-      img = cs.backgroundImage, clipText = (cs.webkitBackgroundClip || cs.backgroundClip) === "text", i, sides = ["Top", "Right", "Bottom", "Left"], list, s, best = -1, sz, rad;
-    if (el === document.body && bodyBgUsed) { L.fill = null; img = "none"; }
-    for (i = 0; i < 4; i++) {
-      L.b[i] = num(cs["border" + sides[i] + "Width"]); L.bc[i] = color(cs["border" + sides[i] + "Color"]); L.bs[i] = cs["border" + sides[i] + "Style"];
-      if (L.bs[i] === "none" || L.bs[i] === "hidden" || !L.bc[i]) { L.b[i] = 0; }
-      if (L.b[i] > 0) { L.border = true; }
-    }
-    for (i = 1; i < 4; i++) { if (Math.abs(L.b[i] - L.b[0]) > 0.01 || (L.b[i] > 0 && (L.bc[i].c !== L.bc[0].c || L.bc[i].o !== L.bc[0].o || L.bs[i] !== L.bs[0]))) { L.uniform = false; } }
-    if (clipText) { L.fill = null; }
-    else if (img && img !== "none") {
-      sz = cs.backgroundSize;
-      if (splitTop(img).length === 1 && (sz === "auto" || sz === "100% 100%" || sz === "cover" || sz === "contain" || sz === "auto auto") && cs.backgroundAttachment !== "fixed") { L.grad = linear(img, w, h); }
-      if (!L.grad) { L.complex = true; L.img = img; }
-    }
-    if ((cs.backdropFilter && cs.backdropFilter !== "none") || (cs.webkitBackdropFilter && cs.webkitBackdropFilter !== "none")) { L.complex = true; }
-    if (cs.filter && cs.filter !== "none") { L.complex = true; L.hold = true; }
-    if (cs.mixBlendMode && cs.mixBlendMode !== "normal") { L.complex = true; L.hold = true; }
-    if ((cs.maskImage && cs.maskImage !== "none") || (cs.webkitMaskImage && cs.webkitMaskImage !== "none") || (cs.clipPath && cs.clipPath !== "none")) { L.complex = true; L.hold = true; }
-    if (cs.borderImageSource && cs.borderImageSource !== "none") { L.complex = true; }
-    if (L.border && !L.uniform) { rad = radii(cs, w, h, sc); if (rad.any) { L.complex = true; } }
-    list = shadows(cs.boxShadow);
-    for (i = 0; i < list.length; i++) {
-      s = list[i];
-      if (s.b < 0.5 && Math.abs(s.x) < 0.5 && Math.abs(s.y) < 0.5 && s.s > 0.2) { if (!L.ring) { L.ring = s; } continue; }
-      if (s.inset) { continue; }
-      if (s.b + Math.abs(s.y) + Math.abs(s.x) > best) { best = s.b + Math.abs(s.y) + Math.abs(s.x); L.sh = s; }
-    }
-    L.any = !!(L.fill || L.grad || L.border || L.sh || L.ring || L.complex);
+    const text = cs.webkitBackgroundClip === "text" || el === doc.body && bodyBgUsed, img = !text && own(cs.backgroundImage) ? cs.backgroundImage : "", b = borders(cs), border = b.some(s => s.w),
+      uniform = b.every(s => abs(s.w - b[0].w) <= 0.01 && (!s.w || s.c.c === b[0].c.c && s.c.o === b[0].c.o && s.s === b[0].s)),
+      plain = /^(auto|100% 100%|cover|contain|auto auto)$/.test(cs.backgroundSize) && cs.backgroundAttachment !== "fixed" && split(img).length === 1, grad = plain ? linear(img, w, h) : null,
+      hold = [cs.filter, cs.webkitMaskImage, cs.clipPath].some(own) || cs.mixBlendMode !== "normal", shown = shadows(cs.boxShadow), ring = s => s.b < 0.5 && abs(s.x) < 0.5 && abs(s.y) < 0.5 && s.s > 0.2, size = s => s.b + abs(s.x) + abs(s.y);
+    const L = { fill: text ? null : color(cs.backgroundColor), grad, img, b, border, uniform, hold, ring: shown.find(ring), sh: shown.filter(s => !ring(s) && !s.inset).sort((p, q) => size(q) - size(p))[0],
+      complex: hold || !!img && !grad || own(cs.backdropFilter || cs.webkitBackdropFilter) || own(cs.borderImageSource) || border && !uniform && radii(cs, w, h, sc).any };
+    L.any = !!(L.fill || grad || border || L.sh || L.ring || L.complex);
     return L;
   }
   function isBoxy(el) {
-    var cs, tag = el.localName;
-    if (tag === "img" || tag === "svg" || EMBED[tag] || tag === "input" || tag === "textarea" || tag === "select") { return true; }
-    if (el.namespaceURI !== XHTML) { return false; }
-    cs = window.getComputedStyle(el);
-    if (cs.display === "none" || cs.visibility !== "visible") { return false; }
-    return !!(color(cs.backgroundColor) || (cs.backgroundImage && cs.backgroundImage !== "none") || (cs.boxShadow && cs.boxShadow !== "none") ||
-      (num(cs.borderTopWidth) + num(cs.borderRightWidth) + num(cs.borderBottomWidth) + num(cs.borderLeftWidth) > 0 && cs.borderTopStyle + cs.borderRightStyle + cs.borderBottomStyle + cs.borderLeftStyle !== "nonenonenonenone"));
+    if (el.localName === "svg" || el.localName === "img" || EMBED.has(el.localName) || FIELD.has(el.localName)) return true;
+    const cs = getComputedStyle(el);
+    return el.namespaceURI === XHTML && cs.display !== "none" && cs.visibility === "visible" && (!!color(cs.backgroundColor) || own(cs.backgroundImage) || own(cs.boxShadow) || borders(cs).some(s => s.w));
   }
 
-  /* ---------------------------------------------------------------- transforms */
-  /* "matrix(a, b, c, d, e, f)" -> { rot: degrees, sc: scale, odd: true when it is neither (skewed, in space) } */
-  function matrix(str) {
-    var m = /^matrix\(([^)]*)\)$/.exec(str), v, a, b, c, d, s1, s2;
-    if (m) { v = m[1].split(","); a = +v[0]; b = +v[1]; c = +v[2]; d = +v[3]; }
-    else {
-      m = /^matrix3d\(([^)]*)\)$/.exec(str);
-      if (!m) { return null; }
-      v = m[1].split(",");
-      if (Math.abs(+v[2]) + Math.abs(+v[6]) + Math.abs(+v[8]) + Math.abs(+v[9]) + Math.abs(+v[3]) + Math.abs(+v[7]) + Math.abs(+v[11]) > 0.0005 || Math.abs(+v[10] - 1) > 0.0005) { return { rot: 0, sc: 1, odd: true }; }
-      a = +v[0]; b = +v[1]; c = +v[4]; d = +v[5];
-    }
-    s1 = Math.sqrt(a * a + b * b); s2 = Math.sqrt(c * c + d * d);
-    if (s1 < 0.0001 || s2 < 0.0001) { return { rot: 0, sc: 0.0001, odd: false, flat: true }; }
-    if (Math.abs(a * c + b * d) > 0.02 * s1 * s2) { return { rot: 0, sc: 1, odd: true }; }       /* skewed */
-    if (Math.abs(b) < 0.0005 && Math.abs(c) < 0.0005) { return { rot: 0, sc: Math.sqrt(Math.abs(a * d)), odd: a < 0 || d < 0 }; }
-    if (Math.abs(s1 - s2) > 0.02 * Math.max(s1, s2) || a * d - b * c < 0) { return { rot: 0, sc: 1, odd: true }; }
-    return { rot: Math.atan2(b, a) * 180 / Math.PI, sc: s1, odd: false };
+  // ---- places
+  // how an element is turned and scaled: { rot: degrees, sc: scale }; odd: neither (skewed, in space); flat: nothing of it is seen
+  function matrix(cs) {
+    const list = [own(cs.rotate) && (/^-?[\d.]+deg$/.test(cs.rotate) ? `rotate(${cs.rotate})` : "rotateX(1deg)"), own(cs.scale) && `scale3d(${[...cs.scale.split(" "), ...cs.scale.split(" ")].slice(0, 2)},1)`, own(cs.transform) && cs.transform].filter(Boolean).join(" ");
+    if (!list) return { rot: 0, sc: 1 };
+    const { a, b, c, d, m13, m14, m23, m24, m31, m32, m33, m34 } = new DOMMatrix(list), s1 = hypot(a, b), s2 = hypot(c, d);
+    if ([m13, m14, m23, m24, m31, m32, m34, m33 - 1].some(v => abs(v) > 0.0005)) return { odd: true };
+    if (s1 < 0.0001 || s2 < 0.0001) return { flat: true };
+    if (abs(b) < 0.0005 && abs(c) < 0.0005) return { rot: 0, sc: sqrt(abs(a * d)), odd: a < 0 || d < 0 };
+    return { rot: atan2(b, a) * 180 / PI, sc: s1, odd: abs(a * c + b * d) > 0.02 * s1 * s2 || abs(s1 - s2) > 0.02 * max(s1, s2) || a * d - b * c < 0 };
   }
+  // the box of an element as it is before it is turned (what it takes up on the page: bounds)
   function rectOf(el, ctx) {
-    var b = el.getBoundingClientRect(), w, h;
-    if (Math.abs(ctx.rot) < 0.5 || !el.offsetWidth) { return { x: b.left, y: b.top, w: b.width, h: b.height }; }
-    w = el.offsetWidth * ctx.sc; h = el.offsetHeight * ctx.sc;
-    return { x: b.left + b.width / 2 - w / 2, y: b.top + b.height / 2 - h / 2, w: w, h: h, rot: R(ctx.rot), bx: b.left, by: b.top, bw: b.width, bh: b.height };
+    const b = rect(el.getBoundingClientRect());
+    if (abs(ctx.rot) < 0.5 || !el.offsetWidth) return b;
+    const w = el.offsetWidth * ctx.sc, h = el.offsetHeight * ctx.sc;
+    return { x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) / 2, w, h, rot: R(ctx.rot), around: b };
   }
-  function bounds(r) { return r.bx !== undefined ? { x: r.bx, y: r.by, w: r.bw, h: r.bh } : r; }
+  const bounds = r => r.around || r;
+  // a part of a box that is turned about its middle: PowerPoint turns every shape about its own
+  function inside(r, q) {
+    if (!r.rot) return at(q);
+    const a = r.rot * PI / 180, dx = q.x + q.w / 2 - r.x - r.w / 2, dy = q.y + q.h / 2 - r.y - r.h / 2;
+    return { ...at({ x: r.x + r.w / 2 + dx * cos(a) - dy * sin(a) - q.w / 2, y: r.y + r.h / 2 + dx * sin(a) + dy * cos(a) - q.h / 2, w: q.w, h: q.h }), rot: r.rot };
+  }
+  // the room for the content of an element: without its border and padding
+  function inner(r, cs, sc) {
+    const [t, q, b, l] = SIDES.map(s => (num(cs[`border${s}Width`]) + num(cs["padding" + s])) * sc);
+    return { x: r.x + l, y: r.y + t, w: max(0, r.w - l - q), h: max(0, r.h - t - b) };
+  }
+  // a piece of the browser's picture of the page
+  function piece(src, b, ctx, out, of) {
+    const a = inter(b, { x: 0, y: 0, w: W, h: H }), q = a && inter(a, room(ctx.clip)), it = q && { t: "img", src, ...at(q), _own: of };
+    if (it) { out.push(it); notes.pieces++; }
+    return it;
+  }
 
-  /* ---------------------------------------------------------------- pieces of the browser's picture of the page */
-  function piece(src, x, y, w, h, ctx, out, root, own) {
-    var a = inter({ x: x, y: y, w: w, h: h }, { x: 0, y: 0, w: W, h: H }), it;
-    if (a && ctx.clip) { a = inter(a, { x: ctx.clip.x1, y: ctx.clip.y1, w: ctx.clip.x2 - ctx.clip.x1, h: ctx.clip.y2 - ctx.clip.y1 }); }
-    if (!a) { return false; }
-    it = { t: "img", src: src, x: R(a.x), y: R(a.y), w: R(a.w), h: R(a.h) };
-    if (root) { it.root = 1; }
-    if (own) { it._own = own; }
-    out.push(it);
-    notes.pieces++;
-    return true;
-  }
-
-  /* ---------------------------------------------------------------- boxes */
-  function shadeOf(s, ctx) { return { x: R(s.x * ctx.sc), y: R(s.y * ctx.sc), b: R(s.b * ctx.sc), c: s.c, o: R(s.o * ctx.op) }; }
-  function gradOf(g, op) {
-    var s = [], i;
-    for (i = 0; i < g.s.length; i++) { s.push([g.s[i][0], g.s[i][1], R(g.s[i][2] * op)]); }
-    return { k: g.k, a: g.a, s: s };
-  }
-  /* what can be said about a background PowerPoint has no shape for, when there is no picture to cut it out of */
+  // ---- boxes
+  const shadeOf = (s, ctx) => ({ x: R(s.x * ctx.sc), y: R(s.y * ctx.sc), b: R(s.b * ctx.sc), c: s.c, o: R(s.o * ctx.op) });
+  // what can be said about a background PowerPoint has no shape for, when there is no picture to cut it out of
   function roughly(L) {
-    var layers = splitTop(L.img || ""), i, m, c1, c2;
-    for (i = 0; i < layers.length; i++) {
-      m = layers[i].match(/rgba?\([^)]*\)/g);
-      if (!m || !m.length) { continue; }
-      c1 = color(m[0]); c2 = color(m[m.length - 1]);
-      if (/^radial-gradient/.test(layers[i]) && (c1 || c2)) { c1 = c1 || { c: c2.c, o: 0 }; c2 = c2 || { c: c1.c, o: 0 }; L.grad = { k: "r", a: 0, s: [[c1.c, 0, c1.o], [c2.c, 1, c2.o]] }; return; }
-      if (/^linear-gradient/.test(layers[i])) { L.grad = linear(layers[i], 100, 100); if (L.grad) { return; } }
-      if (c1 && !L.fill) { L.fill = c1; return; }
+    for (const layer of split(L.img)) {
+      const all = (layer.match(/rgba?\([^)]*\)/g) || []).map(color), a = all[0], z = last(all);
+      if (/^radial-gradient/.test(layer) && (a || z)) { L.grad = { k: "r", a: 0, s: [[(a || z).c, 0, a ? a.o : 0], [(z || a).c, 1, z ? z.o : 0]] }; return; }
+      if ((L.grad = linear(layer, 100, 100))) return;
+      if (a && !L.fill) { L.fill = a; return; }
     }
   }
-  /* Draws the box of an element. Returns "page" when it was cut out of the picture of the page together with
-     what is in it (its content then gives text only), "peel" when only its own look was cut out, "" otherwise. */
-  function box(el, cs, r, ctx, out, L) {
-    var b = bounds(r), sh = L.sh, ext = 0, st, hard, it, rad, c, i, cut, side, bw, any = false, src;
-    /* the element alone, out of a picture of the page: its box with its corners, its shadow as the shadow of the picture */
-    function alone(from) {
-      var n = out.length, p;
-      if (!piece(from, b.x, b.y, b.w, b.h, ctx, out, false, b)) { return false; }
-      p = out[n];
-      if (rad.ellipse) { p.oval = 1; } else if (rad.any) { if (rad.same) { p.r = rad.r[0]; } else { p.rr = rad.r; } }
-      if (sh) { p.shadow = shadeOf(sh, ctx); }
-      return true;
+  // fill and border of a box; false: there is nothing to see
+  function paint(it, L, ctx) {
+    const [b] = L.b;
+    if (L.grad) it.grad = { ...L.grad, s: L.grad.s.map(([c, p, o]) => [c, p, R(o * ctx.op)]) };
+    else if (L.fill) { it.fill = L.fill.c; dim(it, "op", L.fill.o * ctx.op); }
+    if (L.border && L.uniform) {
+      it.line = b.c.c; it.lw = R(b.w * ctx.sc); dim(it, "lo", b.c.o * ctx.op);
+      if (b.s === "dashed" || b.s === "dotted") it.dash = b.s === "dashed" ? "dash" : "dot";
+    } else if (L.ring && !L.border) {
+      it.line = L.ring.c; it.lw = R(L.ring.s * ctx.sc); dim(it, "lo", L.ring.o * ctx.op);
+      if (!L.ring.inset) it.inside = false;
     }
-    if (r.w < 0.5 || r.h < 0.5) { return ""; }
-    if (sh) { ext = Math.min(120, (sh.b + Math.max(Math.abs(sh.x), Math.abs(sh.y)) + Math.max(0, sh.s)) * ctx.sc); }
-    st = clipState(b.x, b.y, b.w, b.h, ctx.clip);
-    if (st === 2 && (!ext || clipState(b.x - ext, b.y - ext, b.w + 2 * ext, b.h + 2 * ext, ctx.clip) === 2)) { return ""; }
-    hard = st === 1 && ctx.clip && !ctx.clip.soft;
-    rad = radii(cs, r.w, r.h, ctx.sc);
-    if (L.complex || (hard && (rad.any || r.rot || L.grad || sh))) {
-      src = L.complex && !L.hold && pics.peel && el.hasAttribute("data-ph-peel") ? "peel" : (pics.page ? "page" : "");
-      /* When the box is all there is to the element, the piece is the box and nothing around it. A piece that
-         also showed the room of the shadow would show what stands next to the element a second time, and
-         PowerPoint does not draw a picture and a shape to the same fraction of a pixel: an edge that runs from
-         a shape into such a piece would show a step. */
-      if (src && L.complex && !L.hold && !r.rot && st === 0 && alone(src)) { return src; }
-      if (src === "peel") { if (piece("peel", b.x - ext, b.y - ext, b.w + 2 * ext, b.h + 2 * ext, ctx, out, false, b)) { return "peel"; } }
-      if (pics.page) { return piece("page", b.x - ext, b.y - ext, b.w + 2 * ext, b.h + 2 * ext, ctx, out, false, b) ? "page" : ""; }
+    return !!(it.grad || it.fill || it.line);
+  }
+  // Draws the box of an element. Returns "page" when it was cut out of the picture of the page together with what is in it (its
+  // content then gives text only), "peel" when only its own look was cut out, "" otherwise.
+  function box(el, cs, r, ctx, out, L) {
+    if (r.w < 0.5 || r.h < 0.5) return "";
+    const b = bounds(r), { clip } = ctx, { sh } = L, st = clipped(b, clip), hard = st === 1 && !clip.soft, rad = radii(cs, r.w, r.h, ctx.sc),
+      ext = sh ? min(120, (sh.b + max(abs(sh.x), abs(sh.y)) + max(0, sh.s)) * ctx.sc) : 0, wide = { x: b.x - ext, y: b.y - ext, w: b.w + 2 * ext, h: b.h + 2 * ext };
+    if (st === 2 && (!ext || clipped(wide, clip) === 2)) return "";
+    if (L.complex || hard && (rad.any || r.rot || L.grad || sh)) {
+      const src = L.complex && !L.hold && pics.peel && el.hasAttribute("data-ph-peel") ? "peel" : pics.page ? "page" : "";
+      // When the box is all there is to the element, the piece is the box and nothing around it, with the corners and the shadow
+      // of a picture. A piece that also showed the room of the shadow would show what stands next to the element a second time,
+      // and PowerPoint does not draw a picture and a shape to the same fraction of a pixel: an edge that runs from a shape into
+      // such a piece would show a step.
+      const alone = src && L.complex && !L.hold && !r.rot && !st && piece(src, b, ctx, out, b);
+      if (alone) {
+        corners(alone, rad);
+        if (sh) alone.shadow = shadeOf(sh, ctx);
+        return src;
+      }
+      if (src === "peel" && piece("peel", wide, ctx, out, b)) return "peel";
+      if (pics.page) return piece("page", wide, ctx, out, b) ? "page" : "";
       if (L.complex) { note("effect"); roughly(L); }
     }
-    it = { t: rad.ellipse ? "ellipse" : "rect", x: R(r.x), y: R(r.y), w: R(r.w), h: R(r.h) };
-    if (hard && !rad.any && !r.rot) {
-      cut = inter(r, { x: ctx.clip.x1, y: ctx.clip.y1, w: ctx.clip.x2 - ctx.clip.x1, h: ctx.clip.y2 - ctx.clip.y1 });
-      if (!cut) { return ""; }
-      it.x = R(cut.x); it.y = R(cut.y); it.w = R(cut.w); it.h = R(cut.h);
+    const seen = hard && !rad.any && !r.rot ? inter(r, room(clip)) : r;
+    if (!seen) return "";
+    const it = corners({ t: rad.ellipse ? "ellipse" : "rect", ...inside(r, seen) }, rad);
+    if (paint(it, L, ctx)) {
+      if (sh) it.shadow = shadeOf(sh, ctx);
+      out.push(it); notes.boxes++;
     }
-    if (r.rot) { it.rot = r.rot; }
-    if (!rad.ellipse && rad.any) { if (rad.same) { it.r = rad.r[0]; } else { it.rr = rad.r; } }
-    if (L.grad) { it.grad = gradOf(L.grad, ctx.op); any = true; }
-    else if (L.fill) { it.fill = L.fill.c; if (L.fill.o * ctx.op < 0.995) { it.op = R(L.fill.o * ctx.op); } any = true; }
-    if (L.border && L.uniform) {
-      c = L.bc[0]; bw = L.b[0]; side = L.bs[0];
-      it.line = c.c; it.lw = R(bw * ctx.sc);
-      if (c.o * ctx.op < 0.995) { it.lo = R(c.o * ctx.op); }
-      if (side === "dashed") { it.dash = "dash"; } else if (side === "dotted") { it.dash = "dot"; }
-      any = true;
-    } else if (L.ring && !L.border) {
-      it.line = L.ring.c; it.lw = R(L.ring.s * ctx.sc);
-      if (L.ring.o * ctx.op < 0.995) { it.lo = R(L.ring.o * ctx.op); }
-      if (!L.ring.inset) { it.inside = false; }
-      any = true;
-    }
-    if (sh && (any || L.border)) { it.shadow = shadeOf(sh, ctx); }
-    if (any) { out.push(it); notes.boxes++; }
-    if (L.border && !L.uniform) {
-      /* borders that differ from side to side: a thin box each (a tick is made of two), turned about the middle of the element */
-      cut = [[r.x, r.y, r.w, L.b[0] * ctx.sc], [r.x + r.w - L.b[1] * ctx.sc, r.y, L.b[1] * ctx.sc, r.h], [r.x, r.y + r.h - L.b[2] * ctx.sc, r.w, L.b[2] * ctx.sc], [r.x, r.y, L.b[3] * ctx.sc, r.h]];
-      for (i = 0; i < 4; i++) {
-        if (L.b[i] > 0) {
-          c = (r.rot || 0) * Math.PI / 180;
-          bw = cut[i][0] + cut[i][2] / 2 - r.x - r.w / 2; side = cut[i][1] + cut[i][3] / 2 - r.y - r.h / 2;
-          it = { t: "rect", x: R(r.x + r.w / 2 + bw * Math.cos(c) - side * Math.sin(c) - cut[i][2] / 2), y: R(r.y + r.h / 2 + bw * Math.sin(c) + side * Math.cos(c) - cut[i][3] / 2), w: R(cut[i][2]), h: R(cut[i][3]), fill: L.bc[i].c };
-          if (r.rot) { it.rot = r.rot; }
-          if (L.bc[i].o * ctx.op < 0.995) { it.op = R(L.bc[i].o * ctx.op); }
-          out.push(it); notes.boxes++;
-        }
-      }
+    if (L.border && !L.uniform) {      // borders that differ from side to side: a thin box each (a tick is made of two)
+      const [t, q, u, l] = L.b.map(s => s.w * ctx.sc);
+      [[r.x, r.y, r.w, t], [r.x + r.w - q, r.y, q, r.h], [r.x, r.y + r.h - u, r.w, u], [r.x, r.y, l, r.h]].forEach(([x, y, w, h], i) => {
+        if (w && h) { out.push(dim({ t: "rect", ...inside(r, { x, y, w, h }), fill: L.b[i].c.c }, "op", L.b[i].c.o * ctx.op)); notes.boxes++; }
+      });
     }
     return "";
   }
-  /* the background and border of a piece of running text (<mark>, <code>, a badge): one box per line it is on */
+  // the background and border of a piece of running text (<mark>, <code>, a badge): one box per line it is on
   function inlineBox(el, cs, ctx, out) {
-    var L = look(el, cs, 10, 10, ctx.sc), rs, i, q, it, rad;
-    if (!(L.fill || (L.border && L.uniform)) || ctx.textOnly) { return; }
-    rs = el.getClientRects();
-    for (i = 0; i < rs.length; i++) {
-      q = rs[i];
-      if (q.width < 0.5 || q.height < 0.5 || clipState(q.left, q.top, q.width, q.height, ctx.clip) === 2) { continue; }
-      rad = radii(cs, q.width, q.height, ctx.sc);
-      it = { t: "rect", x: R(q.left), y: R(q.top), w: R(q.width), h: R(q.height) };
-      if (rad.any) { it.r = rad.r[0]; }
-      if (L.fill) { it.fill = L.fill.c; if (L.fill.o * ctx.op < 0.995) { it.op = R(L.fill.o * ctx.op); } }
-      if (L.border && L.uniform) { it.line = L.bc[0].c; it.lw = R(L.b[0] * ctx.sc); if (L.bc[0].o * ctx.op < 0.995) { it.lo = R(L.bc[0].o * ctx.op); } }
-      out.push(it); notes.boxes++;
+    if (ctx.textOnly) return;
+    for (const r of [...el.getClientRects()].map(rect)) {
+      const rad = radii(cs, r.w, r.h, ctx.sc), it = { t: "rect", ...at(r) };
+      if (r.w < 0.5 || r.h < 0.5 || clipped(r, ctx.clip) === 2) continue;
+      if (rad.any) it.r = rad.r[0];
+      if (paint(it, look(el, cs, r.w, r.h, ctx.sc), ctx)) { out.push(it); notes.boxes++; }
     }
   }
 
-  /* ---------------------------------------------------------------- pictures */
-  function inner(r, cs, sc) {
-    var l = (num(cs.borderLeftWidth) + num(cs.paddingLeft)) * sc, t = (num(cs.borderTopWidth) + num(cs.paddingTop)) * sc,
-      rr = (num(cs.borderRightWidth) + num(cs.paddingRight)) * sc, b = (num(cs.borderBottomWidth) + num(cs.paddingBottom)) * sc;
-    return { x: r.x + l, y: r.y + t, w: Math.max(0, r.w - l - rr), h: Math.max(0, r.h - t - b), rot: r.rot };
-  }
-  function pictureItem(src, q, cs, r, ctx) {
-    var it = { t: "img", x: R(q.x), y: R(q.y), w: R(q.w), h: R(q.h), src: src }, rad = radii(cs, r.w, r.h, ctx.sc);
-    if (rad.ellipse) { it.oval = 1; } else if (rad.any) { if (rad.same) { it.r = rad.r[0]; } else { it.rr = rad.r; } }
-    if (ctx.op < 0.995) { it.op = R(ctx.op); }
-    if (r.rot) { it.rot = r.rot; }
-    return it;
-  }
+  // ---- pictures
+  const pictureItem = (src, q, cs, r, ctx) => { notes.pictures++; return dim(corners({ t: "img", ...inside(r, q), src }, radii(cs, r.w, r.h, ctx.sc)), "op", ctx.op); };
   function picture(el, cs, r, ctx, out) {
-    var b = bounds(r), st, L, done, q, src, nw, nh, fit, s, iw, ih, pos, ox, oy, vx1, vy1, vx2, vy2, cv, c, cw, chh, k, url, jpg, alt;
-    if (ctx.textOnly || r.w < 1 || r.h < 1) { return; }
-    st = clipState(b.x, b.y, b.w, b.h, ctx.clip);
-    if (st === 2) { return; }
-    if (st === 1 && ctx.clip && !ctx.clip.soft && pics.page) { piece("page", b.x, b.y, b.w, b.h, ctx, out); return; }
-    L = look(el, cs, r.w, r.h, ctx.sc);
-    if (L.any) { done = box(el, cs, r, ctx, out, L); if (done === "page") { return; } }
-    q = inner(r, cs, ctx.sc);
-    src = el.currentSrc || el.src || "";
-    nw = el.naturalWidth; nh = el.naturalHeight;
-    if (!src || !el.complete || q.w < 1 || q.h < 1) { note("picture not loaded"); return; }
-    fit = cs.objectFit || "fill";
+    const b = bounds(r), st = clipped(b, ctx.clip), src = el.currentSrc || el.src, { naturalWidth: nw, naturalHeight: nh } = el, q = inner(r, cs, ctx.sc), fit = cs.objectFit;
+    if (ctx.textOnly || r.w < 1 || r.h < 1 || st === 2) return;
+    if (st === 1 && !ctx.clip.soft && pics.page) { piece("page", b, ctx, out); return; }
+    const L = look(el, cs, r.w, r.h, ctx.sc);
+    if (L.any && box(el, cs, r, ctx, out, L) === "page") return;
+    if (!src || !el.complete || !nw || !nh || q.w < 1 || q.h < 1) { note("picture not loaded"); return; }
+    if (fit === "fill" && /^data:image\/(png|jpeg|jpg|gif|bmp|svg\+xml);base64,/i.test(src) && src.length < 16000000) { out.push(pictureItem(src, q, cs, r, ctx)); return; }
+    // the part of the picture that shows, and where
+    const small = min(q.w / nw, q.h / nh), s = { contain: small, cover: max(q.w / nw, q.h / nh), none: ctx.sc, "scale-down": min(ctx.sc, small) }[fit], iw = s ? nw * s : q.w, ih = s ? nh * s : q.h,
+      [ox, oy] = cs.objectPosition.split(" ").map((p, i) => /%$/.test(p) ? (i ? q.h - ih : q.w - iw) * parseFloat(p) / 100 : num(p) * ctx.sc),
+      x = max(0, ox), y = max(0, oy), w = min(q.w, ox + iw) - x, h = min(q.h, oy + ih) - y, cw = w / iw * nw, ch = h / ih * nh, k = min(1, 2400 / max(cw, ch));
+    if (w < 0.5 || h < 0.5) return;
+    const cv = Object.assign(doc.createElement("canvas"), { width: max(1, round(cw * k)), height: max(1, round(ch * k)) });
+    cv.getContext("2d").drawImage(el, (x - ox) / iw * nw, (y - oy) / ih * nh, cw, ch, 0, 0, cv.width, cv.height);
     try {
-      if (fit === "fill" && /^data:image\/(png|jpeg|jpg|gif|bmp|svg\+xml);base64,/i.test(src) && src.length < 16000000) {
-        out.push(pictureItem(src, q, cs, r, ctx)); notes.pictures++; return;
-      }
-      if (!nw || !nh) { nw = Math.round(q.w * 2); nh = Math.round(q.h * 2); fit = "fill"; }
-      /* the part of the picture that shows, and where */
-      if (fit === "fill") { iw = q.w; ih = q.h; }
-      else {
-        if (fit === "contain") { s = Math.min(q.w / nw, q.h / nh); } else if (fit === "cover") { s = Math.max(q.w / nw, q.h / nh); } else if (fit === "none") { s = ctx.sc; } else { s = Math.min(ctx.sc, q.w / nw, q.h / nh); }
-        iw = nw * s; ih = nh * s;
-      }
-      pos = String(cs.objectPosition || "50% 50%").split(" ");
-      ox = /%$/.test(pos[0]) ? (q.w - iw) * parseFloat(pos[0]) / 100 : num(pos[0]) * ctx.sc;
-      oy = /%$/.test(pos[1] || "50%") ? (q.h - ih) * parseFloat(pos[1] || "50%") / 100 : num(pos[1]) * ctx.sc;
-      vx1 = Math.max(0, ox); vy1 = Math.max(0, oy); vx2 = Math.min(q.w, ox + iw); vy2 = Math.min(q.h, oy + ih);
-      if (vx2 - vx1 < 0.5 || vy2 - vy1 < 0.5) { return; }
-      cw = (vx2 - vx1) / iw * nw; chh = (vy2 - vy1) / ih * nh;
-      k = Math.min(1, 2400 / Math.max(cw, chh), Math.max(1, 3 * (vx2 - vx1) / cw));
-      cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(cw * k)); cv.height = Math.max(1, Math.round(chh * k));
-      c = cv.getContext("2d");
-      c.drawImage(el, (vx1 - ox) / iw * nw, (vy1 - oy) / ih * nh, cw, chh, 0, 0, cv.width, cv.height);
-      jpg = /\.jpe?g($|[?#])/i.test(src) || /^data:image\/jpe?g/i.test(src);
-      url = jpg ? cv.toDataURL("image/jpeg", 0.92) : cv.toDataURL("image/png");
-      alt = pictureItem(url, { x: q.x + vx1, y: q.y + vy1, w: vx2 - vx1, h: vy2 - vy1 }, cs, r, ctx);
-      if (vx1 > 0.5 || vy1 > 0.5 || vx2 < q.w - 0.5 || vy2 < q.h - 0.5) { delete alt.r; delete alt.rr; delete alt.oval; }
-      if (r.rot && (vx1 > 0.5 || vy1 > 0.5 || vx2 < q.w - 0.5 || vy2 < q.h - 0.5)) { alt.x = R(q.x); alt.y = R(q.y); alt.w = R(q.w); alt.h = R(q.h); }
-      out.push(alt); notes.pictures++;
-    } catch (e) {
-      /* a picture from another site that the page may show but not read */
-      if (pics.page) { piece("page", b.x, b.y, b.w, b.h, ctx, out); } else { note("picture from another site"); }
+      const it = pictureItem(cv.toDataURL(/\.jpe?g($|[?#])|^data:image\/jpe?g/i.test(src) ? "image/jpeg" : "image/png", 0.92), { x: q.x + x, y: q.y + y, w, h }, cs, r, ctx);
+      if (x > 0.5 || y > 0.5 || x + w < q.w - 0.5 || y + h < q.h - 0.5) { delete it.r; delete it.rr; delete it.oval; }
+      out.push(it);
+    } catch (e) {      // a picture from another site that the page may show but not read
+      if (pics.page) piece("page", b, ctx, out); else note("picture from another site");
     }
   }
-  var SVGPROPS = ["fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray", "stroke-dashoffset", "opacity", "visibility", "color", "stop-color", "stop-opacity", "font-family", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline", "letter-spacing", "clip-rule", "paint-order"];
+  const SVGPROPS = ("fill fill-opacity fill-rule stroke stroke-width stroke-opacity stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset opacity visibility color stop-color stop-opacity " +
+    "font-family font-size font-weight font-style text-anchor dominant-baseline letter-spacing clip-rule paint-order").split(" ");
+  // a part of a drawing, with the look it has on the page written into its copy
   function svgStyle(a, b) {
-    var cs = window.getComputedStyle(a), st = "", k, v;
-    for (k = 0; k < SVGPROPS.length; k++) { v = cs.getPropertyValue(SVGPROPS[k]); if (v) { st += SVGPROPS[k] + ":" + v + ";"; } }
-    if (cs.display === "none" && !(a.closest && a.closest("defs,symbol,clipPath,mask,marker,pattern,linearGradient,radialGradient"))) { st += "display:none;"; }
-    b.setAttribute("style", st);
+    const cs = getComputedStyle(a), hidden = cs.display === "none" && !a.closest("defs,symbol,clipPath,mask,marker,pattern,linearGradient,radialGradient");
+    b.setAttribute("style", SVGPROPS.filter(p => cs.getPropertyValue(p)).map(p => `${p}:${cs.getPropertyValue(p)};`).join("") + (hidden ? "display:none;" : ""));
     b.removeAttribute("class");
+    if (a.localName === "circle") arc(a, b, cs);
   }
-  /* a part of a ring that is a circle with one long dash (the charts of the kit and of many pages): as an arc, which every program
-     draws alike and PowerPoint can turn into a shape */
-  function arc(a, b) {
-    var cs = window.getComputedStyle(a), d = cs.strokeDasharray.split(/[ ,]+/), q = a.r.baseVal.value, cx = a.cx.baseVal.value, cy = a.cy.baseVal.value, all = 2 * Math.PI * q,
-      k = all / (num(a.getAttribute("pathLength")) || all), n = num(d[0]) * k, gap = num(d[1] || d[0]) * k, s = (-num(cs.strokeDashoffset) * k % (n + gap) + n + gap) % (n + gap), e = Math.min(all, s + n), p;
-    function at(v) { return R(cx + q * Math.cos(v / q)) + " " + R(cy + q * Math.sin(v / q)); }
-    if (!(n + gap > 0) || color(cs.fill) || /%/.test(cs.strokeDasharray) || d.length > 2 || s + n > n + gap + 0.01 || n + gap < all - 1 || e - s > all - 0.1) { return; }
-    p = document.createElementNS(SVGNS, "path");
-    p.setAttribute("d", s < e ? "M" + at(s) + "A" + q + " " + q + " 0 " + (e - s > all / 2 ? 1 : 0) + " 1 " + at(e) : "M0 0");
+  // a part of a ring that is a circle with one long dash (the charts of the kit and of many pages): as an arc, which every program
+  // draws alike and PowerPoint can turn into a shape
+  function arc(a, b, cs) {
+    const d = cs.strokeDasharray.split(/[ ,]+/), q = a.r.baseVal.value, cx = a.cx.baseVal.value, cy = a.cy.baseVal.value, all = 2 * PI * q, k = all / (num(a.getAttribute("pathLength")) || all),
+      n = num(d[0]) * k, gap = num(d[1] || d[0]) * k, s = (-num(cs.strokeDashoffset) * k % (n + gap) + n + gap) % (n + gap), e = min(all, s + n), to = v => `${R(cx + q * cos(v / q))} ${R(cy + q * sin(v / q))}`;
+    if (!(n + gap > 0) || color(cs.fill) || /%/.test(cs.strokeDasharray) || d.length > 2 || s + n > n + gap + 0.01 || n + gap < all - 1 || e - s > all - 0.1) return;
+    const p = doc.createElementNS(SVGNS, "path"), turn = b.getAttribute("transform");
+    p.setAttribute("d", s < e ? `M${to(s)}A${q} ${q} 0 ${e - s > all / 2 ? 1 : 0} 1 ${to(e)}` : "M0 0");
     p.setAttribute("style", b.getAttribute("style").replace(/stroke-dash[^;]*;|fill:[^;]*;/g, "") + "fill:none;");
-    if (b.getAttribute("transform")) { p.setAttribute("transform", b.getAttribute("transform")); }
-    b.parentNode.replaceChild(p, b);
+    if (turn) p.setAttribute("transform", turn);
+    b.replaceWith(p);
   }
-  /* a drawing (<svg>) as a picture file of its own: with the look its parts have on the page written into them */
+  // a drawing (<svg>) as a picture file of its own
   function svgData(el, w, h, view) {
-    var clone = el.cloneNode(true), a = el.querySelectorAll("*"), b = clone.querySelectorAll("*"), i, round, ids, m, re = /url\(["']?#([^"')]+)["']?\)|href="#([^"]+)"/g, xml, id, src, copy, defs, a2, b2, j, seen = {};
-    if (a.length !== b.length) { return ""; }
-    svgStyle(el, clone);
-    for (i = 0; i < a.length; i++) { svgStyle(a[i], b[i]); if (a[i].localName === "circle") { arc(a[i], b[i]); } }
-    /* parts it points to that lie elsewhere on the page (symbols, gradients) come along */
-    for (round = 0; round < 4; round++) {
-      xml = new XMLSerializer().serializeToString(clone); ids = [];
-      while ((m = re.exec(xml))) { id = m[1] || m[2]; if (!seen[id]) { seen[id] = 1; ids.push(id); } }
-      if (!ids.length) { break; }
-      for (i = 0; i < ids.length; i++) {
-        if (clone.querySelector('[id="' + ids[i].replace(/"/g, "") + '"]')) { continue; }
-        src = document.getElementById(ids[i]);
-        if (!src || src.namespaceURI !== SVGNS) { continue; }
-        copy = src.cloneNode(true);
-        a2 = src.querySelectorAll("*"); b2 = copy.querySelectorAll("*");
-        svgStyle(src, copy);
-        for (j = 0; j < a2.length && j < b2.length; j++) { svgStyle(a2[j], b2[j]); }
-        defs = clone.querySelector("defs");
-        if (!defs) { defs = document.createElementNS(SVGNS, "defs"); clone.insertBefore(defs, clone.firstChild); }
-        defs.appendChild(copy);
+    const seen = new Set(), xml = () => new XMLSerializer().serializeToString(clone);
+    const copy = from => { const to = from.cloneNode(true), parts = to.querySelectorAll("*"); svgStyle(from, to); from.querySelectorAll("*").forEach((e, i) => svgStyle(e, parts[i])); return to; }, clone = copy(el);
+    for (let turn = 0; turn < 4; turn++) {      // parts it points to that lie elsewhere on the page (symbols, gradients) come along
+      for (const [, a, b] of xml().matchAll(/url\((?:&quot;|["'])?#([^"')&]+)|href="#([^"]+)"/g)) {
+        const part = !seen.has(a || b) && seen.add(a || b) && !clone.querySelector(`[id="${a || b}"]`) && doc.getElementById(a || b);
+        if (!part || part.namespaceURI !== SVGNS) continue;
+        if (!clone.querySelector("defs")) clone.prepend(doc.createElementNS(SVGNS, "defs"));
+        clone.querySelector("defs").append(copy(part));
       }
     }
-    if (/href="(?!#)[^"]+#/.test(new XMLSerializer().serializeToString(clone).replace(/xmlns(:\w+)?="[^"]*"/g, ""))) { return ""; }     /* a part in another file */
-    clone.setAttribute("xmlns", SVGNS);
-    clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+    if (/href="(?!#)[^"]+#/.test(xml())) return "";        // a part in another file
     if (view) { clone.setAttribute("viewBox", view.join(" ")); clone.setAttribute("preserveAspectRatio", "none"); }
-    else if (!clone.getAttribute("viewBox")) { clone.setAttribute("viewBox", "0 0 " + (num(el.getAttribute("width")) || el.clientWidth || w) + " " + (num(el.getAttribute("height")) || el.clientHeight || h)); }
-    clone.setAttribute("width", String(R(w)));
-    clone.setAttribute("height", String(R(h)));
-    xml = new XMLSerializer().serializeToString(clone);
-    if (xml.length > 3000000) { return ""; }
-    return "data:image/svg+xml;base64," + window.btoa(unescape(encodeURIComponent(xml)));
+    else if (!clone.getAttribute("viewBox")) clone.setAttribute("viewBox", `0 0 ${num(el.getAttribute("width")) || el.clientWidth} ${num(el.getAttribute("height")) || el.clientHeight}`);
+    clone.setAttribute("width", R(w)); clone.setAttribute("height", R(h));
+    const text = xml();
+    return text.length > 3000000 ? "" : "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(text)));
   }
   function svgPicture(el, cs, r, ctx, out) {
-    var b = bounds(r), st, hard, data = "", it, g, m, view;
-    if (ctx.textOnly || r.w < 1 || r.h < 1) { return; }
-    st = clipState(b.x, b.y, b.w, b.h, ctx.clip);
-    if (st === 2) { return; }
-    hard = st === 1 && ctx.clip && !ctx.clip.soft;
-    if (!r.rot && !hard && cs.overflow === "visible" && (m = el.getScreenCTM()) && m.a > 0 && m.d > 0) {     /* what sticks out of its box (labels of an axis) belongs to it */
-      g = el.getBBox();
-      b = { x: Math.min(r.x, m.a * g.x + m.e), y: Math.min(r.y, m.d * g.y + m.f) };
-      r = { x: b.x, y: b.y, w: Math.max(r.x + r.w, m.a * (g.x + g.width) + m.e) - b.x, h: Math.max(r.y + r.h, m.d * (g.y + g.height) + m.f) - b.y };
-      view = [(r.x - m.e) / m.a, (r.y - m.f) / m.d, r.w / m.a, r.h / m.d]; b = r;
+    let b = bounds(r), view;
+    const st = clipped(b, ctx.clip), hard = st === 1 && !ctx.clip.soft, m = el.getScreenCTM();
+    if (ctx.textOnly || r.w < 1 || r.h < 1 || st === 2) return;
+    if (!r.rot && !hard && cs.overflow === "visible" && m && m.a > 0 && m.d > 0) {        // what sticks out of its box (labels of an axis) belongs to it
+      const g = el.getBBox(), x = min(r.x, m.a * g.x + m.e), y = min(r.y, m.d * g.y + m.f);
+      b = r = { x, y, w: max(r.x + r.w, m.a * (g.x + g.width) + m.e) - x, h: max(r.y + r.h, m.d * (g.y + g.height) + m.f) - y };
+      view = [(x - m.e) / m.a, (y - m.f) / m.d, r.w / m.a, r.h / m.d];
     }
-    if (!(pics.page && (hard || el.querySelector("foreignObject,filter,mask,image,pattern,animate,animateTransform,animateMotion,set") || el.getElementsByTagName("*").length > 2500))) {
-      try { data = svgData(el, r.w, r.h, view); } catch (e) { data = ""; }
-    }
-    if (data) {
-      it = { t: "img", x: R(r.x), y: R(r.y), w: R(r.w), h: R(r.h), src: data };
-      if (ctx.op < 0.995) { it.op = R(ctx.op); }
-      if (r.rot) { it.rot = r.rot; }
-      out.push(it); notes.pictures++;
-    } else if (pics.page) { piece("page", b.x, b.y, b.w, b.h, ctx, out); } else { note("drawing"); }
+    const odd = hard || el.querySelector("foreignObject,filter,mask,image,pattern,animate,animateTransform,animateMotion,set") || el.getElementsByTagName("*").length > 2500, src = pics.page && odd ? "" : svgData(el, r.w, r.h, view);
+    if (src) { out.push(dim({ t: "img", ...inside(r, r), src }, "op", ctx.op)); notes.pictures++; }
+    else if (pics.page) piece("page", b, ctx, out);
+    else note("drawing");
   }
-  /* a canvas, a video, a frame: as the browser shows it right now */
-  function embedded(el, cs, r, ctx, out) {
-    var b = bounds(r), url = "", it;
-    if (ctx.textOnly || r.w < 1 || r.h < 1 || clipState(b.x, b.y, b.w, b.h, ctx.clip) === 2) { return; }
-    if (pics.page) { piece("page", b.x, b.y, b.w, b.h, ctx, out); return; }
-    if (el.localName === "canvas") { try { url = el.toDataURL("image/png"); } catch (e) { url = ""; } }
-    if (url) { it = { t: "img", x: R(r.x), y: R(r.y), w: R(r.w), h: R(r.h), src: url }; if (r.rot) { it.rot = r.rot; } out.push(it); notes.pictures++; } else { note(el.localName); }
+  // a canvas, a video, a frame: as the browser shows it right now
+  function embedded(el, r, ctx, out) {
+    const b = bounds(r);
+    if (ctx.textOnly || r.w < 1 || r.h < 1 || clipped(b, ctx.clip) === 2) return;
+    if (pics.page) { piece("page", b, ctx, out); return; }
+    try { out.push({ t: "img", ...inside(r, r), src: el.toDataURL("image/png") }); notes.pictures++; } catch (e) { note(el.localName); }
   }
 
-  /* ---------------------------------------------------------------- text */
-  function decoOf(cs) {
-    var d = cs.textDecorationLine || cs.textDecoration || "";
-    return (/underline/.test(d) ? 1 : 0) | (/line-through/.test(d) ? 2 : 0);
-  }
+  // ---- text
+  const decoOf = cs => (/underline/.test(cs.textDecorationLine) ? 1 : 0) | (/line-through/.test(cs.textDecorationLine) ? 2 : 0);
   function textColor(el, cs) {
-    var fillc = cs.webkitTextFillColor, col = color(fillc && fillc !== cs.color ? fillc : cs.color), e = el, k, bcs, m, b, g;
-    if (col) { return col; }
-    /* letters filled with a gradient: the gradient (a straight one), or its first colour */
-    for (k = 0; k < 4 && e && e.nodeType === 1; k++) {
-      bcs = k ? window.getComputedStyle(e) : cs;
-      if ((bcs.webkitBackgroundClip || bcs.backgroundClip) === "text") {
-        m = (bcs.backgroundImage || "").match(/rgba?\([^)]*\)/g);
-        if (m) { col = color(m[0]) || color(m[m.length - 1]); }
-        if (!col) { col = color(bcs.backgroundColor); }
-        if (col) {
-          b = e.getBoundingClientRect();
-          g = splitTop(bcs.backgroundImage || "").length === 1 ? linear(bcs.backgroundImage, b.width, b.height) : null;
-          if (g) { return { c: col.c, o: col.o, g: { grad: g, x: b.left, y: b.top, w: b.width, h: b.height } }; }
-          note("gradient in letters");
-          return col;
-        }
-      }
-      e = e.parentNode;
+    const fill = color(cs.webkitTextFillColor);
+    if (fill) return fill;
+    for (let e = el, k = 0; k < 4 && e.nodeType === 1; k++, e = e.parentNode) {      // letters filled with a gradient: the gradient (a straight one), or its first colour
+      const c = getComputedStyle(e), all = (c.backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(color), col = c.webkitBackgroundClip === "text" && (all[0] || last(all) || color(c.backgroundColor));
+      if (!col) continue;
+      const b = rect(e.getBoundingClientRect()), grad = split(c.backgroundImage).length === 1 && linear(c.backgroundImage, b.w, b.h);
+      if (grad) return { ...col, g: { ...b, grad } };
+      if (all.length) note("gradient in letters");
+      return col;
     }
     return null;
   }
-  /* the look of the text of an element (null: it is not seen) */
-  function styleOf(p) {
-    var el = p.el, cs = p.cs, ctx = p.ctx, key = (p.link || "") + "|" + p.deco + "|" + ctx.op + "|" + ctx.sc, memo = styleMemo.get(el), st, col, z, va;
-    if (!memo) { memo = {}; styleMemo.set(el, memo); }
-    if (memo[key] !== undefined) { return memo[key]; }
-    st = null;
-    col = cs.visibility === "visible" ? textColor(el, cs) : null;
-    z = num(cs.fontSize) * ctx.sc;
-    if (col && z >= 0.5) {
-      st = { z: R(z), mz: z, c: col.c, o: R(col.o * ctx.op), w: parseInt(cs.fontWeight, 10) || 400, i: /italic|oblique/.test(cs.fontStyle), fam: cs.fontFamily, m: metrics(cs), sc: ctx.sc, g: col.g || null };
-      st.u = !!((p.deco | decoOf(cs)) & 1); st.k = !!((p.deco | decoOf(cs)) & 2);
-      st.sp = cs.letterSpacing === "normal" ? 0 : R(num(cs.letterSpacing) * ctx.sc);
-      st.tt = cs.textTransform; st.ws = cs.whiteSpace || "normal";
-      if (cs.whiteSpaceCollapse === "preserve" || cs.whiteSpaceCollapse === "break-spaces") { st.ws = "pre-wrap"; } else if (cs.whiteSpaceCollapse === "preserve-breaks") { st.ws = "pre-line"; }
-      va = cs.verticalAlign;
-      st.sup = va === "super" || el.localName === "sup"; st.sub = va === "sub" || el.localName === "sub";
-      if ((st.sup || st.sub) && el.parentNode && el.parentNode.nodeType === 1) { st.z = R(num(window.getComputedStyle(el.parentNode).fontSize) * ctx.sc); }
-      st.href = /^(https?:|mailto:)/i.test(p.link || "") ? p.link : "";
-    }
-    memo[key] = st;
-    return st;
+  // the look of the text of an element (null: it is not seen); more: what goes into its runs as it is
+  function styleOf({ el, cs, ctx, link, deco }) {
+    const memo = once(styles, el, () => new Map());
+    return once(memo, [link, deco, ctx.op, ctx.sc].join("|"), () => {
+      const col = cs.visibility === "visible" && textColor(el, cs), z = num(cs.fontSize) * ctx.sc, va = cs.verticalAlign, sup = va === "super" || el.localName === "sup", sub = va === "sub" || el.localName === "sub", d = deco | decoOf(cs);
+      if (!col || z < 0.5) return null;
+      const more = { ...(/italic|oblique/.test(cs.fontStyle) && { i: 1 }), ...(d & 1 && { u: 1 }), ...(d & 2 && { k: 1 }) }, sp = R(num(cs.letterSpacing) * ctx.sc);
+      dim(more, "o", R(col.o * ctx.op));
+      if (sp) more.sp = sp;
+      if (sup) more.sup = 1;
+      if (sub) more.sub = 1;
+      if (/^(https?:|mailto:)/i.test(link)) more.href = link;
+      if (col.g) more._g = col.g;
+      return { z: R(sup || sub ? num(getComputedStyle(el.parentNode).fontSize) * ctx.sc : z), mz: z, c: col.c, w: num(cs.fontWeight), fam: cs.fontFamily, m: metrics(cs), sc: ctx.sc, tt: cs.textTransform, more,
+        ws: { preserve: "pre", "break-spaces": "pre", "preserve-breaks": "line" }[cs.whiteSpaceCollapse] || "" };
+    });
   }
-  function oneRun(s, st, f, fe, b) {
-    var o = { s: s, f: f, z: st.z, c: st.c };
-    if (fe) { o.fe = fe; }
-    if (b) { o.b = 1; }
-    if (st.i) { o.i = 1; }
-    if (st.u) { o.u = 1; }
-    if (st.k) { o.k = 1; }
-    if (st.o < 0.995) { o.o = st.o; }
-    if (st.sp) { o.sp = st.sp; }
-    if (st.sup) { o.sup = 1; }
-    if (st.sub) { o.sub = 1; }
-    if (st.href) { o.href = st.href; }
-    if (st.g) { o._g = st.g; }
-    return o;
-  }
-  /* the runs of a piece of text in one look: one, or - when its Korean letters need "bold" and the others a
-     heavier font of their own (or the other way round) - one per stretch of either kind */
+  // The runs of a piece of text in one look: one, or - when its Korean letters need "bold" and the others a heavier font of their
+  // own (or the other way round) - one per stretch of either kind.
   function runOut(s, st) {
-    var fo = fontFor(st.fam, hasCjk(s), st.w), out = [], i, cur = "", kind = -1, k, ch, parts;
-    if (fo.fe && fo.be === fo.b && /[\u00b7\u2010-\u2027\u2030-\u205e]/.test(s)) {
-      /* Quotation marks, dashes, dots: PowerPoint takes them from the font for Korean when they stand in Korean
-         text, the browser from the first font that has them. As runs of their own they come from that font. */
-      parts = s.split(/([\u00b7\u2010-\u2027\u2030-\u205e]+)/);
-      for (i = 0; i < parts.length; i++) { if (parts[i]) { out.push(i % 2 ? oneRun(parts[i], st, fo.f, "", fo.b) : oneRun(parts[i], st, fo.f, hasCjk(parts[i]) ? fo.fe : "", fo.b)); } }
-      return out;
-    }
-    if (!fo.fe || fo.be === fo.b) { return [oneRun(s, st, fo.f, fo.fe, fo.b)]; }
-    for (i = 0; i < s.length; i++) {
-      ch = s.charAt(i);
-      k = hasCjk(ch) ? 1 : 0;
-      if (k !== kind && cur) { out.push(oneRun(cur, st, kind ? fo.fe : fo.f, "", kind ? fo.be : fo.b)); cur = ""; }
-      kind = k; cur += ch;
-    }
-    if (cur) { out.push(oneRun(cur, st, kind ? fo.fe : fo.f, "", kind ? fo.be : fo.b)); }
-    return out;
+    const fo = fontFor(st.fam, cjkOf(s), st.w), run = (s, f, fe, b) => ({ s, f, z: st.z, c: st.c, ...(fe && { fe }), ...(b && { b: 1 }), ...st.more });
+    if (!fo.fe) return [run(s, fo.f, "", fo.b)];
+    if (fo.be !== fo.b) return s.match(KINDS).map(p => ONE.test(p) ? run(p, fo.fe, "", fo.be) : run(p, fo.f, "", fo.b));
+    // Quotation marks, dashes, dots: PowerPoint takes them from the font for Korean when they stand in Korean text, the browser
+    // from the first font that has them. As runs of their own they come from that font.
+    return s.split(/([\u00b7\u2010-\u2027\u2030-\u205e]+)/).filter(Boolean).map(p => run(p, fo.f, cjkOf(p) && fo.fe, fo.b));
   }
-  /* A gradient in letters lies over the element that has it; PowerPoint lays it over the whole text box. So its
-     colour stops are moved to where they are in the box. */
-  function gradRuns(list, bx, by, bw, bh) {
-    var i, g, a, horiz, pts, j, p, px, out, lo;
-    for (i = 0; i < list.length; i++) {
-      g = list[i]._g;
-      if (!g) { continue; }
-      delete list[i]._g;
-      if (bw < 1 || bh < 1) { continue; }
-      a = g.grad.a * Math.PI / 180;
-      horiz = Math.abs(Math.sin(a)) >= Math.abs(Math.cos(a));
-      pts = [];
-      for (j = 0; j < g.grad.s.length; j++) {
-        p = g.grad.s[j][1];
-        if (horiz) { px = Math.sin(a) > 0 ? g.x + p * g.w : g.x + (1 - p) * g.w; px = (px - bx) / bw; }
-        else { px = Math.cos(a) < 0 ? g.y + p * g.h : g.y + (1 - p) * g.h; px = (px - by) / bh; }
-        pts.push([g.grad.s[j][0], Math.round(Math.max(0, Math.min(1, px)) * 1000) / 1000, g.grad.s[j][2]]);
-      }
-      pts.sort(function (m, n) { return m[1] - n[1]; });
-      out = [];
-      if (pts[0][1] > 0.004) { out.push([pts[0][0], 0, pts[0][2]]); }
-      for (j = 0; j < pts.length; j++) { out.push(pts[j]); }
-      lo = pts[pts.length - 1];
-      if (lo[1] < 0.996) { out.push([lo[0], 1, lo[2]]); }
-      list[i].grad = { k: "l", a: horiz ? 90 : 180, s: out };
+  // A gradient in letters lies over the element that has it; PowerPoint lays it over the whole text box. So its colour stops are
+  // moved to where they are in the box.
+  function gradRuns(list, box) {
+    for (const r of list) {
+      const g = r._g;
+      delete r._g;
+      if (!g || !(box.w >= 1 && box.h >= 1)) continue;
+      const a = g.grad.a * PI / 180, flat = abs(sin(a)) >= abs(cos(a)), on = flat ? sin(a) > 0 : cos(a) < 0, pos = p => flat ? (g.x + p * g.w - box.x) / box.w : (g.y + p * g.h - box.y) / box.h;
+      r.grad = { k: "l", a: flat ? 90 : 180, s: whole(g.grad.s.map(([c, p, o]) => [c, part(pos(on ? p : 1 - p)), o]).sort((m, n) => m[1] - n[1])) };
     }
     return list;
   }
-  /* the runs of the characters a .. b of a text, without the white space at its end */
-  function slice(runs, a, b, text, keep) {
-    var out = [], pos = 0, i, s, e, t;
-    while (!keep && b > a && /[ \n]/.test(text.charAt(b - 1))) { b--; }
-    for (i = 0; i < runs.length; i++) {
-      s = Math.max(a, pos); e = Math.min(b, pos + runs[i].s.length);
-      if (e > s) { t = runs[i].s.slice(s - pos, e - pos); out = out.concat(runOut(t, runs[i].st)); }
-      pos += runs[i].s.length;
-    }
-    return out;
+  // the runs of the characters from .. to of a text, without the white space at its end
+  function slice(runs, from, to, text, keep) {
+    let pos = 0;
+    while (!keep && to > from && /[ \n]/.test(text[to - 1])) to--;
+    return runs.flatMap(({ s, st }) => {
+      const a = max(from, pos), b = min(to, pos += s.length), start = pos - s.length;
+      return b > a ? runOut(s.slice(a - start, b - start), st) : [];
+    });
   }
   function alignCss(cs) {
-    var a = cs.textAlign, rtl = cs.direction === "rtl";
-    if (/center/.test(a)) { return "c"; }
-    if (/justify/.test(a)) { return "j"; }
-    if (/right/.test(a) || (a === "end" && !rtl) || (a === "start" && rtl)) { return "r"; }
-    return "l";
+    const a = cs.textAlign, rtl = cs.direction === "rtl";
+    return /center/.test(a) ? "c" : /justify/.test(a) ? "j" : /right/.test(a) || a === (rtl ? "start" : "end") ? "r" : "l";
   }
-  /* how a line that fills its box sits in what is around it: l, c or r */
-  function gaps(x1, x2, a1, a2) {
-    var gl = x1 - a1, gr = a2 - x2;
-    if (Math.abs(gl - gr) <= 1.5 && gl > 2) { return "c"; }
-    if (gr <= 1.5 && gl > 3) { return "r"; }
-    return "l";
+  // how a line that fills its box sits in what is around it: l, c or r
+  function gaps(L, q) {
+    const l = L.x1 - q.x, r = q.x + q.w - L.x2;
+    return abs(l - r) <= 1.5 && l > 2 ? "c" : r <= 1.5 && l > 3 ? "r" : "l";
   }
-  function contentBox(el, cs, sc) {
-    var b = el.getBoundingClientRect();
-    return { x1: b.left + (num(cs.borderLeftWidth) + num(cs.paddingLeft)) * sc, x2: b.right - (num(cs.borderRightWidth) + num(cs.paddingRight)) * sc,
-      y1: b.top + (num(cs.borderTopWidth) + num(cs.paddingTop)) * sc, y2: b.bottom - (num(cs.borderBottomWidth) + num(cs.paddingBottom)) * sc };
+  function lineSeen(L, { clip: c }) {
+    const y = (L.y1 + L.y2) / 2;
+    return L.x2 > 0 && L.x1 < W && L.y2 > 0 && L.y1 < H && y >= c.y1 - 1 && y <= c.y2 + 1 && L.x1 < c.x2 - 1 && L.x2 > c.x1 + 1;
   }
-  function lineSeen(L, ctx) {
-    var cy = (L.y1 + L.y2) / 2, c = ctx.clip;
-    if (L.x2 <= 0 || L.x1 >= W || L.y2 <= 0 || L.y1 >= H) { return false; }
-    return !c || (cy >= c.y1 - 1 && cy <= c.y2 + 1 && L.x1 < c.x2 - 1 && L.x2 > c.x1 + 1);
-  }
-  function lineHeight(cs, sc) { return cs.lineHeight === "normal" || !num(cs.lineHeight) ? 0 : R(num(cs.lineHeight) * sc); }
-  /* Text that is turned: one text box, turned the same way. */
-  function turned(G, runs, text, lines) {
-    var ctx = G.ctx, host = G.host, hcs = G.cs, sc = ctx.sc, rad = ctx.rot * Math.PI / 180, co = Math.abs(Math.cos(rad)), si = Math.abs(Math.sin(rad)),
-      x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9, i, st = runs[0].st, th, tw, cw, chh, lh, hb, it, all = slice(runs, 0, text.length, text);
-    if (!all.length) { return; }
-    for (i = 0; i < lines.length; i++) { x1 = Math.min(x1, lines[i].x1); y1 = Math.min(y1, lines[i].y1); x2 = Math.max(x2, lines[i].x2); y2 = Math.max(y2, lines[i].y2); }
-    if ((x1 + x2) / 2 < 0 || (x1 + x2) / 2 > W || (y1 + y2) / 2 < 0 || (y1 + y2) / 2 > H) { return; }
-    cw = (host.clientWidth - num(hcs.paddingLeft) - num(hcs.paddingRight)) * sc; chh = (host.clientHeight - num(hcs.paddingTop) - num(hcs.paddingBottom)) * sc;
-    lh = lineHeight(hcs, sc) || st.mz * 1.2;
-    if (!host.clientHeight || chh < lh * 1.7) {
-      th = (st.m.a + st.m.d) * sc;
-      tw = co > 0.35 ? ((x2 - x1) - th * si) / co : ((y2 - y1) - th * co) / si;
-      if (!(tw > 1)) { tw = cw || (x2 - x1); }
-      it = { t: "text", x: R((x1 + x2) / 2 - tw / 2), y: R((y1 + y2) / 2 - th / 2), w: R(tw), h: R(th), rot: R(ctx.rot), wrap: false, al: "c", va: "m", runs: gradRuns(all, 0, 0, 0, 0) };
+  const lineHeight = (cs, sc) => R(num(cs.lineHeight) * sc);
+  // Text that is turned: one text box, turned the same way.
+  function turned({ ctx, host, cs, out }, runs, text, lines) {
+    const { sc } = ctx, a = ctx.rot * PI / 180, co = abs(cos(a)), si = abs(sin(a)), { m, mz } = runs[0].st, all = gradRuns(slice(runs, 0, text.length, text), {}), lh = lineHeight(cs, sc),
+      x1 = min(...lines.map(L => L.x1)), y1 = min(...lines.map(L => L.y1)), x2 = max(...lines.map(L => L.x2)), y2 = max(...lines.map(L => L.y2)), cx = (x1 + x2) / 2, cy = (y1 + y2) / 2,
+      cw = (host.clientWidth - num(cs.paddingLeft) - num(cs.paddingRight)) * sc, ch = (host.clientHeight - num(cs.paddingTop) - num(cs.paddingBottom)) * sc, put = (x, y, w, h, more) => { out.push({ t: "text", ...at({ x: x - w / 2, y: y - h / 2, w, h }), rot: R(ctx.rot), ...more, runs: all }); notes.texts++; };
+    if (cx < 0 || cx > W || cy < 0 || cy > H) return;
+    if (!host.clientHeight || ch < (lh || mz * 1.2) * 1.7) {
+      const th = (m.a + m.d) * sc, tw = co > 0.35 ? (x2 - x1 - th * si) / co : (y2 - y1 - th * co) / si;
+      put(cx, cy, tw > 1 ? tw : cw || x2 - x1, th, { wrap: false, al: "c", va: "m" });
     } else {
-      hb = host.getBoundingClientRect();
-      it = { t: "text", x: R(hb.left + hb.width / 2 - cw / 2), y: R(hb.top + hb.height / 2 - chh / 2), w: R(cw), h: R(chh), rot: R(ctx.rot), al: alignCss(hcs), va: "t", runs: gradRuns(all, 0, 0, 0, 0) };
-      if (lineHeight(hcs, sc)) { it.lh = lineHeight(hcs, sc); }
+      const b = rect(host.getBoundingClientRect());
+      put(b.x + b.w / 2, b.y + b.h / 2, cw, ch, { al: alignCss(cs), va: "t", ...(lh && { lh }) });
     }
-    G.out.push(it); notes.texts++;
   }
-  /* Ends a stretch of running text: reads where the browser put every line and writes it as text boxes. */
+  // Ends a stretch of running text: reads where the browser put every line and writes it as text boxes.
   function flush(G) {
-    var parts = G.parts, ctx = G.ctx, i, j, p, st, data, code, ch, rng, rs, single, rect, keep, preLine, pend = false, text = "", runs = [], lines = [], cur = null, lastSt = null, word = false,
-      n, L, hcs = G.cs, cb, al, flexy, reg, pitch, dev, mn, mx, bx1, bx2, it, allSeen = true, lh, x1s, x2s, mids, just = /justify/.test(hcs.textAlign || ""), wide, spaced, prev = null, extra, cut = 0, stiff = false, all, any;
+    const { ctx, host, cs, out, parts } = G, { sc } = ctx, runs = [], lines = [], rng = doc.createRange();
+    let text = "", style = null, cur = null, prev = null, pend = false, word = false, stiff = false, cut = 0;
     G.parts = [];
-    if (!parts.length) { return; }
-    function append(s, style) {
-      if (runs.length && runs[runs.length - 1].st === style) { runs[runs.length - 1].s += s; } else { runs.push({ s: s, st: style }); }
-      text += s; lastSt = style;
-    }
-    function place(q, style) {
-      var hgt;
-      if (cur) { hgt = cur.y2 - cur.y1; }
-      if (!cur || q.top > cur.y1 + hgt * 0.6 + 0.5 || q.bottom < cur.y1 + hgt * 0.35) {
-        cur = { at: text.length, x1: q.left, x2: q.right, y1: q.top, y2: q.bottom, bz: style.mz, btop: q.top, m: style.m, sc: style.sc, word: 0 };
-        lines.push(cur);
-      } else {
-        if (q.left < cur.x1) { cur.x1 = q.left; }
-        if (q.right > cur.x2) { cur.x2 = q.right; }
-        if (q.top < cur.y1) { cur.y1 = q.top; }
-        if (q.bottom > cur.y2) { cur.y2 = q.bottom; }
-        if (style.mz > cur.bz + 0.01) { cur.bz = style.mz; cur.btop = q.top; cur.m = style.m; cur.sc = style.sc; }
-      }
-    }
-    /* room after the last letter: that letter gets it as letter spacing */
-    function widen(g) {
-      var last = runs.length ? runs[runs.length - 1] : null, len, k = 1, st2, key;
-      if (!last || !last.s.length || /\n$/.test(last.s)) { return; }
-      len = last.s.length;
-      if (len >= 2 && last.s.charCodeAt(len - 1) >= 0xDC00 && last.s.charCodeAt(len - 1) <= 0xDFFF) { k = 2; }
-      st2 = {};
-      for (key in last.st) { if (last.st.hasOwnProperty(key)) { st2[key] = last.st[key]; } }
-      st2.sp = R((last.st.sp || 0) + g);
-      if (len === k) { last.st = st2; } else { runs.push({ s: last.s.slice(len - k), st: st2 }); last.s = last.s.slice(0, len - k); }
-    }
-    rng = document.createRange();
-    for (i = 0; i < parts.length; i++) {
-      p = parts[i];
-      if (p.br) { if (text.length && lastSt) { append("\n", lastSt); } pend = false; continue; }
+    const append = (s, st) => {
+      if (runs.length && last(runs).st === st) last(runs).s += s; else runs.push({ s, st });
+      text += s; style = st;
+    };
+    // a letter at its place: on the line, or as the first one of the next
+    const place = (q, st) => {
+      const h = cur && cur.y2 - cur.y1;
+      if (!cur || q.top > cur.y1 + h * 0.6 + 0.5 || q.bottom < cur.y1 + h * 0.35) lines.push(cur = { at: text.length, x1: q.left, x2: q.right, y1: q.top, y2: q.bottom, bz: 0, word: 0 });
+      Object.assign(cur, { x1: min(cur.x1, q.left), x2: max(cur.x2, q.right), y1: min(cur.y1, q.top), y2: max(cur.y2, q.bottom) });
+      if (st.mz > cur.bz + 0.01) Object.assign(cur, { bz: st.mz, btop: q.top, m: st.m, sc: st.sc });
+    };
+    // room after the last letter: that letter gets it as letter spacing
+    const widen = gap => {
+      const run = last(runs);
+      if (!run || /\n$/.test(run.s)) return;
+      const k = /[\ud800-\udbff][\udc00-\udfff]$/.test(run.s) ? 2 : 1, st = { ...run.st, more: { ...run.st.more, sp: R((run.st.more.sp || 0) + gap) } };
+      if (run.s.length === k) run.st = st; else { runs.push({ s: run.s.slice(-k), st }); run.s = run.s.slice(0, -k); }
+    };
+    for (const p of parts) {
+      if (p.br) { if (text) append("\n", style); pend = false; continue; }
       if (p.gap) { widen(p.gap); prev = null; continue; }
-      st = styleOf(p);
-      if (!st) { continue; }
-      data = p.n.data;
+      const st = styleOf(p);
       rng.selectNodeContents(p.n);
-      rs = rng.getClientRects();
-      if (!rs.length) { continue; }                                /* not on the page (white space between boxes) */
-      /* justified text, or text with wider word spaces: every space is as wide as the browser made it */
-      wide = just || (p.cs.wordSpacing && num(p.cs.wordSpacing) !== 0);
-      single = rs.length === 1 && !wide ? rs[0] : null;
-      keep = st.ws === "pre" || st.ws === "pre-wrap" || st.ws === "break-spaces"; preLine = st.ws === "pre-line";
-      if (keep) { stiff = true; }
-      for (j = 0; j < data.length; j++) {
-        code = data.charCodeAt(j); ch = data.charAt(j);
-        if (code === 32 || code === 9 || code === 10 || code === 13 || code === 12) {
-          if (keep) { if (code === 10) { append("\n", st); } else if (code !== 13) { append(code === 9 ? "    " : " ", st); } }
-          else if (preLine && code === 10) { if (text.length) { append("\n", st); } pend = false; }
-          else { pend = true; }
+      const { data } = p.n, rs = rng.getClientRects();
+      if (!st || !rs.length) continue;      // not on the page (white space between boxes)
+      // justified text, or text with wider word spaces: every space is as wide as the browser made it
+      const wide = /justify/.test(cs.textAlign) || num(p.cs.wordSpacing) !== 0, single = rs.length === 1 && !wide && rs[0], keep = st.ws === "pre";
+      if (keep) stiff = true;
+      for (let j = 0; j < data.length; j++) {
+        const from = j;
+        let ch = data[j];
+        if (/[ \t\n\r\f]/.test(ch)) {
+          if (keep) { if (ch !== "\r") append(ch === "\t" ? "    " : ch === "\n" ? ch : " ", st); }
+          else if (ch === "\n" && st.ws === "line") { if (text) append(ch, st); pend = false; }
+          else pend = true;
           word = false;
           continue;
         }
-        if (code === 0xAD || code === 0x200B || code === 0xFEFF) { continue; }
-        if (code >= 0xD800 && code <= 0xDBFF && j + 1 < data.length) { ch = data.substr(j, 2); }
-        spaced = pend && text.length && !/[ \n]$/.test(text);
-        if (spaced) { append(" ", st); }
+        if (/[\u00ad\u200b\ufeff]/.test(ch)) continue;
+        if (/[\ud800-\udbff]/.test(ch) && j + 1 < data.length) ch += data[++j];
+        const spaced = pend && text && !/[ \n]$/.test(text);
+        if (spaced) append(" ", st);
         pend = false;
-        if (single) { rect = single; }
-        else { rng.setStart(p.n, j); rng.setEnd(p.n, j + ch.length); rect = rng.getClientRects()[0]; }
-        if (rect && (rect.width > 0 || rect.height > 0)) {
-          if (wide && spaced && prev && Math.abs(rect.top - prev.top) < prev.height * 0.5 && rect.left > prev.right) {
-            extra = rect.left - prev.right - (st.m.sp * st.sc + (st.sp || 0));
+        if (!single) { rng.setStart(p.n, from); rng.setEnd(p.n, j + 1); }
+        const q = single || rng.getClientRects()[0];
+        if (q && (q.width > 0 || q.height > 0)) {
+          if (wide && spaced && prev && abs(q.top - prev.top) < prev.height * 0.5 && q.left > prev.right) {
+            const extra = q.left - prev.right - (st.m.sp * st.sc + (st.more.sp || 0));
             if (extra > 0.4) { widen(extra); stiff = true; }
           }
-          place(rect, st);
-          /* the first word of the line: it did not fit into the line before */
-          if (cur.word >= 0) { if (cur.word && (spaced || hasCjk(ch) && p.cs.wordBreak !== "keep-all")) { cur.word = -cur.word; } else { cur.word = rect.right - cur.x1 || 0.1; } }
-          prev = wide ? rect : null;
+          place(q, st);
+          // the first word of the line: it did not fit into the line before
+          if (cur.word >= 0) cur.word = cur.word && (spaced || cjkOf(ch) && p.cs.wordBreak !== "keep-all") ? -cur.word : q.right - cur.x1 || 0.1;
+          prev = wide ? q : null;
         }
-        if (st.tt === "uppercase") { ch = ch.toUpperCase(); } else if (st.tt === "lowercase") { ch = ch.toLowerCase(); } else if (st.tt === "capitalize" && !word) { ch = ch.toUpperCase(); }
+        ch = st.tt === "uppercase" || st.tt === "capitalize" && !word ? ch.toUpperCase() : st.tt === "lowercase" ? ch.toLowerCase() : ch;
         word = /[A-Za-z0-9\u00c0-\u024f\u0400-\u04ff]/.test(ch);
         append(ch, st);
-        if (ch.length === 2) { j++; }
       }
     }
-    while (text.length && /[ \n]$/.test(text)) {
+    while (/[ \n]$/.test(text)) {
       text = text.slice(0, -1);
-      runs[runs.length - 1].s = runs[runs.length - 1].s.slice(0, -1);
-      if (!runs[runs.length - 1].s) { runs.pop(); }
+      last(runs).s = last(runs).s.slice(0, -1);
+      if (!last(runs).s) runs.pop();
     }
-    while (lines.length && lines[lines.length - 1].at >= text.length) { lines.pop(); }
-    n = lines.length;
-    if (!text.length || !n || !runs.length) { return; }
-    if (Math.abs(ctx.rot) >= 0.5) { turned(G, runs, text, lines); return; }
-    for (i = 0; i < n; i++) {
-      L = lines[i];
-      L.end = i + 1 < n ? lines[i + 1].at : text.length;
-      L.base = L.btop + ascent(L.m) * L.sc;
-      L.ar = Math.round(L.m.a / (L.m.a + L.m.d) * 1000) / 1000;
-      L.seen = lineSeen(L, ctx);
-      if (!L.seen) { allSeen = false; }
-    }
-    cb = contentBox(G.host, hcs, ctx.sc);
-    al = alignCss(hcs);
-    if (al === "j") { al = "l"; }                                  /* the spaces carry it */
-    flexy = /flex|grid/.test(hcs.display);
-    lh = lineHeight(hcs, ctx.sc);
-    /* one line: a text box that does not wrap, at the place of the line */
-    function one(L, how) {
-      var rr = slice(runs, L.at, L.end, text), o;
-      if (!rr.length || !L.seen) { return; }
-      o = { t: "text", x: R(L.x1), y: R(L.y1), w: R(L.x2 - L.x1), h: R(L.y2 - L.y1), wrap: false, base: R(L.base), bz: R(L.bz), ar: L.ar, runs: gradRuns(rr, L.x1, L.y1, L.x2 - L.x1, L.y2 - L.y1) };
-      if (how !== "l") { o.al = how; }
-      if (lh) { o.lh = lh; }
-      G.out.push(o); notes.texts++;
-    }
-    function sideOf(L) {
-      var par, pcs, pb;
-      if (!flexy && cb.x2 - cb.x1 > L.x2 - L.x1 + 3) { return al === "j" ? "l" : al; }
-      if (flexy) { return gaps(L.x1, L.x2, cb.x1, cb.x2); }
-      par = G.host.parentNode;
-      if (!par || par.nodeType !== 1) { return "l"; }
-      pcs = window.getComputedStyle(par); pb = contentBox(par, pcs, ctx.sc);
-      return gaps(L.x1, L.x2, pb.x1, pb.x2);
-    }
-    /* A width with which PowerPoint breaks the text where the browser did, though its letters may be a little wider or
-       narrower: more than the longest line has, less than any line has together with the first word of the next. 0: none. */
-    function freely() {
-      var i, at, most = 0, least = 1e9, latin = false;
-      for (i = 0; i < n; i++) {
-        most = Math.max(most, lines[i].x2 - lines[i].x1);
-        at = i + 1 < n ? lines[i + 1].at : 0;
-        if (!at || text.charAt(at - 1) === "\n") { continue; }
-        if (text.charAt(at - 1) !== " ") { if (!hasCjk(text.substr(at - 1, 2))) { return 0; } cut = 1; }
-        if (!hasCjk(text.charAt(at))) { latin = true; }
-        least = Math.min(least, lines[i].x2 - lines[i].x1 + Math.abs(lines[i + 1].word));
+    while (lines.length && last(lines).at >= text.length) lines.pop();
+    const n = lines.length;
+    if (!text || !n) return;
+    if (abs(ctx.rot) >= 0.5) { turned(G, runs, text, lines); return; }
+    lines.forEach((L, i) => Object.assign(L, { end: i + 1 < n ? lines[i + 1].at : text.length, base: L.btop + ascent(L.m) * L.sc, seen: lineSeen(L, ctx), box: { x: L.x1, y: L.y1, w: L.x2 - L.x1, h: L.y2 - L.y1 } }));
+    const q = inner(rect(host.getBoundingClientRect()), cs, sc), flexy = /flex|grid/.test(cs.display), lh = lineHeight(cs, sc), al = alignCss(cs).replace("j", "l"), foot = L => ({ base: R(L.base), bz: R(L.bz), ar: share(L.m) });        // justified: the spaces carry it
+    // one line: a text box that does not wrap, at the place of the line
+    const one = (L, how) => {
+      const list = L.seen ? slice(runs, L.at, L.end, text) : [];
+      if (list.length) { out.push({ t: "text", ...at(L.box), wrap: false, ...foot(L), runs: gradRuns(list, L.box), ...(how !== "l" && { al: how }), ...(lh && { lh }) }); notes.texts++; }
+    };
+    const sideOf = L => flexy ? gaps(L, q) : q.w > L.box.w + 3 ? al : gaps(L, inner(rect(host.parentNode.getBoundingClientRect()), getComputedStyle(host.parentNode), sc));
+    // A width with which PowerPoint breaks the text where the browser did, though its letters may be a little wider or narrower:
+    // more than the longest line has, less than any line has together with the first word of the next. 0: none.
+    const freely = () => {
+      let most = 0, least = 1e9, latin = false;
+      for (const [i, L] of lines.entries()) {
+        const next = lines[i + 1], before = next && text[next.at - 1];
+        most = max(most, L.box.w);
+        if (!next || before === "\n") continue;
+        if (before !== " ") { if (!cjkOf(text.substr(next.at - 1, 2))) return 0; cut = 1; }
+        if (!cjkOf(text[next.at])) latin = true;
+        least = min(least, L.box.w + abs(next.word));
       }
-      if (cut && latin) { return 0; }      /* PowerPoint breaks inside Korean words only where it may do so in Latin ones, too */
-      return least > most * 1.03 ? (most + Math.min(least, most * 1.2)) / 2 : 0;
-    }
+      return cut && latin || least <= most * 1.03 ? 0 : (most + min(least, most * 1.2)) / 2;        // PowerPoint breaks inside Korean words only where it may do so in Latin ones, too
+    };
     if (n === 1) { one(lines[0], sideOf(lines[0])); return; }
-    /* several lines: one text box that wraps as the browser wrapped, when the lines stand the way a text box puts them */
-    x1s = []; x2s = []; mids = [];
-    for (i = 0; i < n; i++) { x1s.push(lines[i].x1); x2s.push(lines[i].x2); mids.push((lines[i].x1 + lines[i].x2) / 2); }
-    function spread(a) { return Math.max.apply(null, a) - Math.min.apply(null, a); }
-    reg = allSeen && (al === "c" ? spread(mids) <= 2.5 : (al === "r" ? spread(x2s) <= 2 : spread(x1s) <= 2));
-    pitch = (lines[n - 1].base - lines[0].base) / (n - 1);
-    dev = 0;
-    for (i = 1; i < n; i++) { dev = Math.max(dev, Math.abs((lines[i].base - lines[i - 1].base) - pitch)); }
-    if (dev > 1.5 || pitch < 1) { reg = false; }
-    if (reg) {
-      mn = Math.min.apply(null, x1s); mx = Math.max.apply(null, x2s);
-      if (flexy || mn < cb.x1 - 1.5 || mx > cb.x2 + 1.5 || (al !== "c" && al !== "r" && mn > cb.x1 + 1.5)) { bx1 = mn; bx2 = mx; }
-      else { bx1 = cb.x1; bx2 = cb.x2; }
-      all = slice(runs, 0, text.length, text);
-      for (i = 0, any = false; i < all.length; i++) { if (all[i]._g) { any = true; } }
-      if (any) {
-        all = [];
-        for (i = 0; i < n; i++) { all = all.concat(gradRuns(slice(runs, lines[i].at, lines[i].end, text, i < n - 1), lines[i].x1, lines[i].y1, lines[i].x2 - lines[i].x1, lines[i].y2 - lines[i].y1)); }
-      }
-      it = { t: "text", x: R(bx1), y: R(lines[0].y1), w: R(bx2 - bx1), h: R(lines[n - 1].y2 - lines[0].y1), lh: R(pitch), base: R(lines[0].base), bz: R(lines[0].bz), ar: lines[0].ar, runs: all };
-      if (al !== "l") { it.al = al; }
-      wide = any || stiff ? 0 : freely();
-      if (wide) {
-        it.x = R(al === "c" ? (mn + mx - wide) / 2 : al === "r" ? mx - wide : mn); it.w = R(wide); it.cut = cut;
-      } else {
-        it.brk = [];
-        for (i = 1; i < n; i++) { it.brk.push(lines[i].at); }
-      }
-      G.out.push(it); notes.texts++;
-      return;
-    }
-    for (i = 0; i < n; i++) { one(lines[i], al === "c" || al === "r" ? al : "l"); }
+    // several lines: one text box that wraps as the browser wrapped, when the lines stand the way a text box puts them
+    const spread = f => max(...lines.map(f)) - min(...lines.map(f)), pitch = (last(lines).base - lines[0].base) / (n - 1), left = min(...lines.map(L => L.x1)), right = max(...lines.map(L => L.x2));
+    if (!lines.every((L, i) => L.seen && (!i || abs(L.base - lines[i - 1].base - pitch) <= 1.5)) || pitch < 1 || (al === "c" ? spread(L => (L.x1 + L.x2) / 2) > 2.5 : spread(L => al === "r" ? L.x2 : L.x1) > 2)) { lines.forEach(L => one(L, al)); return; }
+    let all = slice(runs, 0, text.length, text);
+    const any = all.some(r => r._g), wide = any || stiff ? 0 : freely(), tight = flexy || left < q.x - 1.5 || right > q.x + q.w + 1.5 || al === "l" && left > q.x + 1.5;
+    if (any) all = lines.flatMap((L, i) => gradRuns(slice(runs, L.at, L.end, text, i < n - 1), L.box));
+    out.push({ t: "text", x: R(wide ? al === "c" ? (left + right - wide) / 2 : al === "r" ? right - wide : left : tight ? left : q.x), y: R(lines[0].y1), w: R(wide || (tight ? right - left : q.w)), h: R(last(lines).y2 - lines[0].y1),
+      lh: R(pitch), ...foot(lines[0]), runs: all, ...(al !== "l" && { al }), ...(wide ? { cut } : { brk: lines.slice(1).map(L => L.at) }) });
+    notes.texts++;
   }
 
-  /* ---------------------------------------------------------------- lists, fields, tables */
+  // ---- lists, fields, tables
   function roman(n) {
-    var v = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1], s = ["m", "cm", "d", "cd", "c", "xc", "l", "xl", "x", "ix", "v", "iv", "i"], out = "", i;
-    if (n < 1 || n > 3999) { return String(n); }
-    for (i = 0; i < v.length; i++) { while (n >= v[i]) { out += s[i]; n -= v[i]; } }
-    return out;
+    const v = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1], s = "m cm d cd c xc l xl x ix v iv i".split(" ");
+    return n < 1 || n > 3999 ? String(n) : v.reduce((out, k, i) => { while (n >= k) { out += s[i]; n -= k; } return out; }, "");
   }
-  function alpha(n) { var out = ""; if (n < 1) { return String(n); } while (n > 0) { n--; out = String.fromCharCode(97 + n % 26) + out; n = Math.floor(n / 26); } return out; }
+  const alpha = n => { let out = n < 1 ? String(n) : ""; for (; n > 0; n = floor(n / 26)) out = String.fromCharCode(97 + --n % 26) + out; return out; };
   function counterText(n, kind) {
-    if (kind === "decimal-leading-zero") { return (n >= 0 && n < 10 ? "0" : "") + n; }
-    if (kind === "lower-alpha" || kind === "lower-latin") { return alpha(n); }
-    if (kind === "upper-alpha" || kind === "upper-latin") { return alpha(n).toUpperCase(); }
-    if (kind === "lower-roman") { return roman(n); }
-    if (kind === "upper-roman") { return roman(n).toUpperCase(); }
-    return String(n);
+    const text = /alpha|latin/.test(kind) ? alpha(n) : /roman/.test(kind) ? roman(n) : (kind === "decimal-leading-zero" && n >= 0 && n < 10 ? "0" : "") + n;
+    return /upper/.test(kind) ? text.toUpperCase() : text;
   }
   function firstChar(el) {
-    var tw = document.createTreeWalker(el, 4, null), n, rng = document.createRange(), i, q;
-    while ((n = tw.nextNode())) {
-      for (i = 0; i < n.data.length; i++) {
-        if (/\s/.test(n.data.charAt(i))) { continue; }
-        rng.setStart(n, i); rng.setEnd(n, i + 1); q = rng.getClientRects()[0];
-        if (q && q.height > 0) { return { rect: q, el: n.parentNode }; }
-        break;
-      }
+    const tw = doc.createTreeWalker(el, 4), rng = doc.createRange();
+    for (let n; (n = tw.nextNode());) {
+      const i = n.data.search(/\S/);
+      if (i < 0) continue;
+      rng.setStart(n, i); rng.setEnd(n, i + 1);
+      const q = rng.getClientRects()[0];
+      if (q && q.height > 0) return { q, cs: getComputedStyle(n.parentNode) };
     }
     return null;
   }
-  /* the bullet or number of a list item */
+  // the bullet or number of a list item
   function marker(el, cs, r, ctx, out) {
-    var type = cs.listStyleType, txt, k = 1, p, e, first, ms, mcs, z, col, fo, fcs, m, x2, base, it, bullet, asc, off, d, bx, by, zr;
-    if (!type || type === "none" || Math.abs(ctx.rot) >= 0.5) { return; }      /* (also over a picture of the page: that one has no text, and so no bullets) */
-    if (type === "disc") { txt = "\u2022"; } else if (type === "circle") { txt = "\u25e6"; } else if (type === "square") { txt = "\u25aa"; }
-    else if (/^(decimal|decimal-leading-zero|lower-alpha|lower-latin|upper-alpha|upper-latin|lower-roman|upper-roman)$/.test(type)) {
-      p = el.parentNode;
-      if (p && p.nodeType === 1) {
-        k = p.localName === "ol" && p.hasAttribute("start") ? parseInt(p.getAttribute("start"), 10) || 1 : 1;
-        for (e = p.firstElementChild; e && e !== el; e = e.nextElementSibling) { if (e.localName === "li") { k = e.hasAttribute("value") ? (parseInt(e.getAttribute("value"), 10) || k) + 1 : k + 1; } }
-        if (el.hasAttribute("value")) { k = parseInt(el.getAttribute("value"), 10) || k; }
-      }
-      txt = counterText(k, type) + ".";
-    } else if (/^["']/.test(type)) { txt = type.replace(/^["']|["']$/g, ""); } else { txt = "\u2022"; }
-    bullet = txt.length === 1 && txt.charCodeAt(0) > 0x2000;
-    first = firstChar(el);
-    if (!first || !txt) { return; }
-    ms = window.getComputedStyle(el, "::marker");
-    fcs = window.getComputedStyle(first.el.nodeType === 1 ? first.el : el);
-    z = (num(ms.fontSize) || num(cs.fontSize)) * ctx.sc;
-    col = color(ms.color) || color(cs.color);
-    if (!col || z < 0.5) { return; }
-    fo = fontFor(ms.fontFamily || cs.fontFamily, "", parseInt(ms.fontWeight, 10) || 400);
-    m = metrics(fcs);
-    base = first.rect.top + ascent(m) * ctx.sc;
-    if ((type === "disc" || type === "circle" || type === "square") && (!ms.content || ms.content === "normal")) {
-      /* The browser paints these itself, in pixels of the screen (zr of them to a px of the page): (2/3 of the
-         height of the font + 1) / 2 wide, 2/3 of that height + 7 pixels before the text. */
-      zr = screenPx();
-      asc = Math.round(metrics(ms.fontSize ? ms : cs).a * zr); off = Math.floor(asc * 2 / 3); d = Math.floor((off + 1) / 2) / zr;
-      if (cs.listStylePosition === "inside") { bx = first.rect.left - (0.5 * num(ms.fontSize || cs.fontSize) + d + 1 / zr) * ctx.sc; }
-      else { bx = r.x + (num(cs.borderLeftWidth) + num(cs.paddingLeft) - (off + 7) / zr) * ctx.sc; }
-      by = base + (Math.floor(3 * (asc - off) / 2) - asc) / zr * ctx.sc;
-      it = { t: type === "square" ? "rect" : "ellipse", x: R(bx), y: R(by), w: R(d * ctx.sc), h: R(d * ctx.sc) };
-      if (type === "circle") { it.line = col.c; it.lw = R(ctx.sc); if (col.o * ctx.op < 0.995) { it.lo = R(col.o * ctx.op); } }
-      else { it.fill = col.c; if (col.o * ctx.op < 0.995) { it.op = R(col.o * ctx.op); } }
-      if (lineSeen({ x1: bx, x2: bx + d * ctx.sc, y1: by, y2: by + d * ctx.sc }, ctx)) { out.push(it); notes.boxes++; }
+    const type = cs.listStyleType, first = own(type) && abs(ctx.rot) < 0.5 && firstChar(el), ms = getComputedStyle(el, "::marker"), z = num(ms.fontSize) * ctx.sc, col = color(ms.color);
+    if (!first || !col || z < 0.5) return;        // (also over a picture of the page: that one has no text, and so no bullets)
+    const list = el.parentNode, m = metrics(first.cs), base = first.q.top + ascent(m) * ctx.sc, within = cs.listStylePosition === "inside", left = r.x + (num(cs.borderLeftWidth) + num(cs.paddingLeft)) * ctx.sc;
+    if (/^(disc|circle|square)$/.test(type) && ms.content === "normal") {
+      // The browser paints these itself, in pixels of the screen (zr of them to a px of the page): (2/3 of the height of the font
+      // + 1) / 2 wide, 2/3 of that height + 7 pixels before the text.
+      const zr = devicePixelRatio, asc = round(metrics(ms).a * zr), off = floor(asc * 2 / 3), d = floor((off + 1) / 2) / zr, w = d * ctx.sc,
+        x = within ? first.q.left - (0.5 * num(ms.fontSize) + d + 1 / zr) * ctx.sc : left - (off + 7) / zr * ctx.sc, y = base + (floor(3 * (asc - off) / 2) - asc) / zr * ctx.sc, it = { t: type === "square" ? "rect" : "ellipse", ...at({ x, y, w, h: w }) };
+      if (type === "circle") { it.line = col.c; it.lw = R(ctx.sc); } else it.fill = col.c;
+      if (lineSeen({ x1: x, x2: x + w, y1: y, y2: y + w }, ctx)) { out.push(dim(it, type === "circle" ? "lo" : "op", col.o * ctx.op)); notes.boxes++; }
       return;
     }
-    x2 = r.x + (num(cs.borderLeftWidth) + num(cs.paddingLeft)) * ctx.sc - (bullet ? 0.5 : 0.28) * z;
-    if (cs.listStylePosition === "inside") { x2 = first.rect.left - 0.3 * z; }
-    it = { t: "text", x: R(x2 - 4 * z), y: R(first.rect.top), w: R(4 * z), h: R(first.rect.height), wrap: false, al: "r", base: R(base), bz: R(num(fcs.fontSize) * ctx.sc), ar: Math.round(m.a / (m.a + m.d) * 1000) / 1000,
-      runs: [{ s: txt, f: fo.f, z: R(z), c: col.c }] };
-    if (col.o * ctx.op < 0.995) { it.runs[0].o = R(col.o * ctx.op); }
-    if (fo.b) { it.runs[0].b = 1; }
-    if (lineSeen({ x1: x2 - z, x2: x2, y1: first.rect.top, y2: first.rect.bottom }, ctx)) { out.push(it); notes.texts++; }
+    let k = list.localName === "ol" && list.hasAttribute("start") ? list.start : 1;
+    for (const e of list.children) {
+      if (e.localName === "li" && e.hasAttribute("value")) k = e.value;
+      if (e === el) break;
+      if (e.localName === "li") k++;
+    }
+    const text = /^["']/.test(type) ? type.slice(1, -1) : /^(decimal|(lower|upper)-(alpha|latin|roman))/.test(type) ? counterText(k, type) + "." : "\u2022", fo = fontFor(ms.fontFamily, "", num(ms.fontWeight)),
+      right = within ? first.q.left - 0.3 * z : left - (text.length === 1 && text > "\u2000" ? 0.5 : 0.28) * z, run = dim({ s: text, f: fo.f, z: R(z), c: col.c }, "o", col.o * ctx.op);
+    if (fo.b) run.b = 1;
+    if (text && lineSeen({ x1: right - z, x2: right, y1: first.q.top, y2: first.q.bottom }, ctx)) {
+      out.push({ t: "text", ...at({ x: right - 4 * z, y: first.q.top, w: 4 * z, h: first.q.height }), wrap: false, al: "r", base: R(base), bz: R(num(first.cs.fontSize) * ctx.sc), ar: share(m), runs: [run] });
+      notes.texts++;
+    }
   }
-  /* an input field, a text area, a choice: its box and what is written in it */
+  // an input field, a text area, a choice: its box and what is written in it
   function field(el, cs, r, ctx, out) {
-    var tag = el.localName, type = String(el.type || "").toLowerCase(), b = bounds(r), L, val, col, ph = false, q, fo, it, run, ax, ay;
-    if (r.w < 1 || r.h < 1 || clipState(b.x, b.y, b.w, b.h, ctx.clip) === 2) { return; }
-    if ((tag === "input" && !/^(text|search|email|url|tel|number|password|date|time|datetime-local|month|week|)$/.test(type)) || (tag === "select" && el.multiple)) {
-      if (!ctx.textOnly) { if (pics.page) { piece("page", b.x, b.y, b.w, b.h, ctx, out); } else { note("form control"); } }
+    const tag = el.localName, area = tag === "textarea", b = bounds(r), q = inner(r, cs, ctx.sc);
+    if (r.w < 1 || r.h < 1 || clipped(b, ctx.clip) === 2) return;
+    if (tag === "input" && !/^(text|search|email|url|tel|number|password|date|time|datetime-local|month|week)$/.test(el.type) || tag === "select" && el.multiple) {
+      if (ctx.textOnly) return;
+      if (pics.page) piece("page", b, ctx, out); else note("form control");
       return;
     }
-    if (!ctx.textOnly) { L = look(el, cs, r.w, r.h, ctx.sc); if (L.any) { box(el, cs, r, ctx, out, L); } }
-    if (tag === "select") {
-      val = el.selectedIndex >= 0 && el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : "";
-      col = textColor(el, cs);
-      if (col && !r.rot && (cs.appearance || cs.webkitAppearance) !== "none" && r.w > 24 * ctx.sc) {
-        /* the arrow the browser draws at its right end */
-        ax = r.x + r.w - (num(cs.borderRightWidth) + 4) * ctx.sc; ay = r.y + r.h / 2;
-        out.push({ t: "line", x1: R(ax - 8 * ctx.sc), y1: R(ay - 2 * ctx.sc), x2: R(ax - 4 * ctx.sc), y2: R(ay + 2 * ctx.sc), line: col.c, lw: R(ctx.sc) });
-        out.push({ t: "line", x1: R(ax - 4 * ctx.sc), y1: R(ay + 2 * ctx.sc), x2: R(ax), y2: R(ay - 2 * ctx.sc), line: col.c, lw: R(ctx.sc) });
-      }
+    const L = look(el, cs, r.w, r.h, ctx.sc);
+    if (!ctx.textOnly && L.any) box(el, cs, r, ctx, out, L);
+    let col = textColor(el, cs), text = tag === "select" ? el.selectedIndex < 0 ? "" : el.options[el.selectedIndex].text : el.type === "password" ? "\u2022".repeat(el.value.length) : el.value;
+    if (tag === "select" && col && !r.rot && cs.appearance !== "none" && r.w > 24 * ctx.sc) {      // the arrow the browser draws at its right end
+      const x = r.x + r.w - (num(cs.borderRightWidth) + 4) * ctx.sc, y = r.y + r.h / 2, s = 2 * ctx.sc;
+      for (const [x1, y1, x2, y2] of [[x - 4 * s, y - s, x - 2 * s, y + s], [x - 2 * s, y + s, x, y - s]]) out.push({ t: "line", x1: R(x1), y1: R(y1), x2: R(x2), y2: R(y2), line: col.c, lw: R(ctx.sc) });
     }
-    else { val = el.value || ""; if (type === "password") { val = val.replace(/[\s\S]/g, "\u2022"); } }
-    col = textColor(el, cs);
-    if (!val) { val = el.getAttribute("placeholder") || ""; ph = true; col = color(window.getComputedStyle(el, "::placeholder").color) || col; }
-    if (!val || !col || cs.visibility !== "visible") { return; }
-    q = inner(r, cs, ctx.sc);
-    fo = fontFor(cs.fontFamily, hasCjk(val), parseInt(cs.fontWeight, 10) || 400);
-    run = { s: tag === "textarea" ? val : val.replace(/\s+/g, " "), f: fo.f, z: R(num(cs.fontSize) * ctx.sc), c: col.c };
-    if (fo.fe) { run.fe = fo.fe; }
-    if (col.o * ctx.op < 0.995) { run.o = R(col.o * ctx.op); }
-    if (fo.b || fo.be) { run.b = 1; }
-    it = { t: "text", x: R(q.x), y: R(q.y), w: R(q.w), h: R(q.h), wrap: tag === "textarea", va: tag === "textarea" ? "t" : "m", runs: [run] };
-    if (alignCss(cs) !== "l") { it.al = alignCss(cs); }
-    if (r.rot) { it.rot = r.rot; }
-    out.push(it); notes.texts++;
+    if (!text) { text = el.getAttribute("placeholder"); col = color(getComputedStyle(el, "::placeholder").color) || col; }
+    if (!text || !col || cs.visibility !== "visible") return;
+    const fo = fontFor(cs.fontFamily, cjkOf(text), num(cs.fontWeight)), al = alignCss(cs), run = dim({ s: area ? text : text.replace(/\s+/g, " "), f: fo.f, z: R(num(cs.fontSize) * ctx.sc), c: col.c, ...(fo.fe && { fe: fo.fe }) }, "o", col.o * ctx.op);
+    if (fo.b || fo.be) run.b = 1;
+    out.push({ t: "text", ...inside(r, q), wrap: area, va: area ? "t" : "m", runs: [run], ...(al !== "l" && { al }) }); notes.texts++;
   }
-  /* the running text of a table cell, without places */
+  // the running text of a table cell, without places
   function cellRuns(cell, ctx) {
-    var parts = [], runs = [], text = "", pend = false, i, j, p, st, data, code, ch, out = [];
-    function gather(parent, pcs, link, deco) {
-      var node, cs;
-      for (node = parent.firstChild; node; node = node.nextSibling) {
-        if (node.nodeType === 3) { parts.push({ n: node, el: parent, cs: pcs, link: link, deco: deco, ctx: ctx }); continue; }
-        if (node.nodeType !== 1 || SKIP[node.localName]) { continue; }
-        if (node.localName === "br") { parts.push({ br: true }); continue; }
-        cs = window.getComputedStyle(node);
-        if (cs.display === "none") { continue; }
-        gather(node, cs, node.localName === "a" && node.href ? node.href : link, deco | decoOf(cs));
-        if (cs.display !== "inline" && cs.display !== "contents") { parts.push({ br: true }); }
+    const runs = [];
+    let text = "", pend = false;
+    (function gather(el, cs, link, deco) {
+      const st = styleOf({ el, cs, ctx, link, deco });
+      for (const node of el.childNodes) {
+        if (node.nodeType === 3 && st) {
+          for (let ch of node.data) {
+            if (/[ \t\n\r\f]/.test(ch)) { pend = true; continue; }
+            ch = st.tt === "uppercase" ? ch.toUpperCase() : st.tt === "lowercase" ? ch.toLowerCase() : ch;
+            if (pend && text && !/[ \n]$/.test(text)) ch = " " + ch;
+            pend = false;
+            if (runs.length && last(runs).st === st) last(runs).s += ch; else runs.push({ s: ch, st });
+            text += ch;
+          }
+        } else if (node.localName === "br") {
+          if (text && !/\n$/.test(text)) { last(runs).s += "\n"; text += "\n"; }
+          pend = false;
+        } else if (node.nodeType === 1 && !SKIP.has(node.localName)) {
+          const c = getComputedStyle(node);
+          if (c.display !== "none") gather(node, c, node.localName === "a" && node.href || link, deco | decoOf(c));
+        }
       }
-    }
-    gather(cell, window.getComputedStyle(cell), "", 0);
-    for (i = 0; i < parts.length; i++) {
-      p = parts[i];
-      if (p.br) { if (text.length && !/\n$/.test(text)) { runs[runs.length - 1].s += "\n"; text += "\n"; } pend = false; continue; }
-      if (p.gap) { continue; }
-      st = styleOf(p);
-      if (!st) { continue; }
-      data = p.n.data;
-      for (j = 0; j < data.length; j++) {
-        code = data.charCodeAt(j); ch = data.charAt(j);
-        if (code === 32 || code === 9 || code === 10 || code === 13 || code === 12) { pend = true; continue; }
-        if (pend) { if (text.length && !/[ \n]$/.test(text)) { ch = " " + ch; } pend = false; }
-        if (st.tt === "uppercase") { ch = ch.toUpperCase(); } else if (st.tt === "lowercase") { ch = ch.toLowerCase(); }
-        if (runs.length && runs[runs.length - 1].st === st) { runs[runs.length - 1].s += ch; } else { runs.push({ s: ch, st: st }); }
-        text += ch;
-      }
-    }
-    return gradRuns(slice(runs, 0, text.length, text), 0, 0, 0, 0);
+    })(cell, getComputedStyle(cell), "", 0);
+    return gradRuns(slice(runs, 0, text.length, text), {});
   }
-  function simpleCell(cell) {
-    var all = cell.querySelectorAll("*"), i, d;
-    for (i = 0; i < all.length; i++) {
-      if (all[i].localName === "br") { continue; }
-      d = window.getComputedStyle(all[i]).display;
-      if (d !== "inline" && d !== "none" && d !== "contents") { return false; }
-    }
-    return true;
-  }
-  /* a table whose cells hold plain text: a PowerPoint table. false: it is drawn box by box instead */
+  // a table whose cells hold plain text: a PowerPoint table. false: it is drawn box by box instead
   function table(el, cs, r, ctx, out) {
-    var rows = el.rows, nr = rows ? rows.length : 0, occ = [], info = [], ncol = 0, i, j, a, b, c, cell, rs, csn, xs = [], ys = [], q, grid = [], o, ccs, bg, e, sides, k, L, pad, va, col;
-    if (!nr || nr > 60 || ctx.textOnly) { return false; }
-    if (cs.borderCollapse !== "collapse" && num(String(cs.borderSpacing).split(" ")[0]) > 0.5) { return false; }
-    if (el.querySelector("table,img,svg,canvas,video,input,button,select,textarea,ul,ol")) { return false; }
-    if (clipState(r.x, r.y, r.w, r.h, ctx.clip) !== 0) { return false; }
-    for (i = 0; i < nr; i++) {
-      c = 0; occ[i] = occ[i] || [];
-      for (j = 0; j < rows[i].cells.length; j++) {
-        cell = rows[i].cells[j];
-        while (occ[i][c]) { c++; }
-        rs = Math.min(cell.rowSpan || 1, nr - i); csn = cell.colSpan || 1;
-        for (a = 0; a < rs; a++) { occ[i + a] = occ[i + a] || []; for (b = 0; b < csn; b++) { occ[i + a][c + b] = true; } }
-        info.push({ cell: cell, r: i, c: c, rs: rs, cs: csn });
-        c += csn;
-        if (c > ncol) { ncol = c; }
+    const rows = [...el.rows], nr = rows.length, taken = rows.map(() => []), cells = [], xs = [], ys = [], rising = (list, n) => { for (let i = 0; i <= n; i++) if (!(list[i] > (i ? list[i - 1] : -1e9))) return false; return true; };
+    if (!nr || nr > 60 || ctx.textOnly || cs.borderCollapse !== "collapse" && num(cs.borderSpacing) > 0.5 || el.querySelector("table,img,svg,canvas,video,input,button,select,textarea,ul,ol") || clipped(r, ctx.clip)) return false;
+    for (const [i, row] of rows.entries()) {
+      let c = 0;
+      for (const cell of row.cells) {
+        while (taken[i][c]) c++;
+        const rs = min(cell.rowSpan || 1, nr - i), n = cell.colSpan, q = cell.getBoundingClientRect();
+        if ([...cell.querySelectorAll("*")].some(e => e.localName !== "br" && !/^(inline|none|contents)$/.test(getComputedStyle(e).display))) return false;
+        for (let a = i; a < i + rs; a++) taken[a].fill(true, taken[a].length = max(taken[a].length, c + n)) && taken[a].fill(true, c, c + n);
+        cells.push({ cell, i, c, rs, n });
+        xs[c] ??= q.left; xs[c + n] ??= q.right; ys[i] ??= q.top; ys[i + rs] ??= q.bottom;
+        c += n;
       }
     }
-    if (!ncol || ncol > 40) { return false; }
-    for (i = 0; i < info.length; i++) {
-      if (!simpleCell(info[i].cell)) { return false; }
-      q = info[i].cell.getBoundingClientRect();
-      if (xs[info[i].c] === undefined) { xs[info[i].c] = q.left; }
-      if (xs[info[i].c + info[i].cs] === undefined) { xs[info[i].c + info[i].cs] = q.right; }
-      if (ys[info[i].r] === undefined) { ys[info[i].r] = q.top; }
-      if (ys[info[i].r + info[i].rs] === undefined) { ys[info[i].r + info[i].rs] = q.bottom; }
+    const nc = xs.length - 1, L = look(el, cs, r.w, r.h, ctx.sc);
+    if (nc < 1 || nc > 40 || !rising(xs, nc) || !rising(ys, nr)) return false;
+    if (L.any) box(el, cs, r, ctx, out, L);
+    const grid = rows.map(() => Array(nc).fill(null)), steps = list => list.slice(1).map((v, i) => R(v - list[i]));
+    for (const { cell, i, c, rs, n } of cells) {
+      const s = getComputedStyle(cell), o = grid[i][c] = {}, runs = cellRuns(cell, ctx), al = alignCss(s), lh = lineHeight(s, ctx.sc);
+      let bg = null;
+      for (let e = cell; e !== el && !bg; e = e.parentNode) bg = color(getComputedStyle(e).backgroundColor);
+      if (runs.length) o.runs = runs;
+      if (bg) { o.fill = bg.c; dim(o, "op", bg.o * ctx.op); }
+      borders(s).forEach((b, k) => { if (b.w) o["b" + "trbl"[k]] = [b.c.c, R(b.w * ctx.sc)]; });
+      o.pad = SIDES.map(side => R(num(s["padding" + side]) * ctx.sc));
+      o.va = { middle: "m", bottom: "b" }[s.verticalAlign] || "t";
+      if (al !== "l") o.al = al;
+      if (lh) o.lh = lh;
+      if (rs > 1 || n > 1) o.span = [rs, n];
     }
-    for (i = 0; i <= ncol; i++) { if (xs[i] === undefined || (i && xs[i] <= xs[i - 1])) { return false; } }
-    for (i = 0; i <= nr; i++) { if (ys[i] === undefined || (i && ys[i] <= ys[i - 1])) { return false; } }
-    L = look(el, cs, r.w, r.h, ctx.sc);
-    if (L.any) { box(el, cs, r, ctx, out, L); }
-    for (i = 0; i < nr; i++) { grid[i] = []; for (j = 0; j < ncol; j++) { grid[i][j] = null; } }
-    sides = [["bt", "Top"], ["br", "Right"], ["bb", "Bottom"], ["bl", "Left"]];
-    for (i = 0; i < info.length; i++) {
-      cell = info[i].cell; ccs = window.getComputedStyle(cell);
-      o = { runs: cellRuns(cell, ctx) };
-      if (!o.runs.length) { delete o.runs; }
-      bg = null;
-      for (e = cell; e && e !== el && !bg; e = e.parentNode) { bg = color(window.getComputedStyle(e).backgroundColor); }
-      if (bg) { o.fill = bg.c; if (bg.o * ctx.op < 0.995) { o.op = R(bg.o * ctx.op); } }
-      for (k = 0; k < 4; k++) {
-        col = color(ccs["border" + sides[k][1] + "Color"]);
-        if (col && num(ccs["border" + sides[k][1] + "Width"]) > 0 && !/none|hidden/.test(ccs["border" + sides[k][1] + "Style"])) { o[sides[k][0]] = [col.c, R(num(ccs["border" + sides[k][1] + "Width"]) * ctx.sc)]; }
-      }
-      pad = [R(num(ccs.paddingTop) * ctx.sc), R(num(ccs.paddingRight) * ctx.sc), R(num(ccs.paddingBottom) * ctx.sc), R(num(ccs.paddingLeft) * ctx.sc)];
-      o.pad = pad;
-      va = ccs.verticalAlign;
-      o.va = va === "middle" ? "m" : (va === "bottom" ? "b" : "t");
-      if (alignCss(ccs) !== "l") { o.al = alignCss(ccs); }
-      if (lineHeight(ccs, ctx.sc)) { o.lh = lineHeight(ccs, ctx.sc); }
-      if (info[i].rs > 1 || info[i].cs > 1) { o.span = [info[i].rs, info[i].cs]; }
-      grid[info[i].r][info[i].c] = o;
-    }
-    o = { t: "table", x: R(xs[0]), y: R(ys[0]), w: R(xs[ncol] - xs[0]), h: R(ys[nr] - ys[0]), cols: [], rows: [], cells: grid };
-    for (i = 0; i < ncol; i++) { o.cols.push(R(xs[i + 1] - xs[i])); }
-    for (i = 0; i < nr; i++) { o.rows.push(R(ys[i + 1] - ys[i])); }
-    out.push(o); notes.tables++;
+    out.push({ t: "table", x: R(xs[0]), y: R(ys[0]), w: R(xs[nc] - xs[0]), h: R(ys[nr] - ys[0]), cols: steps(xs), rows: steps(ys), cells: grid });
+    notes.tables++;
     return true;
   }
 
-  /* ---------------------------------------------------------------- the walk */
-  function isLayer(cs, pcs) {
-    if (cs.position !== "static") { return true; }
-    if (num(cs.opacity) < 1 && cs.opacity !== "") { return true; }
-    if ((cs.transform && cs.transform !== "none") || (cs.filter && cs.filter !== "none") || (cs.mixBlendMode && cs.mixBlendMode !== "normal") || cs.isolation === "isolate") { return true; }
-    return cs.zIndex !== "auto" && !!pcs && /flex|grid/.test(pcs.display);
-  }
-  function zOf(cs) { return cs.zIndex === "auto" ? 0 : parseInt(cs.zIndex, 10) || 0; }
-  /* Enters an element: draws its own box (or the whole of it, when it is a picture, a field, a table). Returns
-     what holds for its content, or null when there is nothing more to read in it. */
+  // ---- the walk
+  const isLayer = (cs, pcs) => cs.position !== "static" || num(cs.opacity) < 1 || [cs.transform, cs.rotate, cs.scale, cs.filter].some(own) || cs.mixBlendMode !== "normal" || cs.isolation === "isolate" || cs.zIndex !== "auto" && /flex|grid/.test(pcs.display);
+  // Enters an element: draws its own box (or the whole of it, when it is a picture, a field, a table). Returns what holds for its
+  // content, or null when there is nothing more to read in it.
   function enter(el, cs, ctx, out) {
-    var tag = el.localName, op = cs.opacity === "" ? 1 : num(cs.opacity), m, n, r, b, L, seen, done, c, rad, q, x1, y1, x2, y2;
-    if (op < 0.01) { return null; }
-    n = { op: ctx.op * op, rot: ctx.rot, sc: ctx.sc, clip: ctx.clip, textOnly: ctx.textOnly, link: ctx.link };
-    if (cs.transform && cs.transform !== "none") {
-      m = matrix(cs.transform);
-      if (m && m.flat) { return null; }
-      if (m && m.odd) {
-        /* skewed or turned in space: PowerPoint has nothing like it - the picture of it, as it is */
-        b = el.getBoundingClientRect();
-        if (cs.visibility === "visible") { if (pics.full) { piece("full", b.left, b.top, b.width, b.height, n, out); } else { note("transform"); } }
-        return null;
-      }
-      if (m) { n.rot += m.rot; n.sc *= m.sc; }
-    }
-    if (n.rot > 180) { n.rot -= 360; } else if (n.rot <= -180) { n.rot += 360; }
-    seen = cs.visibility === "visible";
-    r = rectOf(el, n);
-    b = bounds(r);
-    if (el.namespaceURI === SVGNS) { if (tag === "svg" && seen) { svgPicture(el, cs, r, n, out); } return null; }
-    /* asked for as a picture, or text that runs from top to bottom */
-    if (el.getAttribute("data-shape") === "picture" || !/^horizontal/.test(cs.writingMode || "horizontal")) { if (seen) { if (pics.full) { piece("full", b.x, b.y, b.w, b.h, n, out); } else { note("picture of an element"); } } return null; }
-    if (tag === "a" && el.href) { n.link = el.href; }
+    const tag = el.localName, n = { ...ctx, op: ctx.op * num(cs.opacity) }, m = matrix(cs), seen = cs.visibility === "visible", as = why => { if (seen && pics.full) piece("full", rect(el.getBoundingClientRect()), n, out); else if (seen) note(why); return null; };
+    if (num(cs.opacity) < 0.01 || m.flat) return null;
+    if (m.odd) return as("transform");        // skewed or turned in space: PowerPoint has nothing like it - the picture of it, as it is
+    n.rot += m.rot; n.sc *= m.sc;
+    if (abs(n.rot) > 180) n.rot -= 360 * Math.sign(n.rot);
+    const r = rectOf(el, n), b = bounds(r);
+    if (el.namespaceURI === SVGNS) { if (tag === "svg" && seen) svgPicture(el, cs, r, n, out); return null; }
+    if (el.getAttribute("data-shape") === "picture" || !/^horizontal/.test(cs.writingMode)) return as("picture of an element");        // asked for as a picture, or text that runs from top to bottom
+    if (tag === "a" && el.href) n.link = el.href;
     if (seen) {
       if (tag === "img") { picture(el, cs, r, n, out); return null; }
-      if (EMBED[tag]) { embedded(el, cs, r, n, out); return null; }
-      if (tag === "input" || tag === "textarea" || tag === "select") { field(el, cs, r, n, out); return null; }
-      if (tag === "table" && el.getAttribute("data-shape") !== "boxes" && Math.abs(n.rot) < 0.5 && table(el, cs, r, n, out)) { return null; }
-      if (!n.textOnly) {
-        L = look(el, cs, r.w, r.h, n.sc);
-        if (L.any) { done = box(el, cs, r, n, out, L); if (done === "page") { n.textOnly = true; } }
-      }
-      if (cs.display === "list-item") { marker(el, cs, r, n, out); }
+      if (EMBED.has(tag)) { embedded(el, r, n, out); return null; }
+      if (FIELD.has(tag)) { field(el, cs, r, n, out); return null; }
+      if (tag === "table" && el.getAttribute("data-shape") !== "boxes" && abs(n.rot) < 0.5 && table(el, cs, r, n, out)) return null;
+      const L = n.textOnly ? {} : look(el, cs, r.w, r.h, n.sc);
+      if (L.any && box(el, cs, r, n, out, L) === "page") n.textOnly = true;
+      if (cs.display === "list-item") marker(el, cs, r, n, out);
     }
-    /* what its content is clipped to */
-    if ((cs.overflowX !== "visible" || cs.overflowY !== "visible") && el !== document.body && Math.abs(n.rot) < 0.5) {
-      x1 = b.x + num(cs.borderLeftWidth) * n.sc; y1 = b.y + num(cs.borderTopWidth) * n.sc; x2 = b.x + b.w - num(cs.borderRightWidth) * n.sc; y2 = b.y + b.h - num(cs.borderBottomWidth) * n.sc;
-      c = ctx.clip; rad = radii(cs, b.w, b.h, n.sc);
-      q = { x1: x1, y1: y1, x2: x2, y2: y2, soft: false, rr: c ? c.rr : null, bx1: c ? c.bx1 : 0, by1: c ? c.by1 : 0, bx2: c ? c.bx2 : 0, by2: c ? c.by2 : 0 };
-      if (cs.overflowX === "visible") { q.x1 = -1e6; q.x2 = 1e6; }
-      if (cs.overflowY === "visible") { q.y1 = -1e6; q.y2 = 1e6; }
-      if (c) { q.x1 = Math.max(q.x1, c.x1); q.y1 = Math.max(q.y1, c.y1); q.x2 = Math.min(q.x2, c.x2); q.y2 = Math.min(q.y2, c.y2); }
-      if (rad.any) { q.rr = rad.r; q.bx1 = x1; q.by1 = y1; q.bx2 = x2; q.by2 = y2; }
-      n.clip = q;
+    if ((cs.overflowX !== "visible" || cs.overflowY !== "visible") && el !== doc.body && abs(n.rot) < 0.5) {      // what its content is clipped to
+      const c = ctx.clip, rad = radii(cs, b.w, b.h, n.sc), [t, q, u, l] = SIDES.map(s => num(cs[`border${s}Width`]) * n.sc), x1 = b.x + l, y1 = b.y + t, x2 = b.x + b.w - q, y2 = b.y + b.h - u;
+      n.clip = { ...c, soft: false, ...(rad.any && { rr: rad.r, bx1: x1, by1: y1, bx2: x2, by2: y2 }),
+        ...(cs.overflowX !== "visible" && { x1: max(x1, c.x1), x2: min(x2, c.x2) }), ...(cs.overflowY !== "visible" && { y1: max(y1, c.y1), y2: min(y2, c.y2) }) };
     }
     return n;
   }
   function inlineWalk(parent, pcs, ctx, out, layers, G, link, deco) {
-    var node, tag, cs, d, sub, gap;
-    for (node = parent.firstChild; node; node = node.nextSibling) {
-      if (node.nodeType === 3) { if (node.data) { G.parts.push({ n: node, el: parent, cs: pcs, link: link, deco: deco, ctx: ctx }); } continue; }
-      if (node.nodeType !== 1) { continue; }
-      tag = node.localName;
-      if (SKIP[tag]) { continue; }
+    const gap = (cs, side) => { const v = (num(cs["margin" + side]) + num(cs[`border${side}Width`]) + num(cs["padding" + side])) * ctx.sc; if (v > 0.3) G.parts.push({ gap: v }); };
+    for (const node of parent.childNodes) {
+      const tag = node.localName;
+      if (node.nodeType === 3 && node.data) G.parts.push({ n: node, el: parent, cs: pcs, link, deco, ctx });
+      if (node.nodeType !== 1 || SKIP.has(tag)) continue;
       if (tag === "br") { G.parts.push({ br: true }); continue; }
-      cs = window.getComputedStyle(node);
-      d = cs.display;
-      if (d === "none") { continue; }
-      if (node.matches && node.matches(UI)) { continue; }
-      if (isLayer(cs, pcs)) { flush(G); layers.push({ z: zOf(cs), n: layers.length, el: node, cs: cs, ctx: ctx }); continue; }
-      if (d === "contents") { inlineWalk(node, cs, ctx, out, layers, G, link, deco); continue; }
-      if (d === "inline" && !REPLACED[tag] && node.namespaceURI === XHTML) {
-        if (cs.visibility === "visible") { inlineBox(node, cs, ctx, out); }
-        gap = (num(cs.marginLeft) + num(cs.borderLeftWidth) + num(cs.paddingLeft)) * ctx.sc;
-        if (gap > 0.3) { G.parts.push({ gap: gap }); }
-        inlineWalk(node, cs, ctx, out, layers, G, tag === "a" && node.href ? node.href : link, deco | decoOf(cs));
-        gap = (num(cs.marginRight) + num(cs.borderRightWidth) + num(cs.paddingRight)) * ctx.sc;
-        if (gap > 0.3) { G.parts.push({ gap: gap }); }
-        continue;
+      const cs = getComputedStyle(node), d = cs.display;
+      if (d === "none" || node.matches(UI)) continue;
+      if (isLayer(cs, pcs)) { flush(G); layers.push({ z: parseInt(cs.zIndex, 10) || 0, el: node, cs, ctx }); }
+      else if (d === "contents") inlineWalk(node, cs, ctx, out, layers, G, link, deco);
+      else if (d === "inline" && !REPLACED.has(tag) && node.namespaceURI === XHTML) {
+        if (cs.visibility === "visible") inlineBox(node, cs, ctx, out);
+        gap(cs, "Left");
+        inlineWalk(node, cs, ctx, out, layers, G, tag === "a" && node.href || link, deco | decoOf(cs));
+        gap(cs, "Right");
+      } else {
+        flush(G);
+        const sub = enter(node, cs, ctx, out);
+        if (sub) children(node, cs, sub, out, layers);
       }
-      flush(G);
-      sub = enter(node, cs, ctx, out);
-      if (sub) { children(node, cs, sub, out, layers); }
     }
   }
   function children(el, cs, ctx, out, layers) {
-    var G = { parts: [], host: el, cs: cs, ctx: ctx, out: out };
-    inlineWalk(el, cs, ctx, out, layers, G, ctx.link || "", 0);
+    const G = { parts: [], host: el, cs, ctx, out };
+    inlineWalk(el, cs, ctx, out, layers, G, ctx.link, 0);
     flush(G);
   }
-  /* An element that is painted as a layer of its own: itself, what lies under its content, its content, what
-     lies over it - the order in which the browser paints. */
+  // An element that is painted as a layer of its own: itself, what lies under its content, its content, what lies over it - the
+  // order in which the browser paints.
   function context(el, cs, ctx) {
-    var head = [], body = [], layers = [], sub, out, i;
-    sub = enter(el, cs, ctx, head);
-    if (sub) { children(el, cs, sub, body, layers); }
-    layers.sort(function (a, b) { return (a.z - b.z) || (a.n - b.n); });
-    out = head;
-    for (i = 0; i < layers.length; i++) { if (layers[i].z < 0) { out = out.concat(context(layers[i].el, layers[i].cs, layers[i].ctx)); } }
-    out = out.concat(body);
-    for (i = 0; i < layers.length; i++) { if (layers[i].z >= 0) { out = out.concat(context(layers[i].el, layers[i].cs, layers[i].ctx)); } }
-    return out;
+    const head = [], body = [], layers = [], sub = enter(el, cs, ctx, head), paint = under => layers.filter(l => l.z < 0 === under).sort((a, b) => a.z - b.z).flatMap(l => context(l.el, l.cs, l.ctx));
+    if (sub) children(el, cs, sub, body, layers);
+    return [...head, ...paint(true), ...body, ...paint(false)];
   }
 
-  /* ---------------------------------------------------------------- ::before and ::after */
-  /* The page reader reads elements. What a style sheet adds before or after the content of an element is no
-     element, so for the time of the reading each one is put into the page as a real element that looks the same. */
-  var made = [], madeStyle = null;
-  function cssString(str, i) {
-    var q = str.charAt(i), j = i + 1, s = "", m;
-    while (j < str.length && str.charAt(j) !== q) {
-      if (str.charAt(j) === "\\") {
-        m = /^[0-9a-fA-F]{1,6}/.exec(str.slice(j + 1, j + 7));
-        if (m) { s += String.fromCodePoint ? String.fromCodePoint(parseInt(m[0], 16)) : String.fromCharCode(parseInt(m[0], 16)); j += 1 + m[0].length; if (str.charAt(j) === " ") { j++; } continue; }
-        j++;
-        if (str.charAt(j) !== "\n") { s += str.charAt(j); }
-        j++;
-        continue;
-      }
-      s += str.charAt(j); j++;
+  // ---- ::before and ::after. The page reader reads elements. What a style sheet adds before or after the content of an element is
+  // no element, so for the time of the reading each one is put into the page as a real element that looks the same.
+  let made = [];
+  // the text of a "content" value; counters are looked up in vals
+  function contentText(str, el, vals = {}) {
+    let text = "", url = "";
+    for (const [all, s, attr, name, sep, kind, quote, link] of str.matchAll(/"((?:\\[\s\S]|[^"\\])*)"|attr\(\s*([^)\s,]+)[^)]*\)|counters?\(\s*([\w-]+)\s*(?:,\s*"([^"]*)"\s*)?(?:,\s*([\w-]+)\s*)?\)|((?:no-)?(?:open|close)-quote)|url\("([^"]*)"\)|\//g)) {
+      if (all === "/") break;
+      if (s) text += s.replace(/\\(?:([\da-f]{1,6})\s?|([\s\S]))/gi, (_, hex, ch) => hex ? String.fromCodePoint(parseInt(hex, 16)) : ch);
+      if (attr) text += el.getAttribute(attr) || "";
+      if (name) text += (vals[name] || [0]).slice(sep === undefined ? -1 : 0).map(v => counterText(v, kind || "decimal")).join(sep);
+      if (quote) text += { "open-quote": "\u201c", "close-quote": "\u201d" }[quote] || "";
+      if (link) url = link;
     }
-    return { s: s, end: j + 1 };
+    return { text, url };
   }
-  /* the text of a "content" value; counters are looked up in vals */
-  function contentText(str, el, vals) {
-    var out = "", i = 0, c, r, m, rest, url = "", v;
-    while (i < str.length) {
-      c = str.charAt(i);
-      if (c === '"' || c === "'") { r = cssString(str, i); out += r.s; i = r.end; continue; }
-      rest = str.slice(i);
-      if ((m = /^attr\(\s*([^)\s,]+)[^)]*\)/.exec(rest))) { out += el.getAttribute(m[1]) || ""; i += m[0].length; continue; }
-      if ((m = /^counter\(\s*([\w-]+)\s*(?:,\s*([\w-]+))?\s*\)/.exec(rest)) || (m = /^counters\(\s*([\w-]+)\s*,\s*(?:"[^"]*"|'[^']*')\s*(?:,\s*([\w-]+))?\s*\)/.exec(rest))) {
-        v = vals && vals[m[1]] !== undefined ? vals[m[1]] : 0;
-        out += counterText(v, m[2] || "decimal"); i += m[0].length; continue;
-      }
-      if ((m = /^(open-quote|close-quote|no-open-quote|no-close-quote)/.exec(rest))) { out += m[1] === "open-quote" ? "\u201c" : (m[1] === "close-quote" ? "\u201d" : ""); i += m[0].length; continue; }
-      if ((m = /^url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/.exec(rest))) { url = m[1] || m[2] || m[3] || ""; i += m[0].length; continue; }
-      if (c === "/") { break; }
-      i++;
-    }
-    return { text: out, url: url };
-  }
-  function counterList(str) {
-    var out = {}, p, i;
-    if (!str || str === "none") { return null; }
-    p = str.split(/\s+/);
-    for (i = 0; i < p.length; i++) { if (/^-?\d+$/.test(p[i + 1] || "")) { out[p[i]] = parseInt(p[i + 1], 10); i++; } else if (p[i]) { out[p[i]] = null; } }
-    return out;
-  }
-  /* the values of the counters at every ::before / ::after that shows one */
-  function countAll(wanted) {
-    var stack = {};
-    function apply(cs, parent) {
-      var re = counterList(cs.counterReset), se = counterList(cs.counterSet), inc = counterList(cs.counterIncrement), k, st;
-      for (k in re) { if (re.hasOwnProperty(k)) { st = stack[k] = stack[k] || []; if (st.length && st[st.length - 1].parent === parent) { st.pop(); } st.push({ parent: parent, v: re[k] === null ? 0 : re[k] }); } }
-      for (k in inc) { if (inc.hasOwnProperty(k)) { st = stack[k] = stack[k] || []; if (!st.length) { st.push({ parent: parent, v: 0 }); } st[st.length - 1].v += inc[k] === null ? 1 : inc[k]; } }
-      for (k in se) { if (se.hasOwnProperty(k)) { st = stack[k] = stack[k] || []; if (!st.length) { st.push({ parent: parent, v: 0 }); } st[st.length - 1].v = se[k] === null ? 0 : se[k]; } }
-    }
-    function snap() { var o = {}, k; for (k in stack) { if (stack.hasOwnProperty(k) && stack[k].length) { o[k] = stack[k][stack[k].length - 1].v; } } return o; }
-    function leave(el) { var k, st; for (k in stack) { if (stack.hasOwnProperty(k)) { st = stack[k]; while (st.length && st[st.length - 1].parent === el) { st.pop(); } } } }
-    function visit(el) {
-      var cs = window.getComputedStyle(el), ps, e, w = wanted.get(el);
-      if (cs.display === "none") { return; }
+  // the values of the counters at every ::before / ::after that shows one
+  function countAll(list) {
+    const stack = {}, each = (str, on) => { const p = own(str) ? str.split(" ") : []; for (let i = 0; i < p.length; i += 2) on(stack[p[i]] = stack[p[i]] || [], +p[i + 1]); };
+    const apply = (cs, parent) => {
+      const there = st => { if (!st.length) st.push({ parent, v: 0 }); return last(st); };
+      each(cs.counterReset, (st, v) => { if (st.length && last(st).parent === parent) st.pop(); st.push({ parent, v }); });
+      each(cs.counterIncrement, (st, v) => { there(st).v += v; });
+      each(cs.counterSet, (st, v) => { there(st).v = v; });
+    };
+    const pseudo = (el, which) => {
+      const cs = getComputedStyle(el, "::" + which), one = list.find(o => o.el === el && o.which === which);
+      if (!own(cs.content) || cs.content === "normal") return;
+      apply(cs, el);
+      if (one) one.vals = Object.fromEntries(Object.entries(stack).map(([k, st]) => [k, st.map(s => s.v)]));
+    };
+    (function visit(el) {
+      const cs = getComputedStyle(el);
+      if (cs.display === "none") return;
       apply(cs, el.parentNode);
-      ps = window.getComputedStyle(el, "::before");
-      if (ps.content && ps.content !== "none" && ps.content !== "normal") { apply(ps, el); if (w && w.before) { w.before.vals = snap(); } }
-      for (e = el.firstElementChild; e; e = e.nextElementSibling) { if (e.namespaceURI === XHTML) { visit(e); } }
-      ps = window.getComputedStyle(el, "::after");
-      if (ps.content && ps.content !== "none" && ps.content !== "normal") { apply(ps, el); if (w && w.after) { w.after.vals = snap(); } }
-      leave(el);
-    }
-    visit(document.body);
+      pseudo(el, "before");
+      for (const e of el.children) if (e.namespaceURI === XHTML) visit(e);
+      pseudo(el, "after");
+      for (const st of Object.values(stack)) while (st.length && last(st).parent === el) st.pop();
+    })(doc.body);
   }
   function materialise() {
-    var all = document.body.querySelectorAll("*"), list = [], i, k, el, cs, content, j, p, v, decl, one, counted = false, wanted = new Map(), w, node, t, img;
-    for (i = 0; i < all.length; i++) {
-      el = all[i];
-      if (el.namespaceURI !== XHTML || NOPSEUDO[el.localName] || SKIP[el.localName]) { continue; }
-      for (k = 0; k < 2; k++) {
-        cs = window.getComputedStyle(el, k ? "::after" : "::before");
-        content = cs.content;
-        if (!content || content === "none" || content === "normal" || cs.display === "none") { continue; }
-        decl = "";
-        for (j = 0; j < cs.length; j++) {
-          p = cs[j];
-          if (p === "content" || /^counter-/.test(p) || /^(animation|transition)/.test(p)) { continue; }
-          v = cs.getPropertyValue(p);
-          if (v) { decl += p + ":" + v + " !important;"; }
-        }
-        one = { el: el, after: !!k, css: decl + "animation:none !important;transition:none !important;", content: content, vals: null };
-        list.push(one);
-        if (/counters?\(/.test(content)) { counted = true; w = wanted.get(el) || {}; w[k ? "after" : "before"] = one; wanted.set(el, w); }
+    const list = [];
+    for (const el of doc.body.querySelectorAll("*")) {
+      if (el.namespaceURI !== XHTML || NOPSEUDO.has(el.localName) || SKIP.has(el.localName)) continue;
+      for (const which of ["before", "after"]) {
+        const cs = getComputedStyle(el, "::" + which), { content } = cs;
+        if (!own(content) || content === "normal" || cs.display === "none") continue;
+        list.push({ el, which, content, css: [...cs].filter(p => !/^(content$|counter-|animation|transition)/.test(p) && cs.getPropertyValue(p)).map(p => `${p}:${cs.getPropertyValue(p)} !important;`).join("") + "animation:none !important;transition:none !important;" });
       }
     }
-    if (!list.length) { return; }
-    if (counted) { try { countAll(wanted); } catch (e) { note("counter"); } }
-    for (i = 0; i < list.length; i++) {
-      one = list[i];
-      t = contentText(one.content, one.el, one.vals);
-      node = document.createElement("span");
-      node.setAttribute("data-ph-pseudo", one.after ? "after" : "before");
-      node.setAttribute("style", one.css);
-      if (t.url) { img = document.createElement("img"); img.src = t.url; node.appendChild(img); } else if (t.text) { node.textContent = t.text; }
-      one.node = node;
+    if (!list.length) return;
+    if (list.some(o => /counters?\(/.test(o.content))) countAll(list);
+    for (const o of list) {
+      const { text, url } = contentText(o.content, o.el, o.vals);
+      o.node = doc.createElement("span");
+      o.node.setAttribute("data-ph-pseudo", o.which);
+      o.node.setAttribute("style", o.css);
+      if (url) o.node.append(Object.assign(new Image(), { src: url })); else o.node.append(text);
     }
-    madeStyle = document.createElement("style");
-    madeStyle.textContent = "[data-ph-nb]::before{content:none !important;display:none !important}[data-ph-na]::after{content:none !important;display:none !important}";
-    document.head.appendChild(madeStyle);
-    for (i = 0; i < list.length; i++) {
-      one = list[i];
-      if (one.after) { one.el.appendChild(one.node); one.el.setAttribute("data-ph-na", ""); } else { one.el.insertBefore(one.node, one.el.firstChild); one.el.setAttribute("data-ph-nb", ""); }
-      made.push(one);
-    }
+    const css = doc.head.appendChild(doc.createElement("style"));
+    css.textContent = "[data-ph-nb]::before{content:none !important;display:none !important}[data-ph-na]::after{content:none !important;display:none !important}";
+    for (const { el, which, node } of list) { el.setAttribute("data-ph-n" + which[0], ""); el[which === "after" ? "append" : "prepend"](node); }
+    made = [...list, { el: css, which: "", node: css }];
   }
   function dematerialise() {
-    var i, one;
-    for (i = 0; i < made.length; i++) {
-      one = made[i];
-      try { if (one.node.parentNode) { one.node.parentNode.removeChild(one.node); } one.el.removeAttribute(one.after ? "data-ph-na" : "data-ph-nb"); } catch (e) {}
-    }
+    for (const { el, which, node } of made) { node.remove(); el.removeAttribute("data-ph-n" + which[0]); }
     made = [];
-    if (madeStyle && madeStyle.parentNode) { madeStyle.parentNode.removeChild(madeStyle); }
-    madeStyle = null;
   }
 
-  /* ---------------------------------------------------------------- the page for its pictures */
+  // ---- the page for its pictures
   function finish() {
-    var list, i, t;
-    try {
-      list = document.getAnimations ? document.getAnimations() : [];
-      for (i = 0; i < list.length; i++) {
-        try { t = list[i].effect && list[i].effect.getComputedTiming ? list[i].effect.getComputedTiming() : null; if (t && isFinite(t.endTime) && list[i].playState !== "finished") { list[i].finish(); } } catch (e) {}
-      }
-    } catch (e2) {}
+    for (const a of doc.getAnimations()) try { if (a.playState !== "finished" && isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch (e) { /* one that cannot end */ }
   }
-  var frozen = [], bareStyle = null;
-  /* Prepares the page for a picture the host takes of it:
-       1  without its text (text boxes come on top of pieces of this picture)
-       2  only its background
-       3  without its text and without the content of the elements marked by plan()
-       0  as it was
-     Colours that follow the text colour (borders, drawings) are kept as they are first. */
-  S.bare = function (mode) {
-    var root = document.documentElement, all, i, el, cs, keep, set;
-    function fix(prop, value) { if (value) { el.style.setProperty(prop, value, "important"); } }
+  let frozen = [], bareStyle = null;
+  // Prepares the page for a picture the host takes of it: 1 without its text (text boxes come on top of pieces of this picture),
+  // 2 only its background, 3 without its text and without the content of the elements marked by plan(), 0 as it was. Colours that
+  // follow the text colour (borders, drawings) are kept as they are first.
+  S.bare = mode => {
+    const root = doc.documentElement;
     if (mode && !bareStyle) {
       finish();
-      all = document.body.querySelectorAll("*");
-      set = [];
-      for (i = 0; i < all.length; i++) {
-        el = all[i]; cs = window.getComputedStyle(el);
-        if (cs.display === "none") { continue; }
-        keep = null;
-        if (el.namespaceURI === SVGNS) { keep = [["fill", cs.fill], ["stroke", cs.stroke]]; }
-        else if (el.namespaceURI === XHTML) {
-          keep = [];
-          if (num(cs.borderTopWidth) + num(cs.borderRightWidth) + num(cs.borderBottomWidth) + num(cs.borderLeftWidth) > 0) {
-            keep.push(["border-top-color", cs.borderTopColor], ["border-right-color", cs.borderRightColor], ["border-bottom-color", cs.borderBottomColor], ["border-left-color", cs.borderLeftColor]);
-          }
-          if (cs.boxShadow && cs.boxShadow !== "none") { keep.push(["box-shadow", cs.boxShadow]); }
-          if (color(cs.backgroundColor)) { keep.push(["background-color", cs.backgroundColor]); }
-          if (num(cs.outlineWidth) > 0 && cs.outlineStyle !== "none") { keep.push(["outline-color", cs.outlineColor]); }
-          if ((cs.webkitBackgroundClip || cs.backgroundClip) === "text") { keep.push(["@cliptext", "1"]); }
+      const keep = [];
+      for (const el of doc.body.querySelectorAll("*")) {
+        const cs = getComputedStyle(el), set = {};
+        if (cs.display === "none") continue;
+        if (el.namespaceURI === SVGNS) Object.assign(set, { fill: cs.fill, stroke: cs.stroke });
+        else {
+          if (SIDES.some(s => num(cs[`border${s}Width`]))) for (const s of SIDES) set[`border-${s.toLowerCase()}-color`] = cs[`border${s}Color`];
+          if (own(cs.boxShadow)) set["box-shadow"] = cs.boxShadow;
+          if (color(cs.backgroundColor)) set["background-color"] = cs.backgroundColor;
+          if (num(cs.outlineWidth) > 0 && cs.outlineStyle !== "none") set["outline-color"] = cs.outlineColor;
+          if (cs.webkitBackgroundClip === "text") set["background-image"] = "none";
         }
-        if (keep && keep.length) { set.push([el, keep]); }
+        if (Object.keys(set).length) keep.push([el, set]);
       }
-      for (i = 0; i < set.length; i++) {
-        el = set[i][0];
-        frozen.push([el, el.getAttribute("style"), false]);
-        for (all = set[i][1], cs = 0; cs < all.length; cs++) {
-          if (all[cs][0] === "@cliptext") { el.setAttribute("data-ph-cliptext", ""); frozen[frozen.length - 1][2] = true; } else { fix(all[cs][0], all[cs][1]); }
-        }
+      for (const [el, set] of keep) {
+        frozen.push([el, el.getAttribute("style")]);
+        for (const p in set) el.style.setProperty(p, set[p], "important");
       }
-      bareStyle = document.createElement("style");
-      bareStyle.textContent =
-        "html.ph-bare *,html.ph-bare *::before,html.ph-bare *::after{color:transparent !important;-webkit-text-fill-color:transparent !important;-webkit-text-stroke-color:transparent !important;text-shadow:none !important;text-decoration-color:transparent !important;caret-color:transparent !important;transition:none !important}" +
+      bareStyle = doc.head.appendChild(doc.createElement("style"));
+      bareStyle.textContent = "html.ph-bare *,html.ph-bare *::before,html.ph-bare *::after{color:transparent !important;-webkit-text-fill-color:transparent !important;-webkit-text-stroke-color:transparent !important;" +
+        "text-shadow:none !important;text-decoration-color:transparent !important;caret-color:transparent !important;transition:none !important}" +
         "html.ph-bare *::marker{color:transparent !important}html.ph-bare *::placeholder{color:transparent !important;-webkit-text-fill-color:transparent !important}" +
-        "html.ph-bare [data-ph-cliptext]{background-image:none !important}" +
-        "html.ph-bare " + UI.split(",").join(",html.ph-bare ") + "{visibility:hidden !important}" +
-        "html.ph-ground body *,html.ph-ground body::before,html.ph-ground body::after{visibility:hidden !important}" +
-        "html.ph-peelview [data-ph-peel] *,html.ph-peelview [data-ph-peel]::before,html.ph-peelview [data-ph-peel]::after{visibility:hidden !important}";
-      document.head.appendChild(bareStyle);
+        `html.ph-bare :is(${UI}),html.ph-ground body *,html.ph-ground body::before,html.ph-ground body::after,html.ph-peelview [data-ph-peel] *,html.ph-peelview [data-ph-peel]::before,html.ph-peelview [data-ph-peel]::after{visibility:hidden !important}`;
     }
-    root.classList.remove("ph-bare"); root.classList.remove("ph-ground"); root.classList.remove("ph-peelview");
-    if (mode) {
-      root.classList.add("ph-bare");
-      if (mode === 2) { root.classList.add("ph-ground"); }
-      if (mode === 3) { root.classList.add("ph-peelview"); }
-    } else {
-      for (i = 0; i < frozen.length; i++) {
-        el = frozen[i][0];
-        if (frozen[i][1] === null) { el.removeAttribute("style"); } else { el.setAttribute("style", frozen[i][1]); }
-        if (frozen[i][2]) { el.removeAttribute("data-ph-cliptext"); }
-      }
+    for (const [name, on] of [["ph-bare", mode], ["ph-ground", mode === 2], ["ph-peelview", mode === 3]]) root.classList.toggle(name, !!on);
+    if (!mode && bareStyle) {
+      for (const [el, css] of frozen) if (css === null) el.removeAttribute("style"); else el.setAttribute("style", css);
       frozen = [];
-      if (bareStyle && bareStyle.parentNode) { bareStyle.parentNode.removeChild(bareStyle); }
-      bareStyle = null;
+      bareStyle.remove(); bareStyle = null;
     }
-    return mode || 0;
   };
-  function begin(o) {
-    var i, inst;
-    opts = o || {};
-    pics = opts.pictures || {};
-    /* the page without its scroll bars */
-    W = document.documentElement.clientWidth || window.innerWidth; H = document.documentElement.clientHeight || window.innerHeight;
+  function begin(o = {}) {
+    const names = o.installed || S.installed || [];
+    opts = o; pics = o.pictures || {};
+    W = doc.documentElement.clientWidth; H = doc.documentElement.clientHeight;        // the page without its scroll bars
     notes = { texts: 0, boxes: 0, pictures: 0, pieces: 0, tables: 0, skipped: {}, fonts: {}, missing: {} };
-    installed = null;
-    inst = opts.installed && opts.installed.length ? opts.installed : S.installed;
-    if (inst && inst.length) { installed = {}; for (i = 0; i < inst.length; i++) { installed[String(inst[i]).toLowerCase()] = String(inst[i]); } }
-    fontMemo = {};
-    styleMemo = new Map();
-    bodyBgUsed = false;
-  }
-  /* the background of the page: of <html>, or of <body> when <html> has none */
-  function ground() {
-    var html = document.documentElement, hcs = window.getComputedStyle(html), L = look(html, hcs, W, H, 1);
-    if (!(L.fill || L.grad || L.complex)) { L = look(document.body, window.getComputedStyle(document.body), W, H, 1); bodyBgUsed = true; }
-    return L;
-  }
-  /* Which pictures of the page the reading would use: { ground: the background of the page has no shape,
-     peel: elements whose own look has no shape while what is in them has (they are marked) }. */
-  S.plan = function (o) {
-    var all, i, el, cs, b, L, n = 0, g, inside, j, boxy;
-    begin(o);
+    installed = names.length ? new Map(names.map(n => [n.toLowerCase(), n])) : null;
+    reading = new Map(); styles = new Map(); bodyBgUsed = false;
     finish();
-    all = document.body.querySelectorAll("[data-ph-peel]");
-    for (i = 0; i < all.length; i++) { all[i].removeAttribute("data-ph-peel"); }
-    g = ground();
+  }
+  // the background of the page: of <html>, or of <body> when <html> has none
+  function ground() {
+    const L = look(doc.documentElement, getComputedStyle(doc.documentElement), W, H, 1);
+    if (L.fill || L.grad || L.complex) return L;
+    const body = look(doc.body, getComputedStyle(doc.body), W, H, 1);
+    bodyBgUsed = true;
+    return body;
+  }
+  // Which pictures of the page the reading would use: { ground: the background of the page has no shape, peel: elements whose own
+  // look has no shape while what is in them has (they are marked) }.
+  S.plan = o => {
+    begin(o);
+    for (const el of doc.body.querySelectorAll("[data-ph-peel]")) el.removeAttribute("data-ph-peel");
+    const g = ground();
+    let peel = 0;
     bodyBgUsed = false;
-    all = document.body.querySelectorAll("*");
-    for (i = 0; i < all.length; i++) {
-      el = all[i];
-      if (el.namespaceURI !== XHTML || REPLACED[el.localName] || SKIP[el.localName] || !el.firstElementChild) { continue; }
-      if (el.closest("[data-ph-peel]") || (el.matches && el.matches(UI))) { continue; }
-      cs = window.getComputedStyle(el);
-      if (cs.display === "none" || cs.visibility !== "visible") { continue; }
-      b = el.getBoundingClientRect();
-      if (b.width < 2 || b.height < 2 || b.right <= 0 || b.bottom <= 0 || b.left >= W || b.top >= H) { continue; }
-      L = look(el, cs, b.width, b.height, 1);
-      if (!L.complex || L.hold) { continue; }
-      inside = el.querySelectorAll("*"); boxy = false;
-      for (j = 0; j < inside.length && j < 600 && !boxy; j++) { boxy = isBoxy(inside[j]); }
-      if (boxy) { el.setAttribute("data-ph-peel", ""); n++; }
+    for (const el of doc.body.querySelectorAll("*")) {
+      if (el.namespaceURI !== XHTML || REPLACED.has(el.localName) || SKIP.has(el.localName) || !el.firstElementChild || el.closest("[data-ph-peel]") || el.matches(UI)) continue;
+      const cs = getComputedStyle(el), b = el.getBoundingClientRect();
+      if (cs.display === "none" || cs.visibility !== "visible" || b.width < 2 || b.height < 2 || b.right <= 0 || b.bottom <= 0 || b.left >= W || b.top >= H) continue;
+      const L = look(el, cs, b.width, b.height, 1);
+      if (L.complex && !L.hold && [...el.querySelectorAll("*")].slice(0, 600).some(isBoxy)) { el.setAttribute("data-ph-peel", ""); peel++; }
     }
-    return { ground: !!g.complex, peel: n, w: W, h: H };
+    return { ground: g.complex, peel, w: W, h: H };
   };
 
-  /* ---------------------------------------------------------------- the description */
-  /* Reads the page. options: pictures { page, ground, peel, full } (which pictures of the page the host has),
-     backdrop (the whole page as one picture, with its text on top), tables ("boxes": no PowerPoint tables),
-     installed (the fonts of the PC, lower case), strict (nothing may reach beyond the page), max (elements). */
-  S.walk = function (o) {
-    var items = [], g, it, bcs, ctx, i, j, p, moved, k, spec, max, names, peeled, own, cx, cy;
+  // ---- the description
+  // Reads the page. options: pictures { page, ground, peel, full } (which pictures of the page the host has), backdrop (the whole
+  // page as one picture, with its text on top), installed (the fonts of the PC), strict (nothing may reach beyond the page), max
+  // (elements).
+  S.walk = o => {
     begin(o);
-    finish();
+    const spec = { v: 1, w: W, h: H, bg: "#ffffff" }, ctx = { op: 1, rot: 0, sc: 1, clip: { x1: 0, y1: 0, x2: W, y2: H, soft: !opts.strict, rr: null }, textOnly: false, link: "" }, most = opts.max || 3000;
+    let items = [];
     try {
       materialise();
-      g = ground();
-      ctx = { op: 1, rot: 0, sc: 1, clip: { x1: 0, y1: 0, x2: W, y2: H, soft: !opts.strict, rr: null }, textOnly: false, link: "" };
-      spec = { v: 1, w: W, h: H, bg: g.fill ? g.fill.c : "#ffffff" };
-      if (window.innerWidth > W + 0.5 || window.innerHeight > H + 0.5) { spec.vw = window.innerWidth; spec.vh = window.innerHeight; }      /* what the pictures of the page show */
-      if (opts.backdrop && pics.page) {
-        items.push({ t: "img", root: 1, src: "page", x: 0, y: 0, w: W, h: H }); notes.pieces++;
-        ctx.textOnly = true;
-      } else if (g.complex && pics.ground) {
-        items.push({ t: "img", root: 1, src: "ground", x: 0, y: 0, w: W, h: H }); notes.pieces++;
-      } else {
+      const g = ground(), whole = { root: 1, x: 0, y: 0, w: W, h: H }, src = opts.backdrop && pics.page ? "page" : g.complex && pics.ground ? "ground" : "", cs = getComputedStyle(doc.body);
+      if (g.fill) spec.bg = g.fill.c;
+      if (innerWidth > W + 0.5 || innerHeight > H + 0.5) Object.assign(spec, { vw: innerWidth, vh: innerHeight });        // what the pictures of the page show
+      if (src) { items.push({ t: "img", src, ...whole }); notes.pieces++; ctx.textOnly = src === "page"; }
+      else {
         if (g.complex) { note("background of the page"); roughly(g); }
-        it = { t: "rect", root: 1, x: 0, y: 0, w: W, h: H };
-        if (g.grad) { it.grad = g.grad; if (!g.fill) { spec.bg = g.grad.s[0][0]; } } else { it.fill = g.fill ? g.fill.c : "#ffffff"; }
-        items.push(it);
+        if (g.grad && !g.fill) spec.bg = g.grad.s[0][0];
+        items.push({ t: "rect", ...whole, ...(g.grad ? { grad: g.grad } : { fill: g.fill ? g.fill.c : "#ffffff" }) });
       }
-      bcs = window.getComputedStyle(document.body);
-      if (bcs.display !== "none") { items = items.concat(context(document.body, bcs, ctx)); }
+      if (cs.display !== "none") items.push(...context(doc.body, cs, ctx));
     } finally {
       dematerialise();
-      peeled = document.body.querySelectorAll("[data-ph-peel]");
-      for (i = 0; i < peeled.length; i++) { peeled[i].removeAttribute("data-ph-peel"); }
+      for (const el of doc.body.querySelectorAll("[data-ph-peel]")) el.removeAttribute("data-ph-peel");
     }
-    /* A piece of the picture of the page has no text in it and would cover text that was drawn before it. Text
-       around the element the piece shows (in the room of its shadow) goes on top; text behind the element itself
-       stays behind it, as on the page. */
-    for (i = 1; i < items.length; i++) {
-      p = items[i];
-      if (p.t !== "img" || (p.src !== "page" && p.src !== "peel") || p.root) { continue; }
-      moved = []; own = p._own;
-      for (j = i - 1; j >= 0; j--) {
-        k = items[j];
-        if (k.t !== "text" || !(k.x < p.x + p.w && k.x + k.w > p.x && k.y < p.y + p.h && k.y + k.h > p.y)) { continue; }
-        cx = k.x + k.w / 2; cy = k.y + k.h / 2;
-        if (own && cx > own.x && cx < own.x + own.w && cy > own.y && cy < own.y + own.h) { continue; }
-        moved.unshift(k); items.splice(j, 1); i--;
-      }
-      if (moved.length) { Array.prototype.splice.apply(items, [i + 1, 0].concat(moved)); }
+    // A piece of the picture of the page has no text in it and would cover text that was drawn before it. Text around the element
+    // the piece shows (in the room of its shadow) goes on top; text behind the element itself stays behind it, as on the page.
+    const done = [];
+    for (const p of items) {
+      const o = p._own;
+      delete p._own;
+      if (p.t !== "img" || p.root || p.src !== "page" && p.src !== "peel") { done.push(p); continue; }
+      const over = done.filter(k => {
+        const x = k.x + k.w / 2, y = k.y + k.h / 2;
+        return k.t === "text" && k.x < p.x + p.w && k.x + k.w > p.x && k.y < p.y + p.h && k.y + k.h > p.y && !(o && x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h);
+      });
+      done.splice(0, done.length, ...done.filter(k => !over.includes(k)), p, ...over);
     }
-    for (i = 0; i < items.length; i++) { if (items[i]._own) { delete items[i]._own; } }
-    max = opts.max || 3000;
-    if (items.length > max) { notes.skipped["more than " + max + " elements"] = items.length - max; items.length = max; }
-    names = []; for (k in notes.fonts) { if (notes.fonts.hasOwnProperty(k)) { names.push(k); } }
-    notes.fonts = names;
-    spec.items = items;
-    spec.notes = notes;
-    if (opts.name) { spec.name = String(opts.name); }
-    S.last = spec;
-    return spec;
+    if (done.length > most) { notes.skipped[`more than ${most} elements`] = done.length - most; done.length = most; }
+    notes.fonts = Object.keys(notes.fonts);
+    return S.last = Object.assign(spec, { items: done, notes }, opts.name && { name: String(opts.name) });
   };
-  /* a page that is taller than the screen: how many screens it has, and going to one of them */
+  // a page that is taller than the screen: how many screens it has, and going to one of them
   function scroller() {
-    var se = document.scrollingElement || document.documentElement, all, i, el, cs, b, best = null, area = 0, a;
-    if (se.scrollHeight > se.clientHeight + 4 && window.getComputedStyle(document.body).overflowY !== "hidden" && window.getComputedStyle(document.documentElement).overflowY !== "hidden") { return se; }
-    all = document.body.querySelectorAll("*");
-    for (i = 0; i < all.length; i++) {
-      el = all[i];
-      if (el.scrollHeight <= el.clientHeight + 4 || el.clientHeight < 40) { continue; }
-      cs = window.getComputedStyle(el);
-      if (cs.overflowY !== "auto" && cs.overflowY !== "scroll") { continue; }
-      b = el.getBoundingClientRect(); a = b.width * b.height;
-      if (a > area && a >= 0.4 * window.innerWidth * window.innerHeight) { area = a; best = el; }
+    const se = doc.scrollingElement, flows = el => getComputedStyle(el).overflowY;
+    if (se.scrollHeight > se.clientHeight + 4 && flows(doc.body) !== "hidden" && flows(doc.documentElement) !== "hidden") return se;
+    let best = se, area = 0.4 * innerWidth * innerHeight;
+    for (const el of doc.body.querySelectorAll("*")) {
+      const b = el.getBoundingClientRect();
+      if (el.scrollHeight > el.clientHeight + 4 && el.clientHeight >= 40 && b.width * b.height > area && /auto|scroll/.test(flows(el))) { area = b.width * b.height; best = el; }
     }
-    return best || se;
+    return best;
   }
-  S.screens = function () { var se = scroller(); return Math.max(1, Math.min(20, Math.ceil((se.scrollHeight - 4) / (se.clientHeight || 1)))); };
-  S.scroll = function (i) {
-    var se = scroller(), old = se.style.scrollBehavior;
-    se.style.scrollBehavior = "auto";
-    se.scrollTop = Math.max(0, Math.min(i * se.clientHeight, se.scrollHeight - se.clientHeight));
-    se.style.scrollBehavior = old;
-    return se.scrollTop;
+  S.screens = () => { const se = scroller(); return max(1, min(20, ceil((se.scrollHeight - 4) / se.clientHeight))); };
+  S.scroll = i => { const se = scroller(); se.scrollTo({ top: i * se.clientHeight, behavior: "instant" }); return se.scrollTop; };
+  // A slide has no scroll bars: takes them away. The page gets their room and hears of it as a change of its size.
+  S.bars = () => {
+    const root = doc.documentElement, w = root.clientWidth, h = root.clientHeight, css = doc.head.appendChild(doc.createElement("style"));
+    css.textContent = "html,html *{scrollbar-width:none !important}html::-webkit-scrollbar,html *::-webkit-scrollbar{display:none !important}";
+    if (root.clientWidth !== w || root.clientHeight !== h) dispatchEvent(new Event("resize"));
   };
-  /* Scroll bars: a slide has none. bars(false) takes them away for the time a page is turned into shapes - the page
-     gets their room and hears of it as a change of its size (the host of a slide show then gives the page its own
-     width again); bars(true) puts them back. Returns whether the room of the page changed. */
-  S.bars = function (on) {
-    var root = document.documentElement, st = document.getElementById("ph-nobars"), w = root.clientWidth, h = root.clientHeight, ev;
-    if (!on && !st) {
-      st = document.createElement("style"); st.id = "ph-nobars";
-      st.textContent = "html,html *{scrollbar-width:none !important}html::-webkit-scrollbar,html *::-webkit-scrollbar{display:none !important}";
-      document.head.appendChild(st);
-    } else if (on && st) { st.parentNode.removeChild(st); }
-    if (root.clientWidth === w && root.clientHeight === h) { return false; }
-    try { ev = document.createEvent("Event"); ev.initEvent("resize", false, false); window.dispatchEvent(ev); } catch (e) {}
-    return true;
-  };
-  /* During the slide show: the page as shapes on a new slide right after its own ({ to: 3 }: on slide 3; { to: "here" }:
-     on its own slide, where they lie over the live page from then on). The host has no pictures of the page to cut
-     pieces out of, so what PowerPoint has no shape for is left out (notes.skipped) or drawn roughly. The answer comes
-     as the event "pptshapes" on window (detail: { ok, text }). */
-  S.send = function (o) {
-    var spec;
-    if (!(window.pptHtml && window.pptHtml.addShapes)) { return false; }
-    spec = S.walk(o || {});
-    return window.pptHtml.addShapes(spec, o && o.to !== undefined ? o.to : "new");
-  };
-  if (window.PH) { window.PH.toShapes = S.send; }
-})(window, document);
+  // During the slide show: the page as shapes on a new slide right after its own ({ to: 3 }: on slide 3; { to: "here" }: on its own
+  // slide, where they lie over the live page from then on). The host has no pictures of the page to cut pieces out of, so what
+  // PowerPoint has no shape for is left out (notes.skipped) or drawn roughly. The answer comes as the event "pptshapes" on window
+  // (detail: { ok, text }).
+  S.send = (o = {}) => !!(window.pptHtml && window.pptHtml.addShapes) && window.pptHtml.addShapes(S.walk(o), o.to ?? "new");
+  if (window.PH) window.PH.toShapes = S.send;
+})();

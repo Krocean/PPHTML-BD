@@ -26,23 +26,26 @@ SHEET = re.compile(r'(@import\s+(?:url\(\s*)?["\']?data:text/css(?:;charset=[\w-
 ATTRIBUTE = re.compile(r'([^\s"\'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+)))?')
 # PowerPoint has nailed requestAnimationFrame down in its document: the page calls the clock of block-shim.js by another name
 CLOCK = re.compile(r'''"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(request|cancel)AnimationFrame\b''')
+# The rules in the layer are weaker than every rule of the page: what PowerPoint's document (quirks mode) has other than a page's own
 STAGE = ('<style>/* ppt-html fit stage */' + re.sub(r'\s*\n\s*', '', '''
 html{width:%Wpx!important;height:%Hpx!important;min-width:0!important;max-width:none!important;min-height:0!important;
 max-height:none!important;margin:0!important;overflow:hidden!important;transform-origin:0 0!important}
-:where(table){line-height:inherit;font-size:inherit;font-weight:inherit;font-style:inherit;font-variant:inherit;white-space:inherit;text-align:inherit;color:inherit}
+@layer{table{font:inherit;white-space:inherit;text-align:inherit;color:inherit}
+body{height:fit-content}
+form{margin-block-end:0}
+li{list-style-position:inherit}
+textarea,input:not([type=search],[type=color],[type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=image]){box-sizing:content-box}
+[data-pphtml-auto]{height:var(--pphtml-tall)}
+dialog[data-pphtml-modal]{position:fixed;inset-block:0;max-width:calc(100% - 6px - 2em);max-height:calc(100% - 6px - 2em);overflow:auto}
+[data-pphtml-backdrop]{background:rgba(0,0,0,.1)}}
 html[data-pphtml-scroll] body{height:calc(%Hpx - var(--pphtml-mv,0px))!important;min-height:0!important;max-height:none!important;box-sizing:border-box!important;
 overflow:hidden!important;scrollbar-width:none;overscroll-behavior:none!important;scroll-behavior:inherit!important;scroll-snap-type:inherit!important;scroll-padding:inherit!important}
 html[data-pphtml-scroll~=x] body{overflow-x:auto!important}
 html[data-pphtml-scroll~=y] body{overflow-y:auto!important}
 html[data-pphtml-scroll~=rel] body{position:relative!important}
 html[data-pphtml-scroll] body::-webkit-scrollbar{display:none}
-:where(dialog[data-pphtml-modal]){position:fixed;inset-block:0;max-width:calc(100% - 6px - 2em);max-height:calc(100% - 6px - 2em);overflow:auto}
 dialog[data-pphtml-modal]{z-index:2147483647!important}
-:where([data-pphtml-backdrop]){background:rgba(0,0,0,.1)}
 [data-pphtml-line~=before]::before,[data-pphtml-line~=after]::after{all:unset!important;content:""!important;padding-left:.02px!important;margin-left:-.02px!important}
-:where(body){height:fit-content}
-:where([data-pphtml-auto]){height:var(--pphtml-tall)}
-:where(form){margin-block-end:0}
 [data-pphtml-spot]{position:fixed!important;left:-60px;top:0;width:10px;height:4px;visibility:hidden;pointer-events:none}
 [data-pphtml-backdrop]{position:fixed!important;inset:0!important;display:block!important;margin:0!important;padding:0!important;border:0!important;z-index:2147483646!important}
 ''') + '</style>')
@@ -151,8 +154,8 @@ def document(doc, width, height, points, slide, deck, faces=(), state=''):
         text, name = canvas.tag(m[0]), m[5].lower()
         if name in ('html', 'body'):
             own.setdefault(name, attributes(text))
-        return text
-    doc = TOKEN.sub(token, doc) + '<script>__ihRun()</script>'        # where the body ends (block-shim.js)
+        return text + '<i data-pphtml-body></i>' * (name == 'body')        # where the body begins (block-shim.js)
+    doc = TOKEN.sub(token, doc)
 
     start = asset('block-shim.js').replace('__BLOCK__', js({'deck': deck, 'width': points, 'slide': slide, 'fonts': fonts}))
     stage = asset('block-stage.js').replace('__SIZE__', f'{width},{height}').replace('__OWN__', js(own))

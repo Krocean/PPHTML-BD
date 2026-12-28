@@ -184,24 +184,35 @@
   add.call(doc, "keydown", e => { const a = doc.activeElement; if (e.key === "Escape" && a && a !== doc.body) a.blur(); }, true);
   add.call(doc, "pointerup", e => { const t = e.target; if (t.tagName === "INPUT" && /^(range|checkbox|radio|color)$/.test(t.type)) setTimeout(() => t.blur(), 0); }, true);
 
-  // ---- PowerPoint for Mac has the page in the old mode of the browser (quirks). Two rules of that mode move things, and are
-  // undone here. A line that has no text of its box itself, as in <div><b>x</b></div>, is only as high as what is in it: an
-  // empty letter with an edge (block.py) gives it the height of its box again. And a height in % in a box without a height
-  // counts from the next one that has one: such a box gets the height it has anyway in other words than "auto". Where that
-  // is not enough, the height becomes one in pixels: for pictures, and up to macOS 15 in a box that a row stretches.
+  // ---- PowerPoint for Mac has the page in the old mode of the browser (quirks). Four rules of that mode move things, and are
+  // undone here (what is only a matter of style: block.py). A line that has no text of its box itself, as in
+  // <div><b>x</b></div>, is only as high as what is in it: an empty letter with an edge (block.py) gives it the height of its
+  // box again. A height in % in a box without a height counts from the next one that has one: such a box gets the height it
+  // has anyway in other words than "auto". Where that is not enough, the height becomes one in pixels: for pictures, and up to
+  // macOS 15 in a box that a row stretches. The margin that a heading or a paragraph has by itself is none at the edge of
+  // <body> or a cell, unless it is written down; and the height of a cell counts without its padding.
   const rim = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"], sum = (style, names) => names.reduce((n, k) => n + (parseFloat(style[k]) || 0), 0);
   const undo = new Map(), kin = new Map(), tall = box => box.offsetHeight - sum(getComputedStyle(box), rim);
   const grown = new ResizeObserver(list => mend(list.map(x => x.target).filter(box => tall(box) !== kin.get(box)[0]).flatMap(box => [...kin.get(box)[1]].filter(e => e.isConnected))));
-  let older = false;
+  let older = false, rootless = false;
   const mend = list => {
     const css = getComputedStyle, off = /absolute|fixed/, plan = [], ratios = [], pictures = [];
     const up = e => { do e = e.parentElement; while (e && css(e).display === "contents"); return e; };
     const inline = (e, name, value) => { const was = e.style.getPropertyValue(name); e.style.setProperty(name, value); return () => e.style.getPropertyValue(name) === value && e.style.setProperty(name, was); };
     const letter = (_, text) => { const was = text.data; text.data = "\uFEFF"; return () => text.data === "\uFEFF" && (text.data = was); };
     const mark = (e, name, value) => { e.setAttribute(name, value); return () => e.removeAttribute(name); };
+    const flows = n => { const c = css(n); return c.display !== "none" && c.float === "none" && !off.test(c.position); };
+    const outer = (e, beside) => {
+      for (let x = e; x && !/^(BODY|T[DH])$/.test(x.nodeName); x = x.parentElement) for (let n = x[beside]; n; n = n[beside]) if (flows(n)) return false;
+      return true;
+    };
     list.forEach(e => { (undo.get(e) || []).forEach(f => f()); undo.delete(e); });
     for (const e of list) {
       const s = css(e);
+      if (/^(H[1-6]|P|PRE|[UO]L|DL|MENU|BLOCKQUOTE)$/.test(e.nodeName)) for (const [k, beside] of [["margin-top", "previousElementSibling"], ["margin-bottom", "nextElementSibling"]]) {
+        const m = parseFloat(s.getPropertyValue(k));
+        if (m && outer(e, beside)) plan.push([e, inline, k, m / parseFloat(s.fontSize) + "em"]);
+      }
       if (e.firstElementChild && e instanceof HTMLElement && /^(inline|block|inline-block|list-item|table-cell|table-caption|flow-root)$/.test(s.display)) {
         const runs = [[]], free = at => /^(none|normal)$/.test(css(e, "::" + at).content), line = (run, n) => n && n.nodeType === 1 && run.some(n => n.nodeType === 3 || n.offsetWidth !== 0);
         for (const n of e.childNodes) {
@@ -217,8 +228,10 @@
           if (blank) plan.push([e, letter, blank]);
         }
       }
-      const says = e !== doc.body && !off.test(s.position) && e.computedStyleMap && e.computedStyleMap(), keys = ["height", "min-height", "max-height"].filter(k => says && /%/.test(says.get(k)));
-      if (!keys.length) continue;
+      const says = !off.test(s.position) && e.computedStyleMap && e.computedStyleMap(), keys = ["height", "min-height", "max-height"].filter(k => says && /%/.test(says.get(k)));
+      if (says && /^T[DH]$/.test(e.nodeName) && s.boxSizing !== "border-box" && /^[\d.]+px$/.test(says.get("height"))) plan.push([e, inline, "height", parseFloat(says.get("height")) + sum(s, rim.slice(0, 2)) + sum(s, rim.slice(2)) / (s.borderCollapse === "collapse" ? 2 : 1) + "px"]);
+      if (e === doc.body && rootless) keys.forEach(k => plan.push([e, inline, k, k === "max-height" ? "none" : "fit-content"]));
+      if (!keys.length || e === doc.body) continue;
       let box = up(e);
       while (css(box).display === "inline") box = up(box);
       const b = css(box), o = css(up(box)), full = /^(normal|stretch)$/.test(b.alignSelf === "auto" ? o.alignItems : b.alignSelf), grid = /grid/.test(o.display), flex = /flex/.test(o.display) && o.flexDirection, row = full && /^row/.test(flex);
@@ -256,6 +269,7 @@
     test.innerHTML = i("position:fixed;display:flex;height:9px", i("padding:1px", i("height:100%")));
     older = test.querySelector("i i i").offsetHeight > 7;
     test.remove();
+    rootless = __pphtmlAuto();
     mend(all(doc.body));
     watch.observe(doc.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open"] });
   };
@@ -269,31 +283,41 @@
   // data, a shader became one too) and runs it before any style of the page counts: colours were black, sizes wrong. So the
   // builder writes __ihRun(attributes, text) for each, and it gets its own element back as soon as the styles are there.
   const scripts = [];
-  let end = null;
-  window.__ihRun = (about, text) => { if (about) scripts.push([doc.currentScript, about, text]); else end = doc.currentScript; };
-  // The body of the page is not PowerPoint's <body> but lies in an element there (a grid or a flex box on <body> had one item,
-  // "body > .x" none, "height: 100%" no height). A last call at its end tells where: the content comes out, and the empty
-  // element goes behind the page, as large as it was.
+  window.__ihRun = (about, text) => scripts.push([doc.currentScript, about, text]);
+  // The body of the page is not PowerPoint's <body> but lies in an element there: a grid or a flex box on <body> had one item,
+  // "body > .x" none, "height: 100%" no height. A mark at its beginning (block.py) tells where: the content comes out, and the
+  // empty element goes behind the page, as large as it: PowerPoint makes the block as high as that element.
   const unpack = () => {
-    for (let hold = end.parentNode, up; hold !== doc.body && doc.body.contains(hold); hold = up) {
-      up = hold.parentNode;
+    const mark = doc.querySelector("[data-pphtml-body]");
+    for (let hold; mark && (hold = mark.parentNode) !== doc.body;) {
       hold.before(...hold.childNodes);
       hold.style.cssText = "position:fixed;inset:0;visibility:hidden;pointer-events:none";
       root.appendChild(hold);
     }
-    end.remove();
+    if (mark) mark.remove();
+  };
+  // WebKit paints the background of a page (that of <html>, or else of <body>) as wide as the window of the block and not as the
+  // page, which is scaled: a quarter was left white. A box behind everything shows it whole; that of <body> is in its shadow,
+  // where no selector and no script of the page finds it.
+  const paint = () => {
+    const back = '<i style="all:unset;position:fixed;inset:0;z-index:-2147483648;background:inherit;pointer-events:none"></i>';
+    if (bare(root)) doc.body.attachShadow({ mode: "open" }).innerHTML = "<slot></slot>" + back;
+    root.insertAdjacentHTML("beforeend", back);
   };
   const begin = left => {
     const there = doc.readyState === "complete";        // PowerPoint for Windows loads the page as any other
     if (!there || left && getComputedStyle(spot).position !== "fixed") return void setTimeout(begin, 5, left - there);
-    if (end) unpack();
-    for (const [stub, about, text] of scripts) {
+    unpack();
+    paint();
+    // PowerPoint for Mac runs each script from a new element behind the page: where the old one still is, there it belongs
+    const ran = scripts.map(x => x[0]), old = [...doc.scripts].filter(s => !ran.includes(s) && s.text.startsWith("__ihRun("));
+    scripts.forEach(([stub, about, text], i) => {
       const s = doc.createElement("script");
       for (const [name, value] of about) s.setAttribute(name, value);
       s.async = false;
       s.textContent = text;
-      if (stub) stub.replaceWith(s); else doc.body.appendChild(s);
-    }
+      if (old.length === ran.length) { old[i].replaceWith(s); stub.remove(); } else stub.replaceWith(s);
+    });
     // What the page does not use goes on to PowerPoint, which turns the slide for Space and Enter. The keyboard follows
     // them: a page that still has it when its slide leaves keeps the arrow keys from everybody. (Not at once: a key whose
     // frame loses the keyboard while it is handled counts as used.)

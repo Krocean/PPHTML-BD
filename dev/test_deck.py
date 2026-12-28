@@ -270,7 +270,7 @@ class Decks(unittest.TestCase):
         for what, piece in (('the ground of the page', r'<p:bg><p:bgPr><a:gradFill|<p:bg [^>]*><p:bgPr><a:gradFill'), ('gradient at 45 degrees', r'<a:lin ang="18900000" scaled="0"/>'), ('four different corners', '<a:custGeom>'),
                             ('a shadow', '<a:outerShdw '), ('a dashed line', 'prstDash val="dash"'), ('a circle', 'prst="ellipse"'), ('opacity', '<a:alpha val="60000"/>'), ('a table', 'gridSpan="2"'), ('cells over two rows', 'rowSpan="2"'),
                             ('small letters above', 'baseline="30000"'), ('below', 'baseline="-25000"'), ('underline', ' u="sng"'), ('struck out', 'strike="sngStrike"'), ('slanted', ' i="1"'), ('wide letters', r' spc="\d+"'),
-                            ('letters in colours', r'<a:rPr[^>]*><a:gradFill'), ('a turned note', 'rot="20880000"'), ('the font', '<a:ea typeface="Noto Sans KR"/>')):
+                            ('letters in colours', r'<a:rPr[^>]*><a:gradFill'), ('a turned note', 'rot="20880000"'), ('the font, or the one every PC has instead', '<a:ea typeface="(Noto Sans KR|Malgun Gothic)"/>')):
             self.assertRegex(xml, piece, what)
         rel = [r for r in deck.rels(deck.slides[0]).childNodes if r.getAttribute('TargetMode') == 'External']
         self.assertEqual([r.getAttribute('Target') for r in rel], ['https://example.com/a?b=1&c=2'])

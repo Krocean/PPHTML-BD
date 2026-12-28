@@ -256,9 +256,13 @@ class Drawing:
             rise = font[0]['rise'] if font else item.get('ar', 0)       # browsers read another table of the font
             above, normal = 1.2 * size * (rise if .5 < rise < .95 else .81), 1.2 * size
             if item.get('wrap') is False and not item.get('brk'):       # one line: the height of its box on the page is of no use here
-                item = {**item, 'lh': normal}
+                item = {**item, 'lh': math.floor(normal * self.pt + 1e-6) / self.pt}
+            # Measured in both PowerPoints. Up to 1.2 x the size they agree. Of what is more, Windows puts half above the line, the
+            # Mac about three quarters of all; and the Mac counts in whole points. The text stands in the middle between the two.
             high = item.get('lh') or normal
-            y = self.y + (item['base'] - above - ((high - normal) / 2 if high >= normal else high - normal)) * self.k
+            near = round(high * self.pt) / self.pt
+            windows, mac = above + (high - normal) / (2 if high > normal else 1), above + near - normal if near <= normal else .755 * near
+            y = self.y + (item['base'] - (windows + mac) / 2) * self.k
         place = x, y, w, h
         return (f'<p:sp><p:nvSpPr>{self.about(item, "text")}<p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>{frame(*place, self.turn(item))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
                 f'{fill(item)}{self.outline(item)}{self.shadow(item)}</p:spPr>{self.body(item)}</p:sp>'), place

@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><title>report</title><style>body{margin:0;background:#fff;color:#111;font:20px/26px "Noto Sans KR"}#log{font:15px/20px monospace;white-space:pre-wrap;margin:10px 20px}h2{margin:0 20px}</style></head><body>
+<h2 id="first">What has become of the page</h2><script>window.here=[document.currentScript.parentNode.nodeName+"#"+document.currentScript.parentNode.id,"after "+(document.currentScript.previousElementSibling||{}).id,"before "+(document.currentScript.nextElementSibling||{}).id].join(" ")</script><pre id="log"></pre>
+<script>{const L=[],o=document.getElementById("log"),name=e=>e.nodeName+(e.id&&"#"+e.id)+(e.className&&"."+e.className),kids=e=>[...e.children].map(name).join(" "),say=t=>{L.push(t);o.textContent=L.join("\n")};
+const size=n=>say(n+": "+visualViewport.width.toFixed(1)+" x "+visualViewport.height.toFixed(1)+" "+document.visibilityState);
+say("a script in the body stands "+here);say("html: "+kids(document.documentElement));say("body: "+kids(document.body));say("head: "+kids(document.head).slice(0,200));
+say("scripts left: "+[...document.scripts].map(s=>(s.id||"-")+" "+s.text.slice(0,12).replace(/\s/g," ")).join(" | ").slice(0,600));const c=document.getElementById("container");if(c)say("container: "+getComputedStyle(c).cssText.length+" "+[c.parentNode.nodeName,c.children.length,c.offsetWidth,c.offsetHeight].join(" "));
+size("script");for(const t of[300,1000,3000])setTimeout(size,t,t);for(const e of["pptshow","resize"])addEventListener(e,()=>size(e))}</script></body></html>

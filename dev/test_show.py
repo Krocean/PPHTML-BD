@@ -43,9 +43,9 @@ for(const[k,o,v]of[["visibilityState",document,()=>state],["hidden",document,()=
 Object.defineProperty(window,"requestAnimationFrame",{value:f=>state==="hidden"?waiting.push(f):slow?raf(()=>raf(f)):raf(f)});
 window.vis=v=>{if(v!==state){state=v;document.dispatchEvent(new Event("visibilitychange"));if(v==="visible")waiting.splice(0).forEach(f=>requestAnimationFrame(f))}};
 for(const e of["pptshow","ppthide"])addEventListener(e,()=>log.push(e));addEventListener("error",e=>log.push(e.message));
-addEventListener("load",()=>setTimeout(()=>{const page=new DOMParser().parseFromString(PAGE,"text/html"),add=(to,n)=>{
-if(n.nodeName==="SCRIPT"){const s=document.createElement("script");s.textContent=n.textContent;return to.append(s)}const c=document.importNode(n,false);to.append(c);for(const k of n.childNodes)add(c,k)};
-const hold=document.body.appendChild(document.createElement("div"));for(const[from,to]of[[page.head,document.head],[page.body,hold]])for(const n of[...from.childNodes])add(to,n);window.written=true}))})()</script></body></html>'''
+addEventListener("load",()=>setTimeout(()=>{const page=new DOMParser().parseFromString(PAGE,"text/html"),copy=n=>document.importNode(n,true),hold=document.createElement("div");
+hold.id="container";document.body.append(hold);document.head.append(...[...page.head.childNodes].map(copy));hold.append(...[...page.body.childNodes].map(copy));
+[...page.scripts].forEach((n,i)=>{const s=document.createElement("script");s.id="dynamic-script-"+i;s.textContent=n.textContent;document.body.append(s)});window.written=true}))})()</script></body></html>'''
 
 SILENCE = 'data:audio/wav;base64,' + base64.b64encode(struct.pack('<4sI8sIHHIIHH4sI', b'RIFF', 8036, b'WAVEfmt ', 16, 1, 1, 8000, 8000, 1, 8, b'data', 8000) + b'\x80' * 8000).decode()
 
@@ -408,31 +408,48 @@ class Block(unittest.TestCase):
 
     def test_the_old_mode_of_its_document_moves_nothing(self):
         """The document of PowerPoint for Mac is in quirks mode; every element is where it is in a page of its own."""
-        page = '''<style>body{margin:0;font:16px/1.6 sans-serif}#a{display:grid;grid-template-columns:1fr 1fr;height:200px}#a>*,#b>*{padding:10px}#a .in,.box .in,.box img{height:100%}
+        page = '''<style>@layer base{table{font-size:20px;color:red}}td,th{border:1px solid;padding:6px}.high td{height:40px}.wide20 input,.wide20 textarea{width:200px;height:30px}</style><!-- --><div><h1>First</h1></div>
+<table><tr><td><p>p</p></td><th><h3>h3</h3><p>last</p></th><td><ul><li>li</li></ul></td></tr></table><table class="high" style="border-collapse:collapse"><tr><td>a</td></tr></table><div class="wide20"><input><input type="search"><textarea></textarea></div>
+<style>body{margin:0;font:16px/1.6 sans-serif}#a{display:grid;grid-template-columns:1fr 1fr;height:200px}#a>*,#b>*{padding:10px}#a .in,.box .in,.box img{height:100%}
 #b{display:flex;flex-direction:column;height:150px}#b>*{flex:1}small{font-size:9px}.wide{aspect-ratio:16/9;width:160px}b.t{display:block}input{padding:5px}</style>
 <div id="a"><div><div class="in">1</div></div><div><div><div class="in">2</div></div></div></div><div id="b"><div><div class="in" style="height:100%">3</div></div></div>
 <div class="box"><div class="in">4</div><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'/%3E"></div><div class="wide box"><div class="in">5</div></div>
 <div class="fact"><b class="t">Title</b> <small>small</small></div><p><small>
  <b> only</b> </small></p><form><b class="t">Label</b> <input> <b class="t">End</b></form><div class="dot"><span></span></div><ul><li><small>one</small></li></ul>'''
-        places = 'JSON.stringify([...document.body.querySelectorAll("*")].filter(e=>!/^(SCRIPT|STYLE)$/.test(e.nodeName)).map(e=>{const r=e.getBoundingClientRect();return[e.nodeName+"."+e.className,...[r.left,r.top,r.width,r.height].map(v=>Math.round(v*2)/2)].join(" ")}))'
+        places = 'JSON.stringify([...document.body.querySelectorAll("*")].filter(e=>!/^(SCRIPT|STYLE)$/.test(e.nodeName)).map(e=>{const r=e.getBoundingClientRect();return[e.nodeName+"."+e.className,r.left,r.top,r.width,r.height]}))'
+
+        def same(change=''):
+            was, now = json.loads(live.run(places)), json.loads(mac.run(places))
+            self.assertEqual([x[0] for x in now], [x[0] for x in was])
+            self.assertEqual([(a, b) for a, b in zip(was, now) if max(abs(x - y) for x, y in zip(a[1:], b[1:])) > .3], [], change)
         live, mac = Show(self.browser, page), Mac(self.browser, page)
         mac.ppt('show')
         self.assertEqual((live.run('document.compatMode'), mac.run('document.compatMode')), ('CSS1Compat', 'BackCompat'))
-        self.assertEqual(json.loads(mac.run(places)), json.loads(live.run(places)))
+        same()
         for change in ('document.querySelector(".fact").innerHTML="<b class=t>2</b><small>x</small>"', 'document.querySelector(".dot").className="box in"', 'document.querySelector("#a").className="off";document.querySelector("p").append(" text")'):
             live.run(change), mac.run(change)
             time.sleep(.1)
-            self.assertEqual(json.loads(mac.run(places)), json.loads(live.run(places)), change)
+            same(change)
 
     def test_what_is_in_the_body_is_in_the_body(self):
         """PowerPoint for Mac puts it into an element of its own: a body that is a flex box or a grid had one item, and a slide of 100 % no height."""
         kids = 'JSON.stringify([...document.body.children].filter(e=>!/^(SCRIPT|STYLE)$/.test(e.nodeName)).map(e=>{const r=e.getBoundingClientRect();return[e.nodeName,...[r.left,r.top,r.width,r.height].map(Math.round)].join(" ")}))'
         for page in ('<style>html,body{height:100%}body{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}body>p{width:300px;height:40px;margin:0}</style><p>1</p><p>2</p><p>3</p>',
                      '<style>body{margin:0;height:720px;display:grid;grid-template-columns:1fr 2fr}</style><h1>a</h1><h2>b</h2><p>c</p><script>document.body.append(document.createElement("hr"))</script>',
-                     '<style>html,body{height:100%;margin:0}main{height:100%}</style><main>x</main>'):
+                     '<style>html,body{height:100%;margin:0}main{height:100%}</style><main>x</main>',
+                     '<p>1</p><script>document.currentScript.insertAdjacentHTML("afterend", "<b>2</b>")</script><p>3</p>'):
             live, mac = Show(self.browser, page), Mac(self.browser, page)
             mac.ppt('show')
             self.assertEqual(json.loads(mac.run(kids)), json.loads(live.run(kids)))
+            self.assertEqual(mac.run('[...document.scripts].filter(s=>/^__ihRun/.test(s.text)).length'), 0)
+
+    def test_the_background_is_as_large_as_the_page(self):
+        """WebKit paints that of a scaled page only as wide as the window; a box behind the page has it too."""
+        behind = 'JSON.stringify([document.documentElement,document.body.shadowRoot].map(x=>{const i=x&&x.querySelector(":scope>i:last-of-type,:host>i")||x&&x.querySelector("i"),r=i&&i.getBoundingClientRect();return i&&[getComputedStyle(i).backgroundColor,Math.round(r.width),Math.round(r.height)].join(" ")}))'
+        for css, want in (('body{background:#123}', [None, 'rgb(17, 34, 51) 1280 720']), ('html{background:#123}body{background:#fff;width:300px}', ['rgb(17, 34, 51) 1280 720', None])):
+            mac = Mac(self.browser, f'<style>{css}</style><p>x</p>')
+            mac.ppt('show')
+            self.assertEqual([a for a in json.loads(mac.run(behind)) if a and not a.startswith('rgba(0, 0, 0, 0)')], [w for w in want if w])
 
     def test_dialogs_sizes_and_the_wheel_belong_to_the_canvas(self):
         m = self.mac('<style>#g{box-sizing:border-box;padding:0;border:0;width:400px;height:200px}#g::backdrop{background:rgb(1,2,3)}p{height:400px;margin:0 0 20px}'

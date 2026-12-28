@@ -95,6 +95,9 @@ h=getComputedStyle(d);x=h.overflowX;y=h.overflowY;if(x==="visible"&&y==="visible
 x=/auto|scroll|visible/.test(x)&&nat.scrollWidth.call(d)>W+1;y=/auto|scroll|visible/.test(y)&&nat.scrollHeight.call(d)>(quirks()?H:Math.max(H,rh()))+1;
 if(q==="important"&&last){d.style.setProperty("transform",last,"important");}else if(f){d.style.setProperty("transform",f,q);}
 sheet.disabled=false;if(p){d.style.setProperty("overflow",o,p);}return (x?" x":"")+(y?" y":"");}
+// Has <html> no height on the page itself? A height of <body> in % is none then (block-shim.js asks).
+window.__pphtmlAuto=function(){var h=d.style.getPropertyValue("height"),r;if(!mine()||!d.computedStyleMap){return false;}
+sheet.disabled=true;d.style.removeProperty("height");r=String(d.computedStyleMap().get("height"));sheet.disabled=false;d.style.setProperty("height",h,"important");return r==="auto";};
 // Can the document still be scrolled that way (1 down, -1 up)? For the keys (keys.js).
 window.__pphtmlRoom=function(v){var b=document.body;if(!b||!/y/.test(on()?want:wish())){return false;}
 return v<0?on()&&b.scrollTop>2:!on()||b.scrollTop+port("Height")<b.scrollHeight-2;};
