@@ -1,4 +1,4 @@
-// osascript -l JavaScript dev/mac-lab/ui.js dump|dismiss
+// osascript -l JavaScript dev/mac-check/ui.js dump|dismiss|show|macros|focus|state
 // dump: list the windows of PowerPoint and the controls and text in them.
 // dismiss: press one control that moves a first-run, sales or privacy sheet along without signing in,
 // buying, starting a trial or sending optional data. "Accept" is pressed only to confirm the privacy
@@ -43,6 +43,13 @@ function run(argv) {
       }
     }
     return seen.concat('clicked: nothing').join('\n');
+  }
+  if (mode === 'focus') {
+    // the element that has the keyboard, and what it stands in
+    const out = [], of = (e, k) => { try { return e.attributes.byName(k).value(); } catch (x) { return null; } };
+    let e = of(p, 'AXFocusedUIElement');
+    for (let i = 0; e && i < 5; i++) { out.push([of(e, 'AXRole'), of(e, 'AXSubrole'), of(e, 'AXDescription'), of(e, 'AXTitle')].filter((x) => x && typeof x === 'string').join(' ').slice(0, 70)); e = of(e, 'AXParent'); }
+    return out.join(' < ') || 'no focus';
   }
   if (mode === 'state') {
     // "dialog" while a first-run, sales or privacy sheet is up (they are windows with the dialog subrole).

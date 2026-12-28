@@ -11,6 +11,10 @@ permissions:
 
 jobs:
   mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        decks: [lab lab2, keys, nine2]
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -18,11 +22,11 @@ jobs:
       - name: Decks in PowerPoint
         continue-on-error: true
         timeout-minutes: 35
-        run: bash dev/mac-check/run.sh dev/mac-check/out plan1.sh lab nine
+        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ matrix.decks }}" ${{ matrix.decks }}
       - name: Bring the pictures back
         run: |
           killall 'Microsoft PowerPoint' || true
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -f dev/mac-check/out && git commit -q -m 'mac-check: pictures (temporary)'
-          for i in 1 2 3 4 5; do git pull --rebase -q && git push -q && break; sleep 4; done
+          for i in 1 2 3 4 5 6 7 8; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 9 + 2)); done

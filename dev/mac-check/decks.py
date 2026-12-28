@@ -1,33 +1,63 @@
-"""decks.py OUT : builds the decks of plan1.sh with the builder of this repository.
-lab.pptm: the pages of lab/. Slide 7 gets a red snapshot, a green picture under the block, a blue one on top; slide 8 a native shape with a link above the block.
-back.pptm: the same for a PowerPoint that does not know the name in Requires. nine.pptm: nine templates."""
-import io, sys, zipfile
+"""decks.py OUT NAME... : the decks of plan.sh, made by the builder of this repository.
+lab: when the styles of a page count; keys: who gets the keys after a click; nine: nine templates.
+A name that ends in "2" is the same deck, but each block writes its page with document.write."""
+import html, json, re, sys, zipfile
 from pathlib import Path
 from xml.dom import minidom
-from PIL import Image, ImageDraw, ImageFont
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(ROOT / 'scripts')); sys.dont_write_bytecode = True
 import pptm
-from deck import Deck, R, WEB, A, P, kids, PR
-assert pptm.main([str(HERE / 'lab'), '-o', str(out / 'lab0.pptm')]) == 0
+from page_prep import js
+from deck import Deck, R, A, P
 T = ROOT / 'assets' / 'templates'
-assert pptm.main([str(T / f'{n}.html') for n in 'kpi trend whatif pricing matrix process market ask table'.split()] + ['-o', str(out / 'nine.pptm')]) == 0
-def color(text, c):
-    im = Image.new('RGB', (1280, 720), c); ImageDraw.Draw(im).text((300, 280), text, fill='white', font=ImageFont.load_default(size=110)); b = io.BytesIO(); im.save(b, 'jpeg'); return b.getvalue()
-d = Deck(out / 'lab0.pptm'); part = d.slides[6]
-pics = [n for n in d.dom(part).getElementsByTagNameNS(P, 'pic')]
-def swap(node, data): node.getElementsByTagNameNS(A, 'blip')[0].setAttributeNS(R, 'r:embed', d.link(part, R + '/image', d.put(d.free('ppt/media/page%d.jpg'), data)))
-for n in pics:
-    name, choice = n.getElementsByTagNameNS(P, 'cNvPr')[0].getAttribute('name'), n.parentNode.localName == 'Choice'
-    if choice: swap(n, color('UNDER', '#15803d') if name == 'htmlStill' else color('TOP', '#1d4ed8'))
-web = d.linked(part, WEB); rel = kids(d.rels(web), PR, 'Relationship')[0]
-rel.setAttribute('Target', '../media/' + d.put(d.free('ppt/media/page%d.jpg'), color('SNAPSHOT', '#b91c1c')).split('/')[-1])
-part = d.slides[7]; tree = d.tree(8); rid = d.link(part, R + '/slide', d.slides[0])
-tree.appendChild(tree.ownerDocument.importNode(minidom.parseString(f'''<p:sp xmlns:p="{P}" xmlns:a="{A}" xmlns:r="{R}"><p:nvSpPr><p:cNvPr id="90" name="native link"><a:hlinkClick r:id="{rid}" action="ppaction://hlinksldjump"/></p:cNvPr><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
-<p:spPr><a:xfrm><a:off x="6096000" y="4500000"/><a:ext cx="4000000" cy="1200000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="DC2626"><a:alpha val="60000"/></a:srgbClr></a:solidFill></p:spPr>
-<p:txBody><a:bodyPr anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="en-US" sz="3200" b="1"/><a:t>NATIVE to 1</a:t></a:r></a:p></p:txBody></p:sp>''').documentElement, True))
-d.save(out / 'lab.pptm')
-with zipfile.ZipFile(out / 'lab.pptm') as src, zipfile.ZipFile(out / 'back.pptm', 'w', zipfile.ZIP_DEFLATED) as z:
-    for i in src.infolist():
-        b = src.read(i)
-        z.writestr(i, b.replace(b'office/word/2026/wordml/icanvas', b'office/word/2099/wordml/nothing') if i.filename.startswith('ppt/slides/slide') else b)
+ZONES = 'none win.blur parent top tab field all copy'.split()
+
+def page(name, n, title, more='', script='', scroll=False):
+    """A page with a log. The square in the corner tells run.sh the number of the slide."""
+    zones = ''.join(f'<button class="z" style="left:{40 + 150 * i}px">{z}</button>' for i, z in enumerate(ZONES))
+    rest = ''.join(f'<section>{i}</section>' for i in range(1, 6)) if scroll else ''
+    file = out / f'{name}.html'
+    file.write_text(f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>{title}</title><style>:root{{--pc:rgb(1,2,200)}}.pc{{color:var(--pc)}}
+html,body{{margin:0;width:1280px;{'' if scroll else 'height:720px;overflow:hidden;'}background:#f8fafc;color:#111;font:22px/30px "Noto Sans KR",sans-serif}}h1{{position:absolute;left:40px;top:6px;margin:0;font:700 36px/50px "Noto Serif KR",serif}}
+#log{{position:absolute;left:40px;top:56px;width:1200px;overflow:hidden;margin:0;font:14px/19px "Geist",monospace;white-space:pre}}#bar{{position:absolute;left:40px;top:560px;width:40px;height:10px;background:#e11d48}}section{{height:600px;font-size:200px;line-height:600px;text-align:right}}
+.z{{position:absolute;top:580px;width:130px;height:60px;border:2px solid #111;background:#fff;font:700 20px "Noto Sans KR"}}</style></head><body><i style="position:fixed;right:0;bottom:0;width:60px;height:60px;z-index:9;background:rgb({25 * n},{255 - 25 * n},128)"></i>
+<h1>{title}</h1><pre id="log"></pre><div id="bar"></div>{zones}{rest}<script>{script}</script><script src="{HERE / 'log.js'}"></script>{more}</body></html>''', encoding='utf-8')
+    return str(file)
+
+def build(name, pages):
+    assert pptm.main([*map(str, pages), '-o', str(out / f'{name}.pptm')]) == 0
+    return out / f'{name}.pptm'
+
+def lab(name):
+    build(name, [page('l1', 1, 'styles over time'), page('l2', 2, 'what makes them count', script='window.OPS=1'), T / 'kpi.html', T / 'trend.html'])
+
+def keys(name):
+    grab = '<script>addEventListener("pptshow",()=>{window.focus();say("window.focus()")})</script>'
+    file = build(name, [page(f'k{n}', n, f'slide {n}', more=grab if n == 4 else '', scroll=n == 7) for n in (1, 2, 3, 4, 5, 7, 8)])
+    d = Deck(file)
+    def shape(tree, x, y, w, h, color, more='', text=''):
+        tree.appendChild(tree.ownerDocument.importNode(minidom.parseString(f'''<p:sp xmlns:p="{P}" xmlns:a="{A}" xmlns:r="{R}"><p:nvSpPr><p:cNvPr id="90" name="native">{more}</p:cNvPr><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="{x * 9525}" y="{y * 9525}"/><a:ext cx="{w * 9525}" cy="{h * 9525}"/></a:xfrm>
+<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="{color}"/></a:solidFill></p:spPr><p:txBody><a:bodyPr anchor="ctr"/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="2800"/><a:t>{text}</a:t></a:r></a:p></p:txBody></p:sp>''').documentElement, True))
+    n = d.add_slide()                      # slide 6 has no page
+    order = d.slides; order.insert(5, order.pop())
+    ids = d.pres.getElementsByTagNameNS(P, 'sldIdLst')[0]; nodes = [i for i in ids.childNodes if i.nodeType == 1]; ids.insertBefore(nodes[-1], nodes[5])
+    shape(d.tree(6), 1220, 660, 60, 60, '%02X%02X80' % (150, 105)); shape(d.tree(6), 100, 100, 500, 100, 'DC2626', text='a slide without a page')
+    rid = d.link(d.slides[7], R + '/slide', d.slides[0])
+    shape(d.tree(8), 640, 440, 420, 100, 'DC2626', f'<a:hlinkClick r:id="{rid}" action="ppaction://hlinksldjump"/>', 'link to slide 1')
+    d.save(file)
+
+def nine(name):
+    build(name, [T / f'{n}.html' for n in 'kpi trend whatif pricing matrix process market ask table'.split()])
+
+def written(src, dst):
+    load = '<!doctype html><html><head><meta charset="utf-8"><title></title></head><body><script>(function(h){document.open();document.write(h);document.close()})(PAGE)</script></body></html>'
+    def new(m): return m[1] + html.escape(json.dumps(load.replace('PAGE', js(json.loads(html.unescape(m[2]))))), quote=True) + '"'
+    with zipfile.ZipFile(src) as a, zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as z:
+        for i in a.infolist():
+            b = a.read(i)
+            z.writestr(i, re.sub(r'(name="contentBlockHtml" value=")([^"]*)"', new, b.decode()).encode() if '/webextension' in i.filename and i.filename.endswith('.xml') else b)
+
+for name in sys.argv[2:]:
+    first = name.rstrip('2')
+    if not (out / f'{first}.pptm').exists(): globals()[first](first)
+    if name != first: written(out / f'{first}.pptm', out / f'{name}.pptm')
