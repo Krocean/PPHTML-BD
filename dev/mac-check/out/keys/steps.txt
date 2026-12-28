@@ -1,0 +1,50 @@
+[33:51.970] macOS 15.8.3 arm64
+[33:55.434] building: Python 3.15.3
+  slide 6 k7.html: is 3000 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.e7XdrNF8Oa/decks/keys.pptm
+7 slides, 7 live, 4.1 MB, 24.7 s. One file for PowerPoint on Windows and on Mac.
+[35:14.597] PowerPoint 16.115.3
+[36:29.844] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[36:33.249] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[36:36.182] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[36:38.907] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[36:46.191] probe 1: 249 250 252
+[36:48.392] == keys
+[37:19.189] no-click: 49>2 123>1 121>2 116>1 125>2 126>1 36>2 123>1 | AXLayoutArea Slide 1 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[37:33.199] space-left: c640,300 49>2 123>2 123>2 124>2 123>2 | AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[37:58.248] space-space: c640,300 49>3 49>4 49>5 123>5 | AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[38:21.216] space-right: c640,300 49>6 124>6 123>6 123>6 | AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[38:36.968] return-left: c640,300 36>8 123>7 124>8 | AXLayoutArea Slide 8 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[38:54.346] right-left: c640,300 124>0 123>8 49>0 123>8 | AXLayoutArea Slide 8 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[39:12.299] space-page: c640,300 49>0 121>0 116>0 125>0 126>0 | AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[39:30.341] space-click: c640,300 49>0 c640,300 123>0 123>0 | AXLayoutArea Slide Editor Pane, Slide 6 of 8 Slides < AXScrollArea < AXSplitGroup < AXSplitGroup < AXGroup AXHostingView
+[39:43.504] space-number: c640,300 49>2 n1>3 124>3 | AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[40:13.829] page: c640,300 121>3 125>3 116>3 126>3 124>4 123>3 | AXLayoutArea Slide 3 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[40:39.786] left: c640,300 124>4 c640,300 123>3 | AXLayoutArea Slide 3 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[41:03.399] zone-1: z1 49>4 123>4 123>4 | AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[41:40.410] zone-page-1: z1 121>4 116>4 | AXWebArea Interactive app < AXScrollArea < AXWebArea < AXScrollArea < AXWebArea Copilot Content Block
+[42:06.535] zone-2: z2 49>5 123>4 123>3 | AXLayoutArea Slide 3 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[42:32.554] zone-page-2: z2 121>1 116>1 | AXWebArea < AXScrollArea < AXWebArea Copilot Content Block < AXScrollArea < AXGroup
+[42:52.176] zone-3: z3 49>2 123>1 123>1 | AXLayoutArea Slide 1 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[43:17.257] zone-page-3: z3 121>1 116>1 | AXWebArea Copilot Content Block < AXScrollArea < AXGroup < AXGroup < AXGroup Office Add-ins
+[43:34.814] zone-4: z4 49>2 123>2 123>2 | AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[44:11.988] zone-page-4: z4 121>2 116>2 | AXWebArea Interactive app < AXScrollArea < AXWebArea < AXScrollArea < AXWebArea Copilot Content Block
+[44:35.396] zone-5: z5 49>3 123>3 123>3 | AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[45:14.712] zone-page-5: z5 121>3 116>3 | AXWebArea Interactive app < AXScrollArea < AXWebArea < AXScrollArea < AXWebArea Copilot Content Block
+[45:39.846] zone-6: z6 49>4 123>3 123>2 | AXLayoutArea Slide 2 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[46:05.876] zone-page-6: z6 121>1 116>1 | AXWebArea Copilot Content Block < AXScrollArea < AXGroup < AXGroup < AXGroup Office Add-ins
+[46:29.384] next-focuses: 124>2 124>3 c640,300 49>4 123>4 123>4 | AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[47:00.990] to-native: 124>4 124>4 124>4 124>4 c640,300 49>5 123>5 123>5 | AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[47:35.554] scroll: 124>5 124>5 124>5 124>5 124>5 124>5 49>6 49>7 49>8 49>0 49>0 49>0 49>0 | AXLayoutArea Slide Editor Pane, Slide 8 of 8 Slides < AXScrollArea < AXSplitGroup < AXSplitGroup < AXGroup AXHostingView
+[48:01.416] scroll-click: 124>2 124>3 124>4 124>5 124>6 124>7 c640,300 49>7 49>7 49>7 49>7 49>7 49>7 49>7 123>6 | AXLayoutArea Slide 6 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[48:19.503] link: 124>2 124>3 124>4 124>5 124>6 124>7 124>8 c680,490 124>0 | AXLayoutArea End of slide show, click to exit. < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[48:38.752] link-click: 124>2 124>3 124>4 124>5 124>6 124>7 124>8 c200,200 c680,490 124>0 | AXLayoutArea End of slide show, click to exit. < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[48:46.137] lost first signals: 0
+total 960
+drwxr-xr-x  7 runner  staff     224 Dec 28 19:48 .
+drwxr-xr-x  3 runner  staff      96 Dec 28 19:33 ..
+-rw-r--r--  1 runner  staff  255471 Dec 28 19:48 sheet-1.jpg
+-rw-r--r--  1 runner  staff  215975 Dec 28 19:48 sheet-2.jpg
+-rw-r--r--  1 runner  staff    4791 Dec 28 19:48 shots.txt
+-rw-r--r--  1 runner  staff    6556 Dec 28 19:48 steps.txt
+-rw-r--r--  1 runner  staff       0 Dec 28 19:48 webkit.txt
