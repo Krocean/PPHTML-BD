@@ -293,6 +293,11 @@ class Keys(unittest.TestCase):
             time.sleep(1)
             self.assertEqual(show.run(look), begin)
 
+    def test_a_page_with_a_global_named_chrome(self):
+        """At the top of a script "var chrome" is window.chrome, the way to PowerPoint: the page keeps its own, the host hears it all the same."""
+        s = self.show('<script>var chrome={finish:"mirror"}</script>')
+        self.assertEqual([s.run('chrome.finish+pptHtml.addShapes([],"new")'), s.said()[0].split()[0], s.key('Space')], ['mirrortrue', 'shapes', ['key32']])
+
     def test_errors_and_saving(self):
         s = self.show('<script>setTimeout(()=>{throw new Error("late")},50)</script>')
         s.wait('said.some(c=>c.startsWith("err")&&c.includes("late"))')
@@ -400,6 +405,41 @@ class Block(unittest.TestCase):
         for place in (mac, windows):
             place.wait(f'[...document.documentElement.attributes].filter(a=>a.name.startsWith("data-t-")).length==={len(want)}')
             self.assertEqual(json.loads(place.run('JSON.stringify(Object.fromEntries([...document.documentElement.attributes].filter(a=>a.name.startsWith("data-t-")).map(a=>[a.name.slice(7),a.value])))')), want, type(place).__name__)
+
+    def test_dialogs_sizes_and_the_wheel_belong_to_the_canvas(self):
+        m = self.mac('<style>#g{box-sizing:border-box;padding:0;border:0;width:400px;height:200px}#g::backdrop{background:rgb(1,2,3)}p{height:400px;margin:0 0 20px}'
+                     '@media (max-width:1000px){p{color:red}}@media (min-width:1200px){p{opacity:.5}}</style>' + '<p>x</p>' * 5 + '<dialog id="g"><button>ok</button></dialog>')
+        m.ppt('show')
+        self.assertEqual(m.run('(s=>s.color+s.opacity+matchMedia("(min-width:1200px)").matches)(getComputedStyle(document.querySelector("p")))'), 'rgb(0, 0, 0)0.5true')
+        self.assertEqual(m.run('g.showModal();(b=>[b.left,b.top].map(Math.round)+getComputedStyle(document.querySelector("[data-pphtml-backdrop]")).backgroundColor+(document.elementFromPoint(10,10)===g))(g.getBoundingClientRect())'),
+                         '440,260rgb(1, 2, 3)true')
+        m.key('Escape')
+        self.assertEqual(m.run('g.open+""+document.querySelector("[data-pphtml-backdrop]")'), 'falsenull')
+        for _ in range(8):
+            m.tab.call('Input.dispatchMouseEvent', {'type': 'mouseWheel', 'x': 500, 'y': 300, 'deltaX': 0, 'deltaY': 300})
+        end = m.still()
+        m.run('document.body.scrollTop=1e6')
+        self.assertEqual(end, m.still())                                # to the very end, although the page is in quirks mode
+        self.assertGreater(end, 1300)
+
+    def test_a_block_in_powerpoint_for_windows(self):
+        """It loads a block as any other page and keeps every one running that it has drawn: one that is smaller than most of the
+        screen (the editing view) rests after a while, until it is used."""
+        doc = block.document('<!DOCTYPE html>\n' + page_prep.whole('<style>@keyframes a{to{margin-left:9px}}p{animation:a 1s infinite}</style><p>x</p><script>log=[];for(const e of["load","pptshow","ppthide"])addEventListener(e,()=>log.push(e))</script>'),
+                             1280, 720, 960, (960, 540), {'id': 'test', 'n': 1, 'total': 3}, ()).encode()
+
+        def windows(width, height):
+            tab = self.browser.tab(lambda *_: ('text/html; charset=utf-8', doc))
+            self.addCleanup(tab.close)
+            tab.call('Page.addScriptToEvaluateOnNewDocument', {'source': 'window.chrome={webview:{}};for(const[o,n,v]of[[window,"outerWidth",%d],[window,"outerHeight",%d],[screen,"width",2000],[screen,"height",1200]])Object.defineProperty(o,n,{get:()=>v})' % (width, height)})
+            tab.open('https://block.resources.office.net/')
+            return tab
+        state = 'log.join()+" "+document.querySelector("p").getAnimations()[0].playState'
+        edit, show = windows(1300, 730), windows(1990, 1120)
+        time.sleep(5.6)
+        self.assertEqual([edit.run(state), show.run(state)], ['load,pptshow paused', 'load,pptshow running'])
+        edit.run('dispatchEvent(new PointerEvent("pointermove"))')
+        self.assertEqual(edit.run(state), 'load,pptshow running')
 
     def test_nothing_is_refused(self):
         page = page_prep.prepare(ROOT / 'assets' / 'templates' / 'kpi.html')

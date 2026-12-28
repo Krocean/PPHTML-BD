@@ -16,12 +16,14 @@ import tempfile
 import threading
 import time
 
-ORIGIN = 'https://ppt-html.example/'
+HOST = 'ppt-html.example'         # made up: what a page asks for there is answered here
+ORIGIN = f'https://{HOST}/'
 ARGS = ['--headless=new', '--remote-debugging-port=0', '--no-first-run', '--no-default-browser-check',
         '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update',
         '--disable-default-apps', '--disable-features=Translate,OptimizationHints,MediaRouter', '--hide-scrollbars',
         '--mute-audio', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
-        '--disable-background-timer-throttling', '--autoplay-policy=no-user-gesture-required', '--force-device-scale-factor=1', '--window-size=1280,720']
+        '--disable-background-timer-throttling', '--autoplay-policy=no-user-gesture-required', '--force-device-scale-factor=1', '--window-size=1280,720',
+        f'--host-resolver-rules=MAP {HOST} ~NOTFOUND']
 
 
 def find():
@@ -93,9 +95,10 @@ class Browser:
         self.home = tempfile.mkdtemp(prefix='pphtml-')
         self.waiting, self.tabs, self.number, self.lock, self.closed = {}, {}, 0, threading.Lock(), False
         root = ['--no-sandbox'] if hasattr(os, 'geteuid') and os.geteuid() == 0 else []
+        env = {**os.environ, **{k: f'{os.environ.get(k, "")},{HOST}' for k in ('no_proxy', 'NO_PROXY')}}
         try:
             self.process = subprocess.Popen([self.path, *ARGS, *root, '--user-data-dir=' + self.home, 'about:blank'],
-                                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
             self.socket = self._connect()
         except OSError as error:
             self.close()

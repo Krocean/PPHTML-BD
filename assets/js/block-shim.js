@@ -126,11 +126,11 @@
     if (to !== state) enter(to);
   };
 
-  // ---- PowerPoint for Mac writes the page in after its own document has loaded: no DOMContentLoaded and no load event
-  // comes any more. The page's own handlers of the two are called once: at once when the page has a pptshow handler for
-  // what the audience is to see, otherwise when its slide comes up.
-  const late = doc.readyState === "complete", early = window.onload, wait = [], add = EventTarget.prototype.addEventListener, drop = EventTarget.prototype.removeEventListener;
-  let done = !late, doneAt = 0, aware = false;
+  // ---- The scripts of the page run when the document has loaded (below; PowerPoint for Mac writes the page into one that
+  // had): no DOMContentLoaded and no load event comes any more. The page's own handlers of the two are called once: at once
+  // when the page has a pptshow handler for what the audience is to see, otherwise when its slide comes up.
+  const early = window.onload, wait = [], add = EventTarget.prototype.addEventListener, drop = EventTarget.prototype.removeEventListener;
+  let done = false, doneAt = 0, aware = false;
   const call = ([target, type, f]) => {
     const e = new Event(type);
     Object.defineProperty(e, "target", { value: target }); Object.defineProperty(e, "currentTarget", { value: target });
@@ -148,7 +148,7 @@
       add.call(target, type, f, how);
       if (!f) return;
       if (type === "pptshow") aware = true;
-      if (late && (type === "DOMContentLoaded" || type === "load" && target === window)) { if (!done) wait.push([target, type, f]); else if (Date.now() - doneAt < 2000) setTimeout(call, 0, [target, type, f]); }
+      if (type === "DOMContentLoaded" || type === "load" && target === window) { if (!done) wait.push([target, type, f]); else if (Date.now() - doneAt < 2000) setTimeout(call, 0, [target, type, f]); }
       if (type === "pptshow" && target === window && started && live()) setTimeout(call, 0, [target, type, f]);
     };
     target.removeEventListener = (type, f, how) => { drop.call(target, type, f, how); const i = wait.findIndex(x => x[0] === target && x[1] === type && x[2] === f); if (i >= 0) wait.splice(i, 1); };
@@ -195,7 +195,8 @@
   const scripts = [];
   window.__ihRun = (about, text) => scripts.push([doc.currentScript, about, text]);
   const begin = left => {
-    if (left && getComputedStyle(spot).position !== "fixed") return void setTimeout(begin, 5, left - 1);
+    const there = doc.readyState === "complete";        // PowerPoint for Windows loads the page as any other
+    if (!there || left && getComputedStyle(spot).position !== "fixed") return void setTimeout(begin, 5, left - there);
     for (const [stub, about, text] of scripts) {
       const s = doc.createElement("script");
       for (const [name, value] of about) s.setAttribute(name, value);
