@@ -38,14 +38,14 @@ const ppt={put(w,h,z,at,vis){const f=document.getElementById("f");f.style.cssTex
 f.contentWindow.vis(vis)},edit(){ppt.put(960,540,1,0,"visible")},show(){ppt.put(1026/1.06,578/1.06,1.06,-1,"visible")},leave(){ppt.put(1026/1.06,578/1.06,1.06,-1,"hidden")}}</script>'''
 POLICY = "default-src 'self' 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src 'none'; img-src data: blob:; media-src data: blob:; style-src 'unsafe-inline' data: blob:"
 BLOCK = f'<html class="html-style"><head><meta http-equiv="Content-Security-Policy" content="{POLICY}">' + '''<style>.parent-iframe-html-style{}.html-style{width:min-content;height:fit-content}.no-body-styles{display:block;width:fit-content}</style></head>
-<body class="no-body-styles"><script>window.log=[];let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
+<body class="no-body-styles"><script>window.log=[];(()=>{let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
 for(const[k,o,v]of[["visibilityState",document,()=>state],["hidden",document,()=>state==="hidden"],["width",screen,()=>1024],["height",screen,()=>768],["availTop",screen,()=>25],["availHeight",screen,()=>673]])Object.defineProperty(o,k,{get:v});
 Object.defineProperty(window,"requestAnimationFrame",{value:f=>state==="hidden"?waiting.push(f):slow?raf(()=>raf(f)):raf(f)});
 window.vis=v=>{if(v!==state){state=v;document.dispatchEvent(new Event("visibilitychange"));if(v==="visible")waiting.splice(0).forEach(f=>requestAnimationFrame(f))}};
 for(const e of["pptshow","ppthide"])addEventListener(e,()=>log.push(e));addEventListener("error",e=>log.push(e.message));
 addEventListener("load",()=>setTimeout(()=>{const page=new DOMParser().parseFromString(PAGE,"text/html"),add=(to,n)=>{
 if(n.nodeName==="SCRIPT"){const s=document.createElement("script");s.textContent=n.textContent;return to.append(s)}const c=document.importNode(n,false);to.append(c);for(const k of n.childNodes)add(c,k)};
-for(const k of["head","body"])for(const n of[...page[k].childNodes])add(document[k],n);window.written=true}))</script></body></html>'''
+for(const k of["head","body"])for(const n of[...page[k].childNodes])add(document[k],n);window.written=true}))})()</script></body></html>'''
 
 SILENCE = 'data:audio/wav;base64,' + base64.b64encode(struct.pack('<4sI8sIHHIIHH4sI', b'RIFF', 8036, b'WAVEfmt ', 16, 1, 1, 8000, 8000, 1, 8, b'data', 8000) + b'\x80' * 8000).decode()
 
@@ -405,6 +405,24 @@ class Block(unittest.TestCase):
         for place in (mac, windows):
             place.wait(f'[...document.documentElement.attributes].filter(a=>a.name.startsWith("data-t-")).length==={len(want)}')
             self.assertEqual(json.loads(place.run('JSON.stringify(Object.fromEntries([...document.documentElement.attributes].filter(a=>a.name.startsWith("data-t-")).map(a=>[a.name.slice(7),a.value])))')), want, type(place).__name__)
+
+    def test_the_old_mode_of_its_document_moves_nothing(self):
+        """The document of PowerPoint for Mac is in quirks mode; every element is where it is in a page of its own."""
+        page = '''<style>body{margin:0;font:16px/1.6 sans-serif}#a{display:grid;grid-template-columns:1fr 1fr;height:200px}#a>*,#b>*{padding:10px}#a .in,.box .in,.box img{height:100%}
+#b{display:flex;flex-direction:column;height:150px}#b>*{flex:1}small{font-size:9px}.wide{aspect-ratio:16/9;width:160px}b.t{display:block}input{padding:5px}</style>
+<div id="a"><div><div class="in">1</div></div><div><div><div class="in">2</div></div></div></div><div id="b"><div><div class="in" style="height:100%">3</div></div></div>
+<div class="box"><div class="in">4</div><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'/%3E"></div><div class="wide box"><div class="in">5</div></div>
+<div class="fact"><b class="t">Title</b> <small>small</small></div><p><small>
+ <b> only</b> </small></p><form><b class="t">Label</b> <input> <b class="t">End</b></form><div class="dot"><span></span></div><ul><li><small>one</small></li></ul>'''
+        places = 'JSON.stringify([...document.body.querySelectorAll("*")].filter(e=>!/^(SCRIPT|STYLE)$/.test(e.nodeName)).map(e=>{const r=e.getBoundingClientRect();return[e.nodeName+"."+e.className,...[r.left,r.top,r.width,r.height].map(v=>Math.round(v*2)/2)].join(" ")}))'
+        live, mac = Show(self.browser, page), Mac(self.browser, page)
+        mac.ppt('show')
+        self.assertEqual((live.run('document.compatMode'), mac.run('document.compatMode')), ('CSS1Compat', 'BackCompat'))
+        self.assertEqual(json.loads(mac.run(places)), json.loads(live.run(places)))
+        for change in ('document.querySelector(".fact").innerHTML="<b class=t>2</b><small>x</small>"', 'document.querySelector(".dot").className="box in"', 'document.querySelector("#a").className="off";document.querySelector("p").append(" text")'):
+            live.run(change), mac.run(change)
+            time.sleep(.1)
+            self.assertEqual(json.loads(mac.run(places)), json.loads(live.run(places)), change)
 
     def test_dialogs_sizes_and_the_wheel_belong_to_the_canvas(self):
         m = self.mac('<style>#g{box-sizing:border-box;padding:0;border:0;width:400px;height:200px}#g::backdrop{background:rgb(1,2,3)}p{height:400px;margin:0 0 20px}'

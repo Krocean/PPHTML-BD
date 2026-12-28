@@ -39,6 +39,10 @@ html[data-pphtml-scroll] body::-webkit-scrollbar{display:none}
 :where(dialog[data-pphtml-modal]){position:fixed;inset-block:0;max-width:calc(100% - 6px - 2em);max-height:calc(100% - 6px - 2em);overflow:auto}
 dialog[data-pphtml-modal]{z-index:2147483647!important}
 :where([data-pphtml-backdrop]){background:rgba(0,0,0,.1)}
+[data-pphtml-line~=before]::before,[data-pphtml-line~=after]::after{all:unset!important;content:""!important;padding-left:.02px!important;margin-left:-.02px!important}
+:where(body){height:fit-content}
+:where([data-pphtml-auto]){height:var(--pphtml-tall)}
+:where(form){margin-block-end:0}
 [data-pphtml-spot]{position:fixed!important;left:-60px;top:0;width:10px;height:4px;visibility:hidden;pointer-events:none}
 [data-pphtml-backdrop]{position:fixed!important;inset:0!important;display:block!important;margin:0!important;padding:0!important;border:0!important;z-index:2147483646!important}
 ''') + '</style>')

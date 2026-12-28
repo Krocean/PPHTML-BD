@@ -184,6 +184,74 @@
   add.call(doc, "keydown", e => { const a = doc.activeElement; if (e.key === "Escape" && a && a !== doc.body) a.blur(); }, true);
   add.call(doc, "pointerup", e => { const t = e.target; if (t.tagName === "INPUT" && /^(range|checkbox|radio|color)$/.test(t.type)) setTimeout(() => t.blur(), 0); }, true);
 
+  // ---- PowerPoint for Mac has the page in the old mode of the browser (quirks). Two rules of that mode move things, and are
+  // undone here. A line that has no text of its box itself, as in <div><b>x</b></div>, is only as high as what is in it: an
+  // empty letter with an edge (block.py) gives it the height of its box again. And a height in % in a box without a height
+  // counts from the next one that has one: such a box gets the height it has anyway in other words than "auto", and a
+  // picture, for which that is not enough, its height in pixels.
+  const undo = new Map();
+  const mend = list => {
+    const css = getComputedStyle, off = /absolute|fixed/, plan = [], ratios = [], pictures = [];
+    const up = e => { do e = e.parentElement; while (e && css(e).display === "contents"); return e; };
+    const inline = (e, name, value) => { const was = e.style.getPropertyValue(name); e.style.setProperty(name, value); return () => e.style.getPropertyValue(name) === value && e.style.setProperty(name, was); };
+    const letter = (_, text) => { const was = text.data; text.data = "\uFEFF"; return () => text.data === "\uFEFF" && (text.data = was); };
+    const mark = (e, name, value) => { e.setAttribute(name, value); return () => e.removeAttribute(name); };
+    list.forEach(e => { (undo.get(e) || []).forEach(f => f()); undo.delete(e); });
+    for (const e of list) {
+      const s = css(e);
+      if (e.firstElementChild && e instanceof HTMLElement && /^(inline|block|inline-block|list-item|table-cell|table-caption|flow-root)$/.test(s.display)) {
+        const runs = [[]], free = at => /^(none|normal)$/.test(css(e, "::" + at).content), line = (run, n) => n && n.nodeType === 1 && run.some(n => n.nodeType === 3 || n.offsetWidth !== 0);
+        for (const n of e.childNodes) {
+          const c = n.nodeType === 1 && css(n);
+          if (c ? c.display === "none" || c.float !== "none" || off.test(c.position) : n.nodeType !== 3 || !/[^ \t\n\f\r]/.test(n.data)) continue;
+          if (c && !/^(inline|ruby)/.test(c.display)) runs.push([]); else runs[runs.length - 1].push(n);
+        }
+        const last = runs[runs.length - 1], at = [line(runs[0], runs[0][0]) && free("before") && "before"];
+        if (line(last, last[last.length - 1]) && !(at[0] && runs.length === 1) && free("after")) at.push("after");
+        if (at.some(Boolean)) plan.push([e, mark, "data-pphtml-line", at.filter(Boolean).join(" ")]);
+        for (const run of runs.slice(1, -1)) if (line(run, run[0])) {       // between two blocks: the blank beside it becomes the letter
+          const blank = [run[run.length - 1].nextSibling, run[0].previousSibling].find(n => n && n.nodeType === 3);
+          if (blank) plan.push([e, letter, blank]);
+        }
+      }
+      const says = e !== doc.body && !off.test(s.position) && e.computedStyleMap && e.computedStyleMap(), keys = ["height", "min-height", "max-height"].filter(k => says && /%/.test(says.get(k)));
+      if (!keys.length) continue;
+      let box = up(e);
+      while (css(box).display === "inline") box = up(box);
+      const b = css(box), o = css(up(box)), full = /^(normal|stretch)$/.test(b.alignSelf === "auto" ? o.alignItems : b.alignSelf), grid = /grid/.test(o.display), flex = /flex/.test(o.display) && o.flexDirection;
+      if (box === doc.body || String(box.computedStyleMap().get("height")) !== "auto" || off.test(b.position) || !/^(block|inline-block|list-item|flow-root)$/.test(b.display) || full && /^row/.test(flex)) continue;
+      const edge = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"], sum = names => names.reduce((n, k) => n + (parseFloat(b[k]) || 0), 0), border = b.boxSizing === "border-box", ratio = /\d/.test(b.aspectRatio) && b.aspectRatio.match(/[\d.]+/g);
+      if (!box.hasAttribute("data-pphtml-auto") || undo.get(box) === undefined) {
+        plan.push([box, mark, "data-pphtml-auto", ""]);
+        if (ratio) ratios.push([box, b, (ratio[1] || 1) / ratio[0]]);
+        else plan.push([box, inline, "--pphtml-tall", grid && full ? `calc(100% - ${sum(["marginTop", "marginBottom", ...border ? [] : edge])}px)` : "fit-content"]);
+        undo.set(box, []);
+      }
+      if (!/^(img|video|canvas|svg|object)$/i.test(e.nodeName)) continue;
+      keys.forEach(k => plan.push([e, inline, k, k === "max-height" ? "none" : "auto"]));
+      if (ratio || grid && full || flex) pictures.push([e, box, sum(edge), keys.map(k => [k, String(says.get(k))])]);
+    }
+    const act = ([e, f, ...more]) => undo.set(e, [f(e, ...more), ...undo.get(e) || []]);
+    plan.forEach(act);
+    ratios.map(([box, b, r]) => [box, inline, "--pphtml-tall", parseFloat(b.width) * r + "px"]).forEach(act);
+    pictures.map(([e, box, edge, keys]) => [e, box.offsetHeight - edge, keys]).forEach(([e, tall, keys]) => keys.forEach(([k, v]) => act([e, inline, k, v.replace(/([\d.]+)%/g, (_, n) => n * tall / 100 + "px")])));
+  };
+  const mending = () => {
+    if (doc.compatMode !== "BackCompat") return;
+    const all = e => [e, ...e.querySelectorAll("*")].filter(e => !(e instanceof SVGElement) || e instanceof SVGSVGElement);
+    const watch = new MutationObserver(news => {
+      const due = new Set();
+      for (const m of news) {
+        const e = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+        for (const x of [e, ...m.addedNodes]) if (x && x.nodeType === 1 && x.isConnected) (x === e && m.type !== "attributes" ? [e] : all(x)).forEach(x => due.add(x));
+      }
+      mend([...due]);
+      watch.takeRecords();
+    });
+    mend(all(doc.body));
+    watch.observe(doc.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open"] });
+  };
+
   rest();
   for (const type of ["pointermove", "pointerdown", "keydown", "wheel"]) add.call(window, type, nap, true);
   add.call(doc, "visibilitychange", look);
@@ -208,6 +276,7 @@
     // them: a page that still has it when its slide leaves keeps the arrow keys from everybody. (Not at once: a key whose
     // frame loses the keyboard while it is handled counts as used.)
     ihKeys(window.pptHtml, key => { if (/^key(13|32)$/.test(key)) setTimeout(() => parent.focus()); return false; }, false);
+    mending();
     if (aware) loaded();
     paper();
     look();
