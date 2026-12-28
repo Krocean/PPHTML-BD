@@ -365,7 +365,7 @@ class Block(unittest.TestCase):
         self.assertGreater(m.run(running), 0)
 
     def test_keys_go_on_to_powerpoint(self):
-        m = self.mac(TALL + '<script>addEventListener("keydown",e=>setTimeout(()=>(window.kept=window.kept||[]).push(e.defaultPrevented)))</script>')
+        m = self.mac(TALL + '<script>addEventListener("keydown",e=>setTimeout(()=>(window.kept=window.kept||[]).push(e.defaultPrevented||!document.hasFocus())))</script>')
         m.ppt('show')
         m.click(500, 300)
         kept = 'JSON.stringify((window.kept||[]).splice(0))'
@@ -377,7 +377,7 @@ class Block(unittest.TestCase):
             m.click(500, 300)
             m.key(name)
             self.assertEqual(m.run(kept), '[false]', name)              # not used by the page: PowerPoint gets it
-            self.assertEqual(m.run('document.hasFocus()'), focus, name) # and the keyboard with the keys that turn the slide
+            self.assertEqual(m.run('new Promise(r=>setTimeout(()=>r(document.hasFocus()),50))'), focus, name)       # then the keyboard
         self.assertEqual(m.run('document.querySelectorAll("[data-pphtml-tip]").length'), 0)
         m.run('pptHtml.next()')                                         # a button of the page cannot turn the slide: it says what can
         self.assertEqual(m.run('document.querySelectorAll("[data-pphtml-tip]").length'), 1)

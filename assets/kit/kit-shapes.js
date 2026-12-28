@@ -112,17 +112,17 @@
     v = sigMemo[key] = h + ":" + Math.round(c.measureText(sample).width * 10);
     return v;
   }
-  /* Does the font itself draw the sample (and not a font that stands in for it)? Then it does not matter which one
-     would come after it. For Korean that needs a font that draws otherwise than the one the system falls back to. */
+  /* Does the font itself draw the sample? Not when what stands behind it shows. Korean: a font that draws otherwise
+     than the system's own choice has it; for that choice itself another font is put behind it. */
   function has(name, cjk) {
-    var key = name + (cjk ? "|k" : "|l"), v = hasMemo[key], q = '"' + name.replace(/"/g, "") + '"', list;
+    var key = name + (cjk ? "|k" : "|l"), v = hasMemo[key], q = '"' + name.replace(/"/g, "") + '"', none = '"ph-none"', list;
     if (v !== undefined) { return v; }
     if (cjk && other === undefined) {
       list = KOREAN.slice();
       document.fonts.forEach(function (f) { list.push(f.family.replace(/^["']|["']$/g, "")); });
-      other = list.filter(function (n) { return sig('"' + n + '"', HAN) !== sig('"ph-none"', HAN); })[0] || "";
+      other = list.filter(function (n) { return sig('"' + n + '"', HAN) !== sig(none, HAN); })[0] || "";
     }
-    v = cjk ? !!other && sig(q, HAN) === sig(q + ',"' + other + '"', HAN) && (name === other || sig(q, HAN) !== sig('"ph-none"', HAN) || KOREAN.indexOf(name) >= 0 || sig(q + ',"' + other + '"', HAN) !== sig('"' + other + '"', HAN))
+    v = cjk ? sig(q, HAN) !== sig(none, HAN) || !!other && sig(q + ',"' + other + '"', HAN) === sig(none, HAN)
       : sig(q + ",serif", "Rg") === sig(q + ",monospace", "Rg");
     hasMemo[key] = v;
     return v;
@@ -420,8 +420,8 @@
     if (!rad.ellipse && rad.any) { if (rad.same) { it.r = rad.r[0]; } else { it.rr = rad.r; } }
     if (L.grad) { it.grad = gradOf(L.grad, ctx.op); any = true; }
     else if (L.fill) { it.fill = L.fill.c; if (L.fill.o * ctx.op < 0.995) { it.op = R(L.fill.o * ctx.op); } any = true; }
-    if (L.border && (L.uniform || r.rot)) {
-      for (i = 0; i < 4; i++) { if (L.b[i] > 0) { c = L.bc[i]; bw = L.b[i]; side = L.bs[i]; break; } }
+    if (L.border && L.uniform) {
+      c = L.bc[0]; bw = L.b[0]; side = L.bs[0];
       it.line = c.c; it.lw = R(bw * ctx.sc);
       if (c.o * ctx.op < 0.995) { it.lo = R(c.o * ctx.op); }
       if (side === "dashed") { it.dash = "dash"; } else if (side === "dotted") { it.dash = "dot"; }
@@ -434,12 +434,15 @@
     }
     if (sh && (any || L.border)) { it.shadow = shadeOf(sh, ctx); }
     if (any) { out.push(it); notes.boxes++; }
-    if (L.border && !L.uniform && !r.rot) {
-      /* borders that differ from side to side: a thin box each */
+    if (L.border && !L.uniform) {
+      /* borders that differ from side to side: a thin box each (a tick is made of two), turned about the middle of the element */
       cut = [[r.x, r.y, r.w, L.b[0] * ctx.sc], [r.x + r.w - L.b[1] * ctx.sc, r.y, L.b[1] * ctx.sc, r.h], [r.x, r.y + r.h - L.b[2] * ctx.sc, r.w, L.b[2] * ctx.sc], [r.x, r.y, L.b[3] * ctx.sc, r.h]];
       for (i = 0; i < 4; i++) {
         if (L.b[i] > 0) {
-          it = { t: "rect", x: R(cut[i][0]), y: R(cut[i][1]), w: R(cut[i][2]), h: R(cut[i][3]), fill: L.bc[i].c };
+          c = (r.rot || 0) * Math.PI / 180;
+          bw = cut[i][0] + cut[i][2] / 2 - r.x - r.w / 2; side = cut[i][1] + cut[i][3] / 2 - r.y - r.h / 2;
+          it = { t: "rect", x: R(r.x + r.w / 2 + bw * Math.cos(c) - side * Math.sin(c) - cut[i][2] / 2), y: R(r.y + r.h / 2 + bw * Math.sin(c) + side * Math.cos(c) - cut[i][3] / 2), w: R(cut[i][2]), h: R(cut[i][3]), fill: L.bc[i].c };
+          if (r.rot) { it.rot = r.rot; }
           if (L.bc[i].o * ctx.op < 0.995) { it.op = R(L.bc[i].o * ctx.op); }
           out.push(it); notes.boxes++;
         }
@@ -530,12 +533,25 @@
     b.setAttribute("style", st);
     b.removeAttribute("class");
   }
+  /* a part of a ring that is a circle with one long dash (the charts of the kit and of many pages): as an arc, which every program
+     draws alike and PowerPoint can turn into a shape */
+  function arc(a, b) {
+    var cs = window.getComputedStyle(a), d = cs.strokeDasharray.split(/[ ,]+/), q = a.r.baseVal.value, cx = a.cx.baseVal.value, cy = a.cy.baseVal.value, all = 2 * Math.PI * q,
+      k = all / (num(a.getAttribute("pathLength")) || all), n = num(d[0]) * k, gap = num(d[1] || d[0]) * k, s = (-num(cs.strokeDashoffset) * k % (n + gap) + n + gap) % (n + gap), e = Math.min(all, s + n), p;
+    function at(v) { return R(cx + q * Math.cos(v / q)) + " " + R(cy + q * Math.sin(v / q)); }
+    if (!(n + gap > 0) || color(cs.fill) || /%/.test(cs.strokeDasharray) || d.length > 2 || s + n > n + gap + 0.01 || n + gap < all - 1 || e - s > all - 0.1) { return; }
+    p = document.createElementNS(SVGNS, "path");
+    p.setAttribute("d", s < e ? "M" + at(s) + "A" + q + " " + q + " 0 " + (e - s > all / 2 ? 1 : 0) + " 1 " + at(e) : "M0 0");
+    p.setAttribute("style", b.getAttribute("style").replace(/stroke-dash[^;]*;|fill:[^;]*;/g, "") + "fill:none;");
+    if (b.getAttribute("transform")) { p.setAttribute("transform", b.getAttribute("transform")); }
+    b.parentNode.replaceChild(p, b);
+  }
   /* a drawing (<svg>) as a picture file of its own: with the look its parts have on the page written into them */
-  function svgData(el, w, h) {
+  function svgData(el, w, h, view) {
     var clone = el.cloneNode(true), a = el.querySelectorAll("*"), b = clone.querySelectorAll("*"), i, round, ids, m, re = /url\(["']?#([^"')]+)["']?\)|href="#([^"]+)"/g, xml, id, src, copy, defs, a2, b2, j, seen = {};
     if (a.length !== b.length) { return ""; }
     svgStyle(el, clone);
-    for (i = 0; i < a.length; i++) { svgStyle(a[i], b[i]); }
+    for (i = 0; i < a.length; i++) { svgStyle(a[i], b[i]); if (a[i].localName === "circle") { arc(a[i], b[i]); } }
     /* parts it points to that lie elsewhere on the page (symbols, gradients) come along */
     for (round = 0; round < 4; round++) {
       xml = new XMLSerializer().serializeToString(clone); ids = [];
@@ -557,7 +573,8 @@
     if (/href="(?!#)[^"]+#/.test(new XMLSerializer().serializeToString(clone).replace(/xmlns(:\w+)?="[^"]*"/g, ""))) { return ""; }     /* a part in another file */
     clone.setAttribute("xmlns", SVGNS);
     clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
-    if (!clone.getAttribute("viewBox")) { clone.setAttribute("viewBox", "0 0 " + (num(el.getAttribute("width")) || el.clientWidth || w) + " " + (num(el.getAttribute("height")) || el.clientHeight || h)); }
+    if (view) { clone.setAttribute("viewBox", view.join(" ")); clone.setAttribute("preserveAspectRatio", "none"); }
+    else if (!clone.getAttribute("viewBox")) { clone.setAttribute("viewBox", "0 0 " + (num(el.getAttribute("width")) || el.clientWidth || w) + " " + (num(el.getAttribute("height")) || el.clientHeight || h)); }
     clone.setAttribute("width", String(R(w)));
     clone.setAttribute("height", String(R(h)));
     xml = new XMLSerializer().serializeToString(clone);
@@ -565,13 +582,19 @@
     return "data:image/svg+xml;base64," + window.btoa(unescape(encodeURIComponent(xml)));
   }
   function svgPicture(el, cs, r, ctx, out) {
-    var b = bounds(r), st, hard, data = "", it;
+    var b = bounds(r), st, hard, data = "", it, g, m, view;
     if (ctx.textOnly || r.w < 1 || r.h < 1) { return; }
     st = clipState(b.x, b.y, b.w, b.h, ctx.clip);
     if (st === 2) { return; }
     hard = st === 1 && ctx.clip && !ctx.clip.soft;
+    if (!r.rot && !hard && cs.overflow === "visible" && (m = el.getScreenCTM()) && m.a > 0 && m.d > 0) {     /* what sticks out of its box (labels of an axis) belongs to it */
+      g = el.getBBox();
+      b = { x: Math.min(r.x, m.a * g.x + m.e), y: Math.min(r.y, m.d * g.y + m.f) };
+      r = { x: b.x, y: b.y, w: Math.max(r.x + r.w, m.a * (g.x + g.width) + m.e) - b.x, h: Math.max(r.y + r.h, m.d * (g.y + g.height) + m.f) - b.y };
+      view = [(r.x - m.e) / m.a, (r.y - m.f) / m.d, r.w / m.a, r.h / m.d]; b = r;
+    }
     if (!(pics.page && (hard || el.querySelector("foreignObject,filter,mask,image,pattern,animate,animateTransform,animateMotion,set") || el.getElementsByTagName("*").length > 2500))) {
-      try { data = svgData(el, r.w, r.h); } catch (e) { data = ""; }
+      try { data = svgData(el, r.w, r.h, view); } catch (e) { data = ""; }
     }
     if (data) {
       it = { t: "img", x: R(r.x), y: R(r.y), w: R(r.w), h: R(r.h), src: data };
@@ -762,7 +785,7 @@
   /* Ends a stretch of running text: reads where the browser put every line and writes it as text boxes. */
   function flush(G) {
     var parts = G.parts, ctx = G.ctx, i, j, p, st, data, code, ch, rng, rs, single, rect, keep, preLine, pend = false, text = "", runs = [], lines = [], cur = null, lastSt = null, word = false,
-      n, L, hcs = G.cs, cb, al, flexy, reg, pitch, dev, mn, mx, bx1, bx2, it, allSeen = true, lh, x1s, x2s, mids, just = /justify/.test(hcs.textAlign || ""), wide, spaced, prev = null, extra, baked = false, all, any;
+      n, L, hcs = G.cs, cb, al, flexy, reg, pitch, dev, mn, mx, bx1, bx2, it, allSeen = true, lh, x1s, x2s, mids, just = /justify/.test(hcs.textAlign || ""), wide, spaced, prev = null, extra, stiff = false, all, any;
     G.parts = [];
     if (!parts.length) { return; }
     function append(s, style) {
@@ -773,7 +796,7 @@
       var hgt;
       if (cur) { hgt = cur.y2 - cur.y1; }
       if (!cur || q.top > cur.y1 + hgt * 0.6 + 0.5 || q.bottom < cur.y1 + hgt * 0.35) {
-        cur = { at: text.length, x1: q.left, x2: q.right, y1: q.top, y2: q.bottom, bz: style.mz, btop: q.top, m: style.m, sc: style.sc };
+        cur = { at: text.length, x1: q.left, x2: q.right, y1: q.top, y2: q.bottom, bz: style.mz, btop: q.top, m: style.m, sc: style.sc, word: 0 };
         lines.push(cur);
       } else {
         if (q.left < cur.x1) { cur.x1 = q.left; }
@@ -809,6 +832,7 @@
       wide = just || (p.cs.wordSpacing && num(p.cs.wordSpacing) !== 0);
       single = rs.length === 1 && !wide ? rs[0] : null;
       keep = st.ws === "pre" || st.ws === "pre-wrap" || st.ws === "break-spaces"; preLine = st.ws === "pre-line";
+      if (keep) { stiff = true; }
       for (j = 0; j < data.length; j++) {
         code = data.charCodeAt(j); ch = data.charAt(j);
         if (code === 32 || code === 9 || code === 10 || code === 13 || code === 12) {
@@ -828,9 +852,11 @@
         if (rect && (rect.width > 0 || rect.height > 0)) {
           if (wide && spaced && prev && Math.abs(rect.top - prev.top) < prev.height * 0.5 && rect.left > prev.right) {
             extra = rect.left - prev.right - (st.m.sp * st.sc + (st.sp || 0));
-            if (extra > 0.4) { widen(extra); baked = true; }
+            if (extra > 0.4) { widen(extra); stiff = true; }
           }
           place(rect, st);
+          /* the first word of the line: it did not fit into the line before */
+          if (cur.word >= 0) { if (cur.word && (spaced || hasCjk(ch) && p.cs.wordBreak !== "keep-all")) { cur.word = -cur.word; } else { cur.word = rect.right - cur.x1 || 0.1; } }
           prev = wide ? rect : null;
         }
         if (st.tt === "uppercase") { ch = ch.toUpperCase(); } else if (st.tt === "lowercase") { ch = ch.toLowerCase(); } else if (st.tt === "capitalize" && !word) { ch = ch.toUpperCase(); }
@@ -879,6 +905,19 @@
       pcs = window.getComputedStyle(par); pb = contentBox(par, pcs, ctx.sc);
       return gaps(L.x1, L.x2, pb.x1, pb.x2);
     }
+    /* A width with which PowerPoint breaks the text where the browser did, though its letters may be a little wider or
+       narrower: more than the longest line has, less than any line has together with the first word of the next. 0: none. */
+    function freely() {
+      var i, at, most = 0, least = 1e9;
+      for (i = 0; i < n; i++) {
+        most = Math.max(most, lines[i].x2 - lines[i].x1);
+        at = i + 1 < n ? lines[i + 1].at : 0;
+        if (!at || text.charAt(at - 1) === "\n") { continue; }
+        if (text.charAt(at - 1) !== " " && !hasCjk(text.substr(at - 1, 2))) { return 0; }
+        least = Math.min(least, lines[i].x2 - lines[i].x1 + Math.abs(lines[i + 1].word));
+      }
+      return least > most * 1.03 ? (most + Math.min(least, most * 1.2)) / 2 : 0;
+    }
     if (n === 1) { one(lines[0], sideOf(lines[0])); return; }
     /* several lines: one text box that wraps as the browser wrapped, when the lines stand the way a text box puts them */
     x1s = []; x2s = []; mids = [];
@@ -899,9 +938,15 @@
         all = [];
         for (i = 0; i < n; i++) { all = all.concat(gradRuns(slice(runs, lines[i].at, lines[i].end, text, i < n - 1), lines[i].x1, lines[i].y1, lines[i].x2 - lines[i].x1, lines[i].y2 - lines[i].y1)); }
       }
-      it = { t: "text", x: R(bx1), y: R(lines[0].y1), w: R(bx2 - bx1), h: R(lines[n - 1].y2 - lines[0].y1), lh: R(pitch), base: R(lines[0].base), bz: R(lines[0].bz), ar: lines[0].ar, brk: [], runs: all };
+      it = { t: "text", x: R(bx1), y: R(lines[0].y1), w: R(bx2 - bx1), h: R(lines[n - 1].y2 - lines[0].y1), lh: R(pitch), base: R(lines[0].base), bz: R(lines[0].bz), ar: lines[0].ar, runs: all };
       if (al !== "l") { it.al = al; }
-      for (i = 1; i < n; i++) { it.brk.push(lines[i].at); }
+      wide = any || stiff ? 0 : freely();
+      if (wide) {
+        it.x = R(al === "c" ? (mn + mx - wide) / 2 : al === "r" ? mx - wide : mn); it.w = R(wide);
+      } else {
+        it.brk = [];
+        for (i = 1; i < n; i++) { it.brk.push(lines[i].at); }
+      }
       G.out.push(it); notes.texts++;
       return;
     }
@@ -1151,13 +1196,14 @@
     r = rectOf(el, n);
     b = bounds(r);
     if (el.namespaceURI === SVGNS) { if (tag === "svg" && seen) { svgPicture(el, cs, r, n, out); } return null; }
-    if (el.getAttribute("data-shape") === "picture") { if (seen) { if (pics.full) { piece("full", b.x, b.y, b.w, b.h, n, out); } else { note("picture of an element"); } } return null; }
+    /* asked for as a picture, or text that runs from top to bottom */
+    if (el.getAttribute("data-shape") === "picture" || !/^horizontal/.test(cs.writingMode || "horizontal")) { if (seen) { if (pics.full) { piece("full", b.x, b.y, b.w, b.h, n, out); } else { note("picture of an element"); } } return null; }
     if (tag === "a" && el.href) { n.link = el.href; }
     if (seen) {
       if (tag === "img") { picture(el, cs, r, n, out); return null; }
       if (EMBED[tag]) { embedded(el, cs, r, n, out); return null; }
       if (tag === "input" || tag === "textarea" || tag === "select") { field(el, cs, r, n, out); return null; }
-      if (tag === "table" && opts.tables !== "boxes" && Math.abs(n.rot) < 0.5 && table(el, cs, r, n, out)) { return null; }
+      if (tag === "table" && el.getAttribute("data-shape") !== "boxes" && Math.abs(n.rot) < 0.5 && table(el, cs, r, n, out)) { return null; }
       if (!n.textOnly) {
         L = look(el, cs, r.w, r.h, n.sc);
         if (L.any) { done = box(el, cs, r, n, out, L); if (done === "page") { n.textOnly = true; } }

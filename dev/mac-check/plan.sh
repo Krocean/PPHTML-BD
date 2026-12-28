@@ -14,4 +14,5 @@ keys() { open_deck "$1"; sleep 6; local m=c640,300
   t click-click $m 49 $m 49 $m 123 123; t page $m 121 49 121 116; t field 124 124 c420,580 124 123 49 123
   t scroll 124 124 124 124 $m 49 p1 49 p2 49 p3 49 p4 49 49 123 123; t scroll-page 124 124 124 124 $m 121 121 p1 116 p2 126 125 124; }
 lab() { local i; open_deck "$1"; sleep 9; shot full-lab-edit; begin; sleep 4; shot full-lab-1; key 124; sleep 6; shot full-lab-2; for i in 3 4; do key 124; sleep 4; shot full-lab-$i; done; finish; sleep 8; shot full-lab-end; }
+shapes() { open_deck "$1"; sleep 4; ui show >/dev/null; sleep 6; local i; for i in 1 2 3 4 5 6; do shot full-shapes-$i; key 124; sleep 2; done; finish; }
 nine() { open_deck "$1"; sleep 9; shot nine-edit; ui show >/dev/null; sleep 6; shot nine-1; local i; for i in 2 3 4 5 6 7 8 9; do key 124; sleep .25; shot nine-$i-a; sleep .2; shot nine-$i-b; sleep 2.2; shot nine-$i-c; done; finish; }

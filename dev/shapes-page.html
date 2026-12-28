@@ -1,0 +1,25 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>many kinds of styles (dev/test_shapes.py)</title><style>
+*{box-sizing:border-box}body{margin:0;width:1280px;height:720px;position:relative;font-family:"Noto Sans KR",sans-serif;background:linear-gradient(135deg,#fdf2e9,#e8f0ff);color:#1b2430;overflow:hidden}
+.a{position:absolute}
+</style></head><body>
+<h1 class="a" style="left:40px;top:20px;margin:0;font-size:44px;line-height:1.2">그림자, 모서리, <span style="background:linear-gradient(90deg,#e11d48,#2563eb);-webkit-background-clip:text;color:transparent">그라데이션 글자</span></h1>
+<div class="a" style="left:40px;top:100px;width:220px;height:120px;background:#fff;border-radius:24px 0 24px 0;box-shadow:0 12px 24px rgba(20,40,90,.25);border:2px solid #94a3b8;padding:16px">모서리 네 개가 다른 상자. 글이 두 줄 이상으로 이어집니다.</div>
+<div class="a" style="left:290px;top:100px;width:220px;height:120px;background:linear-gradient(45deg,#2563eb,#22d3ee);border-radius:18px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px">45도 그라데이션</div>
+<div class="a" style="left:540px;top:100px;width:320px;height:120px;background:linear-gradient(90deg,#111827 0%,#f59e0b 40%,#ef4444 100%)"></div>
+<div class="a" style="left:890px;top:100px;width:120px;height:120px;border-radius:50%;background:#10b981;opacity:.6"></div>
+<div class="a" style="left:1040px;top:100px;width:200px;height:120px;border:3px dashed #7c3aed;border-radius:12px;padding:12px;font-size:14px">점선 테두리<br><a href="https://example.com/a?b=1&c=2">링크 하나</a> 와 H<sub>2</sub>O, x<sup>2</sup></div>
+<table class="a" style="left:40px;top:250px;width:520px;border-collapse:collapse;font-size:16px;background:#fff"><thead><tr style="background:#1e293b;color:#fff"><th style="padding:8px 12px;text-align:left">매장</th><th style="padding:8px 12px;text-align:right">방문</th><th style="padding:8px 12px;text-align:right">비율</th></tr></thead><tbody>
+<tr><td style="padding:8px 12px;border-bottom:1px solid #cbd5e1">성수점</td><td style="padding:8px 12px;text-align:right;border-bottom:1px solid #cbd5e1">7,210</td><td rowspan="2" style="padding:8px 12px;text-align:right;border-bottom:1px solid #cbd5e1">66%</td></tr>
+<tr><td style="padding:8px 12px;border-bottom:1px solid #cbd5e1"><b>연남점</b> 큰 매장</td><td style="padding:8px 12px;text-align:right;border-bottom:1px solid #cbd5e1">6,650</td></tr>
+<tr><td colspan="2" style="padding:8px 12px">합계</td><td style="padding:8px 12px;text-align:right">72%</td></tr></tbody></table>
+<ul class="a" style="left:600px;top:240px;width:300px;font-size:18px;line-height:1.7"><li>목록 첫 줄</li><li>목록 둘째 줄은 조금 길어서 다음 줄로 이어지는지 봅니다</li></ul>
+<ol class="a" style="left:900px;top:240px;width:300px;font-size:18px;line-height:1.7"><li>번호 하나</li><li>번호 둘</li></ol>
+<div class="a" style="left:60px;top:500px;font-size:22px;transform:rotate(-12deg);background:#fde68a;padding:6px 14px">기울인 쪽지</div>
+<p class="a" style="left:300px;top:470px;width:360px;font-size:17px;line-height:1.65;text-align:justify;margin:0">양쪽 맞춤 문단은 줄마다 낱말 사이가 다릅니다. Mixed English words stand in the paragraph as well, and the lines stay as they are.</p>
+<p class="a" style="left:700px;top:470px;width:360px;font-size:17px;line-height:1.65;margin:0;letter-spacing:.06em">글자 사이를 벌린 문단입니다. 이 글은 너비가 정해져 있고 저절로 줄이 바뀝니다. <em>기울임</em>, <u>밑줄</u>, <s>취소선</s>.</p>
+<canvas class="a" id="c" style="left:1090px;top:470px" width="150" height="110"></canvas>
+<div class="a" style="left:40px;bottom:20px;width:500px;height:50px;background:repeating-linear-gradient(45deg,#cbd5e1 0 8px,#fff 8px 16px)"></div>
+<img class="a" style="left:600px;bottom:20px;width:120px;height:60px;object-fit:cover;border-radius:10px" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect width='200' height='200' fill='%23fb7185'/%3E%3Ccircle cx='100' cy='100' r='60' fill='%23fff'/%3E%3C/svg%3E">
+<div class="a" style="right:20px;bottom:20px;writing-mode:vertical-rl;font-size:16px">세로 글</div>
+<script>const x=document.getElementById("c").getContext("2d");x.fillStyle="#0ea5e9";x.fillRect(0,0,150,110);x.fillStyle="#fff";x.beginPath();x.arc(75,55,40,0,7);x.fill()</script>
+</body></html>

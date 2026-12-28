@@ -289,6 +289,9 @@ async function shrink(n,side){const old=await file(n),p=await createImageBitmap(
 k=Math.min(1,side/Math.max(p.width,p.height)),c=new OffscreenCanvas(Math.round(p.width*k),Math.round(p.height*k)),x=c.getContext("2d");
 x.imageSmoothingQuality="high";x.drawImage(p,0,0,c.width,c.height);
 const now=new Uint8Array(await(await c.convertToBlob({type:"image/webp",quality:.88})).arrayBuffer());return now.length<old.length*.8?b64(now):""}
+async function png(n,type,w,h){const p=new Image();p.src=URL.createObjectURL(new Blob([await file(n)],{type}));await p.decode();
+const k=type==="image/svg+xml"?Math.min(3,2400/Math.max(w,h)):Math.min(1,2400/Math.max(p.naturalWidth,p.naturalHeight)),c=new OffscreenCanvas(...(type==="image/svg+xml"?[w,h]:[p.naturalWidth,p.naturalHeight]).map(v=>Math.max(1,Math.round(v*k))));
+c.getContext("2d").drawImage(p,0,0,c.width,c.height);return b64(new Uint8Array(await(await c.convertToBlob()).arrayBuffer()))}
 </script>'''
 
     def __init__(self, browser):
@@ -311,13 +314,20 @@ const now=new Uint8Array(await(await c.convertToBlob({type:"image/webp",quality:
     def cut(self, face, text):
         return self.run(f'cut("{self.hand(face["data"])}",{face["index"]},{json.dumps(text)})')
 
-    def shrink(self, data, side):
-        """The picture as WebP of at most side px, base64; '' when that is no gain."""
+    def _on(self, work, data, *more):
         name = self.hand(data)
         try:
-            return self.run(f'shrink("{name}",{side})')
+            return self.run(f'{work}({",".join(map(json.dumps, (name, *more)))})')
         finally:
             del self.files[name]
+
+    def shrink(self, data, side):
+        """The picture as WebP of at most side px, base64; '' when that is no gain."""
+        return self._on('shrink', data, side)
+
+    def png(self, data, kind, width, height):
+        """Any picture a browser can show as PNG; a drawing (SVG) at three times the size it has on the page."""
+        return base64.b64decode(self._on('png', data, 'image/' + {'svg': 'svg+xml'}.get(kind, kind), width, height))
 
     def allow(self, what):
         self.browser.call('Browser.grantPermissions', {'permissions': [what], 'browserContextId': self.context})

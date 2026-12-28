@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HTML pages -> one .pptm that runs live in PowerPoint for Windows and for Mac.
+"""HTML pages -> one .pptm that runs live in PowerPoint for Windows and for Mac, or slides of ordinary shapes.
 
   python3 pptm.py slides/                      every page of a folder, in the order of the names
   python3 pptm.py a.html b.html -o talk.pptm   these pages, in this order
@@ -7,9 +7,10 @@
   python3 pptm.py talk.pptm                    a deck of an earlier version: made anew, as one file
   python3 pptm.py job.json                     pages with slide numbers and places (references/job-file.md)
 
---web writes a version for browsers next to it (of a presentation without pages: only that). --check only looks at the
-pages, --smooth also measures how smoothly they move, --pictures DIR keeps a picture of each. --doctor tells what this
-computer can do. Needs Python 3.9 or newer and Chrome or Edge.
+--shapes makes ordinary slides that can be edited: each page as text boxes, boxes, tables and pictures; --text: each page
+as one picture with its text on top (references/shapes.md). --web writes a version for browsers next to the deck (of a
+presentation without pages: only that). --check only looks at the pages, --smooth also measures how smoothly they move,
+--pictures DIR keeps a picture of each. --doctor tells what this computer can do. Needs Python 3.9 or newer and Chrome or Edge.
 """
 
 import argparse
@@ -29,6 +30,7 @@ from browser import Browser, BrowserError, Tool     # noqa: E402
 from deck import ASSETS, PT, Deck                   # noqa: E402
 from fonts import Fonts                             # noqa: E402
 from pages import Page                              # noqa: E402
+import shapes                                       # noqa: E402
 import web as viewer                                # noqa: E402
 
 JOB = {'deck', 'out', 'htmlDir', 'slideSize', 'pages', 'settleMs', 'web', 'fonts', 'testClicks'}
@@ -60,6 +62,9 @@ def read_job(names):
             elif path.suffix.lower() == '.json':
                 more = json.loads(path.read_text(encoding='utf-8-sig'))
                 home = path.resolve().parent
+                if isinstance(more, list) or 'items' in more:       # a page written as a list of shapes
+                    job['pages'].append({'html': str(path.resolve())})
+                    continue
                 job.update(more, pages=job['pages'] + list(more.get('pages', [])), folder=home / more.get('htmlDir', ''), unknown=sorted(set(more) - JOB))
                 job.update({k: home / more[k] for k in ('deck', 'out') if more.get(k)})
             else:
@@ -76,8 +81,8 @@ def place(area, width, height):
     return left, top, max(40, min(points(area.get('width', '100%'), width), width - left)), max(40, min(points(area.get('height', '100%'), height), height - top))
 
 
-def assign(job, deck, new):
-    """The pages of the job on slides of the deck: [Page]. New slides are added for pages without one."""
+def assign(job, deck, new, way='live'):
+    """The pages of the job on slides of the deck: [Page]. New slides are added for pages without one. way: what the pages become."""
     width, height = deck.width / PT, deck.height / PT
     full, taken, rows = (0, 0, width, height), {}, []
     spots = {n: [(f, tuple(v / PT for v in box)) for f, box, _ in deck.spots(n)] for n in range(1, len(deck.slides) + 1)}
@@ -105,21 +110,25 @@ def assign(job, deck, new):
         if area == 'marker' and not there:
             raise ValueError(f'{file.name}: slide {slide} has no shape with {{{{html:...}}}}')
         taken[slide] = file.name
-        rows.append((slide, box, file, '', ''))
+        rows.append((slide, box, file, '', '', 'shapes' if file.suffix.lower() == '.json' else entry.get('as', way)))
     for n, mark in marks.items():
         if mark and n not in taken:
             taken[n] = mark[0]
-            rows.append((n, mark[1], file_of(mark[0]), '', ''))
+            rows.append((n, mark[1], file_of(mark[0]), '', '', way))
     for n, old in deck.pages().items():
         if n not in taken:      # a live slide of an earlier build: its page stays, with everything around it made anew
             tags = deck.tags(deck.slides[n - 1])
             state = ''.join(tags.get(f'HTMLSTATE{i}', '') for i in range(1, int(tags.get('HTMLSTATE0') or 0) + 1))
-            rows.append((n, spots[n][0][1] if spots[n] else full, None, old['html'], state))
-    settle = job.get('settleMs')
-    return [Page(file.name if file else deck.title(n) or f'slide {n}', n, box, file, doc, state, settle) for n, box, file, doc, state in sorted(rows, key=lambda r: r[0])]
+            rows.append((n, spots[n][0][1] if spots[n] else full, None, old['html'], state, way))
+    pages = [Page(file.name if file else deck.title(n) or f'slide {n}', n, box, file, doc, state, job.get('settleMs'), way) for n, box, file, doc, state, way in sorted(rows, key=lambda r: r[0])]
+    for page in pages:
+        page.part = tuple(page.box) != full
+        if page.way not in ('live', 'shapes', 'text'):
+            raise ValueError(f'{page.name}: "as" is "live", "shapes" or "text", not "{page.way}"')
+    return pages
 
 
-def build(job, check=False, web=False, pictures=None, smooth=False, say=print):
+def build(job, check=False, web=False, pictures=None, smooth=False, way='live', say=print):
     """Builds the deck of a job and returns its path (None for a check); exit code in the second place."""
     began, new = time.time(), not job.get('deck')
     if job['unknown']:
@@ -130,7 +139,7 @@ def build(job, check=False, web=False, pictures=None, smooth=False, say=print):
     if new and job.get('slideSize'):
         size = SIZES.get(str(job['slideSize']).lower()) or tuple(float(v) for v in re.split('[x×]', str(job['slideSize'])))
         deck.resize(*(round(v * PT) for v in size))
-    pages = assign(job, deck, new)
+    pages = assign(job, deck, new, way)
     if not pages:
         if web and not new:
             out = Path(job.get('out') or job['deck']).with_suffix('.html')
@@ -141,52 +150,70 @@ def build(job, check=False, web=False, pictures=None, smooth=False, say=print):
             say(f'{out}\n{len(deck.slides)} slides for browsers, {out.stat().st_size / 1048576:.1f} MB')
             return out, 0
         raise ValueError('no page to put in: give HTML files, or a presentation with shapes that say {{html:file.html}}')
-    out = Path(job.get('out') or (job['deck'].with_name(job['deck'].stem + ('' if job['deck'].suffix == '.pptm' else '_HTML') + '.pptm') if job.get('deck')
-                                  else pages[0].file.parent / ((pages[0].file.parent.name if len(pages) > 1 else pages[0].file.stem) + '.pptm')))
-    out = out.with_suffix('.pptm')
+    live, fixed = ([p for p in pages if (p.way == 'live') == on] for on in (True, False))
+    kind = '.pptm' if live else '.pptx'         # without a live page there is no macro in the file
+    out = Path(job.get('out') or (job['deck'].with_name(job['deck'].stem + ('' if job['deck'].suffix == '.pptm' == kind else '_HTML') + kind) if job.get('deck')
+                                  else pages[0].file.parent / ((pages[0].file.parent.name if len(pages) > 1 else pages[0].file.stem) + kind)))
+    out = out.with_suffix(kind)
     with Browser() as browser, ThreadPoolExecutor(max(2, min(6, os.cpu_count() or 2))) as pool:
         list(pool.map(Page.read, pages))
-        titles = {p.slide: p.title or p.name for p in pages}
-        about = {'id': uuid.uuid4().hex[:12], 'total': len(deck.slides), 'slides': [{'n': n, 'title': titles.get(n) or deck.title(n)} for n in range(1, len(deck.slides) + 1)]}
         tool = Tool(browser)
         maker = Fonts(tool) if job.get('fonts', 'auto') != 'off' else None
+        names, about = maker.every() if fixed and maker else [], {'id': uuid.uuid4().hex[:12]}
 
         def work(page):
             page.dress(maker, tool)
-            page.look(browser, about)
-        list(pool.map(work, pages))
+            if page in fixed and not check:
+                shapes.read(page, browser, about, names)
+            if page in live or page.doc and (web or pictures or check):
+                page.look(browser, about)
+        for some in (fixed, live):
+            titles = {p.slide: p.title or p.name for p in pages}
+            about.update(total=len(deck.slides), slides=[{'n': n, 'title': titles.get(n) or deck.title(n)} for n in range(1, len(deck.slides) + 1)])
+            list(pool.map(work, some))
+            for page in some if some is fixed and not check else ():
+                for n in range(1, len(page.screens)):       # a tall page: its other screens on slides of their own
+                    deck.add_slide(page.slide + n - 1)
+                for other in pages:
+                    other.slide += (len(page.screens) - 1) * (other.slide > page.slide)
         bad = 0
         for page in pages if smooth else ():        # one after the other: each has the computer to itself
             text, fine = test.smooth(page, browser, about)
             page.notes.append(text)
             bad = bad or not fine
+        for page in fixed if not check else ():
+            page.notes.append(shapes.write(page, deck, tool))
     for page in pages:
         for text in page.errors:
             say(f'  slide {page.slide} {page.name}: script error: {text}')
             bad = 1
-        if not check:
+        if page in live and not check:
             page.mac = page.block(about, (deck.width / PT, deck.height / PT))
         for text in page.notes:
             say(f'  slide {page.slide} {page.name}: {text}')
     if pictures:
         Path(pictures).mkdir(parents=True, exist_ok=True)
-        for page in pages:
+        for page in [p for p in pages if p.doc]:
             Path(pictures, f'page-{page.slide:02}.jpg').write_bytes(page.still)
         say(f'pictures: {Path(pictures).resolve()}')
     if check:
         say(f'{len(pages)} pages looked at in {time.time() - began:.1f} s: ' + ('see above' if bad else 'fine'))
         return None, int(bad)
     if len(about['slides']) <= 40:
-        for page in pages:
+        for page in live:
             about['slides'][page.slide - 1]['thumb'] = page.thumb
     host = {}
-    for page in pages:
+    for page in live:
         words = (page.title or page.name) + ('. ' + page.text if page.text else '')
         deck.place(page.slide, words, page.still, page.first, page.mac, tuple(round(v * PT) for v in page.box))
         host[page.slide] = {'html': page.live(about), 'w': page.width, 'h': page.height, 'settle': page.settle or 1500, 'bg': page.bg}
     deck.host(host)
-    deck.save(out, out.stem if new else None, pages[0].icon if new else None)
-    say(f'{out}\n{len(deck.slides)} slides, {len(pages)} live, {out.stat().st_size / 1048576:.1f} MB, {time.time() - began:.1f} s. One file for PowerPoint on Windows and on Mac.')
+    deck.save(out, out.stem if new else None, pages[0].icon if new and pages[0] in live else None)
+    say(f'{out}\n{len(deck.slides)} slides, {len(live)} live, {out.stat().st_size / 1048576:.1f} MB, {time.time() - began:.1f} s. One file for PowerPoint on Windows and on Mac.')
+    for names, text in zip(shapes.fonts_of(fixed), ('needs these fonts on every computer that shows it', 'names fonts that only Windows has')):
+        if names:
+            say(f'its text {text}: {", ".join(names)}')
+    pages = [p for p in pages if p.doc]
     if web:
         native = len(pages) < len(deck.slides) or any(tuple(page.box) != (0, 0, deck.width / PT, deck.height / PT) for page in pages)
         page = out.with_suffix('.html')
@@ -202,6 +229,8 @@ def main(args=None):
     parser.add_argument('--check', action='store_true', help='only look at the pages and tell what is wrong')
     parser.add_argument('--smooth', action='store_true', help='like --check, and measure how smoothly the pages move on a 4K screen (about 7 s a page)')
     parser.add_argument('--doctor', action='store_true', help='tell what this computer can do')
+    parser.add_argument('--shapes', dest='way', action='store_const', const='shapes', default='live', help='pages as ordinary shapes that can be edited, instead of live ones')
+    parser.add_argument('--text', dest='way', action='store_const', const='text', help='pages as a picture with their text on top')
     parser.add_argument('--web', action='store_true', help='also write a version for browsers')
     parser.add_argument('--pictures', metavar='DIR', help='keep a picture of each page, as it looks when its entrance is over')
     args = parser.parse_args(args)
@@ -218,7 +247,7 @@ def main(args=None):
         job = read_job(args.files)
         if args.out:
             job['out'] = Path(args.out).resolve()
-        return build(job, args.check or args.smooth, args.web or job.get('web'), args.pictures, args.smooth)[1]
+        return build(job, args.check or args.smooth, args.web or job.get('web'), args.pictures, args.smooth, args.way)[1]
     except (ValueError, OSError, BrowserError) as error:
         print(f'error: {error}', file=sys.stderr)
         return 1

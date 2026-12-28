@@ -2,6 +2,7 @@
 
 import base64
 import re
+from contextlib import contextmanager
 from html import unescape
 
 import block
@@ -47,15 +48,18 @@ def heavy(doc):
 
 
 class Page:
-    """slide: its number in the deck; box: its place on the slide (left, top, width, height in points)."""
+    """slide: its number in the deck; box: its place on the slide (left, top, width, height in points); way: "live", "shapes"
+    or "text" (shapes.py)."""
 
-    def __init__(self, name, slide, box, file=None, doc='', state='', settle=None):
-        self.name, self.slide, self.box, self.file, self.doc, self.state = name, slide, box, file, doc, state
+    def __init__(self, name, slide, box, file=None, doc='', state='', settle=None, way='live'):
+        self.name, self.slide, self.box, self.file, self.doc, self.state, self.way = name, slide, box, file, doc, state, way
         self.width, self.height = round(box[2] * 4 / 3), round(box[3] * 4 / 3)
-        self.settle, self.notes, self.errors = settle, [], []
+        self.settle, self.notes, self.errors, self.title, self.faces = settle, [], [], '', []
 
     def read(self):
         """The page with everything it uses inside; of a page that is in the deck already, what an earlier build added goes out."""
+        if self.file and self.file.suffix.lower() == '.json':
+            return      # a list of shapes (shapes.py)
         if self.file:
             page = page_prep.prepare(self.file)
             self.doc, self.notes = page.doc, [f'not found: {m}' for m in page.missing] + page.notes
@@ -69,7 +73,6 @@ class Page:
 
     def dress(self, maker, tool):
         """The fonts go in, large pictures get the size that a slide can show."""
-        self.faces = []
         if maker:
             self.doc, self.faces = maker.embed(self.doc, self.notes)
         small = {}
@@ -96,8 +99,9 @@ class Page:
             return None
         return block.document('<!DOCTYPE html>\n' + page_prep.whole(self.doc), self.width, self.height, self.box[2], slide, {'id': deck['id'], 'n': self.slide, 'total': deck['total']}, self.faces, self.state)
 
-    def look(self, browser, deck):
-        """Loads the page once: what goes wrong in it, its first look, its finished look."""
+    @contextmanager
+    def tab(self, browser, deck):
+        """The page in a tab, loaded and before its entrance. What it still asked for goes into it afterwards."""
         doc, late = self.live(deck, state=True).encode('utf-8', 'replace'), {}
 
         def serve(url, what):
@@ -113,6 +117,17 @@ class Page:
             if not tab.open(seconds=20):
                 self.notes.append('did not finish loading in 20 seconds')
             tab.run('__look.ready()')
+            yield tab
+            for url in dict.fromkeys(tab.asked):
+                self.notes.append(f'asks for a file that is not there: {url[len(ORIGIN):][:200]}' if url.startswith(ORIGIN)
+                                  else f'needs the internet during the show, which a page does not have in PowerPoint for Mac: {url[:200]}')
+        if late:
+            table = page_prep.file_table(late)
+            self.doc = page_prep.insert(page_prep.whole(self.doc), r'<head\b[^>]*>', table.split('</script>')[0] + '</script>' if 'window.__ihFiles=' in self.doc else table)
+
+    def look(self, browser, deck):
+        """What goes wrong in the page, its first look, its finished look."""
+        with self.tab(browser, deck) as tab:
             self.first, start = tab.picture(quality=60), tab.picture()
             tab.run(f'__look.settle({self.settle or 1500},{js(bool(self.settle))})')
             self.still = tab.picture()
@@ -122,14 +137,10 @@ class Page:
             small = (self.width, self.height, 96 / self.width)         # 192 px wide: the page is shown at two pixels per px
             self.thumb = 'data:image/webp;base64,' + page_prep.b64(tab.picture(45, small, 'webp'))
             self.icon = tab.picture(70, small) if self.slide == 1 else None
-            for url in dict.fromkeys(tab.asked):
-                self.notes.append(f'asks for a file that is not there: {url[len(ORIGIN):][:200]}' if url.startswith(ORIGIN)
-                                  else f'needs the internet during the show, which a page does not have in PowerPoint for Mac: {url[:200]}')
-        if late:
-            table = page_prep.file_table(late)
-            self.doc = page_prep.insert(page_prep.whole(self.doc), r'<head\b[^>]*>', table.split('</script>')[0] + '</script>' if 'window.__ihFiles=' in self.doc else table)
         self.errors, self.bg, self.text, self.frames = info['errors'], info['bg'], info['text'], info['frames']
-        if info['tall'] > self.height + 2 and not info['cut']:
+        if self.way != 'live' or info['cut']:
+            return
+        if info['tall'] > self.height + 2:
             self.notes.append(f'is {info["tall"]} px tall on a slide of {self.height} px: it scrolls (Space goes through it, then on)')
-        if info['wide'] > self.width + 2 and not info['cut']:
+        if info['wide'] > self.width + 2:
             self.notes.append(f'is {info["wide"]} px wide on a slide of {self.width} px')

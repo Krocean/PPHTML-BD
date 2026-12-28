@@ -203,9 +203,10 @@
       s.textContent = text;
       if (stub) stub.replaceWith(s); else doc.body.appendChild(s);
     }
-    // What the page does not use goes on to PowerPoint, which turns the slide for Space and Enter. The keyboard goes with
-    // them: a page that still has it when its slide leaves keeps the arrow keys from everybody.
-    ihKeys(window.pptHtml, key => { if (/^key(13|32)$/.test(key)) parent.focus(); return false; }, false);
+    // What the page does not use goes on to PowerPoint, which turns the slide for Space and Enter. The keyboard follows
+    // them: a page that still has it when its slide leaves keeps the arrow keys from everybody. (Not at once: a key whose
+    // frame loses the keyboard while it is handled counts as used.)
+    ihKeys(window.pptHtml, key => { if (/^key(13|32)$/.test(key)) setTimeout(() => parent.focus()); return false; }, false);
     if (aware) loaded();
     paper();
     look();

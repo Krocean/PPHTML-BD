@@ -9,6 +9,7 @@ import glob
 import html
 import re
 import struct
+import sys
 import threading
 import zlib
 from concurrent.futures import ThreadPoolExecutor
@@ -158,6 +159,16 @@ class Fonts:
             except (BrowserError, KeyError, struct.error):
                 pass
             return [f for f in self.local.get(family, []) if not f['italic']]
+
+    def every(self):
+        """The families and cuts installed on this computer. None on Linux: no PowerPoint draws with those."""
+        if sys.platform.startswith('linux'):
+            return []
+        try:
+            self.tool.allow('localFonts')
+            return self.tool.run('queryLocalFonts().then(l=>[...new Set(l.flatMap(f=>[f.family,f.fullName]))])', 120)
+        except BrowserError:
+            return []
 
     def _own(self, doc, text, weights):
         """The @font-face rules of the page: what the pack has goes out, so do cuts and parts that the page does not use; a font

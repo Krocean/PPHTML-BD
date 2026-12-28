@@ -20,6 +20,7 @@ close_deck() { osascript -e 'tell application "System Events" to keystroke "w" u
 log "macOS $(sw_vers -productVersion) $(uname -m)"
 (brew install --cask microsoft-powerpoint; brew install cliclick) >"$tmp/brew.txt" 2>&1 & a=$!
 python3 -m pip install -q --break-system-packages pillow 2>/dev/null || python3 -m pip install -q pillow
+mkdir -p ~/Library/Fonts; cp "$here/../../assets/fonts/NotoSansKR-VF.subset.ttf" ~/Library/Fonts/
 log "building: $(python3 --version)"; python3 "$here/decks.py" "$tmp/decks" "$@" 2>&1 | tee -a "$out/steps.txt"
 wait $a; app='/Applications/Microsoft PowerPoint.app'; [ -d "$app" ] || { log 'no PowerPoint'; tail -5 "$tmp/brew.txt"; exit 1; }
 log "PowerPoint $(defaults read "$app/Contents/Info.plist" CFBundleShortVersionString)"
@@ -30,7 +31,7 @@ sudo mdutil -a -i off >/dev/null 2>&1
 # on some of these machines PowerPoint says "This feature could not be started" for the first minutes: a small deck, until it runs there
 for i in 1 2 3 4 5 6 7 8; do cp "$tmp/decks/$1.pptm" "$tmp/probe.pptm"; open -a "$app" "$tmp/probe.pptm"; [ $i = 1 ] && sleep 18; sleep 6; ready; sleep 4; c="$(colour 700 330)"; cp "$tmp/look.jpg" "$tmp/probe-$i.jpg"; log "probe $i: $c"
   osascript -e 'tell application "System Events" to keystroke "w" using command down'; sleep 2; [ "${c%% *}" -lt 245 ] || [ "${c##* }" -gt 236 ] && break; sleep 10; done      # the bar of that message is yellow
-for n in "$@"; do cp "$tmp/decks/$n.pptm" "$tmp/$n.pptm"; log "== $n"; "$n" "$tmp/$n.pptm"; close_deck; done
+for n in "$@"; do f="$(ls "$tmp/decks/$n".ppt?)"; cp "$f" "$tmp/"; log "== $n"; "$n" "$tmp/${f##*/}"; close_deck; done
 sudo log show --last 40m --info --debug --predicate 'subsystem == "com.apple.WebKit" AND (eventMessage CONTAINS "crash" OR eventMessage CONTAINS "didTerminate" OR eventMessage CONTAINS "unresponsive" OR eventMessage CONTAINS "m_firstCallbackInCurrentRunloop")' --style compact 2>/dev/null | grep -v "^Timestamp" | cut -c1-220 | tail -60 > "$out/webkit.txt"
 log "lost first signals: $(grep -c m_firstCallback "$out/webkit.txt")"
 python3 "$here/sheet.py" "$tmp" "$out"; ls -la "$out" | tee -a "$out/steps.txt"

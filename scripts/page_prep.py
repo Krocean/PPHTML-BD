@@ -181,7 +181,9 @@ def locate(url, base):
                 above = os.path.dirname(above)
             tries.append(os.path.abspath(u))
             return next((t for t in tries if os.path.isfile(t)), tries[0])
-        return os.path.abspath(os.path.join(base, u))
+        path = os.path.abspath(os.path.join(base, u))
+        own = os.path.join(ASSETS, 'kit', os.path.basename(path))       # a page taken out of assets/templates finds the kit from everywhere
+        return own if '/kit/' in '/' + u and os.path.isfile(own) and not os.path.isfile(path) else path
     except (ValueError, OSError):
         return None
 

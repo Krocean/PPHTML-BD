@@ -1,5 +1,6 @@
 """decks.py OUT NAME... : the decks of plan.sh, made by the builder of this repository.
-lab: styles, scrolling and modules in a block; keys: who gets the keys after a click; nine: nine templates."""
+lab: styles, scrolling and modules in a block; keys: who gets the keys after a click; nine: nine templates; shapes: pages as
+ordinary shapes, with the browser's own pictures of them beside."""
 import sys
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
@@ -45,6 +46,21 @@ def keys():
 
 def nine():
     build('nine', [T / f'{n}.html' for n in 'kpi trend whatif pricing matrix process market ask table'.split()])
+
+def shapes():
+    # every line of text stands on a red line, which is a box of its own: does PowerPoint put the letters where the browser does?
+    rows = [(f, s, h) for f in ('Noto Sans KR', 'Apple SD Gothic Neo', 'Arial', 'Georgia') for s, h in ((56, 1.2),)]
+    lines = ''.join(f'<p style="font:{s}px/{h} \'{f}\';top:{20 + 100 * i}px">{f} 글자 Hpx 38,250<i></i></p>' for i, (f, s, h) in enumerate(rows))
+    more = ''.join(f'<p style="font:{w} 26px/{h} \'{f}\';left:{40 + 600 * (i % 2)}px;top:{430 + 140 * (i // 2)}px;width:560px">여러 줄의 글은 줄 높이 {h}로 섭니다. <b>굵은 글자</b>와 Latin words, 그리고 숫자 2,400이 섞여 있고 저절로 줄이 바뀝니다.<i></i></p>'
+                   for i, (f, w, h) in enumerate((('Noto Sans KR', 400, 1.7), ('Noto Sans KR', 700, 1.1), ('Apple SD Gothic Neo', 400, 1.7), ('Arial', 400, 1.1))))
+    (out / 's1.html').write_text(f'''<!doctype html><meta charset="utf-8"><title>baselines</title><style>body{{margin:0;height:720px;overflow:hidden;background:#fff;color:#111}}
+p{{position:absolute;left:40px;margin:0}}p i{{position:absolute;left:0;width:100%;height:1px;background:#e11d48}}</style>{lines}{more}<script>
+addEventListener("load", () => document.fonts.ready.then(() => {{ for (const p of document.querySelectorAll("p")) {{ const m = document.createElement("span"); m.style.cssText = "display:inline-block"; p.prepend(m); const y = m.getBoundingClientRect().bottom - p.getBoundingClientRect().top; m.remove(); p.lastChild.style.top = y + "px"; }} }}));</script>''', encoding='utf-8')
+    pages = [out / 's1.html', ROOT / 'dev' / 'shapes-page.html', T / 'kpi.html', T / 'pricing.html', T / 'table.html', T / 'cover.html']
+    assert pptm.main([*map(str, pages), '--shapes', '--pictures', str(out), '-o', str(out / 'shapes.pptx')]) == 0
+    from PIL import Image
+    for i in range(1, len(pages) + 1):      # as the slide show puts them on the screen
+        screen = Image.new('RGB', (1024, 768)); screen.paste(Image.open(out / f'page-{i:02}.jpg').convert('RGB').resize((1024, 576), Image.LANCZOS), (0, 96)); screen.save(out.parent / f'full-browser-{i}.jpg', quality=95)
 
 for name in sys.argv[2:]:
     globals()[name]()

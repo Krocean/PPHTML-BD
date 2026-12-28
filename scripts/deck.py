@@ -39,7 +39,7 @@ HOST = 'urn:ppt-html:inline:v1'
 WEB, VBA = 'http://schemas.microsoft.com/office/2011/relationships/webextension', 'http://schemas.microsoft.com/office/2006/relationships/vbaProject'
 UI, XML = 'http://schemas.microsoft.com/office/2007/relationships/ui/extensibility', R + '/customXml'
 MACRO = 'ppaction://macro?name=InlineHtml_Activate'
-KINDS = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'bin': 'application/vnd.ms-office.vbaProject'}
+KINDS = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'gif': 'image/gif', 'bmp': 'image/bmp', 'svg': 'image/svg+xml', 'bin': 'application/vnd.ms-office.vbaProject'}
 PML = 'application/vnd.openxmlformats-officedocument.presentationml.'
 DECLARE = ' '.join(f'xmlns:{k}="{v}"' for k, v in (('mc', MC), ('we', WE), ('pca', PCA), ('new', NEW), ('p', P), ('a', A), ('r', R)))
 AREA, OWN = 'htmlArea', ('htmlArea', 'htmlStill', 'htmlCue')
@@ -88,7 +88,7 @@ def _shapes(sid, box, words, first, still, block):
     words = escape(words, quote=True)
     plain = _picture(sid, AREA, still, box, words, macro=True)
     if not block:
-        return [plain.replace('<p:pic>', f'<p:pic xmlns:p="{P}" xmlns:a="{A}" xmlns:r="{R}">', 1)]
+        return [plain]
     live = (f'<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="{sid}" name="{AREA}" descr="{words}"/><p:cNvGraphicFramePr>'
             f'<a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>{_frame("p", box)}'
             f'<a:graphic><a:graphicData uri="{WE}"><we:webextensionref r:id="{block}"/></a:graphicData></a:graphic></p:graphicFrame>')
@@ -205,13 +205,13 @@ class Deck:
                  if r.getAttribute('Type') == kind and r.getAttribute('TargetMode') != 'External']
         return found if every else next(iter(found), None)
 
-    def link(self, part, kind, target):
-        """The id of a relationship from part to another part."""
+    def link(self, part, kind, target, outside=False):
+        """The id of a relationship from part to another part, or to an address outside the file."""
         root = self.rels(part)
         used = {r.getAttribute('Id') for r in kids(root, PR, 'Relationship')}
         rid = next(f'rId{n}' for n in range(1, len(used) + 2) if f'rId{n}' not in used)
         node = root.ownerDocument.createElementNS(PR, (root.prefix + ':' if root.prefix else '') + 'Relationship')
-        for key, value in (('Id', rid), ('Type', kind), ('Target', posixpath.relpath(target, base(part)[0] or '.'))):
+        for key, value in (('Id', rid), ('Type', kind), ('Target', target if outside else posixpath.relpath(target, base(part)[0] or '.'))) + ((('TargetMode', 'External'),) if outside else ()):
             node.setAttribute(key, value)
         root.appendChild(node)
         return rid
@@ -296,9 +296,10 @@ class Deck:
                     node.setAttribute(key, str(round(int(node.getAttribute(key)) * factor[key[-1]])))
         self.width, self.height = width, height
 
-    def add_slide(self):
-        """An empty slide at the end, on the blank layout of the last slide's master. Returns its number."""
-        near = self.linked(self.slides[-1], R + '/slideLayout') if self.slides else None
+    def add_slide(self, after=None):
+        """An empty slide behind another one (or at the end), on the blank layout of that one's master. Returns its number."""
+        after = len(self.slides) if after is None else after
+        near = self.linked(self.slides[after - 1], R + '/slideLayout') if self.slides else None
         master = self.linked(near, R + '/slideMaster') if near else self.linked(self.main, R + '/slideMaster')
         layouts = [(self.dom(n).documentElement, n) for n in self.linked(master, R + '/slideLayout', every=True)]
         layout = min(layouts, key=lambda l: (l[0].getAttribute('type') != 'blank', len(l[0].getElementsByTagNameNS(P, 'ph'))))[1]
@@ -315,24 +316,21 @@ class Deck:
         number = str(max([255] + [int(s.getAttribute('id')) for s in kids(listing, P, 'sldId')]) + 1)
         entry.setAttribute('id', number)
         entry.setAttributeNS(R, 'r:id', self.link(self.main, R + '/slide', part))
-        listing.appendChild(entry)
-        for section in [n for n in self.pres.getElementsByTagNameNS(P14, 'section')][-1:]:
-            member = section.ownerDocument.createElementNS(P14, 'p14:sldId')
-            member.setAttribute('id', number)
-            kid(section, P14, 'sldIdLst').appendChild(member)
-        self.slides.append(part)
-        return len(self.slides)
+        old = kids(listing, P, 'sldId')
+        before = old[after - 1] if old else None
+        listing.insertBefore(entry, before.nextSibling if before else None)
+        for member in [n for n in self.pres.getElementsByTagNameNS(P14, 'sldId') if before and n.getAttribute('id') == before.getAttribute('id')]:
+            node = member.ownerDocument.createElementNS(P14, 'p14:sldId')       # it goes into the section of the slide before it
+            node.setAttribute('id', number)
+            member.parentNode.insertBefore(node, member.nextSibling)
+        self.slides.insert(after, part)
+        return after + 1
 
     def place(self, number, words, still, first=None, html=None, box=None):
         """Puts a page on a slide: still and first are pictures (jpg bytes), html the document of the content block
         (None: the slide gets the picture only). box: its place; the page takes over that of the shape in it."""
         part = self.slides[number - 1]
-        tree = self.tree(number)
         box = box or (0, 0, self.width, self.height)
-        old = [n for n in tree.childNodes if self._shape(n)[0] in OWN]
-        old += [n for _, place, n in self.spots(number) if place == box and n not in old]
-        spot = next((n for n in tree.childNodes if n in old), kid(tree, P, 'extLst'))
-        cues = {n.getAttribute('id') for o in old for n in o.getElementsByTagNameNS(P, 'cNvPr')}
         rid = self.link(part, R + '/image', self.put(self.free('ppt/media/page%d.jpg'), still))
         early = self.link(part, R + '/image', self.put(self.free('ppt/media/page%d.jpg'), first)) if html and first else rid
         block = None
@@ -341,12 +339,33 @@ class Deck:
             block = self.link(part, WEB, web)
             self.put(web, b'', 'application/vnd.ms-office.webextension+xml')
             self.data[web] = web_part(html, self.link(web, R + '/image', self.target(part, self.rel(part, early))))
-        sid = max(int(n.getAttribute('id') or 0) for n in tree.ownerDocument.getElementsByTagNameNS(P, 'cNvPr')) + 1
-        for xml in _shapes(sid, box, words, early, rid, block):
-            tree.insertBefore(tree.ownerDocument.importNode(minidom.parseString(xml).documentElement, True), spot)
+        sid = self.free_id(number)
+        self.draw(number, _shapes(sid, box, words, early, rid, block), box, cue=(sid + 2, sid + 3) if html else None)
+
+    def free_id(self, number):
+        return max(int(n.getAttribute('id') or 0) for n in self.tree(number).ownerDocument.getElementsByTagNameNS(P, 'cNvPr')) + 1
+
+    def draw(self, number, shapes, box, ground=None, cue=None):
+        """Puts shapes (XML) on a slide where a page or the shape that asks for one is; what an earlier build put there goes.
+        ground: the fill of the slide itself."""
+        tree = self.tree(number)
+        old = [n for n in tree.childNodes if self._shape(n)[0] in OWN]
+        old += [n for _, place, n in self.spots(number) if place == box and n not in old]
+        spot = next((n for n in tree.childNodes if n in old), kid(tree, P, 'extLst'))
+        gone = {n.getAttribute('id') for o in old for n in o.getElementsByTagNameNS(P, 'cNvPr')}
+        spaces, slide = {'xmlns:p': P, 'xmlns:a': A, 'xmlns:r': R}, tree.ownerDocument
+        space = ' '.join(f'{k}="{v}"' for k, v in spaces.items())
+        for node in minidom.parseString(f'<x {space}>{"".join(shapes)}</x>'.encode('utf-8')).documentElement.childNodes:
+            node = tree.insertBefore(slide.importNode(node, True), spot)
+            for name, value in spaces.items():
+                node.setAttribute(name, value)
         for node in old:
             tree.removeChild(node)
-        self._timing(tree.ownerDocument.documentElement, cues, (sid + 2, sid + 3) if html else None)
+        if ground:
+            for node in kids(tree.parentNode, P, 'bg'):
+                tree.parentNode.removeChild(node)
+            tree.parentNode.insertBefore(slide.importNode(minidom.parseString(f'<p:bg {space}><p:bgPr>{ground}<a:effectLst/></p:bgPr></p:bg>').documentElement, True), tree.parentNode.firstChild)
+        self._timing(slide.documentElement, gone, cue)
 
     def _timing(self, slide, gone, cue):
         """The slide's own animations stay; for the content block the cue of the picture on top joins them."""
@@ -432,7 +451,16 @@ class Deck:
         return bool(self.linked(self.main, VBA)) and self.tags(self.main).get('INLINEHTML') != '1'
 
     def host(self, pages):
-        """The host and its pages: {slide number: {html, w, h, settle, bg}}."""
+        """The host and its pages: {slide number: {html, w, h, settle, bg}}. Without pages it leaves the file."""
+        if not pages:
+            for part, kinds in ((self.main, (VBA, XML)), ('', (UI,))):
+                for rel in [r for r in kids(self.rels(part), PR, 'Relationship') if r.getAttribute('Type') in kinds]:
+                    if rel.getAttribute('Type') != XML or HOST.encode() in self.read(self.target(part, rel)):
+                        rel.parentNode.removeChild(rel)
+            for part in [self.main] + self.slides:
+                for name in [n for n in self.tags(part) if n.startswith(('HTML', 'INLINEHTML'))]:
+                    self.tag(part, name, None)
+            return
         project = self.linked(self.main, VBA) or 'ppt/vbaProject.bin'
         self.put(project, (ASSETS / 'vbaProject.bin').read_bytes())
         if not self.linked(self.main, VBA):
@@ -465,7 +493,7 @@ class Deck:
 
     def save(self, out, title=None, thumbnail=None):
         types = self.dom('[Content_Types].xml').documentElement
-        self._type(types, 'Override', 'PartName', '/' + self.main, 'application/vnd.ms-powerpoint.presentation.macroEnabled.main+xml')
+        self._type(types, 'Override', 'PartName', '/' + self.main, 'application/vnd.ms-powerpoint.presentation.macroEnabled.main+xml' if self.linked(self.main, VBA) else PML + 'presentation.main+xml')
         if thumbnail:
             root = self.rels('')
             for rel in [r for r in kids(root, PR, 'Relationship') if r.getAttribute('Type') == PR + '/metadata/thumbnail']:
