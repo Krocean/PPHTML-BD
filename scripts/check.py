@@ -1,4 +1,5 @@
-"""What this computer can do (pptm.py --doctor), and how smoothly the pages of a deck move (pptm.py --smooth)."""
+"""What this computer can do (pptm.py --doctor), what a page does when somebody uses it ("testClicks" of a job file, with
+--check), and how smoothly it moves (--smooth)."""
 
 import plistlib
 import platform
@@ -7,6 +8,7 @@ from pathlib import Path
 
 import browser
 import pages
+from page_prep import js
 
 EDGE = r'SOFTWARE\{}Microsoft\EdgeUpdate\Clients\{{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}}'
 OFFICE = r'SOFTWARE\Microsoft\Office\ClickToRun\Configuration'
@@ -54,6 +56,38 @@ def computer():
         rows.append((True, 'PowerPoint ' + plistlib.loads((app / 'Contents/Info.plist').read_bytes()).get('CFBundleShortVersionString', '') + ' (tried with 16.115; an old one shows pictures: update it)') if app
                     else (None, 'No PowerPoint here: decks are built all the same, and play on another computer or as web version (--web)'))
     return rows
+
+
+def use(page, chrome, deck, steps):
+    """Does in the page what a person would do: clicks, drags, turns the wheel, types. What "eval" answers becomes a note of
+    the page, a script error one of its errors; page.used is how it looks afterwards."""
+    with page.tab(chrome, deck) as tab:
+        tab.run('__look.settle(1500)')
+
+        def mouse(kind, x, y, **more):
+            tab.call('Input.dispatchMouseEvent', {'type': kind, 'x': x, 'y': y, **more})
+        for step in steps:
+            if 'click' in step:
+                step = dict(step, **dict(zip('xy', tab.run(f'(e=>{{e.scrollIntoView({{block:"nearest"}});const r=e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]}})(document.querySelector({js(step["click"])}))'))))
+            if 'x' in step:
+                x, y, button = step['x'], step['y'], {'button': 'left', 'buttons': 1, 'clickCount': 1}
+                mouse('mouseMoved', x, y)
+                if 'wheel' in step:
+                    mouse('mouseWheel', x, y, deltaX=0, deltaY=step['wheel'])
+                else:
+                    mouse('mousePressed', x, y, **button)
+                    tab.run(f'new Promise(r=>setTimeout(r,{step.get("hold", 30)}))')
+                    to = step.get('to', [x, y])
+                    for k in range(1, 9 if 'to' in step else 1):
+                        mouse('mouseMoved', x + (to[0] - x) * k / 8, y + (to[1] - y) * k / 8, button='left', buttons=1)
+                    mouse('mouseReleased', *to, **dict(button, buttons=0))
+            if 'text' in step:
+                tab.call('Input.insertText', {'text': step['text']})
+            if 'eval' in step:
+                page.notes.append(f'{step["eval"][:80]} => {js(tab.run(step["eval"]))}')
+            tab.run(f'new Promise(r=>setTimeout(r,{step.get("wait", 0 if "eval" in step else 600)}))')
+        page.errors += [e for e in tab.run('__ihErr') if e not in page.errors]
+        page.used = tab.picture()
 
 
 # Frames of a page at rest, under a moving pointer and while it scrolls: [pictures per second, longest wait in ms, waits over 25 ms]

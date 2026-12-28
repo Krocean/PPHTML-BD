@@ -3,6 +3,8 @@
   python3 dev/test_deck.py -v"""
 
 import base64
+import contextlib
+import io
 import json
 import os
 import posixpath
@@ -22,7 +24,9 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'dev')]
 sys.dont_write_bytecode = True
+import new                              # noqa: E402
 import pptm                             # noqa: E402
+import style                            # noqa: E402
 import vba                              # noqa: E402
 from deck import A, PT, VBA, Deck          # noqa: E402
 
@@ -204,6 +208,38 @@ class Decks(unittest.TestCase):
         deck = Deck(ROOT / 'assets/template.pptx')
         deck.link(deck.main, VBA, deck.put('ppt/vbaProject.bin', b'macros of somebody', 'application/vnd.ms-office.vbaProject'))
         self.assertRaisesRegex(ValueError, 'has macros of its own', self.build, deck.save(self.folder / 'own.pptm'))
+
+    def test_a_page_is_used_as_a_person_would(self):
+        (self.folder / 'use.html').write_text('''<!DOCTYPE html><title>use</title><style>body{margin:0}#box{position:absolute;left:300px;top:100px;width:60px;height:60px;background:red}#far{display:block;margin-top:900px}</style>
+<button id="b" onclick="this.textContent='clicked '+ ++n">b</button><input id="i"><div id="box"></div><button id="far" onclick="nothere()">far</button>
+<script>var n=0,on,box=document.getElementById("box");box.onpointerdown=e=>{on=e.clientX;box.setPointerCapture(e.pointerId)};box.onpointermove=e=>{if(on)box.style.left=300+e.clientX-on+"px"};box.onpointerup=()=>on=0</script>''', encoding='utf-8')
+        steps = [{'click': '#b'}, {'x': 20, 'y': 10}, {'eval': 'b.textContent'}, {'click': '#i'}, {'text': '\uae40\ud558\ub298'}, {'eval': 'i.value'}, {'x': 320, 'y': 120, 'to': [520, 120]}, {'eval': 'box.style.left'},
+                 {'x': 640, 'y': 360, 'wheel': 150}, {'eval': 'scrollY'}, {'click': '#far'}]
+        (self.folder / 'job.json').write_text(json.dumps({'pages': ['use.html'], 'testClicks': steps}), encoding='utf-8')
+        self.assertEqual(self.build(self.folder / 'job.json', check=True, pictures=self.folder / 'shots'), 1)
+        for text in ('b.textContent => "clicked 2"', 'i.value => "\uae40\ud558\ub298"', 'box.style.left => "500px"', 'scrollY => 150', 'script error: Uncaught ReferenceError: nothere is not defined'):
+            self.assertIn(text, self.said)
+        self.assertEqual(sorted(p.name for p in (self.folder / 'shots').iterdir()), ['page-01-used.jpg', 'page-01.jpg'])
+
+    def test_a_deck_starts_in_the_look_of_a_reference(self):
+        (self.folder / 'site.html').write_text('''<!DOCTYPE html><html lang="ko"><title>Site</title><style>body{margin:0;padding:60px;background:#0B1020;color:#E5E7EB;font:18px Inter}h1{font-size:64px}
+.card{background:#161D33;border-radius:14px;padding:30px;margin:20px;width:300px;height:180px;float:left}button{background:#E11D48;color:#fff;border:0;border-radius:14px;padding:14px 30px;font-size:18px}</style>
+<h1>A headline of the site</h1><button>Start now</button> <button>Read on</button><div class="card"><b>Some</b> words in a card</div><div class="card"><b>And</b> some more in another</div>''', encoding='utf-8')
+        said, look, talk = io.StringIO(), self.folder / 'look', self.folder / 'talk'
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+            self.assertEqual(style.main([str(self.folder / 'site.html'), '-o', str(look), '--name', 'brand']), 0, said.getvalue())
+            self.assertEqual(new.main([str(talk), 'Why now|What we do', '--style', str(look)]), 0)
+            self.assertEqual(new.main([str(self.folder / 'other'), 'review']), 0)
+            self.assertEqual(new.main([str(self.folder / 'none'), 'no-such-page']), 1)
+        values = json.loads((look / 'style.json').read_text(encoding='utf-8'))['values']
+        self.assertEqual([values[k].upper() for k in ('bg', 'surface', 'ink', 'accent')], ['#0B1020', '#161D33', '#E5E7EB', '#E11D48'])
+        self.assertEqual(sorted(p.name for p in look.iterdir()), ['design.md', 'preview.png', 'ref_01.png', 'style.json', 'theme-brand.css'])
+        first = (talk / 'pages/01-blank.html').read_text(encoding='utf-8')
+        self.assertIn('theme-brand.css', first)
+        self.assertIn('Why now', first)
+        self.assertTrue((talk / 'design/design.md').is_file())
+        self.assertEqual([self.build(talk, check=True), self.build(self.folder / 'other', check=True)], [0, 0], self.said)
+        self.assertEqual(len(Deck(self.build(talk)).pages()), 2)
 
     @unittest.skipUnless(sys.platform == 'win32', 'pptm.cmd is for Windows')
     def test_the_launcher(self):

@@ -56,7 +56,7 @@ class Page:
         self.name = normalize('NFC', name)          # a Mac hands over the names of files with their Hangul in pieces
         self.slide, self.box, self.file, self.doc, self.state, self.way = slide, box, file, doc, state, way
         self.width, self.height = round(box[2] * 4 / 3), round(box[3] * 4 / 3)
-        self.settle, self.notes, self.errors, self.title, self.faces, self.before = settle, [], [], '', [], None
+        self.settle, self.notes, self.errors, self.title, self.faces, self.before, self.used = settle, [], [], '', [], None, None
 
     def read(self):
         """The page with everything it uses inside; of a page that is in the deck already, what an earlier build added goes out."""

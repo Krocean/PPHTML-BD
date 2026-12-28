@@ -173,6 +173,9 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
                 shapes.read(page, browser, about, names)
             if page in live or page.doc and (web or pictures or check):
                 page.look(browser, about, tool)
+            steps = [s for s in job.get('testClicks', ()) if check and s.get('slide', 1) == page.slide]
+            if steps:
+                test.use(page, browser, about, steps)
         for some in (fixed, live):
             titles = {p.slide: p.title or p.name for p in pages}
             about.update(total=len(deck.slides), slides=[{'n': n, 'title': titles.get(n) or deck.title(n)} for n in range(1, len(deck.slides) + 1)])
@@ -194,7 +197,7 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
         if page in live and not check:
             page.mac = page.block(about, (deck.width / PT, deck.height / PT))
         bad = bad or int(bool(page.errors))
-        for text in [f'script error: {e}' for e in page.errors] + page.notes:
+        for text in dict.fromkeys([f'script error: {e}' for e in page.errors] + page.notes):
             said.setdefault(text, []).append(page)
     for text, where in said.items():
         name = where[0].name
@@ -203,6 +206,8 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
         Path(pictures).mkdir(parents=True, exist_ok=True)
         for page in [p for p in pages if p.doc]:
             Path(pictures, f'page-{page.slide:02}.jpg').write_bytes(page.still)
+            if page.used:
+                Path(pictures, f'page-{page.slide:02}-used.jpg').write_bytes(page.used)
         say(f'pictures: {Path(pictures).resolve()}')
     if check:
         say(f'{len(pages)} pages looked at in {time.time() - began:.1f} s: ' + ('see above' if bad else 'fine'))
