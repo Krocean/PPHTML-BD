@@ -1,6 +1,6 @@
 /* The canvas of a page in a content block: the page is laid out for W x H pixels and scaled to the block. Measured in PowerPoint
    for Mac 16.115 (references/mac-powerpoint.md). No iframe: PowerPoint replaces a block that adds one. */
-(function(W,H,A){var d=document.documentElement,last="",S=1,X=0,i,bo;
+(function(W,H,A){var d=document.documentElement,last="",S=1,X=0,Y=0,i,bo;
 // PowerPoint for Mac writes the page into its own document, whose html already has a class ("html-style"):
 // the page's own attributes of <html> and <body> are dropped where one of that name is there (HTML parser
 // rule), so a free page (<html class="ph-free">) got the kit's frame rules back and the kit's white
@@ -34,20 +34,21 @@ function get(o,n,f){var s=o,p;while(s&&!(p=Object.getOwnPropertyDescriptor(s,n))
 Object.defineProperty(o,n,{configurable:true,enumerable:p.enumerable,get:function(){return f(p.get.call(this),this);}});}}
 function call(o,n,f){var m=o&&o[n];if(typeof m==="function"){o[n]=function(){return f(m,this,arguments);};}}
 function cx(v,t){return t.isTrusted===false?v:(v-X)/S;}
-function cy(v,t){return t.isTrusted===false?v:v/S;}
+function cy(v,t){return t.isTrusted===false?v:(v-Y)/S;}
+function cd(v,t){return t.isTrusted===false?v:v/S;}
 // pageX / pageY add the body's scroll when the body scrolls in the canvas (below).
 function px(v,t){return t.isTrusted===false?v:cx(v,t)+sl("scrollLeft");}
 function py(v,t){return t.isTrusted===false?v:cy(v,t)+sl("scrollTop");}
 var M=window.MouseEvent&&MouseEvent.prototype,T=window.Touch&&Touch.prototype;
 for(i=0;i<2;i++){get(M,["clientX","x"][i],cx);get(M,["clientY","y"][i],cy);}
-get(M,"pageX",px);get(M,"pageY",py);get(M,"movementX",cy);get(M,"movementY",cy);
+get(M,"pageX",px);get(M,"pageY",py);get(M,"movementX",cd);get(M,"movementY",cd);
 get(T,"clientX",cx);get(T,"clientY",cy);get(T,"pageX",px);get(T,"pageY",py);
-function box(r){if(S===1&&X===0){return r;}var x=(r.left-X)/S,y=r.top/S,w=r.width/S,h=r.height/S;
+function box(r){if(S===1&&X===0){return r;}var x=(r.left-X)/S,y=(r.top-Y)/S,w=r.width/S,h=r.height/S;
 return window.DOMRect?new DOMRect(x,y,w,h):{x:x,y:y,left:x,top:y,width:w,height:h,right:x+w,bottom:y+h};}
 function rect(m,t,a){return box(m.apply(t,a));}
 function rects(m,t,a){var l=m.apply(t,a),o=[],k;if(S===1&&X===0){return l;}
 for(k=0;k<l.length;k++){o.push(box(l[k]));}o.item=function(k){return o[k]||null;};return o;}
-function at(m,t,a){var q=[].slice.call(a);q[0]=q[0]*S+X;q[1]=q[1]*S;return lift(m.apply(t,q));}
+function at(m,t,a){var q=[].slice.call(a);q[0]=q[0]*S+X;q[1]=q[1]*S+Y;return lift(m.apply(t,q));}
 // A modal dialog's backdrop (below) answers as its dialog, as ::backdrop does.
 function lift(r){var o,k,e;if(r&&r.__pphtmlDialog){return r.__pphtmlDialog;}if(!Array.isArray(r)){return r;}
 o=[];for(k=0;k<r.length;k++){e=r[k]&&r[k].__pphtmlDialog||r[k];if(o.indexOf(e)<0){o.push(e);}}return o;}
@@ -56,7 +57,7 @@ for(i=0;i<2;i++){call(P[i],"getBoundingClientRect",rect);call(P[i],"getClientRec
 P=["elementFromPoint","elementsFromPoint","caretRangeFromPoint","caretPositionFromPoint"];
 for(i=0;i<4;i++){call(Document.prototype,P[i],at);}
 call(window.SVGGraphicsElement&&SVGGraphicsElement.prototype,"getScreenCTM",function(m,t,a){var r=m.apply(t,a);
-if(r&&!(S===1&&X===0)){try{r.a/=S;r.b/=S;r.c/=S;r.d/=S;r.e=(r.e-X)/S;r.f/=S;}catch(e){}}return r;});
+if(r&&!(S===1&&X===0)){try{r.a/=S;r.b/=S;r.c/=S;r.d/=S;r.e=(r.e-X)/S;r.f=(r.f-Y)/S;}catch(e){}}return r;});
 // The element that reports the viewport size: the root, or body in quirks mode (PowerPoint for Mac runs pages so).
 function view(t){return document.compatMode==="BackCompat"?t===document.body:t===d;}
 get(Element.prototype,"clientWidth",function(v,t){return view(t)&&Math.abs(v-rw())<2?W:v;});
@@ -222,8 +223,10 @@ if(dl.dispatchEvent(c)){dl.close();}},0);},true);
 // display:block, which breaks a body grid (read in run 10). The page is drawn as written.
 function plain(){var l=document.getElementsByTagName("style");for(var k=0;k<l.length;k++){
 if(!l[k].__pphtml&&l[k].textContent.indexOf(".parent-iframe-html-style")>=0){l[k].__pphtml=1;l[k].disabled=true;}}}
-function fit(){plain();var vw=rw(),vh=rh();if(!vw){return;}var s=vw/W;if(vh&&vh<H*s){s=vh/H;}
-var x=(vw-W*s)/2,t="translate("+x+"px,0px) scale("+s+")";S=s;X=x;window.__pphtmlFit=[vw,vh,s];
+// In a show that fills the screen the block reaches a pixel over the slide on every side (block-shim.js).
+function fit(){plain();var vw=rw(),vh=rh();if(!vw){return;}
+var y=window.__pphtmlEdge?window.__pphtmlEdge():0,s=(vw-2*y)/W;if(vh&&vh<H*s){s=vh/H;}
+var x=(vw-W*s)/2,t="translate("+x+"px,"+y+"px) scale("+s+")";S=s;X=x;Y=y;window.__pphtmlFit=[vw,vh,s];
 // Inline !important: a page rule such as html.html-style{width:100%!important} outranks the
 // style element above by specificity (the Mac example had one; run 9 scaled it twice).
 // Set again when the page has rewritten the root's inline style (style.cssText="...").

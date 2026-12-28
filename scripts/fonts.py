@@ -4,15 +4,18 @@ inside, cut down to the characters of the page. So it looks the same on every co
 A CSS stack is read from the front up to the first family with Hangul: what stands behind that one is never drawn."""
 
 import base64
+import functools
+import glob
 import html
 import re
 import struct
 import threading
+import zlib
+from concurrent.futures import ThreadPoolExecutor
 
 import page_prep
 from browser import BrowserError
 
-FOLDER = page_prep.ASSETS + '/fonts'
 GENERIC = {'serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace',
            'ui-rounded', 'math', 'emoji', 'fangsong', '-apple-system', 'blinkmacsystemfont'}
 BOTH = {'arial', 'helvetica', 'times', 'times new roman', 'georgia', 'verdana', 'courier', 'courier new', 'tahoma', 'trebuchet ms'}
@@ -91,47 +94,118 @@ def characters(doc):
     return ''.join(sorted(c for c in set(whole) if c >= ' ' and not '\ud800' <= c <= '\udfff'))
 
 
+def add(index, data, only=None):
+    for face in read_sfnt(data):
+        for name in face['names'] if only is None else {only} & face['names']:
+            index.setdefault(name, []).append(dict(face, data=data))
+
+
+@functools.lru_cache(None)
+def packed():
+    """{family: [face]} of assets/fonts."""
+    index = {}
+    for path in sorted(glob.glob(page_prep.ASSETS + '/fonts/*.[ot]tf')):
+        add(index, page_prep.read(path))
+    return index
+
+
+def nearest(faces, weights):
+    """The cuts of a family that the weights of a page lead to."""
+    def far(face, w):
+        return max(face['weight'][0] - w, w - face['weight'][1], 0)
+    return [f for f in faces if any(far(f, w) == min(far(g, w) for g in faces) for w in weights)]
+
+
+def unpack(data):
+    """The TrueType or OpenType file in a WOFF file."""
+    count, size = struct.unpack_from('>H', data, 12)[0], struct.unpack_from('>I', data, 16)[0]
+    out, power = bytearray(size), 1 << count.bit_length() - 1
+    struct.pack_into('>4s4H', out, 0, data[4:8], count, power * 16, count.bit_length() - 1, (count - power) * 16)
+    at = 12 + 16 * count
+    for i in range(count):
+        tag, start, packed_size, full, check = struct.unpack_from('>4s4I', data, 44 + 20 * i)
+        table = data[start:start + packed_size]
+        struct.pack_into('>4s3I', out, 12 + 16 * i, tag, check, at, full)
+        out[at:at + full] = zlib.decompress(table) if packed_size < full else table
+        at += full + 3 & ~3
+    return bytes(out)
+
+
+def ranges(text):
+    """The characters of a unicode-range as (first, last)."""
+    for part in re.findall(r'U\+([0-9A-F?]+)(?:-([0-9A-F]+))?', text or '', re.I):
+        yield int(part[0].replace('?', '0'), 16), int(part[1] or part[0].replace('?', 'F'), 16)
+
+
 class Fonts:
     def __init__(self, tool):
-        self.tool, self.lock, self.local, self.pack = tool, threading.Lock(), None, {}
-        import glob
-        for path in sorted(glob.glob(FOLDER + '/*.[ot]tf')):
-            with open(path, 'rb') as file:
-                self._add(self.pack, file.read())
-
-    @staticmethod
-    def _add(index, data, only=None):
-        for face in read_sfnt(data):
-            for name in face['names'] if only is None else {only} & face['names']:
-                index.setdefault(name, []).append(dict(face, data=data, key=None))
+        self.tool, self.lock, self.local, self.known = tool, threading.Lock(), {}, None
 
     def _installed(self, family):
         """The faces of a family installed on this computer (Chrome and Edge can hand their files out)."""
         with self.lock:
-            if self.local is None:
-                self.local = {}
-                try:
+            try:
+                if self.known is None:
+                    self.known = set()
                     self.tool.allow('localFonts')
                     self.known = {f.lower() for f in self.tool.run('queryLocalFonts().then(l=>[...new Set(l.map(f=>f.family))])', 120)}
-                except BrowserError:
-                    self.known = set()
-            if family not in self.local:
-                self.local[family] = []
-                if family in self.known:
-                    ask = '(async()=>{for(const f of await queryLocalFonts())if(f.family.toLowerCase()===%s)O.push(b64(new Uint8Array(await(await f.blob()).arrayBuffer())));return O})()'
-                    try:
-                        for data in {base64.b64decode(d) for d in self.tool.run(ask.replace('(async()=>{', '(async()=>{const O=[];') % page_prep.js_string(family), 120)}:
-                            self._add(self.local, data, family)
-                    except (BrowserError, KeyError, struct.error):
-                        pass
-            return self.local[family]
+                if family not in self.local:
+                    self.local[family] = []
+                    if family in self.known:
+                        for data in set(self.tool.run('(async()=>{const O=[];for(const f of await queryLocalFonts())if(f.family.toLowerCase()===%s)'
+                                                      'O.push(b64(new Uint8Array(await(await f.blob()).arrayBuffer())));return O})()' % page_prep.js(family), 120)):
+                            add(self.local, base64.b64decode(data), family)
+            except (BrowserError, KeyError, struct.error):
+                pass
+            return [f for f in self.local.get(family, []) if not f['italic']]
+
+    def _own(self, doc, text, weights):
+        """The @font-face rules of the page: what the pack has goes out, so do cuts and parts that the page does not use; a font
+        of the internet comes in, and every font is cut down to the characters of the page."""
+        rules = []
+        for m in FACE.finditer(doc):
+            rule = {k.lower(): v.strip() for k, v in re.findall(r'([\w-]+)\s*:\s*((?:[^;"\']|"[^"]*"|\'[^\']*\')+)', m[1])}
+            sources = re.findall(r'url\(\s*["\']?([^"\')]+)["\']?\s*\)', rule.get('src', ''))
+            weight = [int({'normal': '400', 'bold': '700'}.get(w, w)) for w in re.findall(r'\d+|normal|bold', rule.get('font-weight', '400').lower())][:2] or [400]
+            rules.append({'text': m[0], 'src': rule.get('src', ''), 'from': sources, 'web': [s for s in sources if page_prep.is_web(s)], 'weight': (weight[0], weight[-1]),
+                          'name': rule.get('font-family', '').strip('"\' ').lower(), 'style': rule.get('font-style', 'normal'), 'range': list(ranges(rule.get('unicode-range')))})
+        chars = [ord(c) for c in text]
+        for r in rules:
+            family = [o for o in rules if (o['name'], o['style']) == (r['name'], r['style'])]
+            r['keep'] = not r['web'] or r['name'] not in packed() and r in nearest(family, weights) and (not r['range'] or any(a <= c <= b for a, b in r['range'] for c in chars))
+        with ThreadPoolExecutor(8) as pool:         # a Korean font comes in dozens of parts
+            new = dict(zip((r['text'] for r in rules), pool.map(lambda r: self._rule(r, text) if r['keep'] else '', rules)))
+        return FACE.sub(lambda m: new[m[0]], doc) if rules else doc
+
+    def _rule(self, rule, text):
+        order = {'ttf': 0, 'otf': 0, 'woff': 1, 'woff2': 2}
+        for source in sorted(rule['from'], key=lambda s: order.get((page_prep.kind_of(s) if page_prep.is_web(s) else s[5:].split(';')[0]).split('/')[-1].replace('x-font-', '').replace('font-', ''), 3)):
+            if not page_prep.is_web(source):
+                kind, _, data = source.partition(';base64,')
+                data = base64.b64decode(data + '=' * (-len(data) % 4)) if data else b''
+            else:
+                data = page_prep.read(source) if page_prep.there(source) else b''
+            if data and (page_prep.is_web(source) or len(data) > 40000):
+                kind, packed_data = 'woff2', page_prep.b64(data)
+                try:
+                    plain = unpack(data) if data[:4] == b'wOFF' else data
+                    if plain[:4] in (b'\0\1\0\0', b'OTTO', b'true', b'ttcf'):
+                        kind, packed_data = 'woff', self.tool.cut({'data': plain, 'index': 0}, text)
+                except (BrowserError, struct.error, zlib.error):
+                    kind = 'truetype' if data[:4] != b'wOFF' else 'woff'
+                return rule['text'].replace(rule['src'], f'url("data:font/{kind.replace("truetype", "ttf")};base64,{packed_data}") format("{kind}")')
+            if data:
+                break
+        return rule['text']
 
     def embed(self, doc, notes):
-        """[{family, weight, data}] for the fonts the page needs and does not have; data: WOFF, base64."""
+        """(doc, [{family, weight, data}]): the page with its own fonts in order, and the fonts it names and does not have (WOFF, base64)."""
+        text = characters(doc)
+        weights = {int(w) if w.isdigit() else 700 for w in re.findall(r'(?:font-weight|fontWeight|wght)["\']?\s*[:=]\s*["\']?(\d{3}|bold)\b', DATA.sub('', FACE.sub('', doc)))} | {400, 700}
+        doc = self._own(doc, text, weights)
         plain = DATA.sub('', doc).replace('&quot;', '"')
         own = {n for m in FACE.finditer(plain) for r in re.findall(r'font-family\s*:\s*([^;]+)', m[1], re.I) for n in names(r)}
-        weights = {int(w) if w.isdigit() else 700 for w in re.findall(r'(?:font-weight|fontWeight)["\']?\s*[:=]\s*["\']?(\d{3}|bold)\b', plain)} | {400, 700}
-        chosen, one, unknown = {}, {}, set()
+        chosen, one, unknown = {}, set(), set()
         for m in RULE.finditer(FACE.sub('', plain)):
             stack = list(names(m[2], m[1].lower() == 'font'))
             # a custom property is a font stack only when it says so ("--accent: red" is none)
@@ -141,26 +215,24 @@ class Fonts:
                 if name in GENERIC or name in BOTH or name in own:
                     break
                 if name in ONE:
-                    if len(stack) > 0 and not chosen.keys() & set(stack):
-                        one[name] = ONE[name]
+                    if not chosen.keys() & set(stack):
+                        one.add(name)
                     break
-                faces = self.pack.get(name) or [f for f in self._installed(name) if not f['italic']]
+                faces = packed().get(name) or self._installed(name)
                 if not faces:
                     unknown.add(name)
                     continue
-                for face in faces if len(faces) < 4 else {min(faces, key=lambda f: abs(f['weight'][0] - w))['index']: min(faces, key=lambda f: abs(f['weight'][0] - w)) for w in weights}.values():
-                    if face['free']:
-                        chosen.setdefault(name, []).append(face) if face not in chosen.get(name, []) else None
+                if name not in chosen and any(f['free'] for f in faces):
+                    chosen[name] = nearest([f for f in faces if f['free']], weights)
                 if any(f['hangul'] for f in faces):
                     break
         if one:
-            notes.append('font of ' + ' and '.join(sorted(set(one.values()))) + ' only: ' + ', '.join(sorted(one)) + '. The other system draws its own; '
+            notes.append(f'font of {" and ".join(sorted({ONE[n] for n in one}))} only: {", ".join(sorted(one))}. The other system draws its own; '
                          'Pretendard, Noto Sans KR or another font of assets/fonts looks the same on both')
         if unknown and not chosen:
             notes.append('font not found on this computer: ' + ', '.join(sorted(unknown)))
-        text = characters(doc) if chosen else ''
-        return [{'family': name, 'weight': '%d %d' % face['weight'] if face['weight'][0] < face['weight'][1] else str(face['weight'][0]),
-                 'data': self.tool.cut(face, text)} for name, faces in chosen.items() for face in faces]
+        return doc, [{'family': name, 'weight': '%d %d' % face['weight'] if face['weight'][0] < face['weight'][1] else str(face['weight'][0]),
+                      'data': self.tool.cut(face, text)} for name, faces in chosen.items() for face in faces]
 
 
 def css(faces):

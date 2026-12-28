@@ -74,7 +74,7 @@ def place(area, width, height):
 def assign(job, deck, new):
     """The pages of the job on slides of the deck: [Page]. New slides are added for pages without one."""
     width, height = deck.width / PT, deck.height / PT
-    full, taken, rows, notes = (0, 0, width, height), {}, [], []
+    full, taken, rows = (0, 0, width, height), {}, []
     spots = {n: [(f, tuple(v / PT for v in box)) for f, box, _ in deck.spots(n)] for n in range(1, len(deck.slides) + 1)}
     marks = {n: next(((f, box) for f, box in s if f), None) for n, s in spots.items()}
 
@@ -113,7 +113,7 @@ def assign(job, deck, new):
     if not rows:
         raise ValueError('no page to put in: give HTML files, or a presentation with shapes that say {{html:file.html}}')
     settle = job.get('settleMs')
-    return [Page(file.name if file else deck.title(n) or f'slide {n}', n, box, file, doc, state, settle) for n, box, file, doc, state in sorted(rows, key=lambda r: r[0])], notes
+    return [Page(file.name if file else deck.title(n) or f'slide {n}', n, box, file, doc, state, settle) for n, box, file, doc, state in sorted(rows, key=lambda r: r[0])]
 
 
 def build(job, check=False, web=False, say=print):
@@ -125,30 +125,28 @@ def build(job, check=False, web=False, say=print):
     if new and job.get('slideSize'):
         size = SIZES.get(str(job['slideSize']).lower()) or tuple(float(v) for v in re.split('[x×]', str(job['slideSize'])))
         deck.resize(*(round(v * PT) for v in size))
-    pages, notes = assign(job, deck, new)
+    pages = assign(job, deck, new)
     out = Path(job.get('out') or (job['deck'].with_name(job['deck'].stem + ('' if job['deck'].suffix == '.pptm' else '_HTML') + '.pptm') if job.get('deck')
                                   else pages[0].file.parent / ((pages[0].file.parent.name if len(pages) > 1 else pages[0].file.stem) + '.pptm')))
     out = out.with_suffix('.pptm')
-    deck_id = uuid.uuid4().hex[:12]
-    titles = {p.slide: p.title or p.name for p in pages}
-    about = {'id': deck_id, 'total': len(deck.slides), 'slides': [{'n': n, 'title': titles.get(n) or deck.title(n)} for n in range(1, len(deck.slides) + 1)]}
-    with Browser() as browser:
+    with Browser() as browser, ThreadPoolExecutor(max(2, min(6, os.cpu_count() or 2))) as pool:
+        list(pool.map(Page.read, pages))
+        titles = {p.slide: p.title or p.name for p in pages}
+        about = {'id': uuid.uuid4().hex[:12], 'total': len(deck.slides), 'slides': [{'n': n, 'title': titles.get(n) or deck.title(n)} for n in range(1, len(deck.slides) + 1)]}
         tool = Tool(browser)
         maker = Fonts(tool) if job.get('fonts', 'auto') != 'off' else None
 
         def work(page):
             page.dress(maker, tool)
             page.look(browser, about)
-            return page
-        with ThreadPoolExecutor(max(2, min(6, os.cpu_count() or 2))) as pool:
-            list(pool.map(work, pages))
+        list(pool.map(work, pages))
     bad = 0
     for page in pages:
         for text in page.errors:
             say(f'  slide {page.slide} {page.name}: script error: {text}')
             bad = 1
         if not check:
-            page.mac = page.block(about)
+            page.mac = page.block(about, (deck.width / PT, deck.height / PT))
         for text in page.notes:
             say(f'  slide {page.slide} {page.name}: {text}')
     if check:

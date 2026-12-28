@@ -1,4 +1,4 @@
-// What assets/harness-modules.txt makes of a module's text, run with Node.js alone (no browser, no PowerPoint).
+// What assets/js/modules.js makes of a module's text, run with Node.js alone (no browser, no PowerPoint).
 // The loader of that file needs a page; this test has a loader of the same few lines and looks at what the
 // modules export after they went through transform(). dev/test_html_prep.py runs it when node is there.
 //   node dev/test_module_transform.js
@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const text = fs.readFileSync(path.join(__dirname, '..', 'assets', 'harness-modules.txt'), 'utf8');
+const text = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js/modules.js'), 'utf8');
 const window = {};
 const document = { readyState: 'complete', currentScript: null, baseURI: 'https://page.test/deck/' };
 new Function('window', 'document', text)(window, document);

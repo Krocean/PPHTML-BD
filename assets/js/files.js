@@ -27,6 +27,8 @@
     if (u === null || u === undefined) { return null; }
     u = String(u);
     if (!u || u.length > 2000 || /^\s*(data:|blob:|javascript:|about:|mailto:|tel:|#)/i.test(u)) { return null; }
+    /* an address of the internet that was fetched when the deck was made */
+    try { k = new URL(u, document.baseURI).href.replace(/#.*$/, ""); if (Object.prototype.hasOwnProperty.call(F, k)) { return k; } } catch (e0) {}
     u = u.replace(/^\s+|\s+$/g, "").replace(/[?#].*$/, "");
     try { u = decodeURIComponent(u); } catch (e) {}
     u = u.replace(/\\/g, "/");
@@ -95,7 +97,7 @@
   function runText(code) {
     var s = document.createElement("script");
     if (nonce) { s.setAttribute("nonce", nonce); }
-    s.textContent = code;
+    s.textContent = window.__ihCode ? window.__ihCode(code) : code;
     (document.head || document.documentElement).appendChild(s);
     if (s.parentNode) { s.parentNode.removeChild(s); }
   }

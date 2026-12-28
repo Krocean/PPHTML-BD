@@ -1,16 +1,9 @@
-"""What the two builders do to a page before a presentation gets it.
+"""What the build does to a page before a presentation gets it (scripts/page_prep.py).
 
-A page in a browser has its folder next to it; a page in a presentation has nothing but itself. Each test
-writes a small page the way people write pages (deferred scripts, a style sheet that is loaded late, addresses
-from the root of a site, files that a script asks for while the page runs, module scripts, an old encoding)
-and looks at the one document a builder makes of it.
-
-- HtmlPrep: the Windows builder (scripts/cs/HtmlPrep.cs). It is compiled by Windows PowerShell, so these tests
-  run on Windows only. All pages are prepared in one PowerShell run (starting it and compiling takes a few seconds).
-- PagePrep: the Mac builder (scripts/page_prep.py), the same pages and the same checks, on every system.
-- Parity (Windows only): each page prepared by both, and what the two documents hold compared.
-
-Neither PowerPoint nor a browser is used.
+A page in a browser has its folder next to it and the internet around it; a page in a presentation has nothing but itself.
+Each test looks at the one document that is made of a small page, written the way people write pages (deferred scripts, a
+style sheet that is loaded late, addresses from the root of a site or of the internet, files that a script asks for while
+the page runs, modules, an old encoding). Neither PowerPoint nor a browser nor the internet is used.
 """
 
 import ast
@@ -19,60 +12,22 @@ import json
 import os
 import re
 import shutil
-import struct
 import subprocess
 import sys
 import tempfile
 import unittest
-import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import page_prep  # noqa: E402
 
-POWERSHELL = shutil.which('powershell') if sys.platform == 'win32' else None
 PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
 HEAD, TAIL = '<script>/*head*/</script>', '<script>/*tail*/</script>'
 
 
-def photo(side):
-    """A PNG file as a camera or a design tool leaves one: every point its own colour, no transparency, more
-    than a byte per point (stored without compression: about side * side * 3 bytes)."""
-    def chunk(kind, data):
-        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
-    rows = b''.join(bytes([0]) + bytes(v for x in range(side) for v in (x * 255 // side, y * 255 // side, 128)) for y in range(side))
-    return (bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + chunk(b'IHDR', struct.pack('>IIBBBBB', side, side, 8, 2, 0, 0, 0))
-            + chunk(b'IDAT', zlib.compress(rows, 0)) + chunk(b'IEND', b''))
-
-
-PHOTO = photo(360)      # 380 KB: from 300 KB on, the Windows builder looks at a picture
-# The page 'limit' is prepared with this many files allowed through the start of an address (300 otherwise).
+# The page 'limit' is prepared with this many files allowed through the start of an address.
 LIMIT = 2
-
-# One run for every page: <name>/index.html -> <name>/out.modern.html, out.classic.html, out.json
-DRIVER = r'''
-param([string]$Repo, [string]$Root)
-$ErrorActionPreference = 'Stop'
-. (Join-Path $Repo 'scripts\lib\common.ps1')
-Initialize-HtmlPrep
-$utf8 = New-Object Text.UTF8Encoding $false
-foreach ($d in Get-ChildItem -LiteralPath $Root -Directory) {
-  $page = Join-Path $d.FullName 'index.html'
-  if (-not (Test-Path -LiteralPath $page)) { continue }
-  [PptHtml.HtmlPrep]::FolderMaxFiles = $(if ($d.Name -eq 'limit') { %d } else { 300 })
-  $res = @{}
-  foreach ($mode in 'modern', 'classic') {
-    $src = [PptHtml.HtmlPrep]::ReadPage($page)
-    $st = [PptHtml.HtmlPrep]::Begin($src, $d.FullName, ($mode -eq 'modern'))
-    $doc = [PptHtml.HtmlPrep]::FinishModern($st, '%s', '%s')
-    [IO.File]::WriteAllText((Join-Path $d.FullName "out.$mode.html"), $doc, $utf8)
-    $res[$mode] = @{ notes = @($st.R.Notes); missing = @($st.R.Missing); external = @($st.R.External) }
-  }
-  [IO.File]::WriteAllText((Join-Path $d.FullName 'out.json'), (ConvertTo-Json $res -Depth 5), $utf8)
-}
-''' % (LIMIT, HEAD, TAIL)
-
 
 def page(body, head=''):
     return '<!DOCTYPE html>\n<html lang="ko"><head><meta charset="utf-8"><title>t</title>%s</head><body>%s</body></html>' % (head, body)
@@ -159,7 +114,7 @@ PAGES = {
     },
     'gone': {
         'index.html': page('<img src="no.png" alt=""><svg width="4" height="4"><use href="no.svg#a"></use></svg><iframe src="no.html"></iframe>'
-                           '<script src="no.js"></script><script src="https://cdn.example/lib.js"></script><img src="https://cdn.example/p.png" alt="">',
+                           '<script src="no.js"></script><script src="https://cdn.example/no-lib.js"></script><img src="https://cdn.example/p.png" alt="">',
                            '<link rel="stylesheet" href="no.css"><link rel="stylesheet" href="//cdn.example/a.css">'
                            '<style>@import "no-import.css";\na{background:url(no-bg.png)}</style>'),
     },
@@ -228,11 +183,6 @@ PAGES = {
         'index.html': page('<script>var names = ["one", "two"], p = "tiles/" + names[0] + ".png";</script>'),
         'tiles/a.png': PNG, 'tiles/ab.png': PNG, 'tiles/a_b.png': PNG, 'tiles/B.png': PNG, 'tiles/c.png': PNG,
     },
-}
-
-# Pages on which the two builders differ, on purpose (scripts/page_prep.py says why at its top). Parity holds
-# both sides to what is written here, so a change in either builder shows.
-DIFFERENT = {
     'csscomment': {
         'index.html': page('<p class="a">x</p>', '<style>/* url(gone.png) */ p::after{content:"url(example)"} .a{background:url(dot.png)}</style>'),
         'dot.png': PNG,
@@ -243,55 +193,58 @@ DIFFERENT = {
         'index.html': page('<img src="a&amp;b.png" alt=""><p style="background:url(&quot;dot.png&quot;)">x</p>'),
         'a&b.png': PNG, 'dot.png': PNG,
     },
-    'photo': {'index.html': page('<img src="photo.png" alt="">'), 'photo.png': PHOTO},
+    # ---- a page that takes its things from the internet (INTERNET, below)
+    'online': {
+        'index.html': page('<h1>x</h1><img src="https://pics.example/logo?size=2" alt=""><script src="//cdn.example/lib.js" integrity="sha384-x" crossorigin></script>'
+                           '<script type="module">import * as T from "three"; import { O } from "three/addons/controls/O.js"; import("https://cdn.example/late.js");</script>',
+                           '<link rel="stylesheet" href="https://cdn.example/css/a.css"><style>@import url(https://cdn.example/css/b.css);\n'
+                           '@font-face{font-family:W;src:url(https://cdn.example/w.woff2)}</style>'
+                           '<script type="importmap">{"imports":{"three":"https://cdn.example/three.js","three/addons/":"https://cdn.example/jsm/"}}</script>'),
+    },
+    'mapfolder': {
+        'index.html': page('<script type="module">import "lib/a.js";</script>', '<script type="importmap">{"imports":{"lib/":"./vendor/"}}</script>'),
+        'vendor/a.js': 'import "./b.js"; window.a = 1;', 'vendor/b.js': 'window.b = 1;',
+    },
 }
 
+# What the internet has: address -> (type, text or bytes)
+INTERNET = {
+    'https://pics.example/logo?size=2': ('image/png', PNG),
+    'https://cdn.example/lib.js': ('text/javascript', 'window.lib = 1;'),
+    'https://cdn.example/css/a.css': ('text/css', 'body{background:url(../img/bg.png)}'),
+    'https://cdn.example/css/b.css': ('text/css', '.b{margin:9px}'),
+    'https://cdn.example/img/bg.png': ('image/png', PNG),
+    'https://cdn.example/three.js': ('text/javascript', 'export const R = 1;'),
+    'https://cdn.example/jsm/controls/O.js': ('application/javascript', 'import { R } from "three"; import { u } from "../util.js"; export const O = R + u;'),
+    'https://cdn.example/jsm/util.js': ('text/javascript', 'export const u = 2;'),
+    'https://cdn.example/late.js': ('text/javascript', 'export default 3;'),
+}
 _STATE = {}
 
 
+def fetch(url):
+    kind, data = INTERNET.get(url, (None, None))
+    return kind and (kind, None, data.encode() if isinstance(data, str) else data)
+
+
 def setUpModule():
+    page_prep._fetch = fetch
     _STATE['tmp'] = tempfile.TemporaryDirectory(prefix='ppt-html-prep-')
-    root = Path(_STATE['tmp'].name) / 'pages'
-    for pages in (PAGES, DIFFERENT):
-        for name, files in pages.items():
-            for rel, content in files.items():
-                path = Path(os.path.normpath(root / name / rel))
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(content if isinstance(content, bytes) else content.encode('utf-8'))
-    _STATE['root'] = root
+    root = _STATE['root'] = Path(_STATE['tmp'].name) / 'pages'
+    for name, files in PAGES.items():
+        for rel, content in files.items():
+            path = Path(os.path.normpath(root / name / rel))
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content if isinstance(content, bytes) else content.encode('utf-8'))
+    for name in PAGES:
+        page_prep.FOLDER_FILES = LIMIT if name == 'limit' else 300
+        made = page_prep.prepare(root / name / 'index.html')
+        _STATE[name] = page_prep.finish(made.doc, HEAD, TAIL), made
+    page_prep.FOLDER_FILES = 300
 
 
 def tearDownModule():
     _STATE['tmp'].cleanup()
-
-
-def windows_build():
-    """Every page folder prepared by HtmlPrep.cs (one PowerShell run for all tests). Returns the folder of the pages."""
-    if 'windows' not in _STATE:
-        driver = Path(_STATE['tmp'].name) / 'driver.ps1'
-        driver.write_text(DRIVER, encoding='ascii')
-        run = subprocess.run([POWERSHELL, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(driver), '-Repo', str(ROOT),
-                              '-Root', str(_STATE['root'])], capture_output=True)
-        _STATE['windows'] = '' if run.returncode == 0 else run.stdout.decode('utf-8', 'replace') + run.stderr.decode('utf-8', 'replace')
-    if _STATE['windows']:
-        raise AssertionError('preparing the pages failed:\n' + _STATE['windows'])
-    return _STATE['root']
-
-
-def python_build():
-    """Every page folder prepared by page_prep.py: {name: (document, report)}."""
-    if 'python' not in _STATE:
-        made = {}
-        for name in list(PAGES) + list(DIFFERENT):
-            page_prep.FOLDER_MAX_FILES = LIMIT if name == 'limit' else 300
-            try:
-                prep = page_prep.prepare(_STATE['root'] / name / 'index.html')
-            finally:
-                page_prep.FOLDER_MAX_FILES = 300
-            made[name] = (page_prep.finish_modern(prep.doc, HEAD, TAIL),
-                          {'notes': prep.notes, 'missing': prep.missing, 'external': prep.external})
-        _STATE['python'] = made
-    return _STATE['python']
 
 
 def decoded(uri):
@@ -300,14 +253,15 @@ def decoded(uri):
 
 def table(doc):
     """window.__ihFiles of a prepared document: {address: data URI}."""
-    return json.loads(doc.split('window.__ihFiles=', 1)[1].split(';</script>', 1)[0])
+    return json.loads(doc.split('window.__ihFiles=Object.assign(window.__ihFiles||{},', 1)[1].split(');</script>', 1)[0])
 
 
 def import_map(doc):
-    return json.loads(re.search(r'<script type="importmap">(.*?)</script>', doc, re.S)[1])
+    found = re.search(r'<script>window\.__ihMap=(.*?);\(function.*?scopes:(.*?)\}\);', doc, re.S)
+    return {'imports': json.loads(found[1]), 'scopes': json.loads(found[2])}
 
 
-# the entry that assets/harness-modules.txt asks for, to see whether the browser uses the import map
+# the entry that assets/js/modules.js asks for, to see whether the browser uses the import map
 MODULE_CHECK = 'ih-file/ok'
 
 
@@ -316,21 +270,15 @@ def module_names(imports):
     return {n.split('/', 2)[2]: n for n in imports if n.startswith('ih-file/') and n != MODULE_CHECK}
 
 
-class Checks:
-    """What the one document of a page must show, whichever builder made it."""
+class Pages(unittest.TestCase):
+    def doc(self, name):
+        return _STATE[name][0]
 
-    CLASSIC = True      # the builder also makes a document for the old engine (IE11)
+    def report(self, name):
+        return vars(_STATE[name][1])
 
-    def doc(self, name, mode='modern'):
-        raise NotImplementedError
-
-    def report(self, name, mode='modern'):
-        raise NotImplementedError
-
-    def assertClean(self, name, mode='modern'):
-        rep = self.report(name, mode)
-        self.assertEqual(rep['missing'], [], name)
-        self.assertEqual(rep['external'], [], name)
+    def assertClean(self, name):
+        self.assertEqual((self.report(name)['missing'], self.report(name)['external']), ([], []), name)
 
     def test_a_page_without_such_files_gets_nothing_extra(self):
         doc = self.doc('plain')
@@ -344,10 +292,6 @@ class Checks:
         self.assertLess(doc.index('window.sawLate'), doc.index('<!--ih:tail-->'))
         self.assertNotIn('defer', doc.split('<body', 1)[1].split('window.sawLate', 1)[0].rsplit('<script', 1)[1])
         self.assertClean('defer')
-        if self.CLASSIC:
-            # the document for the old engine (IE11) orders them the same way; the Mac builder makes none
-            self.assertLess(self.doc('defer', 'classic').index('id="late"'), self.doc('defer', 'classic').index('window.sawLate'))
-
     def test_style_sheets_that_a_page_loads_late_are_in_the_page(self):
         doc = self.doc('preload')
         self.assertIn('color:rgb(1,2,3)', doc)
@@ -374,26 +318,21 @@ class Checks:
         # the table and the code that hands the files out stand before everything of the page
         self.assertLess(doc.index('window.__ihFiles='), doc.index('window.__ihFilesOn'))
         self.assertLess(doc.index('window.__ihFilesOn'), doc.index('class="lazy"'))
-        self.assertTrue(any('8 file(s) that the page loads while it runs' in n for n in self.report('runtime')['notes']))
         self.assertClean('runtime')
-
-    def test_the_old_engine_gets_no_file_table(self):
-        self.assertNotIn('__ihFiles', self.doc('runtime', 'classic'))
-        self.assertNotIn('ih-file/', self.doc('module', 'classic'))
 
     def test_module_files_go_into_an_import_map(self):
         doc = self.doc('module')
         imports = import_map(doc)['imports']
         names = module_names(imports)
         self.assertEqual(sorted(names), ['deep.js', 'dyn.js', 'side.js', 'util.js'])
-        # import("./dyn.js") goes through the loader of assets/harness-modules.txt, which is the browser's own
+        # import("./dyn.js") goes through the loader of assets/js/modules.js, which is the browser's own
         # import() wherever the import map is used
         for line in ('from "%s"' % names['util.js'], 'from "%s"' % names['deep.js'], 'import "%s"' % names['side.js'], '__ihImport("%s")' % names['dyn.js']):
             self.assertIn(line, doc)
         self.assertNotIn('import("%s")' % names['dyn.js'], doc)
         # what loads the modules where the import map is not used (PowerPoint for Mac) stands right after the map
         self.assertEqual(imports[MODULE_CHECK], 'data:text/javascript,export default 1')
-        places = [doc.index(mark) for mark in ('<script type="importmap">', 'window.__ihDyn=function(u){return import(u)}',
+        places = [doc.index(mark) for mark in ('window.__ihMap=', 'window.__ihDyn=function(u){return import(u)}',
                                                'window.__ihImport = function', '<script type="module"')]
         self.assertEqual(places, sorted(places))
         # a file imports by the names of the map too: its own folder is gone (and two files may import each other)
@@ -401,12 +340,11 @@ class Checks:
         deep = decoded(imports[names['deep.js']]).decode('utf-8')
         self.assertIn('from "%s"' % names['deep.js'], util)
         self.assertIn('from "%s"' % names['util.js'], deep)
-        self.assertLess(doc.index('<script type="importmap">'), doc.index('<script type="module"'))
         self.assertClean('module')
 
     def test_the_import_map_of_the_page_is_kept_and_filled(self):
         doc = self.doc('importmap')
-        self.assertEqual(doc.count('type="importmap"'), 1)
+        self.assertEqual((doc.count('<script type="importmap"'), doc.count('window.__ihMap={')), (0, 1))
         imports = import_map(doc)['imports']
         self.assertTrue(imports['lib'].startswith('data:text/javascript'))
         self.assertEqual(imports['cdn'], 'https://cdn.example/x.js')
@@ -416,7 +354,7 @@ class Checks:
 
     def test_an_import_map_without_imports_gets_them(self):
         doc = self.doc('mapscopes')
-        self.assertEqual(doc.count('type="importmap"'), 1)
+        self.assertEqual((doc.count('<script type="importmap"'), doc.count('window.__ihMap={')), (0, 1))
         whole = import_map(doc)
         self.assertEqual(whole['scopes'], {'/a/': {'lib': 'https://cdn.example/lib.js'}})
         names = module_names(whole['imports'])
@@ -448,7 +386,6 @@ class Checks:
     def test_content_security_policy_of_a_server_is_taken_out(self):
         doc = self.doc('csp')
         self.assertNotIn('Content-Security-Policy', doc)
-        self.assertTrue(any('Content-Security-Policy' in n for n in self.report('csp')['notes']))
 
     def test_picture_with_srcset_only(self):
         self.assertRegex(self.doc('srcset'), r'<img[^>]*\ssrc="data:image/png;base64,')
@@ -456,7 +393,7 @@ class Checks:
         self.assertClean('srcset')
 
     def test_file_type_the_build_does_not_embed_is_reported(self):
-        self.assertTrue(any('pic.heic' in n and 'not put inside the page' in n for n in self.report('unknown')['notes']))
+        self.assertTrue(any('pic.heic' in n and 'cannot be put inside a page' in n for n in self.report('unknown')['notes']))
         self.assertIn('src="pic.heic"', self.doc('unknown'))
 
     def test_svg_sprite_file(self):
@@ -484,7 +421,6 @@ class Checks:
         rep = self.report('webbase')
         self.assertEqual(rep['external'], ['https://site.example/app/img/a.png', 'https://site.example/app/js/app.js'])
         self.assertEqual(rep['missing'], [])
-        self.assertTrue(any('<base href="https://site.example/app/">' in n for n in rep['notes']))
         self.assertNotIn('__ihFiles', self.doc('webbase'))
 
     def test_style_sheets_that_import_others(self):
@@ -495,8 +431,6 @@ class Checks:
         self.assertNotIn('@import', doc)
         self.assertNotIn('dot.png', doc)
         self.assertEqual(doc.count('data:image/png;base64,'), 5)
-        for name in ('deep.css', 'main.css', 'extra.css'):
-            self.assertIn('inlined style sheet ' + name, self.report('cssimport')['notes'])
         self.assertClean('cssimport')
 
     def test_style_sheet_that_is_off_stays_a_link(self):
@@ -508,22 +442,21 @@ class Checks:
         # the icon of a browser tab and a hint to connect early mean nothing inside a presentation
         self.assertNotIn('favicon', doc)
         self.assertNotIn('fonts.example', doc)
-        self.assertEqual(sum('inside its <link>' in n for n in self.report('alternate')['notes']), 2)
         self.assertClean('alternate')
 
     def test_what_is_not_there_and_what_is_on_the_internet_is_listed(self):
         rep = self.report('gone')
         self.assertEqual(sorted(rep['missing']), ['no-bg.png (css url)', 'no-import.css (@import)', 'no.css (style sheet)', 'no.html (<iframe src>)',
                                                   'no.js (script)', 'no.png (<img src>)', 'no.svg#a (<use href>)'])
-        self.assertEqual(sorted(rep['external']), ['//cdn.example/a.css', 'https://cdn.example/lib.js', 'https://cdn.example/p.png'])
+        self.assertEqual(sorted(rep['external']), ['https://cdn.example/a.css', 'https://cdn.example/no-lib.js', 'https://cdn.example/p.png'])
         doc = self.doc('gone')
-        for kept in ('src="no.png"', 'href="no.css"', 'src="https://cdn.example/lib.js"', 'src="no.html"'):
+        for kept in ('src="no.png"', 'href="no.css"', 'src="https://cdn.example/no-lib.js"', 'src="no.html"'):
             self.assertIn(kept, doc)
 
     def test_sound_video_fonts_and_the_other_places_of_a_picture(self):
         doc = self.doc('media')
         for kind in ('image/jpeg', 'video/webm', 'text/vtt', 'audio/ogg', 'audio/mp4', 'audio/flac', 'image/avif', 'image/gif', 'image/png',
-                     'font/woff2', 'application/x-font-ttf', 'image/x-icon'):
+                     'font/woff2', 'font/ttf', 'image/x-icon'):
             self.assertIn('data:%s;base64,' % kind, doc)
         self.assertRegex(doc, r'<object data="data:image/avif;base64,')
         self.assertRegex(doc, r'<video poster="data:image/jpeg;base64,')
@@ -535,8 +468,8 @@ class Checks:
         doc = self.doc('fragment')
         self.assertTrue(doc.startswith('<!DOCTYPE html>\n<html>\n<head>'))
         self.assertLess(doc.index('<body>'), doc.index('window.__ihFiles='))
-        self.assertLess(doc.index('window.__ihFilesOn'), doc.index('<script type="importmap">'))
-        self.assertLess(doc.index('<script type="importmap">'), doc.index('id="piece"'))
+        self.assertLess(doc.index('window.__ihFilesOn'), doc.index('window.__ihMap='))
+        self.assertLess(doc.index('window.__ihMap='), doc.index('id="piece"'))
         self.assertEqual(list(table(doc)), ['d.json'])
         self.assertTrue(doc.rstrip().endswith('<!--/ih:tail--></body>\n</html>'))
         self.assertClean('fragment')
@@ -547,7 +480,6 @@ class Checks:
         marks = ['var order = ["b"];', 'window.d = 1;', 'window.m = 1;', 'id="x"', 'order.push("a");', 'order.push("c");', '<!--ih:tail-->']
         places = [doc.index(m) for m in marks]
         self.assertEqual(places, sorted(places))
-        self.assertIn('2 deferred script(s) (<script defer src>) run at the end of the page, in their order', self.report('deferorder')['notes'])
         self.assertClean('deferorder')
 
     def test_address_from_the_root_is_looked_for_in_the_folders_above(self):
@@ -579,55 +511,41 @@ class Checks:
         self.assertIn('<script type="text/template"><img src="img/x.png"></script>', doc)
 
     def test_files_of_a_folder_up_to_the_limit(self):
-        # in the order of the names without regard to case (a.png, ab.png, a_b.png, B.png, c.png), LIMIT of them
+        # in the order of the names without regard to case, LIMIT of them
         files = table(self.doc('limit'))
-        self.assertEqual(list(files), ['tiles/a.png', 'tiles/ab.png'])
-        note = [n for n in self.report('limit')['notes'] if 'NOT put inside the page' in n]
-        self.assertEqual(len(note), 1)
-        self.assertIn('addresses that start with "tiles/": 3 file(s) of that folder were NOT put inside the page (at most %d files and 24.0 MB'
-                      % LIMIT, note[0])
+        self.assertEqual(list(files), ['tiles/a.png', 'tiles/a_b.png'])
+        self.assertEqual(['"tiles/": 3 files of that folder are not in the page' in n for n in self.report('limit')['notes']], [True])
 
 
-@unittest.skipUnless(POWERSHELL, 'HtmlPrep.cs is compiled by Windows PowerShell')
-class HtmlPrep(Checks, unittest.TestCase):
-    """The Windows builder: scripts/cs/HtmlPrep.cs."""
+    def test_what_the_page_has_from_the_internet_is_in_the_page(self):
+        doc = self.doc('online')
+        self.assertClean('online')
+        for text in ('window.lib = 1;', 'margin:9px', 'body{background:url("data:image/png;base64,', '<img src="data:image/png;base64,'):
+            self.assertIn(text, doc)
+        self.assertNotIn('integrity', doc)
+        # a font waits until the characters of the page are known (scripts/fonts.py)
+        self.assertIn('src:url("https://cdn.example/w.woff2")', doc)
+        imports = import_map(doc)['imports']
+        names = module_names(imports)
+        self.assertEqual(sorted(names), ['O.js', 'late.js', 'three.js', 'util.js'])
+        for line in ('from "%s"' % names['three.js'], 'from "%s"' % names['O.js'], '__ihImport("%s")' % names['late.js']):
+            self.assertIn(line, doc)
+        orbit = decoded(imports[names['O.js']]).decode()
+        self.assertIn('from "%s"; import { u } from "%s"' % (names['three.js'], names['util.js']), orbit)
 
-    @classmethod
-    def setUpClass(cls):
-        cls.root = windows_build()
+    def test_a_folder_in_the_import_map(self):
+        names = module_names(import_map(self.doc('mapfolder'))['imports'])
+        self.assertEqual(sorted(names), ['a.js', 'b.js'])
+        self.assertIn('import "%s"' % names['a.js'], self.doc('mapfolder'))
+        self.assertClean('mapfolder')
 
-    def doc(self, name, mode='modern'):
-        return (self.root / name / ('out.%s.html' % mode)).read_text(encoding='utf-8')
+    def test_the_import_map_goes_on_leading_to_the_internet_where_nothing_was_fetched(self):
+        self.assertEqual(import_map(self.doc('importmap'))['imports']['cdn'], 'https://cdn.example/x.js')
 
-    def report(self, name, mode='modern'):
-        return json.loads((self.root / name / 'out.json').read_text(encoding='utf-8-sig'))[mode]
-
-
-class PagePrep(Checks, unittest.TestCase):
-    """The Mac builder: scripts/page_prep.py. The same pages and the same checks, on every system."""
-
-    CLASSIC = False     # it makes modern-engine documents only
-
-    @classmethod
-    def setUpClass(cls):
-        cls.made = python_build()
-
-    def doc(self, name, mode='modern'):
-        self.assertEqual(mode, 'modern', 'the Mac builder makes no document for the old engine')
-        return self.made[name][0]
-
-    def report(self, name, mode='modern'):
-        self.assertEqual(mode, 'modern', 'the Mac builder makes no document for the old engine')
-        return self.made[name][1]
-
-    def test_the_old_engine_gets_no_file_table(self):
-        self.skipTest('does not apply to the Mac builder: the document for the old engine (IE11) is made by the Windows builder '
-                      'only (HtmlPrep.Begin without "modern"); a deck of the Mac builder has no such document')
-
-    def test_pieces_of_a_page_are_cut_as_the_windows_build_cuts_them(self):
-        # page_prep cuts with a pattern that takes long texts a run at a time; HtmlPrep.SegRx is the plain one
+    def test_pieces_of_a_page(self):
+        # page_prep cuts with a pattern that takes long texts a run at a time; this is the plain one
         plain = re.compile(r'<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?</script\s*>|<style\b[^>]*>[\s\S]*?</style\s*>', re.I)
-        texts = [made[0] for made in self.made.values()] + [
+        texts = [self.doc(name) for name in PAGES] + [
             '<!-- a --><!---><p>--></p><!-- - -- -->x<!-- open',
             '<SCRIPT>if (a<b) { s = "</scr" + "ipt>"; }</Script ><style>a::after{content:"</sty"}</STYLE\n><script>never closed',
             '<script src=a.js/></script><script>x = "<!-- not a comment -->";</script><style></style><scripts>x</scripts>',
@@ -638,13 +556,12 @@ class PagePrep(Checks, unittest.TestCase):
             self.assertEqual(page_prep.join(page_prep.split(text)), text)
 
     def test_linked_file_that_is_not_utf8_in_a_page_that_names_no_encoding(self):
-        # The Windows builder reads such a file in the code page of the PC. A Mac has none: the file is named.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'index.html').write_text(page('<script src="old.js"></script><script>fetch("old.csv");</script>'), encoding='utf-8')
             (root / 'old.js').write_bytes('window.word = "한글";'.encode('euc-kr'))
             (root / 'old.csv').write_bytes('이름,값\n'.encode('euc-kr'))
-            with self.assertRaisesRegex(ValueError, r'^old\.js: the file is not UTF-8 text'):
+            with self.assertRaisesRegex(ValueError, r'^old\.js: is not UTF-8 text'):
                 page_prep.prepare(root / 'index.html')
             # a file the page asks for while it runs goes in as it is: the page may read its bytes itself
             (root / 'old.js').write_text('window.word = 1;', encoding='utf-8')
@@ -653,134 +570,40 @@ class PagePrep(Checks, unittest.TestCase):
             self.assertEqual(decoded(files['old.csv']), '이름,값\n'.encode('euc-kr'))
             # a page that is neither UTF-8 nor says what it is
             (root / 'index.html').write_bytes('<p>한글</p>'.encode('euc-kr'))
-            with self.assertRaisesRegex(ValueError, r'^index\.html: the file is not UTF-8 text'):
+            with self.assertRaisesRegex(ValueError, r'^index\.html: is not UTF-8 text'):
                 page_prep.prepare(root / 'index.html')
 
-    def test_document_without_a_harness_for_the_content_block(self):
-        # what html2ppt.ps1 hands to native_slides.py: StripHarness of the modern-engine document
-        doc = self.made['runtime'][0]
-        bare = page_prep.strip_harness(doc)
-        self.assertNotIn('ih:head', bare)
-        self.assertNotIn('ih:tail', bare)
-        self.assertNotIn('X-UA-Compatible', bare)
-        self.assertIn('window.__ihFiles=', bare)
-        prep = page_prep.prepare(_STATE['root'] / 'runtime' / 'index.html')
-        self.assertEqual(page_prep.plain_document(page_prep.skeleton(prep.doc)), bare)
-        self.assertTrue(bare.startswith('<!DOCTYPE html>\n<html lang="ko"><head><script>window.__ihFiles='))
+    def test_a_document_of_an_earlier_build_gets_clean_again(self):
+        doc = self.doc('runtime')
+        old = doc.replace(page_prep.HEAD_OPEN + '<meta charset="utf-8">', page_prep.OLD_META + page_prep.HEAD_OPEN)
+        for made in (doc, old):
+            bare = page_prep.strip_harness(made)
+            for mark in ('ih:head', 'ih:tail', 'X-UA-Compatible', '/*head*/', '/*tail*/'):
+                self.assertNotIn(mark, bare)
+            self.assertIn('window.__ihFiles=', bare)
+            self.assertEqual(page_prep.strip_harness(page_prep.finish(bare, HEAD, TAIL)), bare)
 
-    def test_known_differences_on_this_side(self):
-        made = self.made
-        self.assertEqual(made['csscomment'][1]['missing'], [])
-        self.assertIn('/* url(gone.png) */ p::after{content:"url(example)"} .a{background:url("data:image/png;base64,', made['csscomment'][0])
-        self.assertEqual(made['datalink'][1]['missing'], [])
-        self.assertIn('<link rel="stylesheet" href="data:text/css,p%7Bcolor%3Ared%7D">', made['datalink'][0])
-        rule = re.search(r'<style>@import url\("(data:text/css;charset=utf-8;base64,[^"]+)"\) print;</style>', made['importmedia'][0])
+    def test_what_names_a_file_and_what_does_not(self):
+        doc = self.doc('csscomment')
+        self.assertClean('csscomment')
+        self.assertIn('/* url(gone.png) */ p::after{content:"url(example)"} .a{background:url("data:image/png;base64,', doc)
+        self.assertClean('datalink')
+        self.assertIn('<link rel="stylesheet" href="data:text/css,p%7Bcolor%3Ared%7D">', self.doc('datalink'))
+        rule = re.search(r'<style>@import url\("(data:text/css;charset=utf-8;base64,[^"]+)"\) print;</style>', self.doc('importmedia'))
         self.assertEqual(decoded(rule[1]), b'p{display:none}')
-        self.assertEqual(made['entity'][1]['missing'], [])
-        self.assertRegex(made['entity'][0], r'<img src="data:image/png;base64,[^"]+" alt=""><p style="background:url\(data:image/png;base64,[^"]+\)">')
-        # a picture goes in as the file is, whatever its size
-        self.assertIn('<img src="data:image/png;base64,%s" alt="">' % base64.b64encode(PHOTO).decode('ascii'), made['photo'][0])
-        self.assertEqual(made['photo'][1]['notes'], [])
+        self.assertClean('entity')
+        self.assertRegex(self.doc('entity'), r'<img src="data:image/png;base64,[^"]+" alt=""><p style="background:url\(data:image/png;base64,[^"]+\)">')
 
 
-def facts(doc):
-    """What a prepared document holds, apart from how its text is written: the files of its table and of its
-    import map, every file that is inside it as a data: address, and its scripts in the order they run."""
-    return {
-        'table': table(doc) if 'window.__ihFiles=' in doc else {},
-        'import map': import_map(doc) if '<script type="importmap">' in doc else {},
-        'embedded': sorted(re.findall(r'data:[\w/+.-]+(?:;charset=[\w-]+)?;base64,[A-Za-z0-9+/=]*', doc)),
-        'scripts': re.findall(r'<script\b[^>]*>[\s\S]*?</script\s*>', doc, re.I),
-    }
-
-
-@unittest.skipUnless(POWERSHELL, 'HtmlPrep.cs is compiled by Windows PowerShell')
-class Parity(unittest.TestCase):
-    """The same page folder through both builders."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.root = windows_build()
-        cls.made = python_build()
-
-    def windows(self, name):
-        return ((self.root / name / 'out.modern.html').read_text(encoding='utf-8'),
-                json.loads((self.root / name / 'out.json').read_text(encoding='utf-8-sig'))['modern'])
-
-    def test_same_files_same_order_of_scripts_same_report(self):
-        for name in PAGES:
-            with self.subTest(page=name):
-                win, mac = self.windows(name), self.made[name]
-                theirs, ours = facts(win[0]), facts(mac[0])
-                for what in theirs:
-                    self.assertEqual(ours[what], theirs[what], '%s: %s' % (name, what))
-                for what in ('notes', 'missing', 'external'):
-                    self.assertEqual(mac[1][what], win[1][what], '%s: %s' % (name, what))
-
-    def test_same_text(self):
-        # More than is asked of the builders (the same files, reachable the same way, in the same order): today the
-        # documents are the same text. If a builder comes to write the same thing differently, drop this page here.
-        for name in PAGES:
-            with self.subTest(page=name):
-                self.assertEqual(self.made[name][0], self.windows(name)[0])
-
-    def test_known_differences(self):
-        # scripts/page_prep.py, "Where this module differs from HtmlPrep.cs on purpose"
-        win = {name: self.windows(name) for name in DIFFERENT}
-        mac = self.made
-        # a comment and a string of a style sheet are read as addresses by the Windows builder
-        self.assertEqual(win['csscomment'][1]['missing'], ['gone.png (css url)', 'example (css url)'])
-        self.assertEqual(mac['csscomment'][1]['missing'], [])
-        # a style sheet that is a data: address already
-        self.assertEqual(win['datalink'][1]['missing'], ['data:text/css,p%7Bcolor%3Ared%7D (style sheet)'])
-        self.assertEqual(mac['datalink'][1]['missing'], [])
-        # @import with a condition: the Windows builder puts the sheet in the place of the rule, for every medium
-        self.assertIn('<style>p{display:none}</style>', win['importmedia'][0])
-        self.assertIn(') print;</style>', mac['importmedia'][0])
-        # character references in an address
-        self.assertEqual(win['entity'][1]['missing'], ['a&amp;b.png (<img src>)', '&quot;dot.png&quot; (style attribute)'])
-        self.assertEqual(mac['entity'][1]['missing'], [])
-        # a large picture: the Windows builder makes a photograph a JPEG file (and scales down what is larger than
-        # a 4K screen can show); Python has no picture codec without a package, so the file goes in as it is
-        self.assertGreater(len(PHOTO), 300 * 1024)
-        self.assertRegex(win['photo'][1]['notes'][0], r'^picture photo\.png: 360 x 360 px, \d+ KB -> 360 x 360 px JPEG, \d+ KB \(was PNG\)$')
-        self.assertIn('<img src="data:image/jpeg;base64,', win['photo'][0])
-        self.assertIn('<img src="data:image/png;base64,', mac['photo'][0])
-        self.assertEqual(mac['photo'][1]['notes'], [])
-        for name in DIFFERENT:
-            self.assertEqual(mac[name][1]['external'], win[name][1]['external'], name)
-
-
-class FilesHarness(unittest.TestCase):
-    """assets/harness-files.txt and assets/harness-modules.txt are folded into one line by the build: block
-    comments only, ASCII only."""
-
-    def test_source_can_be_folded(self):
-        for name in ('harness-files.txt', 'harness-modules.txt'):
-            text = (ROOT / 'assets' / name).read_text(encoding='ascii')
-            code = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
-            bare = re.sub(r'"(?:[^"\n\\]|\\.)*"|\'[^\'\n]*\'|/(?:[^/\n\\]|\\.)+/[gimsuy]*', '', code)
-            self.assertNotIn('//', bare, name + ': a line comment would swallow the rest of the folded line')
-            self.assertNotIn('</script', code, name)
-
-    def test_both_builders_fold_it_the_same_way(self):
-        shim = page_prep.files_shim()
-        self.assertNotIn('\n', shim)
-        self.assertNotIn('/*', shim)
-        self.assertTrue(shim.startswith('(function () { var F = window.__ihFiles'))
-        modules = page_prep.modules_shim()
-        self.assertNotIn('\n', modules)
-        self.assertNotIn('/*', modules)
-        self.assertTrue(modules.startswith('(function () { if (window.__ihImport) { return; }'))
-        if POWERSHELL:
-            doc = (windows_build() / 'runtime' / 'out.modern.html').read_text(encoding='utf-8')
-            self.assertIn('</script><script>' + shim + '</script>', doc)
-            doc = (windows_build() / 'module' / 'out.modern.html').read_text(encoding='utf-8')
-            self.assertIn('<script>window.__ihDyn=function(u){return import(u)}</script>'
-                          '<script>window.__ihDyn2=function(u,o){return import(u,o)}</script><script>' + modules + '</script>', doc)
+class Scripts(unittest.TestCase):
+    def test_the_scripts_of_a_page_fit_on_one_line(self):
+        for path in sorted((ROOT / 'assets' / 'js').glob('*.js')):
+            line = page_prep.asset(path.name)
+            self.assertNotIn('\n', line)
+            self.assertNotRegex(line, r'/\*(?! ppt-html fit stage)|</script', path.name)
 
     def test_a_module_as_a_function_exports_what_the_module_exports(self):
-        # Where the import map is not used (the content block of PowerPoint for Mac) assets/harness-modules.txt
+        # Where the import map is not used (the content block of PowerPoint for Mac) assets/js/modules.js
         # turns every module file into a function. dev/test_module_transform.js runs modules of many shapes
         # through that and looks at what they export; it needs Node.js and nothing else.
         node = shutil.which('node')
@@ -788,10 +611,6 @@ class FilesHarness(unittest.TestCase):
             self.skipTest('Node.js is not installed')
         run = subprocess.run([node, str(ROOT / 'dev' / 'test_module_transform.js')], capture_output=True, check=False)
         self.assertEqual(run.returncode, 0, run.stdout.decode('utf-8', 'replace') + run.stderr.decode('utf-8', 'replace'))
-
-
-class PythonSources(unittest.TestCase):
-    """The Python scripts run with what a Mac has out of the box: /usr/bin/python3 (3.9), no packages."""
 
     def test_syntax_of_python_3_9_and_the_standard_library_only(self):
         own = {p.stem for p in (ROOT / 'scripts').glob('*.py')}

@@ -1,5 +1,4 @@
-/* ppt-html design kit - behaviour. ES5 only: it runs as written in the slide show engine (IE11) and in every
-   current browser. Everything is drawn with HTML and SVG, so it stays sharp when PowerPoint enlarges the page.
+/* ppt-html design kit - behaviour. Everything is drawn with HTML and SVG, so it stays sharp when PowerPoint enlarges the page.
    Load it at the END of <body> (after the markup), then call PH.* from your own script below it.
 
    Markup that works without any script of your own:
@@ -22,8 +21,9 @@
   "use strict";
   var PH = window.PH = {};
   var SVGNS = "http://www.w3.org/2000/svg";
-  var showFns = [], hideFns = [], timers = [], anims = [], colors = {}, shown = false, quiet = false, lite = false;
-  var oldEngine = !!document.documentMode;                    /* the fallback engine of the slide show (Internet Explorer 11) */
+  var showFns = [], hideFns = [], timers = [], anims = [], colors = {}, shown = false, lite = false;
+  var quiet = false;                                          /* nobody sees the page: it waits for its slide */
+  var held = false, later = [];                               /* ... and is being drawn as its entrance begins; motion that is to play then */
   var away = false;                                           /* true from a "hide" until the next "show" */
   var liteGuard = true, measureRun = 0, sigShow = false, sigHide = false;
   var loops = [], loopId = 0, loopLast = 0;
@@ -54,7 +54,7 @@
     if (!colors[name]) {
       var probe = PH.make("i", "ph-" + (/^c\d$/.test(name) ? name : "c" + name), null, document.body);
       probe.style.display = "none";
-      colors[name] = window.getComputedStyle(probe).color || "#888888";
+      if (document.body.offsetWidth >= 0) { colors[name] = window.getComputedStyle(probe).color || "#888888"; }       /* laid out first: PowerPoint for Mac has no style before that */
       document.body.removeChild(probe);
     }
     return colors[name];
@@ -62,14 +62,20 @@
   PH.palette = function (n) { var out = [], i; for (i = 0; i < n; i++) { out.push(PH.color("c" + (i % 6 + 1))); } return out; };
 
   /* ---------------------------------------------------------------- time: everything stops when the slide is left */
-  PH.wait = function (ms, fn) { if (quiet) { fn(); return 0; } var id = setTimeout(fn, ms); timers.push([0, id]); return id; };
+  /* motion that is asked for while nobody sees the page: it stands at its start and plays when the slide comes up */
+  function hold(again) {
+    if (quiet && !held) { later.push(again); if (later.length > 60) { later.shift(); } }
+    return quiet;
+  }
+  PH.wait = function (ms, fn) { if (held) { return 0; } if (quiet) { fn(); return 0; } var id = setTimeout(fn, ms); timers.push([0, id]); return id; };
   PH.every = function (ms, fn) { if (quiet) { return 0; } var id = setInterval(fn, ms); timers.push([1, id]); return id; };
   PH.stop = function (id) { clearTimeout(id); clearInterval(id); };
   function clearTimers() { var i; for (i = 0; i < timers.length; i++) { if (timers[i][0]) { clearInterval(timers[i][1]); } else { clearTimeout(timers[i][1]); } } timers = []; }
   /* PH.animate(600, function (t) { ... t goes 0..1, already eased ... }, done)   (jumps to the end when motion is off) */
   PH.animate = function (ms, step, done, delay) {
     var a = { live: true }, start = 0;
-    if (quiet || lite) { step(1); if (done) { done(); } return a; }
+    if (lite) { step(1); if (done) { done(); } return a; }
+    if (hold(function () { if (a.live) { PH.animate(ms, step, done, delay); } })) { step(0); return a; }
     function frame(now) {
       if (!a.live) { return; }
       if (!start) { start = now + (delay || 0); }
@@ -85,8 +91,8 @@
     return a;
   };
   function stopAnims() { var i; for (i = 0; i < anims.length; i++) { anims[i].live = false; } anims = []; }
-  PH.still = function () { return quiet || lite; };
-  PH.preloading = function () { return quiet; };              /* true while the host loads the page ahead of its slide */          /* true while motion is off: draw the final state at once */
+  PH.still = function () { return quiet || lite; };           /* true while motion is off: draw the final state at once */
+  PH.preloading = function () { return quiet; };              /* true while the page waits, unseen, for its slide */
 
   /* sizes: PowerPoint sets the zoom of the page after it has loaded, so anything measured in script is measured
      again when the viewport changes. PH.onResize(fn) is for drawings of your own. */
@@ -108,7 +114,7 @@
   PH.next = function () { if (PH.beforeNext && PH.beforeNext()) { return; } if (window.pptHtml) { window.pptHtml.next(); } };
   PH.prev = function () { if (window.pptHtml) { window.pptHtml.prev(); } };
   PH.hosted = function () { return !!(window.pptHtml && window.pptHtml.host); };
-  function setLite(on) { lite = on; PH.toggle(document.documentElement, "ph-lite", on || quiet); if (!on) { startLoops(); } }
+  function setLite(on) { lite = on; PH.toggle(document.documentElement, "ph-lite", on); if (!on) { startLoops(); } }
 
   /* PH.dpr(2): the pixel ratio to draw a canvas with. The slide show runs in 4K: the page is 1280 x 720 CSS px
      but devicePixelRatio is 3 there, and a canvas drawn at 3 x costs more than twice one drawn at 2 x for
@@ -146,23 +152,22 @@
     });
   }
   /* Is the page keeping up? Counted in windows of 0.7 s, every time the slide appears in front of an audience.
-     The fallback engine switches the motion off after one slow window (under 22 frames a second), the modern
-     engine only after three slow windows in a row: a PC that is busy for a moment is not a slow PC. Motion that
-     was switched off comes back the next time the slide appears, and is measured again. */
+     Motion goes off after three slow windows (under 22 frames a second) in a row: a PC that is busy for a moment is
+     not a slow PC. It comes back the next time the slide appears, and is measured again. */
   function measure() {
-    var n = 0, t0 = 0, last = 0, slow = 0, need = oldEngine ? 1 : 3, run;
+    var n = 0, t0 = 0, last = 0, slow = 0, run;
     if (quiet || !liteGuard) { return; }
     run = ++measureRun;
     function f(t) {
       if (run !== measureRun || away) { return; }
-      if (!oldEngine && last && t - last > 1000) { t0 = 0; }      /* the page was not being drawn at all (a tab in the background): not a measure of speed */
+      if (last && t - last > 1000) { t0 = 0; }      /* the page was not being drawn at all (a tab in the background): not a measure of speed */
       last = t;
       if (!t0) { t0 = t; n = 0; }
       n++;
       if (t - t0 < 700) { window.requestAnimationFrame(f); return; }
       if ((n - 1) * 1000 / (t - t0) >= 22) { return; }           /* keeping up */
       slow++;
-      if (slow >= need) { setLite(true); return; }
+      if (slow >= 3) { setLite(true); return; }
       t0 = 0;
       window.requestAnimationFrame(f);
     }
@@ -181,19 +186,23 @@
     markStill();
     PH.remove(document.body, "ph-in");
     force = document.body.offsetWidth;
-    if (quiet || lite) { PH.add(document.body, "ph-in"); } else { setTimeout(function () { PH.add(document.body, "ph-in"); }, 40); }
+    if (lite) { PH.add(document.body, "ph-in"); } else if (!held) { setTimeout(function () { PH.add(document.body, "ph-in"); }, 40); }
     for (i = 0; i < showFns.length; i++) { try { showFns[i](); } catch (e) { if (window.console) { window.console.error(e); } } }
     if (PH.afterShow) { try { PH.afterShow(); } catch (e2) { } }            /* kit-deck.js lays the kept edits over the page here */
     measure();
     return force;
   }
+  /* A page that waits for its slide is drawn as its entrance begins. The entrance plays when the host says that the slide
+     has appeared; so nothing flashes when the slides change. */
+  function prepare() { quiet = held = true; setLite(false); later = []; runShow(); held = false; }
   /* One "show" / "hide" of the host may arrive on more than one path (below): it is handled once. */
   function kitShow() {
     if (sigShow) { return; }
     sigShow = true; sigHide = false; setTimeout(function () { sigShow = false; }, 0);
     shown = true; quiet = false; away = false;
-    lite = false; PH.toggle(document.documentElement, "ph-lite", false);      /* motion is back; measure() looks again */
+    setLite(false);                                           /* motion is back; measure() looks again */
     runShow();
+    later.splice(0).forEach(function (again) { again(); });
     startLoops();
   }
   function kitHide() {
@@ -203,29 +212,18 @@
     shown = false; away = true; measureRun++;
     clearTimers(); stopAnims(); stopLoops();
     for (i = 0; i < hideFns.length; i++) { try { hideFns[i](); } catch (e) { } }
+    setTimeout(function () { if (away) { prepare(); } }, 400);
   }
   /* The host says "show" and "hide" by calling window.pptHtmlOnShow / pptHtmlOnHide and then sending the
-     "pptshow" / "ppthide" event (every host does both from version 3.4 on; before that only the modern engine
-     sent the events). A page may have handlers of its own under those names:
+     "pptshow" / "ppthide" event. A page may have handlers of its own under those names:
      - set BEFORE this file: they are kept and called after the kit's own work (they are not replaced);
-     - set AFTER this file (the page replaces the kit's functions): the kit still hears the host through the
-       events, and, in a file whose harness does not send them, through the message of the web version and the
-       host's click on #ihShow / #ihHide in the fallback engine. */
+     - set AFTER this file (the page replaces the kit's functions): the kit still hears the host through the events. */
   var pageShow = typeof window.pptHtmlOnShow === "function" ? window.pptHtmlOnShow : null;
   var pageHide = typeof window.pptHtmlOnHide === "function" ? window.pptHtmlOnHide : null;
   window.pptHtmlOnShow = function () { kitShow(); if (pageShow) { pageShow.apply(window, arguments); } };
   window.pptHtmlOnHide = function () { kitHide(); if (pageHide) { pageHide.apply(window, arguments); } };
   PH.on(window, "pptshow", kitShow);
   PH.on(window, "ppthide", kitHide);
-  PH.on(window, "message", function (e) {
-    var d = e.data;
-    if (!d || d.ppthtml !== 1) { return; }
-    if (d.cmd === "show") { kitShow(); } else if (d.cmd === "hide") { kitHide(); }
-  });
-  PH.on(document, "click", function (e) {
-    var id = e.target ? e.target.id : "";
-    if (id === "ihShow") { kitShow(); } else if (id === "ihHide") { kitHide(); }
-  }, true);
 
   /* ---------------------------------------------------------------- site header */
   /* PH.nav({ brand: "서비스 이름", links: [["개요", 1], ["실적", 2]], page: 2, next: true })   (numbers are slide numbers) */
@@ -267,8 +265,10 @@
   /* text that appears as if it were being typed */
   PH.type = function (el, text, done, speed) {
     var i = 0, node = document.createTextNode(""), caret = PH.make("span", "ph-caret"), id;
-    if (quiet || lite) { el.textContent = text; if (done) { done(); } return 0; }
-    el.textContent = ""; el.appendChild(node); el.appendChild(caret);
+    if (lite) { el.textContent = text; if (done) { done(); } return 0; }
+    el.textContent = "";
+    if (hold(function () { PH.type(el, text, done, speed); })) { return 0; }
+    el.appendChild(node); el.appendChild(caret);
     id = PH.every(speed || 30, function () {
       i += (text.charAt(i) === " " ? 2 : 1);
       if (i >= text.length) { PH.stop(id); if (caret.parentNode) { caret.parentNode.removeChild(caret); } node.nodeValue = text; if (done) { done(); } return; }
@@ -279,8 +279,9 @@
   /* a number that counts up in about a dozen steps (not every frame: each change repaints its surroundings) */
   PH.countUp = function (el, to, digits, ms) {
     var n = 0, steps = 11, id;
-    if (quiet || lite) { el.textContent = PH.fmt(to, digits || 0); return; }
+    if (lite) { el.textContent = PH.fmt(to, digits || 0); return; }
     el.textContent = PH.fmt(0, digits || 0);
+    if (hold(function () { PH.countUp(el, to, digits, ms); })) { return; }
     id = PH.every(Math.round((ms || 560) / steps), function () {
       n++;
       el.textContent = PH.fmt(to * PH.ease(n / steps), digits || 0);
@@ -315,7 +316,7 @@
   function fillStatics() {
     PH.$$("[data-count]").forEach(function (el) { PH.countUp(el, Number(el.getAttribute("data-count")), Number(el.getAttribute("data-digits") || 0)); });
     PH.$$(".ph-meter i[data-w]").forEach(function (el) {
-      if (quiet || lite) { el.style.width = el.getAttribute("data-w") + "%"; return; }
+      if (lite) { el.style.width = el.getAttribute("data-w") + "%"; return; }
       el.style.width = "0"; PH.wait(90, function () { el.style.width = el.getAttribute("data-w") + "%"; });
     });
   }
@@ -456,7 +457,7 @@
     for (k = 0; k < series.length; k++) { if (!series[k].off) { s += "<br>" + (series.length > 1 ? series[k].name + " " : "") + PH.fmt(series[k].values[i], digits || 0) + (unit || ""); } }
     return s;
   }
-  function reveal(el) { if (quiet || lite) { PH.add(el, "is-in"); } else { PH.wait(40, function () { PH.add(el, "is-in"); }); } }
+  function reveal(el) { if (lite) { PH.add(el, "is-in"); } else if (!hold(function () { reveal(el); })) { PH.wait(40, function () { PH.add(el, "is-in"); }); } }
 
   /* PH.bars(el, { labels: ["1월", ...], series: [{ name: "매출", values: [..] }, ...] | values: [..], unit: "억", max, digits }, onPick)
      The bars are plain boxes that grow by a CSS transition: no script runs per frame. */
@@ -602,13 +603,11 @@
 
   /* ---------------------------------------------------------------- start
      The page's own script runs after this file and registers its PH.onShow callbacks; the first "show" therefore
-     waits for the document to finish loading. Inside PowerPoint (and in the web version) every page is loaded
-     before its slide is on screen: it is then drawn in its final state without motion, and the motion plays
-     when the host says the slide has appeared. */
+     waits for the document to finish loading. */
   function first() {
     var n = 0, id;
     lastVW = document.documentElement.clientWidth;
-    if (!shown) { quiet = PH.hosted(); PH.toggle(document.documentElement, "ph-lite", quiet || lite); runShow(); }
+    if (!shown) { if (PH.hosted()) { prepare(); } else { runShow(); } }
     id = setInterval(function () { checkSize(); if (++n > 20) { clearInterval(id); } }, 200);
   }
   if (document.readyState === "complete") { setTimeout(first, 0); } else { PH.on(window, "load", first); }

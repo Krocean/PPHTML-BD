@@ -16,7 +16,7 @@
      kept values    PH.keep("name", value) / PH.kept("name", fallback): small values of the page's own (votes,
                     ticked boxes) that stay in the presentation the same way the edits do
 
-   ES5 only. Nothing here runs per frame; overlays appear at once (no fades over the whole page). */
+   Nothing here runs per frame; overlays appear at once (no fades over the whole page). */
 (function (window, document) {
   "use strict";
   var PH = window.PH;
@@ -121,11 +121,8 @@
     }
     if (held) { setTimeout(function () { held = false; }, 60); }
   }, true);
-  /* the host talks to the page by "clicking" hidden elements of its own: those are not the audience's clicks */
-  function hostSignal(t) { return !!t && (t.id === "ihCmd" || t.id === "ihShow" || t.id === "ihHide"); }
   PH.on(document, "click", function (e) {
     var t = e.target, el;
-    if (hostSignal(t)) { return; }
     if (held) { held = false; e.stopPropagation(); e.preventDefault(); return; }       /* the click that ends a long press */
     if (picker) {
       e.stopPropagation(); e.preventDefault();
@@ -369,8 +366,10 @@
   /* ---------------------------------------------------------------- fragments, hints, timer */
   function resetFrags() {
     frags = PH.$$(".ph-frag");
-    frags.forEach(function (f) { PH.toggle(f, "is-on", PH.preloading()); });      /* the still picture shows everything */
+    frags.forEach(function (f) { PH.remove(f, "is-on"); });
   }
+  /* the picture of the slide is taken now: it shows everything */
+  PH.on(window, "pptstill", function () { frags.forEach(function (f) { PH.add(f, "is-on"); }); });
   PH.beforeNext = function () {
     var i;
     for (i = 0; i < frags.length; i++) { if (!PH.has(frags[i], "is-on")) { PH.add(frags[i], "is-on"); return true; } }
@@ -403,15 +402,15 @@
 
   /* ---------------------------------------------------------------- dock */
   function buildDock() {
-    var prev, next, num;
+    var prev, next, num, nav = deck && deck.slides;           /* a page in PowerPoint for Mac cannot change the slide */
     dock = PH.make("div", "ph-dock ph-noedit", null, document.body);
-    if (deck) {
+    if (nav) {
       prev = PH.make("span", "", null, dock); icon("M10 3L5 8l5 5", prev); prev.setAttribute("data-prev", ""); prev.setAttribute("title", "이전 · 길게 누르면 슬라이드 고르기");
       num = PH.make("span", "ph-dock-n", deck.n + " / " + deck.total, dock); num.setAttribute("data-hold", ""); num.setAttribute("title", "슬라이드 고르기");
       PH.on(num, "click", function () { openPicker(false); });
       next = PH.make("span", "", null, dock); icon("M6 3l5 5-5 5", next); next.setAttribute("data-next", ""); next.setAttribute("title", "다음 · 길게 누르면 슬라이드 고르기");
     }
-    if (opts.edit !== false || opts.pen !== false) { if (deck) { PH.make("i", "", null, dock); } }
+    if (opts.edit !== false || opts.pen !== false) { if (nav) { PH.make("i", "", null, dock); } }
     if (opts.edit !== false) {
       editBtn = PH.make("span", "", null, dock); icon("M3 13l1-3.2L10.8 3l2.2 2.2L6.2 12z", editBtn); editBtn.setAttribute("title", "고치기: 글자, 자리, 크기");
       PH.on(editBtn, "click", function () { setEdit(!editing); });

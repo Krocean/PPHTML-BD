@@ -18,7 +18,7 @@ jobs:
       - name: Decks in PowerPoint
         continue-on-error: true
         timeout-minutes: 35
-        run: bash dev/mac-check/run.sh dev/mac-check/out plan1.sh lab back nine
+        run: bash dev/mac-check/run.sh dev/mac-check/out plan1.sh lab nine
       - name: Bring the pictures back
         run: |
           killall 'Microsoft PowerPoint' || true

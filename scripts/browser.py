@@ -21,7 +21,7 @@ ARGS = ['--headless=new', '--remote-debugging-port=0', '--no-first-run', '--no-d
         '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update',
         '--disable-default-apps', '--disable-features=Translate,OptimizationHints,MediaRouter', '--hide-scrollbars',
         '--mute-audio', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
-        '--disable-background-timer-throttling', '--force-device-scale-factor=1', '--window-size=1280,720']
+        '--disable-background-timer-throttling', '--autoplay-policy=no-user-gesture-required', '--force-device-scale-factor=1', '--window-size=1280,720']
 
 
 def find():
@@ -185,7 +185,8 @@ class Browser:
         return slot['answer']['result']
 
     def tab(self, serve=None):
-        """A tab of its own (own storage). serve(url) -> (type, bytes) answers what its page asks for, None: refuse."""
+        """A tab of its own (own storage). serve(url, what for) -> (type, bytes) answers what its page asks for; None: a file
+        that is not there, or an address that the browser may ask itself."""
         return Tab(self, serve)
 
 
@@ -231,21 +232,28 @@ class Tab:
         elif method == 'Page.javascriptDialogOpening':
             self.browser.send('Page.handleJavaScriptDialog', {'accept': True}, self.session)
         elif method == 'Fetch.requestPaused':
-            url = params['request']['url']
-            try:
-                found = self.serve(url)
-            except Exception as error:      # noqa: BLE001 (the page has to get an answer)
-                found = None
-                self.problems.append(f'{url}: {error}')
-            if found is None:
-                self.asked.append(url)
-                self.browser.send('Fetch.failRequest', {'requestId': params['requestId'], 'errorReason': 'InternetDisconnected'}, self.session)
+            if params['request']['url'].startswith(ORIGIN):
+                self._answer(params)
             else:
-                kind, data = found
-                self.browser.send('Fetch.fulfillRequest', {
-                    'requestId': params['requestId'], 'responseCode': 200, 'body': base64.b64encode(data).decode('ascii'),
-                    'responseHeaders': [{'name': 'Content-Type', 'value': kind}, {'name': 'Access-Control-Allow-Origin', 'value': '*'},
-                                        {'name': 'Cache-Control', 'value': 'no-store'}]}, self.session)
+                threading.Thread(target=self._answer, args=(params,), daemon=True).start()
+
+    def _answer(self, params):
+        url, request = params['request']['url'], {'requestId': params['requestId']}
+        try:
+            found = self.serve(url, params.get('resourceType'))
+        except Exception as error:      # noqa: BLE001 (the page has to get an answer)
+            found = None
+            self.problems.append(f'{url}: {error}')
+        if found:
+            self.browser.send('Fetch.fulfillRequest', {
+                **request, 'responseCode': 200, 'body': base64.b64encode(found[1]).decode('ascii'),
+                'responseHeaders': [{'name': k, 'value': v} for k, v in (('Content-Type', found[0]), ('Access-Control-Allow-Origin', '*'), ('Cache-Control', 'no-store'))]}, self.session)
+            return
+        self.asked.append(url)
+        if url.startswith(ORIGIN):
+            self.browser.send('Fetch.failRequest', {**request, 'errorReason': 'InternetDisconnected'}, self.session)
+        else:
+            self.browser.send('Fetch.continueRequest', request, self.session)
 
     def size(self, width, height, scale):
         self.call('Emulation.setDeviceMetricsOverride', {'width': width, 'height': height, 'deviceScaleFactor': scale, 'mobile': False})
@@ -288,7 +296,7 @@ const now=new Uint8Array(await(await c.convertToBlob({type:"image/webp",quality:
         super().__init__(browser, self._give)
         self.open()
 
-    def _give(self, url):
+    def _give(self, url, _):
         name = url[len(ORIGIN):]
         if name == 'fonttool.js':
             return 'text/javascript', (Path(__file__).resolve().parents[1] / 'assets/tools/fonttool.js').read_bytes()

@@ -7,10 +7,9 @@ done by a script inside it (assets/js/block-shim.js)."""
 
 import base64
 import html as entities
-import json
 import re
 
-from page_prep import asset
+from page_prep import asset, js
 
 URL = r'url\(\s*(?:"[^"\\]*(?:\\[\s\S][^"\\]*)*"|' r"'[^'\\]*(?:\\[\s\S][^'\\]*)*')" r'\s*\)|url\([^)]*\)'
 SKIP = r'/\*[\s\S]*?\*/|' + URL + r'|"(?:\\.|[^"\\])*"|' r"'(?:\\.|[^'\\])*'"      # CSS that is no length and no rule
@@ -26,6 +25,8 @@ MEDIA_ATTR = re.compile(r'(<(?:style|link|source)\b[^>]*?\smedia\s*=\s*)(?:"([^"
 SHEET = re.compile(r'(@import\s+(?:url\(\s*)?["\']?data:text/css(?:;charset=[\w-]+)?;base64,)([A-Za-z0-9+/=]+)', re.I)
 ATTRIBUTE = re.compile(r'([^\s"\'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+)))?')
 FACE = re.compile(r'@font-face\s*\{((?:[^{}"\']|"[^"]*"|\'[^\']*\')*)\}', re.I)
+# PowerPoint has nailed requestAnimationFrame down in its document: the page calls the clock of block-shim.js by another name
+CLOCK = re.compile(r'''"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(request|cancel)AnimationFrame\b''')
 STAGE = ('<style>/* ppt-html fit stage */' + re.sub(r'\s*\n\s*', '', '''
 html{width:%Wpx!important;height:%Hpx!important;min-width:0!important;max-width:none!important;min-height:0!important;
 max-height:none!important;margin:0!important;overflow:hidden!important;transform-origin:0 0!important}
@@ -128,14 +129,15 @@ def own_faces(css, fonts):
     return FACE.sub(face, css)
 
 
-def document(doc, width, height, points, key, faces=(), state=''):
-    """The block's document. doc: the page with its files inside; width, height: its canvas; points: the width of its
-    area on the slide; key: names what it saves; faces: fonts for it; state: what it saved in the presentation."""
+def document(doc, width, height, points, slide, deck, faces=(), state=''):
+    """The block's document. doc: the page with its files inside; width, height: its canvas; points: the width of its area on
+    the slide; slide: its width and height; deck: {id, n, total}; faces: fonts for it; state: what it saved in the presentation."""
     canvas, own, fonts = Canvas(width, height), {}, [[f['family'], f['data'], {'weight': f['weight']}] for f in faces]
 
     def token(m):
         if m[1]:
-            return canvas.tag(m[1]) + (canvas.css(own_faces(m[3], fonts)) if m[2].lower() == 'style' else m[3]) + m[4]
+            inside = canvas.css(own_faces(m[3], fonts)) if m[2].lower() == 'style' else CLOCK.sub(lambda c: c[1] + 'IhFrame' if c[1] else c[0], m[3]) if m[2].lower() == 'script' else m[3]
+            return canvas.tag(m[1]) + inside + m[4]
         if not m[5]:
             return m[0]
         text, name = canvas.tag(m[0]), m[5].lower()
@@ -145,9 +147,7 @@ def document(doc, width, height, points, key, faces=(), state=''):
     aware = bool(re.search(r'pptshow|pptHtmlOnShow', doc))
     doc = TOKEN.sub(token, doc)
 
-    def js(value):
-        return json.dumps(value, ensure_ascii=True).replace('<', '\\u003c')
-    start = asset('block-shim.js').replace('__BLOCK__', js({'key': key, 'width': points, 'aware': aware, 'fonts': fonts}))
+    start = asset('block-shim.js').replace('__BLOCK__', js({'deck': deck, 'width': points, 'slide': slide, 'aware': aware, 'fonts': fonts}))
     stage = asset('block-stage.js').replace('__SIZE__', f'{width},{height}').replace('__OWN__', js(own))
     head = STAGE.replace('%W', str(width)).replace('%H', str(height)) + '<script>/* ppt-html fit stage */' + stage + '</script>'
     saved = f'window.__ihState={js(state)};' if state else ''

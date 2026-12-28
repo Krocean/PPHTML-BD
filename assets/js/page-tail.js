@@ -67,15 +67,15 @@
   ihKeys(api, send, !web);
   const fire = (hook, name) => { try { if (typeof window[hook] === "function") window[hook](); } catch {} window.dispatchEvent(new Event(name)); };
   const media = () => document.querySelectorAll("video,audio");
+  const quiet = () => { window.__ihOn = false; for (const m of media()) if (!m.paused || m.autoplay) { m.__ihResume = true; m.autoplay = false; m.pause(); } };
   const onShow = () => {
     document.getElementById("ihHold")?.remove();
+    window.__ihOn = true;
     for (const m of media()) if (m.__ihResume) { m.__ihResume = false; m.play()?.catch(() => {}); }
     fire("pptHtmlOnShow", "pptshow");
   };
-  const onHide = () => {
-    for (const m of media()) if (!m.paused) { m.__ihResume = true; m.pause(); }
-    fire("pptHtmlOnHide", "ppthide");
-  };
+  const onHide = () => { quiet(); fire("pptHtmlOnHide", "ppthide"); };
+  if (!window.__ihOn) quiet();
   window.__ihReplay = () => fire("pptHtmlOnShow", "pptshow");
   const hear = c => {
     if (c === "show") onShow();

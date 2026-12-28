@@ -21,6 +21,10 @@ window.__ihErr = [];
     saveState() {}, addShapes() { return false; },
     next() { say("next"); }, prev() { say("prev"); }, gotoSlide(n) { n = parseInt(n, 10); if (n > 0) say("goto" + n); }
   };
+  // sound and video of a page that waits for its slide wait with it
+  const play = HTMLMediaElement.prototype.play;
+  window.__ihOn = !host && window.parent === window;
+  HTMLMediaElement.prototype.play = function () { if (window.__ihOn) return play.call(this); this.__ihResume = true; return Promise.resolve(); };
   // in the slide show the CSS animations of a page wait until its slide is on screen for the first time
   if (host) {
     const hold = document.createElement("style");

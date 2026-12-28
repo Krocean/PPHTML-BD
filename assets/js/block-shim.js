@@ -1,6 +1,6 @@
 /* The start of a page in a content block of PowerPoint: what the Windows host does for a page is done here by the page
    itself. All of it was measured in PowerPoint for Mac 16.115 (references/mac-powerpoint.md).
-   B: { key (saved state), width (of the area in points), aware (the page listens to pptshow), fonts } */
+   B: { deck (id, n, total), width (of the area) and slide (width, height), in points, aware (the page listens to pptshow), fonts } */
 (B => {
   if (window.pptHtml) return;
   const doc = document, native = window.requestAnimationFrame.bind(window), hidden = () => doc.visibilityState === "hidden";
@@ -16,22 +16,33 @@
     doc.fonts.add(font); font.load().catch(() => {});
   } catch (e) { console.error("font " + family + ": " + e); }
 
-  // ---- Where the block is. In the editing view (a picture of the slide lies over it there) its page rests: it is as wide
-  // as its area in points, to the digit; in the show it is a little wider. PowerPoint for Windows tells it by the window.
-  // The page of the next slide is loaded unseen during a show, and sees a screen without menu bar and dock.
-  let state = "", started = false;
+  // ---- Where the block is. "wait": loaded, not seen yet. "show": the slide fills the screen. "edit": in the editing view the
+  // page plays its entrance too, and rests when nobody has touched it for some seconds. "gone": its slide has left.
+  // In a show that fills the screen the block is as wide as its area there and a pixel more on each side, in units of
+  // PowerPoint's zoom, of which two digits count. PowerPoint for Windows tells it by the window. The page of the next slide
+  // is loaded unseen during a show, and sees a screen without menu bar and dock.
+  let state = "wait", asleep = false, started = false, idle = 0, held = [];
   const ahead = hidden() && !screen.availTop && screen.availHeight === screen.height;
-  const inShow = () => office ? outerWidth >= .8 * screen.width || outerHeight >= .8 * screen.height : ahead || Math.abs(width() - B.width) > .3;
-  const hold = doc.createElement("style");
-  hold.textContent = "*,*::before,*::after{animation-play-state:paused!important}";
-  let held = [];
+  const edge = window.__pphtmlEdge = () => {
+    const z = Math.min(screen.width / B.slide[0], screen.height / B.slide[1]), zoom = Math.floor(z * 100 + 1e-6) / 100;
+    return !office && Math.abs((B.width * z + 2) / zoom - width()) < .15 ? 1 / zoom : 0;
+  };
+  const inShow = () => office ? outerWidth >= .8 * screen.width || outerHeight >= .8 * screen.height : edge() > 0 || ahead && !started;
+  // Before the first layout of its document WebKit there has no style sheet applied: a script that reads a colour at once got black.
+  const styles = window.getComputedStyle;
+  window.getComputedStyle = (...a) => { if (!started) doc.documentElement.offsetWidth; return styles.apply(window, a); };
+  const live = () => state === "show" || state === "edit" && !asleep;
+  const sheet = text => (doc.head || doc.documentElement).appendChild(Object.assign(doc.createElement("style"), { textContent: "*,*::before,*::after{" + text + "!important}" }));
+  let hold = null;
   const rest = () => {
-    (doc.head || doc.documentElement).appendChild(hold);
+    hold = hold || sheet("animation-play-state:paused");
     held = [...held, ...doc.getAnimations().filter(a => a.playState === "running")];
     held.forEach(a => a.pause());
-    doc.querySelectorAll("video,audio").forEach(m => { if (!m.paused) { m.pause(); held.push(m); } });
+    doc.querySelectorAll("video,audio").forEach(m => { if (!m.paused || m.autoplay) { m.autoplay = false; m.pause(); held.push(m); } });
   };
-  const wake = () => { hold.remove(); held.splice(0).forEach(x => { try { x.play()?.catch?.(() => {}); } catch {} }); };
+  const wake = () => { if (hold) hold.remove(); hold = null; held.splice(0).forEach(x => { try { x.play()?.catch?.(() => {}); } catch {} }); };
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () { if (live()) return play.call(this); if (!held.includes(this)) held.push(this); return Promise.resolve(); };
 
   // A page that is busy in the moment it first comes to the screen may never get a picture: WebKit drops the first signal
   // of the screen while the page has not been idle. So one request always waits while nobody sees the page, and nothing
@@ -44,8 +55,13 @@
 
   // ---- requestAnimationFrame. A block nobody has clicked gets every second picture only; a ResizeObserver is served with
   // every one, so an element out of sight changes its width each time. Should that ever stop, the slow way goes on.
-  let list = new Map(), id = 0, last = 0, even = 0, step = 16.7, spot = null, seen = 0, next = 0, beating = false;
+  // PowerPoint has nailed down the function of that name in its document: the scripts of the page call this one instead
+  // (scripts/block.py and __ihCode write the other name into them).
+  let list = new Map(), id = 1e6, last = 0, even = 0, step = 16.7, spot = null, seen = 0, next = 0, beating = false;
   const port = new MessageChannel();
+  window.__ihCode = text => text.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(request|cancel)AnimationFrame\b/g, (all, kind) => kind ? kind + "IhFrame" : all);
+  window.requestIhFrame = f => { list.set(++id, f); if (list.size === 1) run(); return id; };
+  window.cancelIhFrame = n => { if (!list.delete(n)) cancelAnimationFrame(n); };
   // the clock of a page there counts whole milliseconds: the pictures come at even steps all the same
   const stamp = t => {
     const d = t - last;
@@ -55,15 +71,15 @@
     return even = Math.abs(off) > step * .6 ? Math.max(even, t) : even + step + off * .1;
   };
   const serve = () => {
-    if (state !== "show") return;
+    if (!live()) return;
     const t = stamp(performance.now()), all = list;
     list = new Map();
     all.forEach(f => { try { f(t); } catch (e) { setTimeout(() => { throw e; }); } });
   };
   const run = () => {
-    if (!list.size || state !== "show") return;
-    port.port2.postMessage(0);
-    if (!beating) { beating = true; native(() => { beating = false; if (performance.now() - last > 60) serve(); run(); }); }
+    if (!list.size || !live()) return;
+    if (!office) port.port2.postMessage(0);
+    if (!beating) { beating = true; native(() => { beating = false; if (office || performance.now() - last > 60) serve(); run(); }); }
   };
   port.port1.onmessage = () => {
     if (!spot) {
@@ -75,32 +91,46 @@
     next = seen ^ 1;                    // always another width than the one that was seen last
     spot.style.width = 10 + next + "px";
   };
-  if (!office) {
-    window.requestAnimationFrame = f => { list.set(++id, f); if (list.size === 1) run(); return id; };
-    window.cancelAnimationFrame = n => { list.delete(n); };
-  }
 
+  // a page without a background is white, as in a browser; what lies under the block is not to shine through
+  const bare = e => { const s = getComputedStyle(e); return s.backgroundImage === "none" && /^transparent$|, 0\)$/.test(s.backgroundColor); };
+  const paper = () => { if (doc.body && bare(doc.documentElement) && bare(doc.body)) doc.documentElement.style.backgroundColor = "#fff"; };
   const fire = (hook, name) => { try { if (typeof window[hook] === "function") window[hook](); } catch (e) { console.error(e); } window.dispatchEvent(new Event(name)); };
-  const enter = () => {
-    if (state === "show") return;
-    state = "show";
+  const nap = () => {
+    clearTimeout(idle);
+    if (state !== "edit") return;
+    if (asleep) { asleep = false; wake(); run(); }
+    idle = setTimeout(() => { asleep = true; rest(); }, 5000);
+  };
+  const enter = to => {
+    const again = state === "edit";
+    state = to;
+    asleep = false;
     quiet(() => {
-      if (state !== "show") return;
+      if (state !== to) return;
+      if (again) { const off = sheet("animation:none"); doc.documentElement.getBoundingClientRect(); off.remove(); }     // the entrance once more, for the audience
       wake();
       loaded();
+      paper();
       started = true;
       fire("pptHtmlOnShow", "pptshow");
       run();
     });
+    nap();
   };
-  const leave = to => {
-    const was = state;
-    if (was === to) return;
-    state = to;
-    if (was === "show" || office) fire("pptHtmlOnHide", "ppthide");
+  const leave = () => {
+    if (!live() && !asleep) return;
+    state = "gone";
+    asleep = false;
+    fire("pptHtmlOnHide", "ppthide");
     rest();
   };
-  const look = () => { if (hidden()) leave("gone"); else if (width() < 40 && !office) setTimeout(look, 60); else if (inShow()) enter(); else leave("edit"); };
+  const look = () => {
+    if (hidden()) return leave();
+    if (width() < 40 && !office) return void setTimeout(look, 60);
+    const to = inShow() ? "show" : "edit";
+    if (to !== state) enter(to);
+  };
 
   // ---- PowerPoint for Mac writes the page in after its own document has loaded: no DOMContentLoaded and no load event
   // comes any more. The page's own handlers of the two are called once: at once when the page has a pptshow handler for
@@ -124,23 +154,24 @@
       add.call(target, type, f, how);
       if (!f) return;
       if (late && (type === "DOMContentLoaded" || type === "load" && target === window)) { if (!done) wait.push([target, type, f]); else if (Date.now() - doneAt < 2000) setTimeout(call, 0, [target, type, f]); }
-      if (type === "pptshow" && target === window && started && state === "show") setTimeout(call, 0, [target, type, f]);
+      if (type === "pptshow" && target === window && started && live()) setTimeout(call, 0, [target, type, f]);
     };
     target.removeEventListener = (type, f, how) => { drop.call(target, type, f, how); const i = wait.findIndex(x => x[0] === target && x[1] === type && x[2] === f); if (i >= 0) wait.splice(i, 1); };
   }
   let onShow = window.pptHtmlOnShow;
-  Object.defineProperty(window, "pptHtmlOnShow", { configurable: true, get: () => onShow, set: f => { onShow = f; if (started && state === "show" && typeof f === "function") setTimeout(f, 0); } });
+  Object.defineProperty(window, "pptHtmlOnShow", { configurable: true, get: () => onShow, set: f => { onShow = f; if (started && live() && typeof f === "function") setTimeout(f, 0); } });
 
   // ---- what a page may call
   let state0 = null, tipBox = null, tipTime = 0;
-  const store = () => { try { return window.localStorage; } catch { return null; } }, key = "ppthtml:" + B.key;
-  // A block cannot change the slide. A key or a button of the page that wants to says how it is done instead.
+  const store = () => { try { return window.localStorage; } catch { return null; } }, key = "ppthtml:" + B.deck.id + ":" + B.deck.n;
+  // A block cannot change the slide: a button of the page that wants to says how it is done instead. Keys that the page does
+  // not use itself go on to PowerPoint, also after a click into the page.
   const tip = () => {
     if (!tipBox) {
       tipBox = doc.createElement("div");
       tipBox.setAttribute("data-pphtml-tip", "");
       tipBox.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;padding:10px 18px;border-radius:10px;background:rgba(17,24,39,.92);color:#fff;font:600 17px/1.35 -apple-system,system-ui,sans-serif;text-align:center;pointer-events:none;transition:opacity .25s;opacity:0";
-      tipBox.innerHTML = "Esc를 누른 뒤 →로 넘기세요<br><span style=\"font-weight:500;font-size:14px;opacity:.8\">Press Esc, then → to change slides</span>";
+      tipBox.innerHTML = "스페이스바나 → 키로 넘기세요<br><span style=\"font-weight:500;font-size:14px;opacity:.8\">Press Space or → to change slides</span>";
       doc.documentElement.appendChild(tipBox);
     }
     tipBox.style.opacity = 1;
@@ -148,26 +179,26 @@
     tipTime = setTimeout(() => { tipBox.style.opacity = 0; }, 2600);
   };
   window.pptHtml = {
-    host: "native", engine: "modern", keepKeys: false, deck: null, next: tip, prev: tip, gotoSlide: tip, addShapes: () => false,
+    host: "native", engine: "modern", keepKeys: false, deck: B.deck, next: tip, prev: tip, gotoSlide: tip, addShapes: () => false,
     saveState(x) { state0 = String(x || ""); try { store().setItem(key, state0 || "-"); } catch {} },
     loadState() {
       if (state0 === null) { try { state0 = store().getItem(key); } catch {} if (state0 === "-") state0 = ""; else if (state0 === null) try { state0 = decodeURIComponent(window.__ihState || ""); } catch { state0 = ""; } }
       return state0;
     }
   };
-  // PowerPoint takes the keys back on Esc, but not from a control that holds them
   add.call(doc, "keydown", e => { const a = doc.activeElement; if (e.key === "Escape" && a && a !== doc.body) a.blur(); }, true);
   add.call(doc, "pointerup", e => { const t = e.target; if (t.tagName === "INPUT" && /^(range|checkbox|radio|color)$/.test(t.type)) setTimeout(() => t.blur(), 0); }, true);
 
   rest();
-  for (const type of ["pointerdown", "keydown", "wheel"]) add.call(window, type, () => { if (state === "edit") enter(); }, true);
+  for (const type of ["pointermove", "pointerdown", "keydown", "wheel"]) add.call(window, type, nap, true);
   add.call(doc, "visibilitychange", look);
   add.call(window, "resize", look);
   if (office) setInterval(look, 500);
   // after the page's own scripts
   setTimeout(() => {
-    ihKeys(window.pptHtml, c => { if (c !== "key27") tip(); return false; }, false);
+    ihKeys(window.pptHtml, () => false, false);
     if (B.aware) loaded();
+    paper();
     look();
   }, 0);
 })(__BLOCK__);

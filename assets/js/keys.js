@@ -15,9 +15,15 @@ function ihKeys(api, send, wheel) {
   const up = function* (el) { for (; el && el.nodeType === 1 && el !== document.body && el !== root; el = el.parentElement) yield el; yield page(); };
   const mover = (el, dir) => [...up(el)].find(x => moves(x, dir));
   // a button that got the focus from the mouse does not keep Space and Enter for itself; one reached with Tab does
-  let tabbed = false;
+  let tabbed = false, sent = 0, turned = 0;
+  // the last listener of all: what the page uses itself (preventDefault) stays with the page
+  const last = (type, f) => {
+    const on = () => { removeEventListener(type, f); addEventListener(type, f, { passive: false }); };
+    on();
+    addEventListener(type, on, { capture: true, passive: true });
+  };
   addEventListener("focusin", e => { try { tabbed = e.target.matches(":focus-visible"); } catch { tabbed = false; } }, true);
-  document.addEventListener("keydown", e => {
+  last("keydown", e => {
     const k = e.keyCode, el = e.target.nodeType === 1 ? e.target : root, go = k === 32 || k === 13;
     if (api.keepKeys || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
     if (typed(el) && !(go && !tabbed && el.tagName === "SELECT")) { if (k === 27) el.blur(); return; }
@@ -36,8 +42,7 @@ function ihKeys(api, send, wheel) {
       if (send("key" + (k === 32 && dir < 0 ? 33 : k)) !== false) e.preventDefault();
     }
   });
-  let sent = 0, turned = 0;
-  if (wheel) addEventListener("wheel", e => {
+  if (wheel) last("wheel", e => {
     if (e.ctrlKey) return e.preventDefault();
     const now = Date.now(), fresh = now - turned > 500, dir = Math.sign(e.deltaY), boxes = [...up(e.target)];
     turned = now;
@@ -45,5 +50,5 @@ function ihKeys(api, send, wheel) {
       (!fresh || boxes.some(x => moves(x, dir)) || boxes.slice(0, -1).some(x => moves(x, -dir))) || now - sent < 350) return;
     sent = now;
     send(dir > 0 ? "next" : "prev");
-  }, { passive: false });
+  });
 }

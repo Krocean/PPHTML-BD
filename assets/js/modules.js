@@ -311,7 +311,7 @@
   function exec(name, t, ns) {
     var id = "m" + (++seq), s = document.createElement("script"), f;
     if (nonce) { s.setAttribute("nonce", nonce); }
-    s.textContent = "window.__ihMods." + id + "=async function(__ihX,__ihS,__ihStar,__ihMeta,__ihL){\"use strict\";" + t.head + "\n" + t.body + "\n};";
+    s.textContent = "window.__ihMods." + id + "=async function(__ihX,__ihS,__ihStar,__ihMeta,__ihL){\"use strict\";" + t.head + "\n" + (window.__ihCode ? window.__ihCode(t.body) : t.body) + "\n};";
     (document.head || document.documentElement).appendChild(s);
     if (s.parentNode) { s.parentNode.removeChild(s); }
     f = window.__ihMods[id];
