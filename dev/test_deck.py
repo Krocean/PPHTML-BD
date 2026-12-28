@@ -2,11 +2,13 @@
 
   python3 dev/test_deck.py -v"""
 
+import base64
 import json
 import os
 import posixpath
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -22,7 +24,7 @@ sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'dev')]
 sys.dont_write_bytecode = True
 import pptm                             # noqa: E402
 import vba                              # noqa: E402
-from deck import PT, VBA, Deck          # noqa: E402
+from deck import A, PT, VBA, Deck          # noqa: E402
 
 PAGE = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>{0}</title><style>body{{margin:0;background:#123456;color:#fff}}</style></head><body><h1 id="h">{0}</h1><script>window.n="{0}"</script></body></html>'
 MARKER = '<p:sp><p:nvSpPr><p:cNvPr id="{id}" name="here"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="1270000" y="635000"/><a:ext cx="6350000" cy="3810000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:p><a:r><a:t>{text}</a:t></a:r></a:p></p:txBody></p:sp>'
@@ -168,6 +170,22 @@ class Decks(unittest.TestCase):
         self.assertEqual(len(again.slides), 2)
         with ZipFile(out) as z:
             self.assertEqual(len([n for n in z.namelist() if re.search(r'webextension\d*\.xml$', n)]), 2)
+
+    def test_what_somebody_did_with_a_deck_of_an_earlier_build_stays(self):
+        """A picture of its own for a page that never rests, a shape made smaller, a page number written into the document."""
+        moves = PAGE.replace('</body>', '<script>let x=0;(function f(){{h.style.marginLeft=(x=(x+7)%90)+"px";requestAnimationFrame(f)}})()</script></body>')
+        deck = Deck(self.build(*self.pages('a'), *self.pages('b', body=moves), *self.pages('c')))
+        for n in (1, 2):
+            name = next(p for p in deck.info if '/media/' in p and deck.read(p) == deck.picture(n))
+            deck.put(name, base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAAAAADRSSBWAAAAC0lEQVR4nGNwaAAAAQMAwdQh4PoAAAAASUVORK5CYII='))
+        for ext in deck.tree(3).getElementsByTagNameNS(A, 'ext'):
+            if ext.getAttribute('cx') == str(deck.width):
+                ext.setAttribute('cx', str(deck.width // 2)), ext.setAttribute('cy', str(deck.height // 2))
+        again = Deck(self.build(deck.save(self.folder / 'old.pptm')))
+        size = [struct.unpack_from('>HH', (jpg := again.picture(n)), jpg.index(b'\xff\xc0') + 5) for n in (1, 2, 3)]
+        self.assertEqual(size, [(1440, 2560), (1, 2), (1440, 2560)])
+        self.assertEqual([again.pages()[3][k] for k in 'wh'], [1280, 720])
+        self.assertEqual(again.spots(3)[0][1][2:], (deck.width // 2, deck.height // 2))
 
     def test_a_deck_that_is_open_in_powerpoint_stays_whole(self):
         out = self.build(*self.pages('a'))

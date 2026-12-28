@@ -42,6 +42,15 @@ FILES = {**MIME, **{ext: kind for kind, names in {      # ... and what a page ma
     'model/gltf+json': 'gltf', 'model/gltf-binary': 'glb', 'application/octet-stream': 'bin dat', 'application/pdf': 'pdf'}.items() for ext in names.split()}}
 
 
+FACE = re.compile(r'@font-face\s*\{([^}]*)\}', IC)
+_DECLARATION = re.compile(r'''([\w-]+)\s*:\s*((?:[^;"'(]+|"[^"]*"|'[^']*'|\((?:[^()"']+|"[^"]*"|'[^']*')*\)?)+)''')
+
+
+def declarations(rule):
+    """{property: value} of a CSS rule; the address of a file inside the page has a semicolon of its own."""
+    return {k.lower(): v.strip() for k, v in _DECLARATION.findall(rule)}
+
+
 # ---------------------------------------------------------------- pieces of a page
 
 class Seg:
@@ -644,6 +653,10 @@ def strip_harness(doc):
     """Takes out what an earlier build put around a page."""
     doc = re.sub(r'^\s*<!DOCTYPE[^>]*>\s*', '', doc, flags=IC).rstrip()
     doc = re.sub('(?:' + re.escape(OLD_META) + ')?' + HEAD_OPEN + r'[\s\S]*?' + HEAD_CLOSE, '', doc)
+    deck = doc.find('<script>window.__ihDeck=')
+    if deck >= 0:       # what comes after it in the same script is somebody's own
+        rest = doc[json.JSONDecoder().raw_decode(doc, doc.index('=', deck) + 1)[1]:].lstrip(';')
+        doc = doc[:deck] + (rest[9:] if rest.startswith('</script>') else '<script>' + rest)
     return re.sub(TAIL_OPEN + r'[\s\S]*?' + TAIL_CLOSE, '', doc)
 
 

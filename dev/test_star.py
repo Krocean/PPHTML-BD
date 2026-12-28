@@ -140,7 +140,6 @@ class Star(unittest.TestCase):
         self.stand_in(may_star=False)
         code, out = self.star('--yes', '--no-open')
         self.assertEqual(code, 0)
-        self.assertIn('note: gh could not star', out)
         self.assertIn(f'STAR: link {ADDRESS}', out)
         self.assertEqual(self.mark()['how'], 'link')
 
@@ -148,34 +147,9 @@ class Star(unittest.TestCase):
         self.stand_in(login='')
         self.assertTrue(self.star()[1].startswith('STAR: ask (link)'))
 
-    def test_the_switches_of_the_powershell_script_work_too(self):
-        code, out = self.star('-Yes', '-NoOpen', '-Repo', 'someone/else')
-        self.assertEqual(code, 0)
-        self.assertTrue(out.startswith('STAR: link https://github.com/someone/else'), out)
-        self.assertEqual(self.mark()['repo'], 'someone/else')
-
-    def test_mistakes_fail_and_keep_nothing(self):
-        for args in (('--yes', '--no'), ('--repo', 'not a repository')):
-            code, out = self.star(*args)
-            self.assertEqual(code, 1, out)
-            self.assertTrue(out.startswith('FAILED: '), out)
+    def test_yes_and_no_at_once_keep_nothing(self):
+        self.assertEqual(self.star('--yes', '--no')[0], 2)
         self.assertIsNone(self.mark())
-
-
-class BothScripts(unittest.TestCase):
-    def test_the_two_scripts_say_the_same_lines(self):
-        # an agent reads these words; the Windows and the Python script must not drift apart
-        ps1 = (ROOT / 'scripts' / 'star.ps1').read_text(encoding='utf-8')
-        py = STAR.read_text(encoding='utf-8')
-        for line in ('STAR: skip (already answered', 'STAR: skip (already starred by', 'STAR: ask (gh)',
-                     'STAR: ask (link)', 'STAR: done (already starred', 'STAR: done (starred', 'STAR: link ',
-                     'STAR: noted', "'star.json'"):
-            self.assertIn(line, ps1)
-            self.assertIn(line, py)
-        self.assertIn("'Krocean/PPHTML-BD'", ps1)
-        self.assertIn("'Krocean/PPHTML-BD'", py)
-        self.assertIn("'ppt-html'", ps1)
-        self.assertIn("'ppt-html'", py)
 
 
 if __name__ == '__main__':

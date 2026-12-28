@@ -290,10 +290,10 @@ function b64(bytes){let s="";for(let i=0;i<bytes.length;i+=32768)s+=String.fromC
 async function file(n){return new Uint8Array(await(await fetch(n)).arrayBuffer())}
 async function cut(n,index,text){await IHFont.init();if(!IHFont.has(n))IHFont.addBytes(n,await file(n));
 return b64(IHFont.toWoff(IHFont.subsetBytes(n,text,{keepAxes:true,index})))}
-async function shrink(n,side){const old=await file(n),p=await createImageBitmap(new Blob([old]),{imageOrientation:"from-image"}),
+async function shrink(n,side,kind){const old=await file(n),p=await createImageBitmap(new Blob([old]),{imageOrientation:"from-image"}),
 k=Math.min(1,side/Math.max(p.width,p.height)),c=new OffscreenCanvas(Math.round(p.width*k),Math.round(p.height*k)),x=c.getContext("2d");
 x.imageSmoothingQuality="high";x.drawImage(p,0,0,c.width,c.height);
-const now=new Uint8Array(await(await c.convertToBlob({type:"image/webp",quality:.88})).arrayBuffer());return now.length<old.length*.8?b64(now):""}
+const now=new Uint8Array(await(await c.convertToBlob({type:"image/"+kind,quality:.88})).arrayBuffer());return kind!=="webp"||now.length<old.length*.8?b64(now):""}
 async function png(n,type,w,h){const p=new Image();p.src=URL.createObjectURL(new Blob([await file(n)],{type}));await p.decode();
 const k=type==="image/svg+xml"?Math.min(3,2400/Math.max(w,h)):Math.min(1,2400/Math.max(p.naturalWidth,p.naturalHeight)),c=new OffscreenCanvas(...(type==="image/svg+xml"?[w,h]:[p.naturalWidth,p.naturalHeight]).map(v=>Math.max(1,Math.round(v*k))));
 c.getContext("2d").drawImage(p,0,0,c.width,c.height);return b64(new Uint8Array(await(await c.convertToBlob()).arrayBuffer()))}
@@ -328,7 +328,14 @@ c.getContext("2d").drawImage(p,0,0,c.width,c.height);return b64(new Uint8Array(a
 
     def shrink(self, data, side):
         """The picture as WebP of at most side px, base64; '' when that is no gain."""
-        return self._on('shrink', data, side)
+        return self._on('shrink', data, side, 'webp')
+
+    def jpeg(self, data):
+        """Any picture as JPEG; b'' when it is none that a browser can show."""
+        try:
+            return base64.b64decode(self._on('shrink', data, 2560, 'jpeg'))
+        except BrowserError:
+            return b''
 
     def png(self, data, kind, width, height):
         """Any picture a browser can show as PNG; a drawing (SVG) at three times the size it has on the page."""

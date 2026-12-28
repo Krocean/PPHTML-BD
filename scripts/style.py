@@ -433,7 +433,7 @@ def preview(file, out, browser, tool, maker):
         page = Page('preview', 1, (0, 0, 960, 540), at)
         page.read()
         page.dress(maker, tool)
-        page.look(browser, {'id': 'preview', 'total': 1, 'slides': []})
+        page.look(browser, {'id': 'preview', 'total': 1, 'slides': []}, tool)
         out.write_bytes(page.still)
 
 

@@ -9,6 +9,7 @@ import glob
 import html
 import re
 import struct
+import subprocess
 import sys
 import threading
 import zlib
@@ -16,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import page_prep
 from browser import BrowserError
+from page_prep import FACE
 
 GENERIC = {'serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace',
            'ui-rounded', 'math', 'emoji', 'fangsong', '-apple-system', 'blinkmacsystemfont'}
@@ -27,7 +29,6 @@ ONE = {'malgun gothic': 'Windows', '맑은 고딕': 'Windows', 'segoe ui': 'Wind
        'monaco': 'Mac', 'sf mono': 'Mac', 'sfmono-regular': 'Mac', 'avenir': 'Mac', 'avenir next': 'Mac'}
 NOT_NAMES = {'inherit', 'initial', 'unset', 'revert', 'revert-layer', 'caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar'}
 RULE = re.compile(r'(?<![\w-])(font-family|fontFamily|font|--[\w-]+)\s*[:=]\s*([^;{}<>]+)')
-FACE = re.compile(r'@font-face\s*\{([^}]*)\}', re.I)
 SIZE = re.compile(r'[\d.]|.*/|(?:xx?-)?(?:small|large)$|medium$|smaller$|larger$', re.I)
 DATA = re.compile(r'data:(text/[\w.+-]+|application/(?:json|xml|[\w.]+\+json|javascript))?[^,"\')\s]{0,80};base64,([A-Za-z0-9+/=]{40,})')
 ALWAYS = ''.join(map(chr, range(32, 127))) + '·•–—‘’“”…₩€°±×÷→←↑↓'
@@ -78,7 +79,7 @@ def names(value, short=False):
                 words = words[sizes[-1] + 1:] if sizes else words[-1:]
             name = ' '.join(words)
         name = name.strip().lower()
-        if 'var(' not in item and re.fullmatch(r'-?[^\W\d_][\w .-]*', name) and name not in NOT_NAMES:
+        if not re.search(r'\b(?:var|url)\(', item) and re.fullmatch(r'-?[^\W\d_][\w .-]*', name) and name not in NOT_NAMES:
             yield name
 
 
@@ -149,15 +150,18 @@ class Fonts:
             try:
                 if self.known is None:
                     self.known = set()
-                    self.tool.allow('localFonts')
-                    self.known = {f.lower() for f in self.tool.run('queryLocalFonts().then(l=>[...new Set(l.map(f=>f.family))])', 120)}
+                    if sys.platform.startswith('linux'):        # the browser takes seconds there
+                        self.known = {f.strip().lower() for f in re.split('[,\n]', subprocess.run(['fc-list', ':', 'family'], capture_output=True, timeout=20).stdout.decode('utf-8', 'replace'))}
+                    else:
+                        self.known = {f.lower() for f in self._ask('f.family')}
                 if family not in self.local:
                     self.local[family] = []
                     if family in self.known:
+                        self.tool.allow('localFonts')
                         for data in set(self.tool.run('(async()=>{const O=[];for(const f of await queryLocalFonts())if(f.family.toLowerCase()===%s)'
                                                       'O.push(b64(new Uint8Array(await(await f.blob()).arrayBuffer())));return O})()' % page_prep.js(family), 120)):
                             add(self.local, base64.b64decode(data), family)
-            except (BrowserError, KeyError, struct.error):
+            except (BrowserError, KeyError, struct.error, OSError, subprocess.SubprocessError):
                 pass
             return [f for f in self.local.get(family, []) if not f['italic']]
 
@@ -166,17 +170,20 @@ class Fonts:
         if sys.platform.startswith('linux'):
             return []
         try:
-            self.tool.allow('localFonts')
-            return self.tool.run('queryLocalFonts().then(l=>[...new Set(l.flatMap(f=>[f.family,f.fullName]))])', 120)
+            return self._ask('f.family,f.fullName')
         except BrowserError:
             return []
+
+    def _ask(self, what):
+        self.tool.allow('localFonts')
+        return self.tool.run(f'queryLocalFonts().then(l=>[...new Set(l.flatMap(f=>[{what}]))])', 120)
 
     def _own(self, doc, text, weights):
         """The @font-face rules of the page: what the pack has goes out, so do cuts and parts that the page does not use; a font
         of the internet comes in, and every font is cut down to the characters of the page."""
         rules = []
         for m in FACE.finditer(doc):
-            rule = {k.lower(): v.strip() for k, v in re.findall(r'([\w-]+)\s*:\s*((?:[^;"\']|"[^"]*"|\'[^\']*\')+)', m[1])}
+            rule = page_prep.declarations(m[1])
             sources = re.findall(r'url\(\s*["\']?([^"\')]+)["\']?\s*\)', rule.get('src', ''))
             weight = [int({'normal': '400', 'bold': '700'}.get(w, w)) for w in re.findall(r'\d+|normal|bold', rule.get('font-weight', '400').lower())][:2] or [400]
             rules.append({'text': m[0], 'src': rule.get('src', ''), 'from': sources, 'web': [s for s in sources if page_prep.is_web(s)], 'weight': (weight[0], weight[-1]),

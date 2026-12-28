@@ -115,7 +115,8 @@ def assign(job, deck, new, way='live'):
         if mark and n not in taken:
             taken[n] = mark[0]
             rows.append((n, mark[1], file_of(mark[0]), '', '', way))
-    for n, old in deck.pages().items():
+    there = deck.pages()
+    for n, old in there.items():
         if n not in taken:      # a live slide of an earlier build: its page stays, with everything around it made anew
             tags = deck.tags(deck.slides[n - 1])
             state = ''.join(tags.get(f'HTMLSTATE{i}', '') for i in range(1, int(tags.get('HTMLSTATE0') or 0) + 1))
@@ -123,6 +124,11 @@ def assign(job, deck, new, way='live'):
     pages = [Page(file.name if file else deck.title(n) or f'slide {n}', n, box, file, doc, state, job.get('settleMs'), way) for n, box, file, doc, state, way in sorted(rows, key=lambda r: r[0])]
     for page in pages:
         page.part = tuple(page.box) != full
+        if page.doc:
+            w, h = (there[page.slide][k] for k in 'wh')
+            if abs(w / h - page.width / page.height) < .02:         # its canvas, also when somebody has made the shape smaller
+                page.width, page.height = w, h
+            page.before = deck.picture(page.slide)
         if page.way not in ('live', 'shapes', 'text'):
             raise ValueError(f'{page.name}: "as" is "live", "shapes" or "text", not "{page.way}"')
     return pages
@@ -166,7 +172,7 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
             if page in fixed and not check:
                 shapes.read(page, browser, about, names)
             if page in live or page.doc and (web or pictures or check):
-                page.look(browser, about)
+                page.look(browser, about, tool)
         for some in (fixed, live):
             titles = {p.slide: p.title or p.name for p in pages}
             about.update(total=len(deck.slides), slides=[{'n': n, 'title': titles.get(n) or deck.title(n)} for n in range(1, len(deck.slides) + 1)])
@@ -183,14 +189,16 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
             bad = bad or not fine
         for page in fixed if not check else ():
             page.notes.append(shapes.write(page, deck, tool))
+    said = {}
     for page in pages:
-        for text in page.errors:
-            say(f'  slide {page.slide} {page.name}: script error: {text}')
-            bad = 1
         if page in live and not check:
             page.mac = page.block(about, (deck.width / PT, deck.height / PT))
-        for text in page.notes:
-            say(f'  slide {page.slide} {page.name}: {text}')
+        bad = bad or int(bool(page.errors))
+        for text in [f'script error: {e}' for e in page.errors] + page.notes:
+            said.setdefault(text, []).append(page)
+    for text, where in said.items():
+        name = where[0].name
+        say(f'  slide {", ".join(str(p.slide) for p in where)}{" " + name if len(where) == 1 and name != f"slide {where[0].slide}" else ""}: {text}')
     if pictures:
         Path(pictures).mkdir(parents=True, exist_ok=True)
         for page in [p for p in pages if p.doc]:

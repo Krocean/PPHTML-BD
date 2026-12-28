@@ -9,7 +9,7 @@ import base64
 import html as entities
 import re
 
-from page_prep import asset, js
+from page_prep import FACE, asset, declarations, js
 
 URL = r'url\(\s*(?:"[^"\\]*(?:\\[\s\S][^"\\]*)*"|' r"'[^'\\]*(?:\\[\s\S][^'\\]*)*')" r'\s*\)|url\([^)]*\)'
 SKIP = r'/\*[\s\S]*?\*/|' + URL + r'|"(?:\\.|[^"\\])*"|' r"'(?:\\.|[^'\\])*'"      # CSS that is no length and no rule
@@ -24,7 +24,6 @@ STYLE_ATTR = re.compile(r'(\sstyle\s*=\s*)(?:"([^"]*)"|\'([^\']*)\')', re.I)
 MEDIA_ATTR = re.compile(r'(<(?:style|link|source)\b[^>]*?\smedia\s*=\s*)(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'>]+))', re.I)
 SHEET = re.compile(r'(@import\s+(?:url\(\s*)?["\']?data:text/css(?:;charset=[\w-]+)?;base64,)([A-Za-z0-9+/=]+)', re.I)
 ATTRIBUTE = re.compile(r'([^\s"\'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+)))?')
-FACE = re.compile(r'@font-face\s*\{((?:[^{}"\']|"[^"]*"|\'[^\']*\')*)\}', re.I)
 # PowerPoint has nailed requestAnimationFrame down in its document: the page calls the clock of block-shim.js by another name
 CLOCK = re.compile(r'''"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(request|cancel)AnimationFrame\b''')
 STAGE = ('<style>/* ppt-html fit stage */' + re.sub(r'\s*\n\s*', '', '''
@@ -120,7 +119,7 @@ def insert_early(doc, snippet):
 def own_faces(css, fonts):
     """Takes the @font-face rules with the font inside out of a style sheet: the block refuses such addresses."""
     def face(m):
-        rule = {k.strip().lower(): v.strip() for k, v in re.findall(r'([\w-]+)\s*:\s*((?:[^;"\']|"[^"]*"|\'[^\']*\')*)', m[1])}
+        rule = declarations(m[1])
         data = re.search(r'data:[^,"\')]*;base64,([A-Za-z0-9+/=]+)', rule.get('src', ''))
         if not data:
             return m[0]

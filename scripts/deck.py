@@ -472,6 +472,13 @@ class Deck:
             return {i: rows[n - 1] for i, n in numbers.items() if 0 < n <= len(rows)}
         return {}
 
+    def picture(self, number):
+        """The picture that an earlier build gave the page of a slide, None without one."""
+        part = self.slides[number - 1]
+        found = [b.getAttributeNS(R, 'embed') for file, _, shape in self.spots(number) if not file for b in shape.getElementsByTagNameNS(A, 'blip')]
+        rel = self.rel(part, found[-1]) if found else None      # the topmost one is the finished look
+        return self.read(self.target(part, rel)) if rel else None
+
     def foreign_macros(self):
         """True when the deck has macros that are not ours."""
         return bool(self.linked(self.main, VBA)) and self.tags(self.main).get('INLINEHTML') != '1'

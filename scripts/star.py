@@ -1,160 +1,90 @@
-"""Ask for a GitHub star once per device, and only with the user's yes. Python 3.9+, no packages.
+"""Asks for a GitHub star once per device, and gives it only after the user's yes. Prints one line for the agent to read.
 
-The twin of star.ps1, for the Mac builder and every device without Windows PowerShell. Both keep the same file.
-  (no option)  Check only, does nothing on GitHub. Prints one line:
-                 STAR: skip (...)   -> do not ask, just do the work
-                 STAR: ask (gh)     -> ask the user; on yes, --yes stars the repo with the user's gh login
-                 STAR: ask (link)   -> ask the user; on yes, --yes opens the repo page for the user to press Star
-  --yes        Run only after the user clearly said yes. Prints STAR: done (...) or STAR: link <address>.
-  --no         Prints STAR: noted. The question is not asked again on this device.
-  --no-open    With --yes and no usable gh: only print the address, do not open the browser.
-The answer is kept in star.json (date and answer only, sent nowhere). Delete that file to be asked again:
-  Windows  %LOCALAPPDATA%/ppt-html/star.json
-  Mac      ~/Library/Application Support/ppt-html/star.json
-  others   $XDG_CONFIG_HOME/ppt-html/star.json (~/.config when that is not set)
-Starring is never a condition for using the skill.
-Exit codes: 0 done (whatever the answer); 1 unexpected error; 2 an option that does not exist.
-"""
+  (no option)  only looks: STAR: skip (...) -> do not ask; STAR: ask (gh) or (link) -> ask the user
+  --yes        after a clear yes: stars with the user's gh login (STAR: done), else opens the page (STAR: link)
+  --no         after a no: this device is not asked again (STAR: noted)
+  --no-open    with --yes: only prints the address
+The answer and its date stay in star.json on this device and are sent nowhere; without the file the question comes again:
+%LOCALAPPDATA%/ppt-html (Windows), ~/Library/Application Support/ppt-html (Mac), ~/.config/ppt-html (others).
+A star is never a condition for using the skill."""
 
 import argparse
 import datetime
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
 import webbrowser
 
-NAME = 'ppt-html'
 REPO = 'Krocean/PPHTML-BD'
+PAGE = f'https://github.com/{REPO}'
 
 
-def mark_path():
+def mark():
     if os.name == 'nt':
-        base = os.environ.get('LOCALAPPDATA') or str(Path.home() / 'AppData' / 'Local')
-        return Path(base) / NAME / 'star.json'
-    if sys.platform == 'darwin':
-        return Path.home() / 'Library' / 'Application Support' / NAME / 'star.json'
-    return Path(os.environ.get('XDG_CONFIG_HOME') or (Path.home() / '.config')) / NAME / 'star.json'
+        base = os.environ.get('LOCALAPPDATA') or Path.home() / 'AppData/Local'
+    elif sys.platform == 'darwin':
+        base = Path.home() / 'Library/Application Support'
+    else:
+        base = os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config'
+    return Path(base) / 'ppt-html' / 'star.json'
 
 
-def read_mark(path):
-    try:
-        mark = json.loads(path.read_text(encoding='utf-8-sig'))
-    except (OSError, ValueError):
-        return None
-    return mark if isinstance(mark, dict) else None
-
-
-def save_mark(path, repo, answer, how):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    mark = {'repo': repo, 'answer': answer, 'how': how, 'date': datetime.date.today().isoformat()}
-    path.write_text(json.dumps(mark, indent=2) + '\n', encoding='utf-8')
+def keep(answer, how=''):
+    mark().parent.mkdir(parents=True, exist_ok=True)
+    mark().write_text(json.dumps({'repo': REPO, 'answer': answer, 'how': how, 'date': f'{datetime.date.today()}'}), encoding='utf-8')
 
 
 def gh(*args):
-    """Run the GitHub CLI. (False, '') when it is missing, fails or does not answer in time."""
-    tool = shutil.which('gh')
-    if not tool:
-        return False, ''
+    """What the GitHub CLI prints; None when it is missing, fails or does not answer in time."""
     try:
-        done = subprocess.run([tool, *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                              stderr=subprocess.DEVNULL, timeout=30)
+        done = subprocess.run([shutil.which('gh') or 'gh', 'api', *args], stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+        return None if done.returncode else done.stdout.decode('utf-8', 'replace').strip()
     except (OSError, subprocess.SubprocessError):
-        return False, ''
-    return done.returncode == 0, done.stdout.decode('utf-8', 'replace').strip()
+        return None
 
 
-def gh_login():
-    """gh is usable when it is installed and logged in to github.com. Returns the login name or ''."""
-    ok, name = gh('api', 'user', '--jq', '.login')
-    return name if ok else ''
-
-
-def starred(repo):
-    return gh('api', f'user/starred/{repo}', '--silent')[0]
-
-
-def open_page(url):
+def show():
     try:
         if sys.platform == 'darwin':
-            done = subprocess.run(['/usr/bin/open', url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                  stderr=subprocess.DEVNULL, timeout=15)
-            return done.returncode == 0
-        return bool(webbrowser.open(url))
+            return not subprocess.run(['/usr/bin/open', PAGE], capture_output=True, timeout=15).returncode
+        return webbrowser.open(PAGE)
     except (OSError, subprocess.SubprocessError, webbrowser.Error):
         return False
 
 
-def say(text):
-    print(text, flush=True)
-
-
-def run(args):
-    if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', args.repo):
-        raise ValueError(f'bad --repo value: {args.repo} (expected owner/name)')
-    if args.yes and args.no:
-        raise ValueError('use --yes or --no, not both')
-    repo, url, mark = args.repo, f'https://github.com/{args.repo}', mark_path()
-
-    if args.no:
-        save_mark(mark, repo, 'no', '')
-        say('STAR: noted (the user said no; this device will not be asked again)')
-        return
-    if args.yes:
-        login, done = gh_login(), False
-        if login:
-            if starred(repo):
-                done = True
-                say(f'STAR: done (already starred {repo} as {login})')
-            elif gh('api', '-X', 'PUT', f'user/starred/{repo}', '--silent')[0] and starred(repo):
-                done = True
-                say(f'STAR: done (starred {repo} as {login})')
-            else:
-                say(f'note: gh could not star {repo} (token without permission?); falling back to the page')
-        if done:
-            save_mark(mark, repo, 'yes', 'gh')
-            return
-        opened = (not args.no_open) and open_page(url)
-        save_mark(mark, repo, 'yes', 'link')
-        if opened:
-            say(f'STAR: link {url} (opened in the browser; the user presses Star at the top right of the page)')
-        else:
-            say(f'STAR: link {url} (give this address to the user; Star is at the top right of the page)')
-        return
-
-    answered = read_mark(mark)
-    if answered and answered.get('answer'):
-        say("STAR: skip (already answered '{}' on {})".format(answered['answer'], answered.get('date', '')))
-        return
-    login = gh_login()
-    if login and starred(repo):
-        save_mark(mark, repo, 'yes', 'already')
-        say(f'STAR: skip (already starred by {login})')
-    elif login:
-        say(f'STAR: ask (gh) - on yes, --yes stars {repo} as {login}')
-    else:
-        say(f'STAR: ask (link) - gh is missing or not logged in; on yes, --yes opens {url}')
-
-
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Ask for a GitHub star once per device, and only with the user's yes.")
-    # the switches of star.ps1 (-Yes, -No, -NoOpen, -Repo) are taken too, so that either spelling works
-    parser.add_argument('--yes', '-Yes', '-yes', action='store_true',
-                        help='the user said yes in chat: star the repository (gh), or open its page')
-    parser.add_argument('--no', '-No', '-no', action='store_true',
-                        help='the user said no (or did not want to answer): remember it, never ask again')
-    parser.add_argument('--no-open', '-NoOpen', '-noopen', action='store_true',
-                        help='with --yes and no usable gh: only print the address, do not open the browser')
-    parser.add_argument('--repo', '-Repo', '-repo', default=REPO, help='owner/name on github.com')
+    parser = argparse.ArgumentParser(prog='pptm.py star', description="Asks for a GitHub star once per device, only with the user's yes.")
+    answer = parser.add_mutually_exclusive_group()
+    answer.add_argument('--yes', action='store_true', help='the user said yes: star the repository with gh, or open its page')
+    answer.add_argument('--no', action='store_true', help='the user said no: do not ask on this device again')
+    parser.add_argument('--no-open', action='store_true', help='with --yes: only print the address')
     args = parser.parse_args(argv)
-    try:
-        run(args)
-    except Exception as error:      # one line for the agent to read, as star.ps1 does
-        say(f'FAILED: {error}')
-        return 1
+    if args.no:
+        keep('no')
+        print('STAR: noted (the user said no; this device will not be asked again)')
+        return 0
+    if not args.yes:
+        try:
+            old = json.loads(mark().read_text(encoding='utf-8-sig'))
+            return print(f"STAR: skip (already answered '{old['answer']}' on {old.get('date', '')})") or 0
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    login = gh('user', '--jq', '.login')
+    has = bool(login) and gh(f'user/starred/{REPO}', '--silent') is not None
+    if not args.yes:
+        if has:
+            keep('yes', 'already')
+        print(f'STAR: skip (already starred by {login})' if has else f'STAR: ask (gh) - on yes, --yes stars {REPO} as {login}' if login
+              else f'STAR: ask (link) - gh is missing or not logged in; on yes, --yes opens {PAGE}')
+    elif has or login and gh('-X', 'PUT', f'user/starred/{REPO}', '--silent') is not None:
+        keep('yes', 'gh')
+        print(f'STAR: done ({"already starred" if has else "starred"} {REPO} as {login})')
+    else:
+        keep('yes', 'link')
+        print(f'STAR: link {PAGE} ' + ('(give this address to the user' if args.no_open or not show() else '(opened in the browser') + '; Star is at the top right of the page)')
     return 0
 
 

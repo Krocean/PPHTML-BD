@@ -11,8 +11,8 @@ import urllib.parse
 from html import escape
 
 from deck import A, ASSETS, NOT_XML, PT, R
-from fonts import BOTH, FACE, ONE, css, packed
-from page_prep import js
+from fonts import BOTH, ONE, css, packed
+from page_prep import FACE, js
 
 SHOTS = {'full': 0, 'page': 1, 'ground': 2, 'peel': 3}         # pictures of the page that pieces are cut out of: PHShapes.bare(n)
 SVG = 'http://schemas.microsoft.com/office/drawing/2016/SVG/main'

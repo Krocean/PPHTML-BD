@@ -20,6 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
+import block  # noqa: E402
 import page_prep  # noqa: E402
 
 PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
@@ -582,6 +583,9 @@ class Pages(unittest.TestCase):
                 self.assertNotIn(mark, bare)
             self.assertIn('window.__ihFiles=', bare)
             self.assertEqual(page_prep.strip_harness(page_prep.finish(bare, HEAD, TAIL)), bare)
+        deck = '<script>window.__ihDeck={"id":"a","slides":[{"title":"};</b>"}]};%s</script>'
+        self.assertEqual(page_prep.strip_harness(f'<p>{deck % ""}{"<b>"}'), '<p><b>')
+        self.assertEqual(page_prep.strip_harness(f'<p>{deck % "window.PAGE=2;"}{"<b>"}'), '<p><script>window.PAGE=2;</script><b>')      # somebody's own
 
     def test_what_names_a_file_and_what_does_not(self):
         doc = self.doc('csscomment')
@@ -611,6 +615,11 @@ class Scripts(unittest.TestCase):
             self.skipTest('Node.js is not installed')
         run = subprocess.run([node, str(ROOT / 'dev' / 'test_module_transform.js')], capture_output=True, check=False)
         self.assertEqual(run.returncode, 0, run.stdout.decode('utf-8', 'replace') + run.stderr.decode('utf-8', 'replace'))
+
+    def test_fonts_inside_a_page_go_into_the_block_as_bytes(self):
+        fonts = []
+        css = block.own_faces('@font-face{font-family:"A";src:url(data:font/woff2;base64,AAAA) format("woff2");font-weight:100 900}p{x:y}@font-face{font-family:B;src:url("data:font/ttf;base64,BBBB")}', fonts)
+        self.assertEqual((css, fonts), ('p{x:y}', [['A', 'AAAA', {'weight': '100 900'}], ['B', 'BBBB', {}]]))
 
     def test_syntax_of_python_3_9_and_the_standard_library_only(self):
         own = {p.stem for p in (ROOT / 'scripts').glob('*.py')}

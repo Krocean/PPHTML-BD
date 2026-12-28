@@ -56,7 +56,7 @@ class Page:
         self.name = normalize('NFC', name)          # a Mac hands over the names of files with their Hangul in pieces
         self.slide, self.box, self.file, self.doc, self.state, self.way = slide, box, file, doc, state, way
         self.width, self.height = round(box[2] * 4 / 3), round(box[3] * 4 / 3)
-        self.settle, self.notes, self.errors, self.title, self.faces = settle, [], [], '', []
+        self.settle, self.notes, self.errors, self.title, self.faces, self.before = settle, [], [], '', [], None
 
     def read(self):
         """The page with everything it uses inside; of a page that is in the deck already, what an earlier build added goes out."""
@@ -69,7 +69,7 @@ class Page:
                 self.notes.append('cannot be had from the internet: ' + ', '.join(page.external[:5]))
             self.notes += heavy(self.doc)
         else:
-            self.doc = page_prep.strip_harness(re.sub(r'<script>window\.__ihDeck=[\s\S]*?</script>', '', self.doc))
+            self.doc = page_prep.strip_harness(self.doc)
         title = re.search(r'<title[^>]*>([\s\S]*?)</title>', self.doc, re.I)
         self.title = normalize('NFC', ' '.join(unescape(title[1]).split())) if title else ''
 
@@ -127,7 +127,7 @@ class Page:
             table = page_prep.file_table(late)
             self.doc = page_prep.insert(page_prep.whole(self.doc), r'<head\b[^>]*>', table.split('</script>')[0] + '</script>' if 'window.__ihFiles=' in self.doc else table)
 
-    def look(self, browser, deck):
+    def look(self, browser, deck, tool):
         """What goes wrong in the page, its first look, its finished look."""
         with self.tab(browser, deck) as tab:
             self.first, start = tab.picture(quality=60), tab.picture()
@@ -135,6 +135,8 @@ class Page:
             self.still = tab.picture()
             if self.still == start:
                 self.first = None
+            if self.before and tab.picture() != self.still:     # it still moves: the picture it had shows it at its best
+                self.still = tool.jpeg(self.before) or self.still
             info = tab.run('__look.info()')
             small = (self.width, self.height, 96 / self.width)         # 192 px wide: the page is shown at two pixels per px
             self.thumb = 'data:image/webp;base64,' + page_prep.b64(tab.picture(45, small, 'webp'))
