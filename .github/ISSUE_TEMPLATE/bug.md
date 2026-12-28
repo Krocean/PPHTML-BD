@@ -8,6 +8,6 @@ title: "[문제] "
 
 **무엇을 기대했나요**
 
-**무엇이 나왔나요** (보고의 ERROR/WARNING 줄, 그림)
+**무엇이 나왔나요** (명령이 적은 줄, 그림)
 
-**환경**: Windows 또는 macOS 버전 / PowerPoint 버전 / 제작 경로 (Windows VBA · `-Portable` · `portable_pptm.py`)
+**환경**: Windows 또는 macOS 버전 / PowerPoint 버전 / `pptm.py --doctor` 결과 (사용자 이름·경로는 지워 주세요)

@@ -187,9 +187,12 @@
   // ---- PowerPoint for Mac has the page in the old mode of the browser (quirks). Two rules of that mode move things, and are
   // undone here. A line that has no text of its box itself, as in <div><b>x</b></div>, is only as high as what is in it: an
   // empty letter with an edge (block.py) gives it the height of its box again. And a height in % in a box without a height
-  // counts from the next one that has one: such a box gets the height it has anyway in other words than "auto", and a
-  // picture, for which that is not enough, its height in pixels.
-  const undo = new Map();
+  // counts from the next one that has one: such a box gets the height it has anyway in other words than "auto". Where that
+  // is not enough, the height becomes one in pixels: for pictures, and up to macOS 15 in a box that a row stretches.
+  const rim = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"], sum = (style, names) => names.reduce((n, k) => n + (parseFloat(style[k]) || 0), 0);
+  const undo = new Map(), kin = new Map(), tall = box => box.offsetHeight - sum(getComputedStyle(box), rim);
+  const grown = new ResizeObserver(list => mend(list.map(x => x.target).filter(box => tall(box) !== kin.get(box)[0]).flatMap(box => [...kin.get(box)[1]].filter(e => e.isConnected))));
+  let older = false;
   const mend = list => {
     const css = getComputedStyle, off = /absolute|fixed/, plan = [], ratios = [], pictures = [];
     const up = e => { do e = e.parentElement; while (e && css(e).display === "contents"); return e; };
@@ -218,36 +221,41 @@
       if (!keys.length) continue;
       let box = up(e);
       while (css(box).display === "inline") box = up(box);
-      const b = css(box), o = css(up(box)), full = /^(normal|stretch)$/.test(b.alignSelf === "auto" ? o.alignItems : b.alignSelf), grid = /grid/.test(o.display), flex = /flex/.test(o.display) && o.flexDirection;
-      if (box === doc.body || String(box.computedStyleMap().get("height")) !== "auto" || off.test(b.position) || !/^(block|inline-block|list-item|flow-root)$/.test(b.display) || full && /^row/.test(flex)) continue;
-      const edge = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"], sum = names => names.reduce((n, k) => n + (parseFloat(b[k]) || 0), 0), border = b.boxSizing === "border-box", ratio = /\d/.test(b.aspectRatio) && b.aspectRatio.match(/[\d.]+/g);
-      if (!box.hasAttribute("data-pphtml-auto") || undo.get(box) === undefined) {
+      const b = css(box), o = css(up(box)), full = /^(normal|stretch)$/.test(b.alignSelf === "auto" ? o.alignItems : b.alignSelf), grid = /grid/.test(o.display), flex = /flex/.test(o.display) && o.flexDirection, row = full && /^row/.test(flex);
+      if (box === doc.body || String(box.computedStyleMap().get("height")) !== "auto" || off.test(b.position) || !/^(block|inline-block|list-item|flow-root)$/.test(b.display) || !older && row) continue;
+      const border = b.boxSizing === "border-box", ratio = /\d/.test(b.aspectRatio) && b.aspectRatio.match(/[\d.]+/g);
+      if (!row && (!box.hasAttribute("data-pphtml-auto") || undo.get(box) === undefined)) {
         plan.push([box, mark, "data-pphtml-auto", ""]);
         if (ratio) ratios.push([box, b, (ratio[1] || 1) / ratio[0]]);
-        else plan.push([box, inline, "--pphtml-tall", grid && full ? `calc(100% - ${sum(["marginTop", "marginBottom", ...border ? [] : edge])}px)` : "fit-content"]);
+        else plan.push([box, inline, "--pphtml-tall", grid && full ? `calc(100% - ${sum(b, ["marginTop", "marginBottom", ...border ? [] : rim])}px)` : "fit-content"]);
         undo.set(box, []);
       }
-      if (!/^(img|video|canvas|svg|object)$/i.test(e.nodeName)) continue;
+      if (!row && !/^(img|video|canvas|svg|object)$/i.test(e.nodeName)) continue;
       keys.forEach(k => plan.push([e, inline, k, k === "max-height" ? "none" : "auto"]));
-      if (ratio || grid && full || flex) pictures.push([e, box, sum(edge), keys.map(k => [k, String(says.get(k))])]);
+      if (ratio || grid && full || flex) pictures.push([e, box, keys.map(k => [k, String(says.get(k))])]);
     }
     const act = ([e, f, ...more]) => undo.set(e, [f(e, ...more), ...undo.get(e) || []]);
     plan.forEach(act);
     ratios.map(([box, b, r]) => [box, inline, "--pphtml-tall", parseFloat(b.width) * r + "px"]).forEach(act);
-    pictures.map(([e, box, edge, keys]) => [e, box.offsetHeight - edge, keys]).forEach(([e, tall, keys]) => keys.forEach(([k, v]) => act([e, inline, k, v.replace(/([\d.]+)%/g, (_, n) => n * tall / 100 + "px")])));
+    pictures.map(([e, box, keys]) => [e, tall(box), keys]).forEach(([e, high, keys]) => keys.forEach(([k, v]) => act([e, inline, k, v.replace(/([\d.]+)%/g, (_, n) => n * high / 100 + "px")])));
+    pictures.forEach(([e, box]) => { kin.set(box, [tall(box), new Set([e, ...(kin.get(box) || [0, []])[1]])]); grown.observe(box); });
+    watch.takeRecords();
   };
+  const all = e => [e, ...e.querySelectorAll("*")].filter(e => !(e instanceof SVGElement) || e instanceof SVGSVGElement);
+  const watch = new MutationObserver(news => {
+    const due = new Set();
+    for (const m of news) {
+      const e = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+      for (const x of [e, ...m.addedNodes]) if (x && x.nodeType === 1 && x.isConnected) (x === e && m.type !== "attributes" ? [e] : all(x)).forEach(x => due.add(x));
+    }
+    mend([...due]);
+  });
   const mending = () => {
     if (doc.compatMode !== "BackCompat") return;
-    const all = e => [e, ...e.querySelectorAll("*")].filter(e => !(e instanceof SVGElement) || e instanceof SVGSVGElement);
-    const watch = new MutationObserver(news => {
-      const due = new Set();
-      for (const m of news) {
-        const e = m.target.nodeType === 1 ? m.target : m.target.parentElement;
-        for (const x of [e, ...m.addedNodes]) if (x && x.nodeType === 1 && x.isConnected) (x === e && m.type !== "attributes" ? [e] : all(x)).forEach(x => due.add(x));
-      }
-      mend([...due]);
-      watch.takeRecords();
-    });
+    const i = (style, more = "") => `<i style="all:unset;display:block;${style}">${more}</i>`, test = root.appendChild(doc.createElement("i"));
+    test.innerHTML = i("position:fixed;display:flex;height:9px", i("padding:1px", i("height:100%")));
+    older = test.querySelector("i i i").offsetHeight > 7;
+    test.remove();
     mend(all(doc.body));
     watch.observe(doc.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open"] });
   };
@@ -262,9 +270,22 @@
   // builder writes __ihRun(attributes, text) for each, and it gets its own element back as soon as the styles are there.
   const scripts = [];
   window.__ihRun = (about, text) => scripts.push([doc.currentScript, about, text]);
+  // The body of the page is not PowerPoint's <body> but lies in an element there (a grid or a flex box on <body> had one item,
+  // "body > .x" none, "height: 100%" no height). A last call at its end tells where: the content comes out, and the empty
+  // element goes behind the page, as large as it was.
+  const unpack = end => {
+    for (let hold = end.parentNode, up; hold !== doc.body && doc.body.contains(hold); hold = up) {
+      up = hold.parentNode;
+      hold.before(...hold.childNodes);
+      hold.style.cssText = "position:fixed;inset:0;visibility:hidden;pointer-events:none";
+      root.appendChild(hold);
+    }
+    end.remove();
+  };
   const begin = left => {
-    const there = doc.readyState === "complete";        // PowerPoint for Windows loads the page as any other
+    const there = doc.readyState === "complete", last = scripts[scripts.length - 1];        // PowerPoint for Windows loads the page as any other
     if (!there || left && getComputedStyle(spot).position !== "fixed") return void setTimeout(begin, 5, left - there);
+    if (last && !last[1]) unpack(scripts.pop()[0]);
     for (const [stub, about, text] of scripts) {
       const s = doc.createElement("script");
       for (const [name, value] of about) s.setAttribute(name, value);

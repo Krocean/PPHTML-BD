@@ -21,4 +21,5 @@ nine() { open_deck "$1"; sleep 9; shot nine-edit; ui show >/dev/null; sleep 6; s
 old() { local i; open_deck "$1"; sleep 6; ui show >/dev/null; sleep 6; for i in 1 2 3 4; do shot full-old-$i; key 124; sleep 4; done; finish; }
 lines() { local line; brew install displayplacer >/dev/null 2>&1; line="$(displayplacer list | grep '^displayplacer ' | tail -1)"; eval "${line/res:1024x768/res:1920x1080}"
   sleep 3; open_deck "$1"; sleep 4; ui show >/dev/null; sleep 6; local i; for i in 1 2 3; do shot full-lines-$i; key 124; sleep 2; done; finish; eval "$line"; }
+wrap() { local i; open_deck "$1"; sleep 8; shot full-wrap-edit; ui show >/dev/null; sleep 6; for i in 1 2 3 4 5 6; do shot full-wrap-$i; key 124; sleep 4; done; finish; }
 speed() { :; }

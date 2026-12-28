@@ -1,14 +1,9 @@
-# What GitHub can check without PowerPoint, on every push and pull request.
-#   test    The Mac/portable builder is plain Python: its tests need neither Windows nor PowerPoint.
-#   static  The Windows side (PowerShell 5.1, C# through Add-Type, the VBA sources) is parsed, compiled and
-#           linted by dev/check-static.ps1. Nothing of it runs.
-# The slide show itself needs a real PowerPoint and is checked by hand (doctor.ps1 -Full).
+# Everything that can be checked without PowerPoint, on every push and pull request. The show itself is checked by hand:
+# dev/show.ps1 on Windows.
 #
-# A macOS job that ends "cancelled" with "The job was not acquired by Runner of type hosted" never started:
-# GitHub had no Apple-silicon runner free for it within its waiting time. That is not a failed test. Run the
-# failed jobs again (gh run rerun <run id> --failed). One of the two macOS jobs runs on an Intel runner so
-# that they do not both wait for the same kind of runner, and a newer push cancels the run of an older one.
-name: Python tests
+# A macOS job that ends "cancelled" with "The job was not acquired by Runner of type hosted" never started: GitHub had no
+# free runner in time. That is not a failed test: run the failed jobs again.
+name: Tests
 
 on:
   push:
@@ -28,16 +23,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # What a Mac has out of the box: /usr/bin/python3 (3.9) from the command line tools.
-          - { os: macos-latest, python: system }
-          # An Intel Mac.
+          - { os: macos-latest, python: system }       # /usr/bin/python3: 3.9, what a Mac has out of the box
           - { os: macos-15-intel, python: "3.13" }
           - { os: ubuntu-latest, python: "3.13" }
-          # A Western code page: Korean names must not break the console output.
-          - { os: windows-latest, python: "3.13" }
+          - { os: windows-latest, python: "3.13" }     # line ends CRLF and a western code page, as on a PC
     runs-on: ${{ matrix.os }}
-    # The five suites take about a minute. This limit counts from the start of the job, not the wait for a runner.
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -47,25 +38,7 @@ jobs:
       - name: Tests
         shell: bash
         run: |
-          py=python
-          if [ "${{ matrix.python }}" = system ]; then py=/usr/bin/python3; fi
-          "$py" --version
-          "$py" -B dev/test_native_slides.py -v
-          "$py" -B dev/test_portable_pptm.py -v
-          "$py" -B dev/test_upgrade_pptm.py -v
-          "$py" -B dev/test_docs.py -v
-          "$py" -B dev/test_star.py -v
-          # the page preparation: the Mac builder's on every system, the Windows builder's (compiled by
-          # Windows PowerShell) and the comparison of the two on Windows only
-          "$py" -B dev/test_html_prep.py -v
-
-  static:
-    if: ${{ !contains(github.event.head_commit.message, '(wip)') }}
-    # A Windows checkout has CRLF line ends, as most Windows users get them; the macOS and Linux jobs above read LF.
-    runs-on: windows-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-      - name: Static check of the Windows side
-        shell: cmd
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File dev\check-static.ps1
+          py=python; [ "${{ matrix.python }}" = system ] && py=/usr/bin/python3
+          "$py" --version; bad=0
+          for suite in docs star prep show deck; do "$py" -B dev/test_$suite.py -v || bad=1; done
+          exit $bad

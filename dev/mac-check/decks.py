@@ -63,7 +63,7 @@ addEventListener("load", () => document.fonts.ready.then(() => {{ for (const p o
     for i in range(1, len(pages) + 1):      # as the slide show puts them on the screen
         screen = Image.new('RGB', (1024, 768)); screen.paste(Image.open(out / f'page-{i:02}.jpg').convert('RGB').resize((1024, 576), Image.LANCZOS), (0, 96)); screen.save(out.parent / f'full-browser-{i}.jpg', quality=95)
 
-def old():
+def old_page():
     """Boxes that the old mode of PowerPoint's document would move; each says how high it is. The page looks the same in a browser."""
     img = "<img class='in' alt='' src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2230%22%3E%3Crect width=%2240%22 height=%2230%22 fill=%22%2336c%22/%3E%3C/svg%3E'>"
     cell, into = "<div class='x'><div class='in'></div></div>", lambda c, more='': f"<div class='x {c}' style='{more}'><div class='in'></div></div>"
@@ -75,7 +75,43 @@ def old():
 .w{background:#dde;height:200px;padding:6px;position:relative}.x{background:#9cf;padding:10px}.in{height:100%;background:#36c}.mn{height:auto;min-height:80%}.row{display:flex}.col{display:flex;flex-direction:column}.g{display:grid}.f1{flex:1}.ce{align-items:center}.bl{display:block}small{font-size:10px;line-height:1}
 .w::after{content:attr(title);position:absolute;right:4px;bottom:2px;font:700 18px/22px 'Noto Sans KR';color:#c00}</style></head><body>""" + ''.join(f'<div class="w {c}">{x}</div>' for c, x in boxes) + """<script>
 addEventListener('load',()=>setInterval(()=>{for(const w of document.querySelectorAll('.w'))w.title=[...w.querySelectorAll('.x,.in')].map(e=>Math.round(e.offsetHeight)).join(' / ')},300))</script></body></html>""", encoding='utf-8')
-    build('old', [page, *(T / f'{n}.html' for n in 'process team features'.split())])
+    return page
+
+def old():
+    build('old', [old_page(), *(T / f'{n}.html' for n in 'process team features'.split())])
+
+def wrap():
+    """PowerPoint puts the body of a page into an element of its own. What is that element, and which way of dealing with it does the show stand?"""
+    import block
+    plain, park = block.asset, 'root.appendChild(hold);'
+    def lab(name):
+        text = plain(name)
+        if name == 'block-shim.js':
+            assert text.count(park) == 1 and text.count('hold.before(...hold.childNodes);') == 1
+            text = text.replace(park, 'if(root.dataset.way==="remove")hold.remove();else ' + park)
+            text = text.replace('hold.before(...hold.childNodes);', 'if(root.dataset.way==="contents"){hold.style.display="contents";continue}if(root.dataset.way==="stay")continue;hold.before(...hold.childNodes);')
+            text = text.replace('const unpack = end => {', """const unpack = end => { window.labChain = []; for (let e = end.parentNode; e && e.nodeType === 1; e = e.parentNode) { const c = getComputedStyle(e);
+labChain.push(e.nodeName + (e.id && "#" + e.id) + [...e.attributes].filter(a => a.name !== "id" && !/^data-(way|pphtml)/.test(a.name)).map(a => "[" + a.name + "=" + a.value.slice(0, 50) + "]").join("") + " " + [c.display, c.position, c.width, c.height, c.overflow].join(" ") + " | " + [...e.children].map(x => x.nodeName + (x.id && "#" + x.id)).join(" ").slice(0, 90)); }""", 1)
+            assert 'labChain' in text
+        return text
+    block.asset = lab
+    old_page()
+    places = (out / 'places.html').read_text(encoding='utf-8')
+    note = """<pre id="log" style="position:fixed;left:16px;top:648px;width:1250px;height:72px;margin:0;overflow:hidden;font:9px/10px monospace;white-space:pre;color:#111;z-index:9"></pre><script>{const L=[],o=document.getElementById("log"),
+say=t=>{L.push(t);o.textContent=L.join("\\n")};(window.labChain||["no chain"]).forEach(say);say(["text-wrap:pretty","animation-timeline:scroll()","anchor-name:--a","text-box-trim:trim-both","width:stretch","width:fit-content","corner-shape:squircle","field-sizing:content","interpolate-size:allow-keywords"].map(x=>x.split(":")[0]+" "+(CSS.supports(...x.split(":"))?1:0)).join(", "));
+const size=n=>L.push(n+" "+visualViewport.width.toFixed(1)+"x"+visualViewport.height.toFixed(1)+" root "+document.documentElement.offsetWidth+"x"+document.documentElement.offsetHeight+" "+document.visibilityState)&&(o.textContent=L.slice(0,4).join("\\n")+"\\n"+L.slice(4).join(" ; "));
+size("script");for(const t of [300,1000,3000])setTimeout(size,t,t);for(const e of["pptshow","resize"])addEventListener(e,()=>size(e))}</script>"""
+    files = []
+    for way in 'park', 'remove', 'contents', 'stay':
+        files.append(out / f'w-{way}.html')
+        files[-1].write_text(places.replace('<html>', f'<html data-way="{way}">').replace('</body>', note.replace('\\\\n', '\\n') + '</body>'), encoding='utf-8')
+    free = """<!doctype html><html data-way="park"><head><meta charset="utf-8"><title>free</title><style>*{box-sizing:border-box;margin:0}html,body{height:100%}body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:linear-gradient(#eef,#fff);font:20px/1.5 "Noto Sans KR"}
+body>h1{font-size:60px}body>p:last-of-type{color:#c00}.row{display:flex;gap:16px}.card{width:200px;padding:16px;background:#fff;border:1px solid #ccd}.card>div{height:100%;background:#dfe}</style></head><body><h1>Free page</h1><p>first line</p><div class="row"><div class="card"><div>a<br>b<br>c</div></div><div class="card"><div>one</div></div></div><p>last line</p></body></html>"""
+    full = """<!doctype html><html data-way="park"><head><meta charset="utf-8"><title>full</title><style>html,body{height:100%;margin:0}.slide{height:100%;display:grid;place-items:center;background:#123;color:#fff}.slide>div{height:50%;width:50%;background:#456;display:flex;align-items:center;justify-content:center}</style></head><body><div class="slide"><div>center</div></div></body></html>"""
+    for name, text in ('w-free', free), ('w-full', full):
+        files.append(out / f'{name}.html'); files[-1].write_text(text, encoding='utf-8')
+    build('wrap', files)
+    block.asset = plain
 
 def lines():
     """Where PowerPoint puts a line of text: sizes across, line heights down; the red mark on the left is where the baseline should be."""

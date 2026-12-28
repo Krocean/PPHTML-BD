@@ -153,5 +153,7 @@ if __name__ == '__main__':
         same = made() == read(PROJECT.read_bytes())
         print('the project is what the sources say' if same else 'the sources have changed: python3 dev/vba.py')
         sys.exit(not same)
+    if sys.argv[1:]:
+        sys.exit(__doc__)
     PROJECT.write_bytes(write(made()))
     print(f'{PROJECT}: {PROJECT.stat().st_size} bytes')

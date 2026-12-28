@@ -152,7 +152,7 @@ def document(doc, width, height, points, slide, deck, faces=(), state=''):
         if name in ('html', 'body'):
             own.setdefault(name, attributes(text))
         return text
-    doc = TOKEN.sub(token, doc)
+    doc = TOKEN.sub(token, doc) + '<script>__ihRun()</script>'        # where the body ends (block-shim.js)
 
     start = asset('block-shim.js').replace('__BLOCK__', js({'deck': deck, 'width': points, 'slide': slide, 'fonts': fonts}))
     stage = asset('block-stage.js').replace('__SIZE__', f'{width},{height}').replace('__OWN__', js(own))
