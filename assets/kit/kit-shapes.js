@@ -1,6 +1,6 @@
 /* ppt-html design kit - the page reader. Describes the page as the browser has laid it out - every box, text,
-   picture and table with its place, colours and fonts - as a list of elements that the host draws as ordinary
-   PowerPoint shapes (scripts\html2shapes.ps1; references\shapes.md has the format of the list).
+   picture and table with its place, colours and fonts - as a list of elements that are drawn as ordinary
+   PowerPoint shapes (scripts/shapes.py; references/shapes.md has the format of the list).
 
    The builder reads the page with it by itself; a page needs this file only to turn itself into shapes during
    the slide show (load it after kit.js):
@@ -11,7 +11,7 @@
    What PowerPoint has a shape for becomes a shape: a box with a colour or a straight gradient, a border, round
    corners, a shadow; text with its fonts, sizes, colours and line breaks; pictures; lines; tables. What it has
    none for (a round gradient, a background picture, blur, glass, a filter, a canvas, a video) is cut out of
-   the browser's own picture of the page when the host has one (html2shapes.ps1 does), so it looks the same;
+   the browser's own picture of the page when there is one (shapes.py takes them), so it looks the same;
    the text on top of it stays text.
 
    It runs in the modern engine (Edge WebView2) and in current browsers. Written without new syntax, so that
@@ -28,7 +28,7 @@
   var REPLACED = { img: 1, canvas: 1, video: 1, iframe: 1, object: 1, embed: 1, input: 1, textarea: 1, select: 1, button: 1, progress: 1, meter: 1, audio: 1, br: 1, hr: 1 };
   var NOPSEUDO = { img: 1, canvas: 1, video: 1, iframe: 1, object: 1, embed: 1, input: 1, textarea: 1, select: 1, br: 1, hr: 1, progress: 1, meter: 1, audio: 1, svg: 1 };
   var W = 0, H = 0, opts = {}, pics = {}, notes = null, c2d = null, installed = null, bodyBgUsed = false, styleMemo = null;
-  var colorMemo = {}, sigMemo = {}, fontMemo = {}, metricMemo = {}, hasMemo = {}, cjkOther;
+  var colorMemo = {}, sigMemo = {}, fontMemo = {}, metricMemo = {}, hasMemo = {}, other;
 
   /* ---------------------------------------------------------------- small helpers */
   function R(v) { return Math.round(v * 100) / 100; }
@@ -96,7 +96,7 @@
   /* ---------------------------------------------------------------- fonts */
   var GENERIC = { "serif": 1, "sans-serif": 1, "monospace": 1, "cursive": 1, "fantasy": 1, "system-ui": 1, "ui-sans-serif": 1, "ui-serif": 1, "ui-monospace": 1, "ui-rounded": 1, "-apple-system": 1, "blinkmacsystemfont": 1, "emoji": 1, "math": 1, "fangsong": 1 };
   var CAND = ["Arial", "Malgun Gothic", "Segoe UI", "Times New Roman", "Batang", "Gulim", "Dotum", "Consolas", "Courier New", "Georgia", "Verdana", "Tahoma", "Calibri", "Cambria", "Gungsuh", "Microsoft YaHei", "Yu Gothic", "Meiryo", "MS Gothic", "SimSun", "Trebuchet MS", "Impact"];
-  var HAN = "\ud55c";
+  var HAN = "\ud55c", KOREAN = ["Malgun Gothic", "Batang", "Gulim", "Dotum", "Gungsuh", "Apple SD Gothic Neo", "AppleMyungjo", "AppleGothic", "Nanum Myeongjo", "NanumGothic", "UnBatang", "MS Gothic", "SimSun"];
   function families(list) {
     var p = splitTop(list || ""), i, out = [];
     for (i = 0; i < p.length; i++) { p[i] = p[i].replace(/^["']|["']$/g, ""); if (p[i]) { out.push(p[i]); } }
@@ -112,20 +112,18 @@
     v = sigMemo[key] = h + ":" + Math.round(c.measureText(sample).width * 10);
     return v;
   }
-  /* does the font itself draw the sample (and not a font that stands in for it)? */
+  /* Does the font itself draw the sample (and not a font that stands in for it)? Then it does not matter which one
+     would come after it. For Korean that needs a font that draws otherwise than the one the system falls back to. */
   function has(name, cjk) {
-    var key = name + (cjk ? "|k" : "|l"), v = hasMemo[key], q = '"' + name.replace(/"/g, "") + '"', i, o;
+    var key = name + (cjk ? "|k" : "|l"), v = hasMemo[key], q = '"' + name.replace(/"/g, "") + '"', list;
     if (v !== undefined) { return v; }
-    if (cjk) {
-      if (cjkOther === undefined) {
-        cjkOther = "";
-        o = ["Batang", "Gulim", "Dotum", "Gungsuh", "MS Gothic", "SimSun"];
-        for (i = 0; i < o.length; i++) { if (sig('"' + o[i] + '"', HAN) !== sig('"Malgun Gothic"', HAN)) { cjkOther = o[i]; break; } }
-      }
-      v = cjkOther ? sig(q + ',"Malgun Gothic"', HAN) === sig(q + ',"' + cjkOther + '"', HAN) : false;
-    } else {
-      v = sig(q + ',"Times New Roman"', "Rg") === sig(q + ',"Courier New"', "Rg");
+    if (cjk && other === undefined) {
+      list = KOREAN.slice();
+      document.fonts.forEach(function (f) { list.push(f.family.replace(/^["']|["']$/g, "")); });
+      other = list.filter(function (n) { return sig('"' + n + '"', HAN) !== sig('"ph-none"', HAN); })[0] || "";
     }
+    v = cjk ? !!other && sig(q, HAN) === sig(q + ',"' + other + '"', HAN) && (name === other || sig(q, HAN) !== sig('"ph-none"', HAN) || KOREAN.indexOf(name) >= 0 || sig(q + ',"' + other + '"', HAN) !== sig('"' + other + '"', HAN))
+      : sig(q + ",serif", "Rg") === sig(q + ",monospace", "Rg");
     hasMemo[key] = v;
     return v;
   }
@@ -133,7 +131,7 @@
   function generic(name, cjk) {
     var sample = cjk ? HAN : "Rg", want = sig(name, sample), i;
     for (i = 0; i < CAND.length; i++) { if (has(CAND[i], cjk) && sig('"' + CAND[i] + '"', sample) === want) { return CAND[i]; } }
-    return cjk ? "Malgun Gothic" : "Arial";
+    return cjk ? (/serif$/.test(name) && !/sans/.test(name) ? "Batang" : "Malgun Gothic") : /mono/.test(name) ? "Courier New" : /serif$/.test(name) && !/sans/.test(name) ? "Times New Roman" : "Arial";
   }
   function onPc(name) { return !installed || !!installed[name.toLowerCase()]; }
   /* PowerPoint knows "bold" and nothing else; the other weights of a family are fonts of their own there

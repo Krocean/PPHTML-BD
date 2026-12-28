@@ -373,9 +373,11 @@ class Block(unittest.TestCase):
             m.key('Space')
             self.assertEqual(m.run(kept), '[true]')
             self.assertEqual(m.still(), place)
-        for name in ('Space', 'ArrowRight', 'ArrowLeft', 'PageDown', 'Enter'):
+        for name, focus in (('ArrowRight', True), ('ArrowLeft', True), ('PageDown', True), ('Space', False), ('Enter', False)):
+            m.click(500, 300)
             m.key(name)
             self.assertEqual(m.run(kept), '[false]', name)              # not used by the page: PowerPoint gets it
+            self.assertEqual(m.run('document.hasFocus()'), focus, name) # and the keyboard with the keys that turn the slide
         self.assertEqual(m.run('document.querySelectorAll("[data-pphtml-tip]").length'), 0)
         m.run('pptHtml.next()')                                         # a button of the page cannot turn the slide: it says what can
         self.assertEqual(m.run('document.querySelectorAll("[data-pphtml-tip]").length'), 1)

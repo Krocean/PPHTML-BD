@@ -40,6 +40,7 @@ html[data-pphtml-scroll] body::-webkit-scrollbar{display:none}
 :where(dialog[data-pphtml-modal]){position:fixed;inset-block:0;max-width:calc(100% - 6px - 2em);max-height:calc(100% - 6px - 2em);overflow:auto}
 dialog[data-pphtml-modal]{z-index:2147483647!important}
 :where([data-pphtml-backdrop]){background:rgba(0,0,0,.1)}
+[data-pphtml-spot]{position:fixed!important;left:-60px;top:0;width:10px;height:4px;visibility:hidden;pointer-events:none}
 [data-pphtml-backdrop]{position:fixed!important;inset:0!important;display:block!important;margin:0!important;padding:0!important;border:0!important;z-index:2147483646!important}
 ''') + '</style>')
 
@@ -136,18 +137,21 @@ def document(doc, width, height, points, slide, deck, faces=(), state=''):
 
     def token(m):
         if m[1]:
-            inside = canvas.css(own_faces(m[3], fonts)) if m[2].lower() == 'style' else CLOCK.sub(lambda c: c[1] + 'IhFrame' if c[1] else c[0], m[3]) if m[2].lower() == 'script' else m[3]
-            return canvas.tag(m[1]) + inside + m[4]
+            kind = m[2].lower()
+            if kind == 'script':        # block-shim.js runs it when the styles are there, with its attributes
+                about = attributes(m[1])
+                text = CLOCK.sub(lambda c: c[1] + 'IhFrame' if c[1] else c[0], m[3]) if re.search(r'^$|javascript|ecmascript|^module$', dict(about).get('type', ''), re.I) else m[3]
+                return f'<script>__ihRun({js(about)},{js(text)})</script>'
+            return canvas.tag(m[1]) + (canvas.css(own_faces(m[3], fonts)) if kind == 'style' else m[3]) + m[4]
         if not m[5]:
             return m[0]
         text, name = canvas.tag(m[0]), m[5].lower()
         if name in ('html', 'body'):
             own.setdefault(name, attributes(text))
         return text
-    aware = bool(re.search(r'pptshow|pptHtmlOnShow', doc))
     doc = TOKEN.sub(token, doc)
 
-    start = asset('block-shim.js').replace('__BLOCK__', js({'deck': deck, 'width': points, 'slide': slide, 'aware': aware, 'fonts': fonts}))
+    start = asset('block-shim.js').replace('__BLOCK__', js({'deck': deck, 'width': points, 'slide': slide, 'fonts': fonts}))
     stage = asset('block-stage.js').replace('__SIZE__', f'{width},{height}').replace('__OWN__', js(own))
     head = STAGE.replace('%W', str(width)).replace('%H', str(height)) + '<script>/* ppt-html fit stage */' + stage + '</script>'
     saved = f'window.__ihState={js(state)};' if state else ''

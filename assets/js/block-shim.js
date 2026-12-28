@@ -1,9 +1,9 @@
 /* The start of a page in a content block of PowerPoint: what the Windows host does for a page is done here by the page
    itself. All of it was measured in PowerPoint for Mac 16.115 (references/mac-powerpoint.md).
-   B: { deck (id, n, total), width (of the area) and slide (width, height), in points, aware (the page listens to pptshow), fonts } */
+   B: { deck (id, n, total), width (of the area) and slide (width, height), in points, fonts } */
 (B => {
   if (window.pptHtml) return;
-  const doc = document, native = window.requestAnimationFrame.bind(window), hidden = () => doc.visibilityState === "hidden";
+  const doc = document, root = doc.documentElement, native = window.requestAnimationFrame.bind(window), hidden = () => doc.visibilityState === "hidden";
   const office = !!(window.chrome && chrome.webview) && /\.resources\.office\.net$/i.test(location.hostname);
   const wide = Object.getOwnPropertyDescriptor(window, "innerWidth") || Object.getOwnPropertyDescriptor(Window.prototype, "innerWidth");
   const width = () => { const w = wide.get.call(window), v = window.visualViewport; return v && Math.abs(v.scale - 1) < .001 && Math.abs(v.width - w) < 1.5 ? v.width : w; };
@@ -29,11 +29,8 @@
     return !office && Math.abs((B.width * z + 2) / zoom - width()) < .15 ? 1 / zoom : 0;
   };
   const inShow = () => office ? outerWidth >= .8 * screen.width || outerHeight >= .8 * screen.height : Math.abs(width() - B.width) > .3 || ahead && !started;
-  // Before the first layout of its document WebKit there has no style sheet applied: a script that reads a colour at once got black.
-  const styles = window.getComputedStyle;
-  window.getComputedStyle = (...a) => { if (!started) doc.documentElement.offsetWidth; return styles.apply(window, a); };
   const live = () => state === "show" || state === "edit" && !asleep;
-  const sheet = text => (doc.head || doc.documentElement).appendChild(Object.assign(doc.createElement("style"), { textContent: "*,*::before,*::after{" + text + "!important}" }));
+  const sheet = text => (doc.head || root).appendChild(Object.assign(doc.createElement("style"), { textContent: "*,*::before,*::after{" + text + "!important}" }));
   let hold = null;
   const rest = () => {
     hold = hold || sheet("animation-play-state:paused");
@@ -58,8 +55,9 @@
   // every one, so an element out of sight changes its width each time. Should that ever stop, the slow way goes on.
   // PowerPoint has nailed down the function of that name in its document: the scripts of the page call this one instead
   // (scripts/block.py and __ihCode write the other name into them).
-  let list = new Map(), id = 1e6, last = 0, even = 0, step = 16.7, spot = null, seen = 0, next = 0, beating = false;
-  const port = new MessageChannel();
+  let list = new Map(), id = 1e6, last = 0, even = 0, step = 16.7, watched = false, seen = 0, next = 0, beating = false;
+  const port = new MessageChannel(), spot = root.appendChild(doc.createElement("i"));
+  spot.setAttribute("data-pphtml-spot", "");
   window.__ihCode = text => text.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(request|cancel)AnimationFrame\b/g, (all, kind) => kind ? kind + "IhFrame" : all);
   window.requestIhFrame = f => { list.set(++id, f); if (list.size === 1) run(); return id; };
   window.cancelIhFrame = n => { if (!list.delete(n)) cancelAnimationFrame(n); };
@@ -83,19 +81,14 @@
     if (!beating) { beating = true; native(() => { beating = false; if (office || performance.now() - last > 60) serve(); run(); }); }
   };
   port.port1.onmessage = () => {
-    if (!spot) {
-      spot = doc.createElement("i");
-      spot.style.cssText = "position:fixed;left:-60px;top:0;width:10px;height:4px;visibility:hidden;pointer-events:none";
-      doc.documentElement.appendChild(spot);
-      new ResizeObserver(() => { seen = next; serve(); run(); }).observe(spot);
-    }
+    if (!watched) { watched = true; new ResizeObserver(() => { seen = next; serve(); run(); }).observe(spot); }
     next = seen ^ 1;                    // always another width than the one that was seen last
     spot.style.width = 10 + next + "px";
   };
 
   // a page without a background is white, as in a browser; what lies under the block is not to shine through
   const bare = e => { const s = getComputedStyle(e); return s.backgroundImage === "none" && /^transparent$|, 0\)$/.test(s.backgroundColor); };
-  const paper = () => { if (doc.body && bare(doc.documentElement) && bare(doc.body)) doc.documentElement.style.backgroundColor = "#fff"; };
+  const paper = () => { if (doc.body && bare(root) && bare(doc.body)) root.style.backgroundColor = "#fff"; };
   const fire = (hook, name) => { try { if (typeof window[hook] === "function") window[hook](); } catch (e) { console.error(e); } window.dispatchEvent(new Event(name)); };
   const nap = () => {
     clearTimeout(idle);
@@ -109,7 +102,7 @@
     asleep = false;
     quiet(() => {
       if (state !== to) return;
-      if (again) { const off = sheet("animation:none"); doc.documentElement.getBoundingClientRect(); off.remove(); }     // the entrance once more, for the audience
+      if (again) { const off = sheet("animation:none"); root.getBoundingClientRect(); off.remove(); }     // the entrance once more, for the audience
       wake();
       loaded();
       paper();
@@ -137,7 +130,7 @@
   // comes any more. The page's own handlers of the two are called once: at once when the page has a pptshow handler for
   // what the audience is to see, otherwise when its slide comes up.
   const late = doc.readyState === "complete", early = window.onload, wait = [], add = EventTarget.prototype.addEventListener, drop = EventTarget.prototype.removeEventListener;
-  let done = !late, doneAt = 0;
+  let done = !late, doneAt = 0, aware = false;
   const call = ([target, type, f]) => {
     const e = new Event(type);
     Object.defineProperty(e, "target", { value: target }); Object.defineProperty(e, "currentTarget", { value: target });
@@ -154,13 +147,14 @@
     target.addEventListener = (type, f, how) => {
       add.call(target, type, f, how);
       if (!f) return;
+      if (type === "pptshow") aware = true;
       if (late && (type === "DOMContentLoaded" || type === "load" && target === window)) { if (!done) wait.push([target, type, f]); else if (Date.now() - doneAt < 2000) setTimeout(call, 0, [target, type, f]); }
       if (type === "pptshow" && target === window && started && live()) setTimeout(call, 0, [target, type, f]);
     };
     target.removeEventListener = (type, f, how) => { drop.call(target, type, f, how); const i = wait.findIndex(x => x[0] === target && x[1] === type && x[2] === f); if (i >= 0) wait.splice(i, 1); };
   }
   let onShow = window.pptHtmlOnShow;
-  Object.defineProperty(window, "pptHtmlOnShow", { configurable: true, get: () => onShow, set: f => { onShow = f; if (started && live() && typeof f === "function") setTimeout(f, 0); } });
+  Object.defineProperty(window, "pptHtmlOnShow", { configurable: true, get: () => onShow, set: f => { onShow = f; aware = true; if (started && live() && typeof f === "function") setTimeout(f, 0); } });
 
   // ---- what a page may call
   let state0 = null, tipBox = null, tipTime = 0;
@@ -173,7 +167,7 @@
       tipBox.setAttribute("data-pphtml-tip", "");
       tipBox.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;padding:10px 18px;border-radius:10px;background:rgba(17,24,39,.92);color:#fff;font:600 17px/1.35 -apple-system,system-ui,sans-serif;text-align:center;pointer-events:none;transition:opacity .25s;opacity:0";
       tipBox.innerHTML = "스페이스바나 → 키로 넘기세요<br><span style=\"font-weight:500;font-size:14px;opacity:.8\">Press Space or → to change slides</span>";
-      doc.documentElement.appendChild(tipBox);
+      root.appendChild(tipBox);
     }
     tipBox.style.opacity = 1;
     clearTimeout(tipTime);
@@ -195,11 +189,26 @@
   add.call(doc, "visibilitychange", look);
   add.call(window, "resize", look);
   if (office) setInterval(look, 500);
-  // after the page's own scripts
-  setTimeout(() => {
-    ihKeys(window.pptHtml, () => false, false);
-    if (B.aware) loaded();
+  // ---- The scripts of the page. PowerPoint writes each one in as a plain script without its attributes (a module, a block of
+  // data, a shader became one too) and runs it before any style of the page counts: colours were black, sizes wrong. So the
+  // builder writes __ihRun(attributes, text) for each, and it gets its own element back as soon as the styles are there.
+  const scripts = [];
+  window.__ihRun = (about, text) => scripts.push([doc.currentScript, about, text]);
+  const begin = left => {
+    if (left && getComputedStyle(spot).position !== "fixed") return void setTimeout(begin, 5, left - 1);
+    for (const [stub, about, text] of scripts) {
+      const s = doc.createElement("script");
+      for (const [name, value] of about) s.setAttribute(name, value);
+      s.async = false;
+      s.textContent = text;
+      if (stub) stub.replaceWith(s); else doc.body.appendChild(s);
+    }
+    // What the page does not use goes on to PowerPoint, which turns the slide for Space and Enter. The keyboard goes with
+    // them: a page that still has it when its slide leaves keeps the arrow keys from everybody.
+    ihKeys(window.pptHtml, key => { if (/^key(13|32)$/.test(key)) parent.focus(); return false; }, false);
+    if (aware) loaded();
     paper();
     look();
-  }, 0);
+  };
+  setTimeout(begin, 0, 300);
 })(__BLOCK__);
