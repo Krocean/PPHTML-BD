@@ -230,8 +230,8 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
     if web:
         native = len(pages) < len(deck.slides) or any(tuple(page.box) != (0, 0, deck.width / PT, deck.height / PT) for page in pages)
         page = out.with_suffix('.html')
-        left = viewer.write(page, deck, about, pages, viewer.pictures(out, slides) if native else {})
-        say(f'{page}\nfor browsers, {page.stat().st_size / 1048576:.1f} MB' + (f'. {left} slides without a page are not in it: export them from PowerPoint as PNG and name that folder with --slides' if left else ''))
+        left = viewer.write(page, Deck(out), about, pages, viewer.pictures(out, slides) if native else {})
+        say(f'{page}\nfor browsers, {page.stat().st_size / 1048576:.1f} MB' + (f'. Not in it, for want of a page: slide {", ".join(map(str, left))}. Export the slides from PowerPoint as PNG and name that folder with --slides' if left else ''))
     return out, 0
 
 

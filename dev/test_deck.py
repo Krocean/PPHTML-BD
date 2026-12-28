@@ -28,7 +28,7 @@ import new                              # noqa: E402
 import pptm                             # noqa: E402
 import style                            # noqa: E402
 import vba                              # noqa: E402
-from deck import A, PT, VBA, Deck          # noqa: E402
+from deck import A, PT, R, VBA, Deck          # noqa: E402
 
 PAGE = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>{0}</title><style>body{{margin:0;background:#123456;color:#fff}}</style></head><body><h1 id="h">{0}</h1><script>window.n="{0}"</script></body></html>'
 MARKER = '<p:sp><p:nvSpPr><p:cNvPr id="{id}" name="here"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="1270000" y="635000"/><a:ext cx="6350000" cy="3810000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:p><a:r><a:t>{text}</a:t></a:r></a:p></p:txBody></p:sp>'
@@ -303,11 +303,20 @@ class Decks(unittest.TestCase):
         shots.mkdir()
         for n in (1, 2):
             (shots / f'Slide{n}.png').write_bytes(b'\x89PNG' + bytes([n]))
-        out = self.build(base, web=True, slides=shots).with_suffix('.html')
-        text = out.read_text(encoding='utf-8')
-        found = json.JSONDecoder().raw_decode(text[text.index('{"size"'):])[0]['slides']
-        self.assertEqual([('image' in s, 'page' in s) for s in found], [(True, False), (True, True)])
+        deck = Deck(base)
+        about = '<p:notes xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:nvSpPr><p:nvPr><p:ph type="body"/></p:nvPr></p:nvSpPr><p:txBody><a:p><a:r><a:t>what to say</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:notes>'
+        deck.link(deck.slides[0], R + '/notesSlide', deck.put('ppt/notesSlides/notesSlide1.xml', about.encode(), 'application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml'))
+        base = deck.save(self.folder / 'two.pptx')
+
+        def slides(**more):
+            text = self.build(base, web=True, **more).with_suffix('.html').read_text(encoding='utf-8')
+            return json.JSONDecoder().raw_decode(text[text.index('{"size"'):])[0]['slides']
+        found = slides(slides=shots)
+        self.assertEqual([('image' in s, 'page' in s, s['notes']) for s in found], [(True, False, 'what to say'), (True, True, '')])
         self.assertIn('own 1', found[0]['text'])
+        if sys.platform != 'win32':     # there PowerPoint is asked for the slides
+            self.assertEqual([s['n'] for s in slides()], [2])
+            self.assertIn('for want of a page: slide 1.', self.said)
 
 
 if __name__ == '__main__':

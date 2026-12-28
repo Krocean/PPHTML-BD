@@ -29,9 +29,10 @@ KEYS = {'Space': (32, ' '), 'ArrowRight': (39, ''), 'ArrowLeft': (37, ''), 'Arro
 TALL = '<style>body{margin:0}section{height:720px}</style><section>1</section><section>2</section><section>3</section>'
 
 
-# PowerPoint for Mac around a content block: the page is written into a document that is there already, each script made anew; the
-# block has no size at first and is hidden; its fonts have no address; every second picture until somebody clicks. ppt.edit() and
-# ppt.show() give it the sizes measured for the editing view and for the show on this screen; #slide is the slide.
+# PowerPoint for Mac around a content block: the page is written into a document that is there already, its body into an element of
+# that one, each script made anew and run before a style counts; the block has no size at first and is hidden; its fonts have no
+# address; every second picture until somebody clicks. ppt.edit() and ppt.show() give it the sizes measured for the editing view
+# and for the show on this screen; #slide is the slide.
 MAC = '''<!DOCTYPE html><style>body{margin:0;overflow:hidden;background:#000}#slide{position:absolute;left:0;top:0;width:1024px;height:576px}
 iframe{position:absolute;border:0;width:0;height:0;transform-origin:0 0}</style><div id="slide"></div><iframe id="f" src="block"></iframe><script>
 const ppt={put(w,h,z,at,vis){const f=document.getElementById("f");f.style.cssText=`width:${w}px;height:${h}px;transform:scale(${z});left:${at}px;top:${at}px`;
@@ -44,7 +45,8 @@ Object.defineProperty(window,"requestAnimationFrame",{value:f=>state==="hidden"?
 window.vis=v=>{if(v!==state){state=v;document.dispatchEvent(new Event("visibilitychange"));if(v==="visible")waiting.splice(0).forEach(f=>requestAnimationFrame(f))}};
 for(const e of["pptshow","ppthide"])addEventListener(e,()=>log.push(e));addEventListener("error",e=>log.push(e.message));
 addEventListener("load",()=>setTimeout(()=>{const page=new DOMParser().parseFromString(PAGE,"text/html"),copy=n=>document.importNode(n,true),hold=document.createElement("div");
-hold.id="container";document.body.append(hold);document.head.append(...[...page.head.childNodes].map(copy));hold.append(...[...page.body.childNodes].map(copy));
+hold.id="container";document.body.append(hold);document.head.append(...[...page.head.childNodes].map(copy));
+for(const e of document.querySelectorAll("head style"))if(!e.media&&!e.textContent.startsWith(".parent")){e.media="not all";setTimeout(()=>e.removeAttribute("media"),40)}hold.append(...[...page.body.childNodes].map(copy));
 [...page.scripts].forEach((n,i)=>{const s=document.createElement("script");s.id="dynamic-script-"+i;s.textContent=n.textContent;document.body.append(s)});window.written=true}))})()</script></body></html>'''
 
 SILENCE = 'data:audio/wav;base64,' + base64.b64encode(struct.pack('<4sI8sIHHIIHH4sI', b'RIFF', 8036, b'WAVEfmt ', 16, 1, 1, 8000, 8000, 1, 8, b'data', 8000) + b'\x80' * 8000).decode()

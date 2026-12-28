@@ -32,11 +32,12 @@ def pictures(deck, folder=None):
 
 
 def write(out, deck, about, pages, shots):
-    """pages: [Page]; shots: what pictures() gives. Returns how many slides had to be left out."""
-    k, slides, full, pages = 96 / 72, [], (0, 0, deck.width / PT, deck.height / PT), {page.slide: page for page in pages}
+    """pages: [Page]; shots: what pictures() gives. Returns the numbers of the slides that had to be left out."""
+    k, slides, left, full, pages = 96 / 72, [], [], (0, 0, deck.width / PT, deck.height / PT), {page.slide: page for page in pages}
     for n in range(1, len(deck.slides) + 1):
         page, shot = pages.get(n), shots.get(n)
         if not page and not shot:
+            left.append(n)
             continue
         slide = {'n': n, 'title': about['slides'][n - 1]['title'], 'hidden': deck.hidden(n), 'text': deck.text(n), 'notes': deck.notes(n),
                  'links': [{'at': [round(v * k / PT, 1) for v in place], 'href': href, 'slide': to} for place, href, to in deck.links(n)]}
@@ -48,4 +49,4 @@ def write(out, deck, about, pages, shots):
         slides.append(slide)
     text = (ASSETS / 'viewer.html').read_text(encoding='utf-8').replace('__TITLE__', escape(out.stem))
     out.write_bytes(text.replace('/*__DECK__*/null', js({'size': [round(v * k) for v in full[2:]], 'slides': slides})).encode('utf-8'))
-    return len(deck.slides) - len(slides)
+    return left
