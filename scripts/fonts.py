@@ -141,7 +141,7 @@ class Fonts:
     def __init__(self, tool):
         self.tool, self.lock, self.local, self.known = tool, threading.Lock(), {}, None
 
-    def _installed(self, family):
+    def installed(self, family):
         """The faces of a family installed on this computer (Chrome and Edge can hand their files out)."""
         with self.lock:
             try:
@@ -218,7 +218,7 @@ class Fonts:
                     if not chosen.keys() & set(stack):
                         one.add(name)
                     break
-                faces = packed().get(name) or self._installed(name)
+                faces = packed().get(name) or self.installed(name)
                 if not faces:
                     unknown.add(name)
                     continue

@@ -16,18 +16,19 @@
     doc.fonts.add(font); font.load().catch(() => {});
   } catch (e) { console.error("font " + family + ": " + e); }
 
-  // ---- Where the block is. "wait": loaded, not seen yet. "show": the slide fills the screen. "edit": in the editing view the
-  // page plays its entrance too, and rests when nobody has touched it for some seconds. "gone": its slide has left.
-  // In a show that fills the screen the block is as wide as its area there and a pixel more on each side, in units of
-  // PowerPoint's zoom, of which two digits count. PowerPoint for Windows tells it by the window. The page of the next slide
-  // is loaded unseen during a show, and sees a screen without menu bar and dock.
+  // ---- Where the block is. "wait": loaded, not seen yet. "show": the audience sees it. "edit": in the editing view the page
+  // plays its entrance too, and rests when nobody has touched it for some seconds. "gone": its slide has left.
+  // In the editing view a block is as wide as its area in points, to the pixel; every other width is a show (on any display, in
+  // a window too). In a show that fills the screen it is a pixel larger than its area on each side, in units of PowerPoint's
+  // zoom, of which two digits count. PowerPoint for Windows tells it by the window. The page of the next slide is loaded
+  // unseen during a show, and sees a screen without menu bar and dock.
   let state = "wait", asleep = false, started = false, idle = 0, held = [];
   const ahead = hidden() && !screen.availTop && screen.availHeight === screen.height;
   const edge = window.__pphtmlEdge = () => {
     const z = Math.min(screen.width / B.slide[0], screen.height / B.slide[1]), zoom = Math.floor(z * 100 + 1e-6) / 100;
     return !office && Math.abs((B.width * z + 2) / zoom - width()) < .15 ? 1 / zoom : 0;
   };
-  const inShow = () => office ? outerWidth >= .8 * screen.width || outerHeight >= .8 * screen.height : edge() > 0 || ahead && !started;
+  const inShow = () => office ? outerWidth >= .8 * screen.width || outerHeight >= .8 * screen.height : Math.abs(width() - B.width) > .3 || ahead && !started;
   // Before the first layout of its document WebKit there has no style sheet applied: a script that reads a colour at once got black.
   const styles = window.getComputedStyle;
   window.getComputedStyle = (...a) => { if (!started) doc.documentElement.offsetWidth; return styles.apply(window, a); };

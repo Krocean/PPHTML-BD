@@ -1,7 +1,7 @@
 # 디자인: {{NAME}}
 
 > 출처: {{SOURCE}} · 만든 날: {{DATE}}
-> `get-style.ps1` 이 잰 값으로 쓴 **초안**입니다. 레퍼런스 그림({{REFS}})과 미리보기(`preview.png`)를 나란히 보고 고쳐 쓰세요.
+> `style.py` 가 잰 값으로 쓴 **초안**입니다. 레퍼런스 그림({{REFS}})과 미리보기(`preview.png`)를 나란히 보고 고쳐 쓰세요.
 > 이 파일은 덱을 만드는 동안 지켜야 할 약속입니다. 페이지를 쓸 때마다 다시 읽습니다.
 
 ## 1. 한 줄 인상
@@ -29,16 +29,16 @@
 
 | 역할 | 글꼴 | 굵기 | 크기 (1280 × 720 캔버스) |
 |---|---|---|---|
-| 큰 제목 | {{DISPLAY_FONT}} | {{DISPLAY_WEIGHT}} | {{DISPLAY_SIZE}} |
-| 본문 | {{BODY_FONT}} | 400 / 강조 {{STRONG_WEIGHT}} | {{BODY_SIZE}} |
+| 큰 제목 | {{DISPLAY}} | {{DISPLAY_WEIGHT}} | {{DISPLAY_SIZE}} |
+| 본문 | {{BODY}} | 400 / 강조 {{STRONG_WEIGHT}} | {{BODY_SIZE}} |
 
-- 제목 자간: {{TRACKING}} · 작은 머리말: {{LABEL_CASE}}
+- 제목 자간: {{DISPLAY_TRACKING}} · 작은 머리말: {{LABEL_CASE}}
 - 레퍼런스에서 잰 글꼴: {{M_FONTS}} · 크기: {{M_SIZES}}
 - 글꼴 바꿈: {{FONT_NOTES}}
 
 ## 4. 모양
 
-- 모서리: 카드 {{RADIUS}} · 단추 {{BUTTON_RADIUS}}
+- 모서리: 카드 {{RADIUS}} · 단추 {{RADIUS_BTN}}
 - 카드의 경계: {{SHADOW}}
 - 단추: {{BUTTON}}
 - 레퍼런스에서 잰 값: 모서리 {{M_RADIUS}} · 그림자 {{M_SHADOW}} · 테두리 {{M_BORDER}}
@@ -52,7 +52,7 @@
 ## 6. 이 덱에서 쓰는 법
 
 - 테마 파일: `kit/{{THEME_FILE}}` (위 값이 들어 있다. 페이지는 색·글꼴·모서리를 직접 쓰지 않고 `var(--ph-...)` 로 가져다 쓴다.)
-- 값을 고치려면: `new-theme.ps1 -From style.json -Accent "#..." ...` 로 다시 만들거나 테마 파일을 직접 고친다.
+- 값을 고치려면: `python3 scripts/style.py <이 폴더> --set accent=#...` 로 다시 만들거나 테마 파일을 직접 고친다.
 - 페이지는 템플릿에 맞추지 않는다. 이 문서의 색·글자·모양·배치를 지키면서 내용에 맞는 화면을 새로 짠다.
 
 ## 7. 하지 말 것

@@ -17,8 +17,8 @@ const due=new Set(),T=window.setTimeout,C=window.clearTimeout,R=window.requestAn
 window.setTimeout=(f,ms,...a)=>{const id=T(()=>{due.delete(id);typeof f==="function"?f(...a):(0,eval)(f)},ms);if(!(ms>4000))due.add(id);return id};
 window.clearTimeout=id=>{due.delete(id);C(id)};
 const until=(ok,ms)=>new Promise(r=>{const t0=performance.now();(function f(){const t=performance.now()-t0;if(ok(t)||t>ms)r(Math.round(t));else T(f,30)})()});
-window.__look={ready:()=>until(()=>said.includes("ready"),4000).then(()=>new Promise(r=>R(()=>R(r)))),
-settle(ms,whole){host.hear&&host.hear({data:"show"});let last=performance.now();
+window.__look={show:()=>host.hear&&host.hear({data:"show"}),ready:()=>until(()=>said.includes("ready"),4000).then(()=>new Promise(r=>R(()=>R(r)))),
+settle(ms,whole){__look.show();let last=performance.now();
 new MutationObserver(()=>last=performance.now()).observe(document,{subtree:true,childList:true,attributes:true,characterData:true});
 const drawn=whole||!!document.querySelector("canvas,video,iframe"),moving=()=>document.getAnimations().some(a=>a.playState==="running"&&a.effect.getComputedTiming().endTime<1e5);
 return until(t=>moving()?false:t>=ms||t>300&&!drawn&&!due.size&&performance.now()-last>200,Math.max(ms,5000))

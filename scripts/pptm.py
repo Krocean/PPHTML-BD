@@ -7,8 +7,9 @@
   python3 pptm.py talk.pptm                    a deck of an earlier version: made anew, as one file
   python3 pptm.py job.json                     pages with slide numbers and places (references/job-file.md)
 
---web writes a version for browsers next to it (of a presentation without pages: only that), --check only looks at the
-pages, --pictures DIR keeps a picture of each. Needs Python 3.9 or newer and Chrome or Edge.
+--web writes a version for browsers next to it (of a presentation without pages: only that). --check only looks at the
+pages, --smooth also measures how smoothly they move, --pictures DIR keeps a picture of each. --doctor tells what this
+computer can do. Needs Python 3.9 or newer and Chrome or Edge.
 """
 
 import argparse
@@ -23,6 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check as test                                # noqa: E402
 from browser import Browser, BrowserError, Tool     # noqa: E402
 from deck import ASSETS, PT, Deck                   # noqa: E402
 from fonts import Fonts                             # noqa: E402
@@ -117,7 +119,7 @@ def assign(job, deck, new):
     return [Page(file.name if file else deck.title(n) or f'slide {n}', n, box, file, doc, state, settle) for n, box, file, doc, state in sorted(rows, key=lambda r: r[0])]
 
 
-def build(job, check=False, web=False, pictures=None, say=print):
+def build(job, check=False, web=False, pictures=None, smooth=False, say=print):
     """Builds the deck of a job and returns its path (None for a check); exit code in the second place."""
     began, new = time.time(), not job.get('deck')
     if job['unknown']:
@@ -153,7 +155,11 @@ def build(job, check=False, web=False, pictures=None, say=print):
             page.dress(maker, tool)
             page.look(browser, about)
         list(pool.map(work, pages))
-    bad = 0
+        bad = 0
+        for page in pages if smooth else ():        # one after the other: each has the computer to itself
+            text, fine = test.smooth(page, browser, about)
+            page.notes.append(text)
+            bad = bad or not fine
     for page in pages:
         for text in page.errors:
             say(f'  slide {page.slide} {page.name}: script error: {text}')
@@ -168,8 +174,8 @@ def build(job, check=False, web=False, pictures=None, say=print):
             Path(pictures, f'page-{page.slide:02}.jpg').write_bytes(page.still)
         say(f'pictures: {Path(pictures).resolve()}')
     if check:
-        say(f'{len(pages)} pages looked at in {time.time() - began:.1f} s: ' + ('errors, see above' if bad else 'fine'))
-        return None, bad
+        say(f'{len(pages)} pages looked at in {time.time() - began:.1f} s: ' + ('see above' if bad else 'fine'))
+        return None, int(bad)
     if len(about['slides']) <= 40:
         for page in pages:
             about['slides'][page.slide - 1]['thumb'] = page.thumb
@@ -191,19 +197,28 @@ def build(job, check=False, web=False, pictures=None, say=print):
 
 def main(args=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('files', nargs='+', metavar='FILE', help='pages, folders, a presentation, a job file')
+    parser.add_argument('files', nargs='*', metavar='FILE', help='pages, folders, a presentation, a job file')
     parser.add_argument('-o', '--out', help='the .pptm to write')
     parser.add_argument('--check', action='store_true', help='only look at the pages and tell what is wrong')
+    parser.add_argument('--smooth', action='store_true', help='like --check, and measure how smoothly the pages move on a 4K screen (about 7 s a page)')
+    parser.add_argument('--doctor', action='store_true', help='tell what this computer can do')
     parser.add_argument('--web', action='store_true', help='also write a version for browsers')
     parser.add_argument('--pictures', metavar='DIR', help='keep a picture of each page, as it looks when its entrance is over')
     args = parser.parse_args(args)
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    if args.doctor:
+        rows = test.computer()
+        print('\n'.join(('ok    ' if fine else 'note  ' if fine is None else 'NO    ') + text for fine, text in rows))
+        return int(any(fine is False for fine, _ in rows))
+    if not args.files:
+        parser.print_help()
+        return 2
     try:
         job = read_job(args.files)
         if args.out:
             job['out'] = Path(args.out).resolve()
-        return build(job, args.check, args.web or job.get('web'), args.pictures)[1]
+        return build(job, args.check or args.smooth, args.web or job.get('web'), args.pictures, args.smooth)[1]
     except (ValueError, OSError, BrowserError) as error:
         print(f'error: {error}', file=sys.stderr)
         return 1
