@@ -1,12 +1,15 @@
 """The page in a slide show: keys, wheel, first and last moment. A page is built as for a deck and driven in Chrome or Edge with
-real key events. In place of PowerPoint for Windows stands a host that writes down what it is told.
+real key events. In place of PowerPoint for Windows stands a host that writes down what it is told; in place of PowerPoint for
+Mac a page that treats a content block as that does (measured, references/mac-powerpoint.md); the version for browsers is itself.
 
   python3 dev/test_show.py -v"""
 
 import base64
 import json
+import shutil
 import struct
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -14,7 +17,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 sys.dont_write_bytecode = True
+import block                            # noqa: E402
 import page_prep                        # noqa: E402
+import pptm                             # noqa: E402
 from browser import ORIGIN, Browser     # noqa: E402
 from pages import Page                  # noqa: E402
 
@@ -22,6 +27,25 @@ HOST = '''window.said=[];window.chrome={webview:{postMessage:m=>said.push(String
 KEYS = {'Space': (32, ' '), 'ArrowRight': (39, ''), 'ArrowLeft': (37, ''), 'ArrowDown': (40, ''), 'ArrowUp': (38, ''), 'PageDown': (34, ''), 'PageUp': (33, ''),
         'Home': (36, ''), 'End': (35, ''), 'Enter': (13, '\r'), 'Escape': (27, ''), 'Tab': (9, ''), 'KeyA': (65, 'a')}
 TALL = '<style>body{margin:0}section{height:720px}</style><section>1</section><section>2</section><section>3</section>'
+
+
+# PowerPoint for Mac around a content block: the page is written into a document that is there already, each script made anew; the
+# block has no size at first and is hidden; its fonts have no address; every second picture until somebody clicks. ppt.edit() and
+# ppt.show() give it the sizes measured for the editing view and for the show on this screen; #slide is the slide.
+MAC = '''<!DOCTYPE html><style>body{margin:0;overflow:hidden;background:#000}#slide{position:absolute;left:0;top:0;width:1024px;height:576px}
+iframe{position:absolute;border:0;width:0;height:0;transform-origin:0 0}</style><div id="slide"></div><iframe id="f" src="block"></iframe><script>
+const ppt={put(w,h,z,at,vis){const f=document.getElementById("f");f.style.cssText=`width:${w}px;height:${h}px;transform:scale(${z});left:${at}px;top:${at}px`;
+f.contentWindow.vis(vis)},edit(){ppt.put(960,540,1,0,"visible")},show(){ppt.put(1026/1.06,578/1.06,1.06,-1,"visible")},leave(){ppt.put(1026/1.06,578/1.06,1.06,-1,"hidden")}}</script>'''
+BLOCK = '''<html class="html-style"><head><style>.parent-iframe-html-style{}.html-style{width:min-content;height:fit-content}.no-body-styles{display:block;width:fit-content}</style></head>
+<body class="no-body-styles"><script>window.log=[];let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
+for(const[k,o,v]of[["visibilityState",document,()=>state],["hidden",document,()=>state==="hidden"],["width",screen,()=>1024],["height",screen,()=>768],["availTop",screen,()=>25],["availHeight",screen,()=>673]])Object.defineProperty(o,k,{get:v});
+Object.defineProperty(window,"requestAnimationFrame",{value:f=>state==="hidden"?waiting.push(f):slow?raf(()=>raf(f)):raf(f)});
+window.vis=v=>{if(v!==state){state=v;document.dispatchEvent(new Event("visibilitychange"));if(v==="visible")waiting.splice(0).forEach(f=>requestAnimationFrame(f))}};
+for(const e of["pptshow","ppthide"])addEventListener(e,()=>log.push(e));addEventListener("error",e=>log.push(e.message));
+addEventListener("load",()=>setTimeout(()=>{const page=new DOMParser().parseFromString(PAGE,"text/html"),add=(to,n)=>{
+if(n.nodeName==="SCRIPT"){const s=document.createElement("script");s.textContent=n.textContent;return to.append(s)}const c=document.importNode(n,false);to.append(c);for(const k of n.childNodes)add(c,k)};
+for(const k of["head","body"])for(const n of[...page[k].childNodes])add(document[k],n);window.written=true}))</script></body></html>'''
+POLICY = {'Content-Security-Policy': "default-src 'self' 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src 'none'; img-src data: blob:; media-src data: blob:; style-src 'unsafe-inline' data: blob:"}
 
 
 SILENCE = 'data:audio/wav;base64,' + base64.b64encode(struct.pack('<4sI8sIHHIIHH4sI', b'RIFF', 8036, b'WAVEfmt ', 16, 1, 1, 8000, 8000, 1, 8, b'data', 8000) + b'\x80' * 8000).decode()
@@ -33,23 +57,12 @@ def document(body):
     return page.live({'id': 'test', 'total': 3, 'slides': []})
 
 
-class Show:
-    """One page in the show."""
-
-    def __init__(self, browser, body, host=HOST, shown=True):
-        data = document(body).encode()
-        self.tab = browser.tab(lambda url, _: ('text/html; charset=utf-8', data) if url == ORIGIN else None)
-        self.tab.size(1280, 720, 1)
-        if host:
-            self.tab.call('Page.addScriptToEvaluateOnNewDocument', {'source': host})
-        self.tab.open()
-        if shown:
-            self.run('hear("show")')
-        self.wait('said.includes("ready")')
-        self.run('said.length=0')
+class Driven:
+    """What a test does with a page: tab is where it is, inside the window its code runs in."""
+    inside = 'window'
 
     def run(self, code):
-        return self.tab.run(code)
+        return self.tab.run(code if self.inside == 'window' else f'{self.inside}.eval({json.dumps(code)})')
 
     def wait(self, code, seconds=3):
         end = time.time() + seconds
@@ -64,11 +77,38 @@ class Show:
         self.tab.call('Input.dispatchKeyEvent', {**info, 'type': 'keyDown' if text else 'rawKeyDown', **({'text': text} if text else {})})
         self.tab.call('Input.dispatchKeyEvent', {**info, 'type': 'keyUp'})
         time.sleep(.05)
-        return self.said()
 
     def click(self, x, y):
         for kind in ('mousePressed', 'mouseReleased'):
             self.tab.call('Input.dispatchMouseEvent', {'type': kind, 'x': x, 'y': y, 'button': 'left', 'clickCount': 1})
+
+    def still(self, code='scrollY'):
+        """Waits until a smooth scroll has come to its end; the place."""
+        last = None
+        while last != (now := self.run(f'Math.round({code})')):
+            last = now
+            time.sleep(.12)
+        return now
+
+
+class Show(Driven):
+    """One page in the show."""
+
+    def __init__(self, browser, body, host=HOST, shown=True):
+        data = document(body).encode()
+        self.tab = browser.tab(lambda url, _: ('text/html; charset=utf-8', data) if url == ORIGIN else None)
+        self.tab.size(1280, 720, 1)
+        if host:
+            self.tab.call('Page.addScriptToEvaluateOnNewDocument', {'source': host})
+        self.tab.open()
+        if shown:
+            self.run('hear("show")')
+        self.wait('said.includes("ready")')
+        self.run('said.length=0')
+
+    def key(self, name, shift=False):
+        super().key(name, shift)
+        return self.said()
 
     def wheel(self, dy, x=600, y=300):
         self.tab.call('Input.dispatchMouseEvent', {'type': 'mouseWheel', 'x': x, 'y': y, 'deltaX': 0, 'deltaY': dy})
@@ -79,13 +119,42 @@ class Show:
         """What the host was told since the last time, without its heartbeat."""
         return [c for c in json.loads(self.run('JSON.stringify(said.splice(0))')) if c.split()[0] not in ('tick', 'vp', 'ready')]
 
-    def still(self):
-        """Waits until a smooth scroll has come to its end; the place."""
-        last = None
-        while last != (now := self.run('Math.round(scrollY)')):
-            last = now
-            time.sleep(.12)
-        return now
+
+class Mac(Driven):
+    """One page in the content block of PowerPoint for Mac."""
+    inside = 'f.contentWindow'
+
+    def __init__(self, browser, body, box=960, faces=()):
+        doc = block.document('<!DOCTYPE html>\n' + page_prep.whole(body), 1280, 720, box, (960, 540), {'id': 'test', 'n': 1, 'total': 3}, faces)
+        frame = BLOCK.replace('PAGE', page_prep.js(doc))
+        self.tab = browser.tab(lambda url, _: ('text/html; charset=utf-8', {ORIGIN: MAC, ORIGIN + 'block': frame}[url].encode()) if url in (ORIGIN, ORIGIN + 'block') else None)
+        self.tab.size(1024, 576, 1)
+        self.tab.open()
+        self.wait('window.written')
+
+    def ppt(self, what, seconds=.3):
+        self.tab.run(f'ppt.{what}()')
+        time.sleep(seconds)
+
+
+class Web(Driven):
+    """The version for browsers, as the command makes it from a folder."""
+
+    def __init__(self, browser, pages):
+        self.folder = Path(tempfile.mkdtemp())
+        for name, body in pages.items():
+            (self.folder / name).write_text(body, encoding='utf-8')
+        self.told = []
+        out, self.bad = pptm.build(pptm.read_job([str(self.folder)]), web=True, say=self.told.append)
+        data = out.with_suffix('.html').read_bytes()
+        shutil.rmtree(self.folder)
+        self.tab = browser.tab(lambda url, _: ('text/html; charset=utf-8', data) if url == ORIGIN else None)
+        self.tab.size(1280, 764, 1)
+        self.tab.open()
+
+    def at(self, slide):
+        """Waits until this slide is shown and its page has heard so."""
+        self.wait(f'count.textContent==="{slide} / 3"&&[...document.querySelectorAll("iframe")].some(f=>f.style.visibility==="visible"&&f.contentWindow.n==={slide}&&f.contentWindow.on)')
 
 
 class Keys(unittest.TestCase):
@@ -233,6 +302,125 @@ class Keys(unittest.TestCase):
         self.assertEqual(s.said(), ['save\n%EA%B0%80%20%EB%82%98'])
         s.run('pptHtml.gotoSlide(3)')
         self.assertEqual(s.said(), ['goto3'])
+
+
+class Block(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.browser = Browser()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+
+    def mac(self, body, **more):
+        mac = Mac(self.browser, body, **more)
+        self.addCleanup(mac.tab.close)
+        return mac
+
+    def test_the_slide_is_filled_and_measured_in_its_own_pixels(self):
+        m = self.mac('<style>body{margin:0;background:#fff}i{position:fixed;width:100vw;height:100vh;left:0;top:0;box-sizing:border-box;border:20px solid #f00}</style><i></i>'
+                     '<script>addEventListener("pointerdown",e=>window.at=[e.clientX,e.clientY].map(Math.round))</script>')
+        for state, width, height in (('edit', 960, 540), ('show', 1024, 576)):
+            m.ppt(state)
+            box = m.tab.run('(()=>{const f=document.getElementById("f"),k=new DOMMatrix(getComputedStyle(f).transform).a,b=f.getBoundingClientRect(),m=new DOMMatrix(f.contentWindow.getComputedStyle(f.contentDocument.documentElement).transform);'
+                            'return[b.left+m.e*k,b.top+m.f*k,1280*m.a*k,720*m.a*k]})()')
+            self.assertLess(max(abs(a - b) for a, b in zip(box, (0, 0, width, height))), .2, f'{state} {box}')
+            self.assertEqual(m.run('[innerWidth,innerHeight,document.querySelector("i").getBoundingClientRect().width].map(Math.round).join()'), '1280,720,1280')
+            m.click(width * .75, height / 2)
+            self.assertEqual(m.run('at.join()'), '960,360', state)
+
+    def test_sixty_pictures_a_second_before_a_click(self):
+        m = self.mac('<script>window.n=0;let id=0;(function f(){n++;id=requestAnimationFrame(f)})();window.slow=0;(function f(){slow++;window["requestAnimationFrame"](f)})();window.stop=()=>cancelAnimationFrame(id)</script>')
+        m.ppt('show', .5)
+        count = 'new Promise(r=>{const a=n,b=slow;setTimeout(()=>r([n-a,slow-b]),1000)})'
+        page, native = m.run(count)
+        self.assertGreater(page, 50)
+        self.assertLess(native, 40)
+        m.run('stop()')
+        self.assertLess(m.run(count)[0], 2)
+
+    def test_life_of_a_page(self):
+        m = self.mac('<style>@keyframes a{to{opacity:.5}}p{animation:a 99s}</style><p>x</p><script>log.push(getComputedStyle(document.querySelector("p")).animationPlayState);'
+                     'document.addEventListener("DOMContentLoaded",()=>log.push("ready"));addEventListener("load",()=>log.push("load"))</script>')
+        state = 'getComputedStyle(document.querySelector("p")).animationPlayState'
+        time.sleep(.3)
+        self.assertEqual(m.run('log.join()'), 'paused')
+        m.ppt('show')
+        self.assertEqual([m.run('log.splice(0).join()'), m.run(state)], ['paused,ready,load,pptshow', 'running'])
+        m.ppt('leave')
+        self.assertEqual([m.run('log.splice(0).join()'), m.run(state)], ['ppthide', 'paused'])
+        m.ppt('show')
+        self.assertEqual([m.run('log.splice(0).join()'), m.run(state)], ['pptshow', 'running'])
+
+    def test_the_editing_view_shows_the_finished_page_and_rests(self):
+        m = self.mac('<style>@keyframes a{from{opacity:0}}p{animation:a .3s}b{animation:a 1s infinite}</style><p>x</p><b>y</b>')
+        m.ppt('edit', .8)
+        self.assertEqual(m.run('getComputedStyle(document.querySelector("p")).opacity'), '1')
+        running = 'document.getAnimations().filter(a=>a.playState==="running").length'
+        self.assertGreater(m.run(running), 0)
+        m.wait(running + '===0', 7)
+        m.ppt('show')                                                   # its entrance plays anew for the audience
+        self.assertEqual(m.run('log.join()'), 'pptshow,pptshow')
+        self.assertGreater(m.run(running), 0)
+
+    def test_keys_go_on_to_powerpoint(self):
+        m = self.mac(TALL + '<script>addEventListener("keydown",e=>setTimeout(()=>(window.kept=window.kept||[]).push(e.defaultPrevented)))</script>')
+        m.ppt('show')
+        m.click(500, 300)
+        kept = 'JSON.stringify((window.kept||[]).splice(0))'
+        for place in (630, 1260, 1440):
+            m.key('Space')
+            self.assertEqual(m.run(kept), '[true]')
+            self.assertEqual(m.still(), place)
+        for name in ('Space', 'ArrowRight', 'ArrowLeft', 'PageDown', 'Enter'):
+            m.key(name)
+            self.assertEqual(m.run(kept), '[false]', name)              # not used by the page: PowerPoint gets it
+        self.assertEqual(m.run('document.querySelectorAll("[data-pphtml-tip]").length'), 0)
+        m.run('pptHtml.next()')                                         # a button of the page cannot turn the slide: it says what can
+        self.assertEqual(m.run('document.querySelectorAll("[data-pphtml-tip]").length'), 1)
+
+    def test_nothing_is_refused(self):
+        page = page_prep.prepare(ROOT / 'assets' / 'templates' / 'kpi.html')
+        m = self.mac(page.doc)
+        m.ppt('show', 1.5)
+        self.assertEqual(m.run('log.join()'), 'pptshow')
+        self.assertEqual(m.run('getComputedStyle(document.querySelector(".ph-colbar")).backgroundColor'), 'rgb(47, 107, 255)')
+
+
+class Browsers(unittest.TestCase):
+    def test_the_web_version(self):
+        browser = Browser()
+        self.addCleanup(browser.close)
+        mark = '<script>window.on=false;addEventListener("pptshow",()=>{on=true});addEventListener("ppthide",()=>{on=false});window.n=%d</script>'
+        w = Web(browser, {'1.html': '<title>one</title><h1>fits</h1>' + mark % 1, '2.html': TALL + mark % 2, '10.html': '<title>ten</title><h1>last</h1>' + mark % 3})
+        self.assertEqual([w.bad, [t for t in w.told if 'error' in t]], [0, []])
+        w.at(1)
+        w.wait('[...document.querySelectorAll("iframe")].some(f=>f.contentWindow.n===2&&f.contentDocument.body.hasAttribute("data-ih-ready"))')       # the next one is there already
+        self.assertFalse(w.run('[...document.querySelectorAll("iframe")].find(f=>f.contentWindow.n===2).contentWindow.on'))
+        w.run('addEventListener("keydown",()=>window.t0=performance.now(),true);[...document.querySelectorAll("iframe")].forEach(f=>f.contentWindow.addEventListener("keydown",()=>window.t0=performance.now(),true));'
+              'new MutationObserver(()=>{if([...document.querySelectorAll("iframe")].some(f=>f.style.visibility==="visible"&&f.contentWindow.n===2))window.t1=window.t1||performance.now()}).observe(stage,{subtree:true,attributes:true})')
+        w.key('Space')
+        w.at(2)
+        self.assertLess(w.run('t1-t0'), 120)
+        inside = '[...document.querySelectorAll("iframe")].find(f=>f.contentWindow.n===2).contentWindow.scrollY'
+        for place in (630, 1260, 1440):                                 # Space goes through the page that scrolls ...
+            w.key('Space')
+            self.assertEqual(w.still(inside), place)
+        w.key('Space')                                                  # ... and then on
+        w.at(3)
+        w.key('Space')
+        time.sleep(.2)
+        self.assertEqual(w.run('count.textContent'), '3 / 3')
+        w.key('ArrowLeft')
+        w.at(2)
+        w.key('Home')
+        w.key('ArrowLeft')
+        w.at(1)
+        w.run('bGrid.click()')
+        self.assertEqual(w.run('[...document.querySelectorAll("#grid div")].map(e=>e.textContent).join()'), '1. one,2. 2.html,3. ten')
+        w.run('document.querySelectorAll("#grid div")[2].click()')
+        w.at(3)
 
 
 if __name__ == '__main__':

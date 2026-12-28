@@ -29,6 +29,23 @@ return{errors:window.__ihErr,bg:bg(b)??bg(e)??16777215,tall:e.scrollHeight,wide:
 frames:[...document.querySelectorAll("iframe,object,embed")].length}}}})()'''
 
 
+# What may stutter on a 4K screen: found in the page as it is written, not measured. (name, in the styles, what to do instead)
+HEAVY = (('perf-backdrop-filter', r'backdrop-filter\s*:[^;}]*blur\(\s*(?!0(?:px)?\s*\))', 'backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour'),
+         ('perf-blend', r'mix-blend-mode\s*:\s*(?!normal|inherit|initial|unset)\w', 'mix-blend-mode mixes all layers below it with every picture: only for things that stand still'),
+         ('perf-filter-anim', r'@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*?[^{}]*\{[^{}]*filter\s*:[^;}]*blur\(|transition[^;}]*\bfilter\b', 'a blur that moves is computed anew for every picture: fade a blurred copy in instead'),
+         ('perf-font-weight-anim', r'@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*?[^{}]*\{[^{}]*(?:font-weight|font-variation-settings)\s*:', 'letters that change their weight are laid out anew for every picture: lay two weights over each other and fade'),
+         ('perf-gradient-follow', r'(?:radial|conic)-gradient\([^;}]*?\bat\s+[^,;}]*var\(', 'a gradient that follows the pointer paints its whole area anew: move a finished picture of the light with transform'),
+         ('perf-many-will-change', r'(?:will-change\s*:[\s\S]*?){9}', 'more than 8 places with will-change: keep it for the few small things that move'))
+
+
+def heavy(doc):
+    allowed = ' '.join(re.findall(r'<!--\s*ppt-html-allow:([^>]*?)-->', doc))
+    styles = '\n'.join(re.findall(r'<style\b[^>]*>([\s\S]*?)</style>', doc, re.I) + re.findall(r'\sstyle\s*=\s*"([^"]*)"', doc, re.I))
+    styles = re.sub(r'/\*[\s\S]*?\*/|url\([^)]*\)', '', styles)
+    follows = re.search(r'pointermove|mousemove', doc)
+    return [f'[{name}] {text}' for name, where, text in HEAVY if name not in allowed and re.search(where, styles, re.I) and (follows or name != 'perf-gradient-follow')]
+
+
 class Page:
     """slide: its number in the deck; box: its place on the slide (left, top, width, height in points)."""
 
@@ -44,6 +61,7 @@ class Page:
             self.doc, self.notes = page.doc, [f'not found: {m}' for m in page.missing] + page.notes
             if page.external:
                 self.notes.append('cannot be had from the internet: ' + ', '.join(page.external[:5]))
+            self.notes += heavy(self.doc)
         else:
             self.doc = page_prep.strip_harness(re.sub(r'<script>window\.__ihDeck=[\s\S]*?</script>', '', self.doc))
         title = re.search(r'<title[^>]*>([\s\S]*?)</title>', self.doc, re.I)
@@ -101,7 +119,9 @@ class Page:
             if self.still == start:
                 self.first = None
             info = tab.run('__look.info()')
-            self.thumb = tab.picture(quality=62, clip=(self.width, self.height, 224 / self.width / 2))
+            small = (self.width, self.height, 96 / self.width)         # 192 px wide: the page is shown at two pixels per px
+            self.thumb = 'data:image/webp;base64,' + page_prep.b64(tab.picture(45, small, 'webp'))
+            self.icon = tab.picture(70, small) if self.slide == 1 else None
             for url in dict.fromkeys(tab.asked):
                 self.notes.append(f'asks for a file that is not there: {url[len(ORIGIN):][:200]}' if url.startswith(ORIGIN)
                                   else f'needs the internet during the show, which a page does not have in PowerPoint for Mac: {url[:200]}')

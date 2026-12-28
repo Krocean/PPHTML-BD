@@ -272,10 +272,10 @@ class Tab:
             raise BrowserError((d.get('exception') or {}).get('description') or d.get('text', 'script error'))
         return r['result'].get('value')
 
-    def picture(self, quality=88, clip=None):
-        """A JPEG of the page; clip: (width, height, scale) for a small one."""
+    def picture(self, quality=88, clip=None, kind='jpeg'):
+        """A picture of the page; clip: (width, height, scale) for a small one."""
         part = {'clip': dict(zip(('width', 'height', 'scale'), clip), x=0, y=0)} if clip else {}
-        return base64.b64decode(self.call('Page.captureScreenshot', {'format': 'jpeg', 'quality': quality, **part}, 60)['data'])
+        return base64.b64decode(self.call('Page.captureScreenshot', {'format': kind, 'quality': quality, **part}, 60)['data'])
 
 
 class Tool(Tab):

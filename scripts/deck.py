@@ -268,6 +268,34 @@ class Deck:
                 return ' '.join(''.join(t.firstChild.data for t in shape.getElementsByTagNameNS(A, 't') if t.firstChild).split())
         return ''
 
+    def hidden(self, number):
+        return self.dom(self.slides[number - 1]).documentElement.getAttribute('show') in ('0', 'false')
+
+    def notes(self, number):
+        """What the speaker has written under a slide."""
+        part = self.linked(self.slides[number - 1], R + '/notesSlide')
+        for shape in self.dom(part).getElementsByTagNameNS(P, 'sp') if part else ():
+            if any(ph.getAttribute('type') == 'body' for ph in shape.getElementsByTagNameNS(P, 'ph')):
+                return '\n'.join(''.join(t.firstChild.data for t in line.getElementsByTagNameNS(A, 't') if t.firstChild) for line in shape.getElementsByTagNameNS(A, 'p')).strip()
+        return ''
+
+    def resize(self, width, height):
+        """Another slide size; what is on masters, layouts and slides keeps its proportion."""
+        if not all(72 * PT <= v <= 4032 * PT for v in (width, height)):
+            raise ValueError('a slide is 72 to 4032 points wide and high')
+        factor = {'x': width / self.width, 'y': height / self.height}
+        size = kid(self.pres, P, 'sldSz')
+        for key, value in (('cx', width), ('cy', height)):
+            size.setAttribute(key, str(value))
+        if size.hasAttribute('type'):
+            size.removeAttribute('type')
+        masters = self.linked(self.main, R + '/slideMaster', every=True)
+        for part in masters + [n for m in masters for n in self.linked(m, R + '/slideLayout', every=True)] + self.slides:
+            for node in [n for tag in ('off', 'ext', 'chOff', 'chExt') for n in self.dom(part).getElementsByTagNameNS(A, tag)]:
+                for key in [k for k in ('x', 'y', 'cx', 'cy') if node.hasAttribute(k)]:
+                    node.setAttribute(key, str(round(int(node.getAttribute(key)) * factor[key[-1]])))
+        self.width, self.height = width, height
+
     def add_slide(self):
         """An empty slide at the end, on the blank layout of the last slide's master. Returns its number."""
         near = self.linked(self.slides[-1], R + '/slideLayout') if self.slides else None
