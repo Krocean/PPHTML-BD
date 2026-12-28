@@ -1,6 +1,6 @@
 # PPHTML-BD
 
-> PPHTML-BD (skill name: ppt-html) makes PowerPoint decks whose slides are live web pages. Modern HTML (scrolling, animation, glass effects, 3D, canvas/WebGL, forms, View Transitions) runs in place inside the PowerPoint slide show. The result is a .pptm for Windows, a second one for PowerPoint for Mac (deck_Mac.pptm), and a web version .html built alongside: no server, no add-in to install. It is an agent skill for Claude Code, OpenAI Codex and Gemini CLI, and its scripts also run from the command line. It can also turn HTML into editable PowerPoint shapes (.pptx, no macros) and turn a .pptx into a single HTML file. MIT license.
+> PPHTML-BD (skill name: ppt-html) makes PowerPoint decks whose slides are live web pages. Modern HTML (scrolling, animation, glass effects, 3D, canvas/WebGL, forms, View Transitions) runs in place inside the PowerPoint slide show. The result is one .pptm that runs in PowerPoint for Windows and in PowerPoint for Mac: no server, nothing to install for the person who gets it. It is an agent skill for Claude Code, OpenAI Codex and Gemini CLI, and its one command also runs without an agent. It can also turn HTML into editable PowerPoint shapes (.pptx, no macros) and a .pptx into a single HTML file. MIT license.
 
 - Repository: https://github.com/Krocean/PPHTML-BD
 - Live demo in a browser: https://krocean.github.io/ppt-html-examples/
@@ -13,66 +13,49 @@
 - A user asks for a presentation, slide deck, pitch deck or report "as a PowerPoint file" and the screen should look and behave like a modern web page (clickable, animated, scrolling).
 - "Put this HTML / dashboard / chart / web page into a PowerPoint slide", also onto one slide or one area of an existing deck.
 - "Make the deck in the style of this site / this PPT / our template" (it reads colours, fonts and shapes from a reference into a theme and a design.md).
-- "Convert this HTML to an editable PowerPoint" (`html2shapes.ps1`: boxes, text boxes, pictures, lines and tables in a .pptx).
-- "Convert this PowerPoint to a web page" (`ppt2html.ps1`: one .html that opens anywhere).
+- "Convert this HTML to an editable PowerPoint", "convert this PowerPoint to a web page".
 
-## When not to use it
-
-- The deck has to be built and hand-edited shape by shape from the start, with no HTML involved: a native-shape PPTX generator is the better choice.
-- Only PowerPoint for the web is available: it cannot build decks, and it shows the web version .html instead of live slides.
-- A web chat (claude.ai, ChatGPT, Gemini) with no Windows or Mac and no PowerPoint: it runs in coding agents on a computer.
+Not when the deck has to be hand-edited shape by shape from the start with no HTML involved (use a native-shape PPTX generator), and not in a web chat without a computer (claude.ai, ChatGPT, Gemini).
 
 ## Install as an agent skill
 
-Ask the agent: "Install this skill: https://github.com/Krocean/PPHTML-BD", or:
+Ask the agent: "Install this skill: https://github.com/Krocean/PPHTML-BD", or (PowerShell, macOS and Linux alike; the first folder is Claude Code's, the second that of OpenAI Codex and Gemini CLI):
 
-    git clone https://github.com/Krocean/PPHTML-BD.git "$env:USERPROFILE\.claude\skills\ppt-html"
-    git clone https://github.com/Krocean/PPHTML-BD.git "$env:USERPROFILE\.agents\skills\ppt-html"
+    git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.claude/skills/ppt-html"
+    git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.agents/skills/ppt-html"
 
-The first line is for Claude Code, the second for OpenAI Codex and Gemini CLI. Both are PowerShell (Windows). On a Mac, in the same order:
+As a Claude Code plugin: `/plugin install ppt-html --marketplace Krocean/PPHTML-BD`. With the skills command: `npx skills add Krocean/PPHTML-BD -g`.
 
-    git clone https://github.com/Krocean/PPHTML-BD.git ~/.claude/skills/ppt-html
-    git clone https://github.com/Krocean/PPHTML-BD.git ~/.agents/skills/ppt-html
+## The command
 
-As a Claude Code plugin:
+`scripts\pptm.cmd` on Windows, `python3 scripts/pptm.py` elsewhere:
 
-    /plugin install ppt-html --marketplace Krocean/PPHTML-BD
+    pptm.py first.html second.html -o deck.pptm      HTML pages -> one deck, a slide each (a folder works too)
+    pptm.py deck.pptx first.html                     adds pages to a deck: deck_HTML.pptm
+    pptm.py new talk "Why now" "What we do" Ask      starts a deck; then: pptm.py talk
+    pptm.py style https://example.com --name brand   reads a design into a theme
+    pptm.py old.pptm                                 a deck of an older version -> the one file for Windows and Mac
 
-With the skills command (Node.js 22.20 or later):
-
-    npx skills add Krocean/PPHTML-BD -g
-
-## Commands (no agent needed)
-
-    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\doctor.ps1 -Full
-    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\new-deck.ps1 -To C:\work\mydeck -Blank 3 -Name "My deck"
-    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\html2ppt.ps1 -Job C:\work\mydeck\job.json
-    python3 scripts/portable_pptm.py -o deck.pptm first.html second.html
-
-The last line builds on a Mac (or anywhere with Python 3.9+). Other scripts: `html2shapes.ps1` (HTML to editable shapes), `ppt2html.ps1` (PPT to HTML), `get-style.ps1` and `new-theme.ps1` (design from a reference), `check-html.ps1` (checks one page in seconds without PowerPoint), `upgrade_pptm.py` (brings an older deck up to date: deck.pptm for Windows, without the content blocks that make some PowerPoints for Windows show an add-in error over the page, and deck_Mac.pptm next to it).
+Options: `--check` (script errors, missing files, layout), `--pictures DIR`, `--smooth` (pictures per second at 4K), `--shapes` / `--text` (editable .pptx), `--web` (one .html that opens anywhere), `--doctor` (can this computer build and show it). It needs Chrome or Edge and Python 3.9 or later (`pptm.cmd` fetches Python where there is none); PowerPoint only to show the deck. One page takes about a second, ten pages about five.
 
 ## Where a built deck runs
 
-- PowerPoint for Windows with macros allowed (deck.pptm): a small macro hosts Microsoft Edge's engine (WebView2) over the HTML area during the slide show. Without WebView2 it falls back to the Internet Explorer 11 engine, and failing that to a still picture.
-- PowerPoint for Mac, and current Microsoft 365 PowerPoint with macros blocked (deck_Mac.pptm): the same page runs as a Microsoft 365 interactive content block, without macros.
-- PowerPoint for the web, older Office with macros blocked: share the web version .html that is built alongside.
+- PowerPoint 2013 or later for Windows, with macros allowed: a small macro puts Microsoft Edge's engine (WebView2) over the HTML area during the slide show.
+- PowerPoint for Mac (Microsoft 365): the same page runs as an interactive content block; the answer to the macro question does not matter.
+- Elsewhere (phones, PowerPoint for the web, macros and add-ins both blocked): a still picture in the same place. Share the web version made with `--web`.
 
 ## What ships with it
 
-23 example pages (cover, KPI, pricing, timeline, poll and more), 17 themes, 5 sequences (pitch, quarterly review, product launch, status report, meeting), presenter tools during the show (edit text with the pencil, jump to any slide, pen, zoom), an automatic check that runs a real slide show in a hidden PowerPoint after every build.
-
-## Requirements
-
-Windows 10 / 11 or a Mac, the PowerPoint desktop app (Microsoft 365 or Office 2013 or later), and Python 3.9+ for the file for the Mac. Building needs no internet.
+23 example pages (cover, KPI, pricing, timeline, poll and more), 17 themes, 5 sequences (pitch, quarterly review, product launch, status report, meeting), presenter tools during the show (edit text with the pencil, slide picker, pen, zoom).
 
 ## Documents
 
 - [README (English)](https://raw.githubusercontent.com/Krocean/PPHTML-BD/main/README-EN.md): overview, comparison with HTML slides and native-shape PPTX, install, common problems, where it stands
 - [README (Korean)](https://raw.githubusercontent.com/Krocean/PPHTML-BD/main/README.md), [Chinese](https://raw.githubusercontent.com/Krocean/PPHTML-BD/main/README-ZH.md), [Japanese](https://raw.githubusercontent.com/Krocean/PPHTML-BD/main/README-JA.md)
 - [SKILL.md](https://raw.githubusercontent.com/Krocean/PPHTML-BD/main/SKILL.md): the instructions an agent follows when it builds (Korean)
-- [references/how-it-works.md](https://raw.githubusercontent.com/Krocean/PPHTML-BD/main/references/how-it-works.md): hosts, the macro, limits (Korean)
 - [references/modern-web.md](https://raw.githubusercontent.com/Krocean/PPHTML-BD/main/references/modern-web.md): how to write pages (Korean)
+- [references/mac-powerpoint.md](https://raw.githubusercontent.com/Krocean/PPHTML-BD/main/references/mac-powerpoint.md): one file for Windows and Mac (Korean)
 - [references/shapes.md](https://raw.githubusercontent.com/Krocean/PPHTML-BD/main/references/shapes.md): HTML to editable shapes (Korean)
-- [references/mac-powerpoint.md](https://raw.githubusercontent.com/Krocean/PPHTML-BD/main/references/mac-powerpoint.md): Windows and Mac (Korean)
+- [references/how-it-works.md](https://raw.githubusercontent.com/Krocean/PPHTML-BD/main/references/how-it-works.md): the file, the macro, the content block (Korean)
 - [CHANGELOG.md](https://raw.githubusercontent.com/Krocean/PPHTML-BD/main/CHANGELOG.md)
 - [SECURITY.md](https://raw.githubusercontent.com/Krocean/PPHTML-BD/main/SECURITY.md)

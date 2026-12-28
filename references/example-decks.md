@@ -16,7 +16,7 @@
 
 - 덱 폴더(설명, 원본 페이지, 빌드 설정): `https://github.com/Krocean/ppt-html-100-decks/tree/main/decks/<폴더>`
 - 원본을 직접 읽을 때: `https://raw.githubusercontent.com/Krocean/ppt-html-100-decks/main/decks/<폴더>/README.md`, `.../pages/01-....html`, `.../job.json`, `.../card.json`
-- PowerPoint 파일: `https://github.com/Krocean/ppt-html-100-decks/releases/download/v1.0/<폴더>.pptm`(Windows), `.../<폴더>_Mac.pptm`(Mac) · 웹 버전: `.../<폴더>.html`
+- PowerPoint 파일: `https://github.com/Krocean/ppt-html-100-decks/releases/download/v1.0/<폴더>.pptm` · 웹 버전: `.../<폴더>.html`. 이 파일들은 Windows 용(`.pptm`)과 Mac 용(`_Mac.pptm`)이 따로이던 때의 것이다. `pptm.py <폴더>.pptm` 을 한 번 돌리면 둘 다에서 되는 한 파일이 된다
 - 브라우저로 넘겨 보기: `https://krocean.github.io/ppt-html-100-decks/view.html?d=<폴더>` · 전체 둘러보기: <https://krocean.github.io/ppt-html-100-decks/>
 - 전체 목록 데이터(발표자·청중·목표·결정적 장면·쓰인 기능까지): <https://raw.githubusercontent.com/Krocean/ppt-html-100-decks/main/catalog.json>
 
@@ -24,7 +24,7 @@
 
 - 가져오는 것은 **구성(장의 순서), 결정적 장면의 짜임, 쓰인 기능**이다. 덱 폴더의 `README.md`에 "왜 이렇게 만들었나"가 적혀 있다.
 - 문장, 이름, 숫자는 사용자의 주제로 새로 쓴다. 예제의 회사·인물·수치는 지어낸 것이라 그대로 옮기지 않는다.
-- 예제의 `kit/` 은 만든 때의 판이다. 새 덱은 늘 이 스킬의 `new-deck.ps1` 이 넣어 주는 지금 키트로 만든다.
+- 예제의 `kit/` 은 만든 때의 판이다. 새 덱은 늘 `pptm.py new` 가 넣어 주는 지금 키트로 만든다.
 - 인터넷을 쓸 수 없으면 이 목록의 장르와 한 줄 설명만으로 구성을 잡고, 예제를 읽지 못했다고 사용자에게 알린다.
 
 ## 목록

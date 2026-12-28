@@ -18,16 +18,15 @@
 现代网页直接在 PowerPoint 幻灯片放映里运行：滚动、动画、毛玻璃、3D、Canvas/WebGL、输入框，浏览器能做的，幻灯片上都能做。
 对你的 AI（Claude Code、OpenAI Codex、Gemini CLI）说一句“把这些内容做成可以点的演示文稿”，就能拿到一个 `.pptm`。
 
+- 📦 **只有一个文件**：同一个 `.pptm` 在 Windows 和 Mac 的 PowerPoint 里都能运行。不需要服务器，对方也不用安装任何东西，把文件发过去就行。
+- ⚡ **快**：一页大约一秒，十页大约五秒就能做好。下一页会提前准备好，按空格键马上翻页。
 - ✏️ **用说的来改**：“把第 3 页的数字改一下”“换成这个网站的风格”，AI 帮你改。放映时也可以用铅笔工具直接改字。
 - 🎨 **现成素材**：23 个示例页面、17 套主题、5 套流程（融资路演、季度汇报、产品发布、工作汇报、会议）。
-- 📦 **只有一个文件**：不需要服务器，不需要加载项，就一个 `.pptm`。宏被禁用的环境，还会同时生成网页版 `.html`。
 - 🧩 **一行安装**：在 Claude Code 里输入 `/plugin install ppt-html --marketplace Krocean/PPHTML-BD`
 
 如果对你有用，请点一个 GitHub ⭐，能帮更多人找到它。
 
 **[▶ 在浏览器里直接看效果](https://krocean.github.io/ppt-html-examples/)** · [18 套示例](https://github.com/Krocean/ppt-html-examples) · [按类型分的 100 套示例](https://github.com/Krocean/ppt-html-100-decks) · [安装](#安装) · [更新记录](CHANGELOG.md) · [交流反馈](https://github.com/Krocean/PPHTML-BD/discussions)
-
-> **一次制作，得到 Windows 用和 Mac 用两个文件。** 不管在 Windows 还是 Mac 上制作，都会同时生成 Windows 用的 `deck.pptm`（宏 + Edge）和 Mac 用的 `deck_Mac.pptm`（Microsoft 365 交互内容），两个文件显示同样的画面。3.6 及以前是放在一个文件里的，但没有交互内容功能的 Windows PowerPoint 会把它当成未安装的加载项并在页面上显示错误，所以从 3.7 起分成两个文件。在 Mac 上打开 `_Mac.pptm` 时会问一次是否启用宏，选哪个 HTML 页都能运行（不确定就选 **Disable Macros**）。点进 HTML 页之后，先按一次 **Esc** 再用方向键翻页。
 
 ![在普通幻灯片上开始放映，幻灯片烧掉，火箭原地发射（真实录屏）](assets/spacex.gif)
 
@@ -41,35 +40,15 @@
 
 ## 和其他做法有什么不同
 
-用 AI 做演示文稿大致有两条路：做成在浏览器里打开的 HTML 幻灯片，或者生成由原生形状组成的 PPTX。ppt-html 在两者之间：文件是 PowerPoint，画面是网页。
-
 | | HTML 幻灯片 | 原生形状 PPTX | **ppt-html** |
 |---|---|---|---|
-| 得到的文件 | `.html` | `.pptx` | 一个 `.pptm`（外加网页版 `.html`） |
-| 在哪里演示 | 浏览器 | PowerPoint | PowerPoint 幻灯片放映 |
+| 得到的文件 | `.html` | `.pptx` | 一个 `.pptm`（需要的话再加网页版 `.html`） |
+| 在哪里演示 | 浏览器 | PowerPoint | PowerPoint 幻灯片放映（Windows、Mac） |
 | 滚动、输入框、Canvas、WebGL | 可以 | 仅限 PowerPoint 自带的动画和切换 | 可以（就在放映里） |
 | 插进已有的 PPT | 需要另外打开 | 可以 | 可以（任意一页、任意位置） |
-| 在 PowerPoint 里当形状直接改 | 不行 | 可以 | HTML 页不行（让 AI 改，放映时用铅笔改） |
+| 在 PowerPoint 里当形状直接改 | 不行 | 可以 | HTML 页让 AI 改，放映时用铅笔改；也可以把同一页做成形状组成的 `.pptx` |
 
-适合这种情况：对方要的是“PPT 文件”，但你希望画面像网页一样能动。如果必须一个形状一个形状手工修改，原生形状的方案更合适。
-
-## 里面有什么
-
-[![23 个示例页面：封面、目录、大数字、KPI、价格表、时间线、对比、投票等](assets/templates/gallery.png)](assets/templates/gallery.png)
-
-<sub>自带的 23 个示例页面（示例文字为韩文），点击看大图。每一页在放映中都能点、能动。</sub>
-
-[![同一个 KPI 页面套上 17 套主题](assets/kit/themes.png)](assets/kit/themes.png)
-
-<sub>同一页套上 17 套主题。说一句“主题换成 ink”就行。</sub>
-
-- **用自己的内容做可交互的 PPT**：把文字、数字、表格做成网页，在放映中原地运行。字体打包进文件，换一台电脑样子也不变。
-- **照着参考做设计**：给一个网址、HTML、PPT 或图片，读出颜色、字体和形状，生成主题和 `design.md`。
-- **把现成的 HTML 放上去**：写好的 HTML 原样放到幻灯片上，React / Vue 的构建结果也可以。可以插到已有 PPT 的指定位置，原文件不会被改动。
-- **把 PPT 转成网页**：`.pptx` 转成一个到处都能打开的 `.html`。
-- **演示工具**：页码缩略图跳转、铅笔改字、画笔、点击放大；投票等选择结果保存在文件里。
-- **把 HTML 变成可编辑的形状**（3.5）：把同一个 HTML 页面重新画成矩形、文本框、图片、线条和表格，生成 `.pptx`（`html2shapes.ps1`，不含宏）。也可以只把元素放进已有演示文稿的指定幻灯片和位置。放映中页面可以自己添加形状（`pptHtml.addShapes`），放在 HTML 上方的 PowerPoint 形状在放映时也能看到。
-- **自动检查**：做完后在看不见的 PowerPoint 里跑一遍真正的放映，逐页确认没有错误。
+适合这种情况：对方要的是“PPT 文件”，但你希望画面像网页一样能动。
 
 ## 安装
 
@@ -87,67 +66,76 @@
 /plugin install ppt-html --marketplace Krocean/PPHTML-BD
 ```
 
-**3. skills 命令**（Node.js 22.20 及以上）
+**3. skills 命令**（Node.js 22.20 及以上）：`npx skills add Krocean/PPHTML-BD -g`
+
+**4. git**：Claude Code 用 `.claude` 文件夹，Codex 和 Gemini CLI 用 `.agents` 文件夹。
 
 ```powershell
-npx skills add Krocean/PPHTML-BD -g
+git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.claude/skills/ppt-html"
 ```
-
-**4. git clone**
-
-Claude Code：
-
 ```powershell
-git clone https://github.com/Krocean/PPHTML-BD.git "$env:USERPROFILE\.claude\skills\ppt-html"
+git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.agents/skills/ppt-html"
 ```
 
-Codex · Gemini CLI：
+装好后重启 AI，说一句“把这些内容做成可以在 PPT 里点的页面”，再把文字、数字、表格贴在下面。
 
-```powershell
-git clone https://github.com/Krocean/PPHTML-BD.git "$env:USERPROFILE\.agents\skills\ppt-html"
-```
+**需要什么**：制作时需要 Chrome 或 Edge，以及 Python 3.9 及以上（Windows 上没有的话会自动下载，15 MB，不需要管理员权限）。只有观看时才需要 PowerPoint（WPS 没有验证过）。claude.ai、ChatGPT、Gemini 的网页聊天里不能用。
 
-Mac（上面两行是 PowerShell 用的，在终端里用下面的。第一行是 Claude Code，第二行是 Codex · Gemini CLI）：
+第一次使用时，AI 会问一次可不可以给这个仓库点 Star。不同意也没关系，功能完全一样，以后不再问；没有你的同意绝不会点（[star.py](scripts/star.py)）。
 
-```sh
-git clone https://github.com/Krocean/PPHTML-BD.git ~/.claude/skills/ppt-html
-git clone https://github.com/Krocean/PPHTML-BD.git ~/.agents/skills/ppt-html
-```
+## 自己动手用
 
-装好后重启 AI，说一句“用 ppt-html skill 检查一下这台电脑能不能用”，会列出 OK / NOTE / PROBLEM。
+命令只有一个：Windows 用 `scripts\pptm.cmd`，Mac 和 Linux 用 `python3 scripts/pptm.py`。在 Windows 上也可以把 HTML 文件直接拖到 `pptm.cmd` 上。
 
-### 第一次使用时会问一次 Star
+| 想做什么 | 命令 |
+|---|---|
+| 把 HTML 做成 PPT | `pptm.cmd first.html second.html -o talk.pptm`（也可以给一个文件夹） |
+| 新建一套演示文稿 | `pptm.cmd new talk "背景" "方案" "数字"` → 写页面 → `pptm.cmd talk` |
+| 放进已有的 PPT | `pptm.cmd deck.pptx first.html` |
+| 查看、测量 | `pptm.cmd talk --check --pictures shots` · `pptm.cmd talk --smooth` |
+| 读取设计 | `pptm.cmd style https://example.com --name brand` |
+| 网页版、可编辑形状 | 加上 `--web` · `--shapes` |
+| 把旧文件变成新的单一文件 | `pptm.cmd old.pptm` |
+| 检查这台电脑 | `pptm.cmd --doctor` |
 
-第一次让它制作东西时，AI 会在开始之前**问一次**：可不可以给这个仓库点 Star（★）。在 Windows 上做还是在 Mac 上做，做 PPT、放现成的 HTML 还是转换，都一样。
+## 能做什么
 
-- 回答“可以”：如果已经用 [GitHub CLI](https://cli.github.com/)（`gh`）登录，就用那个账号直接点；否则在浏览器里打开仓库页面，由你自己点。
-- 回答“不用”：直接跳过，以后不再问。**功能完全一样。**
-- 回答只连同日期保存在这台电脑上（不会发到任何地方）：Windows 是 `%LOCALAPPDATA%\ppt-html\star.json`，Mac 是 `~/Library/Application Support/ppt-html/star.json`。删掉这个文件就会再问一次。
-- 没有你的同意绝不会点。它做的事都写在 [scripts/star.ps1](scripts/star.ps1)（Windows）和 [scripts/star.py](scripts/star.py)（Mac 等）里。
+[![23 个示例页面：封面、目录、大数字、KPI、价格表、时间线、对比、投票等](assets/templates/gallery.png)](assets/templates/gallery.png)
 
-## 需要什么
+<sub>自带的 23 个示例页面（示例文字为韩文）。每一页在放映中都能点、能动。</sub>
 
-- **在 Windows 上制作**：Windows 10 / 11 和 PowerPoint 桌面版（Microsoft 365 或 Office 2013 及以上）。想同时得到 Mac 用的文件，再装一个 **Python 3.9+**。
-- **在 Mac 上制作**：Python 3.9+（系统自带的 `/usr/bin/python3` 也可以）：`python3 scripts/portable_pptm.py -o deck.pptm first.html second.html`
-- Claude Code、OpenAI Codex、Gemini CLI 之一。claude.ai、ChatGPT、Gemini 的网页聊天里不能用。
-- 需要 Microsoft PowerPoint，WPS 上没有验证过。
+- **写成什么样就放成什么样。** React、Vue 的构建结果也可以。字体、图片、CDN 库在制作时就放进文件，会场没有网络也能运行。
+- **空格键自然翻页。** 长页面先往下滚，到底了就翻到下一页。点进页面之后也一样。
+- **照着参考做设计**：从网址、HTML、PPT 或图片读出颜色、字体和形状，生成主题和 `design.md`。
+- **演示工具**：把鼠标移到右下角，就会出现改字的铅笔、画笔、放大和页面列表。在 Windows 上，改过的内容和投票结果会留在文件里。
+- **测量流畅度**：`--smooth` 在 4K 下测出每一页每秒画多少次，慢的话告诉你原因。
+- **变成可编辑的形状**：把同一页做成矩形、文本框和表格组成的 `.pptx`，也可以只把元素放进已有的幻灯片。
+
+[![同一个 KPI 页面套上 17 套主题](assets/kit/themes.png)](assets/kit/themes.png)
+
+<sub>同一页套上 17 套主题。说一句“主题换成 ink”就行。</sub>
+
+## 打开做好的文件
+
+在**幻灯片放映（F5）**里运行，编辑界面里是静态图片。
+
+- **Windows**：第一次打开时点黄色栏上的 **[启用内容]**。通过邮件或聊天软件收到的文件，先在文件属性里勾选 **[解除锁定]**。
+- **Mac**（Microsoft 365）：会问一次宏，选哪个都能运行。
+- **其他地方**（手机、网页版、禁用宏的公司电脑）会在同一位置显示图片，请把用 `--web` 做的 `.html` 一起发过去。
+- 旧版本做的文件在 Mac 上只显示图片，或者在 Windows 上提示“未正确安装，无法启动此功能”时，运行一次 `pptm.cmd 那个文件.pptm` 即可。
 
 ## 原理
 
-- 放映开始时，文件里的一小段宏把 **Microsoft Edge 的引擎（WebView2）** 放进放映窗口，正好盖在 HTML 区域上。页面就存在文件里。
-- 没有 WebView2 的电脑会退回 IE11 引擎和自动转换的副本，再不行就显示同一位置的静态图片，文件不会坏。
-- Mac 用的文件（`deck_Mac.pptm`）在同一个位置以 Microsoft 365 **交互内容**的形式保存页面。PowerPoint for Mac 和禁用宏的新版 Microsoft 365 Windows PowerPoint 不用宏也能运行。Windows 用的文件里没有任何加载项。
+文件里有页面，还有运行它的两条路。在 Windows 上，一小段宏把 **Microsoft Edge 的引擎（WebView2）** 放进放映窗口，正好盖在 HTML 区域上。在 Mac 上，PowerPoint 自己把同一个页面当作 Microsoft 365 **交互内容**来运行。两条路都走不通的地方显示图片。
 
-### 里面有宏，可以放心吗
-
-- 宏的源码以纯文本放在 [scripts/vba](scripts/vba)，每个文件里的代码都一样。
-- 不改注册表、安全设置和受信任位置，也不会替你解除收到文件上的锁定标记。
-- 不想启用宏也可以：Microsoft 365 PowerPoint 里 HTML 页以交互内容运行，一起生成的网页版 `.html` 用浏览器就能打开。
-- 发现安全问题请看 [SECURITY.md](SECURITY.md)。
+**里面有宏，可以放心吗？** 源码以纯文本放在 [dev/vba](dev/vba)，用 `python3 dev/vba.py check` 可以确认文件里的宏和它一样。不改注册表、安全设置和受信任位置，也不会替你解除文件的锁定标记。发现安全问题请看 [SECURITY.md](SECURITY.md)。
 
 ## 现在的状态（实话实说）
 
-目前只在开发用的一台 Windows 11 电脑和 GitHub 的 macOS 运行器上的 PowerPoint for Mac 16.115.1 验证过，其他电脑和 Office 版本还没有确认。验证范围和限制写在 [English README](README-EN.md#where-it-stands-honestly)。在你的电脑上跑的结果（不管成不成）发到 [Issues](https://github.com/Krocean/PPHTML-BD/issues) 就是最大的帮助。
+- **Mac**：在真正的 PowerPoint for Mac 16.115 上用真实的按键和鼠标输入验证过（GitHub 的 macOS 运行器，未登录）。
+- **Windows**：这一版（4.0）的文件还没有在真正的 Windows 版 PowerPoint 里打开过。里面的宏和 3.x 逐字节相同，3.x 的文件在 Windows 11 的 PowerPoint 上验证过。
+
+在你的电脑上跑的结果（不管成不成）发到 [Issues](https://github.com/Krocean/PPHTML-BD/issues) 就是最大的帮助。
 
 ## 许可
 
