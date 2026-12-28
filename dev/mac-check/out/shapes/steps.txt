@@ -1,0 +1,42 @@
+[37:53.725] macOS 15.8.3 arm64
+[37:57.425] building: Python 3.15.3
+  slide 1 s1.html: font of Mac only: apple sd gothic neo. The other system draws its own; Pretendard, Noto Sans KR or another font of assets/fonts looks the same on both
+  slide 1 s1.html: 8 texts, 8 boxes
+  slide 2 s2.html: 56 texts, 56 boxes
+  slide 3 shapes-page.html: 13 texts, 9 boxes, 4 pictures, 1 table
+  slide 4 kpi.html: 25 texts, 15 boxes, 2 pictures
+  slide 5 pricing.html: 29 texts, 28 boxes
+  slide 6 table.html: 56 texts, 35 boxes, 1 picture
+pictures: /private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.iYNo6QKnaU/decks
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.iYNo6QKnaU/decks/shapes.pptx
+6 slides, 0 live, 1.3 MB, 29.4 s. One file for PowerPoint on Windows and on Mac.
+its text needs these fonts on every computer that shows it: Apple SD Gothic Neo, Noto Sans KR, Noto Sans KR Black
+[39:21.614] PowerPoint 16.115.3
+[42:15.156] not calm: PowerPoint is not running
+[42:19.680] probe 1: 0 0 0
+[42:21.912] == shapes
+[42:38.163] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[42:41.427] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[42:44.274] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[42:46.885] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[43:21.268] lost first signals: 0
+total 1952
+drwxr-xr-x  19 runner  staff     608 Dec 28 21:43 .
+drwxr-xr-x   3 runner  staff      96 Dec 28 21:37 ..
+-rw-r--r--   1 runner  staff    1164 Dec 28 21:42 displays.txt
+-rw-r--r--   1 runner  staff   61168 Dec 28 21:43 full-browser-1.jpg
+-rw-r--r--   1 runner  staff   69136 Dec 28 21:43 full-browser-2.jpg
+-rw-r--r--   1 runner  staff   44561 Dec 28 21:43 full-browser-3.jpg
+-rw-r--r--   1 runner  staff   34567 Dec 28 21:43 full-browser-4.jpg
+-rw-r--r--   1 runner  staff   36212 Dec 28 21:43 full-browser-5.jpg
+-rw-r--r--   1 runner  staff   35727 Dec 28 21:43 full-browser-6.jpg
+-rw-r--r--   1 runner  staff  150434 Dec 28 21:43 full-shapes-1.jpg
+-rw-r--r--   1 runner  staff  164415 Dec 28 21:43 full-shapes-2.jpg
+-rw-r--r--   1 runner  staff  105693 Dec 28 21:43 full-shapes-3.jpg
+-rw-r--r--   1 runner  staff   78152 Dec 28 21:43 full-shapes-4.jpg
+-rw-r--r--   1 runner  staff   84361 Dec 28 21:43 full-shapes-5.jpg
+-rw-r--r--   1 runner  staff   82418 Dec 28 21:43 full-shapes-6.jpg
+-rw-r--r--   1 runner  staff   17463 Dec 28 21:43 sheet-1.jpg
+-rw-r--r--   1 runner  staff     159 Dec 28 21:43 shots.txt
+-rw-r--r--   1 runner  staff    2746 Dec 28 21:43 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 28 21:43 webkit.txt
