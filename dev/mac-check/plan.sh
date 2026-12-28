@@ -18,3 +18,4 @@ lab() { local i; open_deck "$1"; sleep 9; shot full-lab-edit; begin; sleep 4; sh
 shapes() { local line; brew install displayplacer >/dev/null 2>&1; displayplacer list > "$out/displays.txt" 2>&1; line="$(grep '^displayplacer ' "$out/displays.txt" | tail -1)"; eval "${line/res:1024x768/res:1920x1080}" >> "$out/displays.txt" 2>&1
   sleep 3; open_deck "$1"; sleep 4; ui show >/dev/null; sleep 6; local i; for i in 1 2 3 4 5 6; do shot full-shapes-$i; key 124; sleep 2; done; finish; eval "$line"; }
 nine() { open_deck "$1"; sleep 9; shot nine-edit; ui show >/dev/null; sleep 6; shot nine-1; local i; for i in 2 3 4 5 6 7 8 9; do key 124; sleep .25; shot nine-$i-a; sleep .2; shot nine-$i-b; sleep 2.2; shot nine-$i-c; done; finish; }
+old() { local i; open_deck "$1"; sleep 6; ui show >/dev/null; sleep 6; for i in 1 2 3 4; do shot full-old-$i; key 124; sleep 4; done; finish; }

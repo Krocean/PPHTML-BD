@@ -63,5 +63,19 @@ addEventListener("load", () => document.fonts.ready.then(() => {{ for (const p o
     for i in range(1, len(pages) + 1):      # as the slide show puts them on the screen
         screen = Image.new('RGB', (1024, 768)); screen.paste(Image.open(out / f'page-{i:02}.jpg').convert('RGB').resize((1024, 576), Image.LANCZOS), (0, 96)); screen.save(out.parent / f'full-browser-{i}.jpg', quality=95)
 
+def old():
+    """Boxes that the old mode of PowerPoint's document would move; each says how high it is. The page looks the same in a browser."""
+    img = "<img class='in' alt='' src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2230%22%3E%3Crect width=%2240%22 height=%2230%22 fill=%22%2336c%22/%3E%3C/svg%3E'>"
+    cell, into = "<div class='x'><div class='in'></div></div>", lambda c, more='': f"<div class='x {c}' style='{more}'><div class='in'></div></div>"
+    boxes = [('row', cell), ('row', into('f1')), ('col', into('f1')), ('col', cell), ('col ce', into('f1')), ('row ce', cell), ('g', cell), ('g ce', cell), ('', cell), ('', cell.replace('in', 'in mn')), ('col', "<div class='x f1'><div><div class='in'></div></div></div>"),
+             ('', into('', 'aspect-ratio:16/9')), ('', f"<div class='x'>{img}</div>"), ('', f"<div class='x' style='aspect-ratio:16/9'>{img}</div>"), ('g', f"<div class='x' style='min-height:0'>{img}</div>"), ('', "<div class='x'><b class='bl'>a block</b> <small>small</small></div>"),
+             ('', "<div class='x'><small>small</small></div>"), ('', "<div class='x'><b class='bl'>a</b> <small>small</small> <b class='bl'>b</b></div>")]
+    page = out / 'places.html'
+    page.write_text("""<!doctype html><html><head><meta charset="utf-8"><title>places</title><style>*{box-sizing:border-box}body{margin:0;height:720px;overflow:hidden;font:16px/28px 'Noto Sans KR';padding:16px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-content:start}
+.w{background:#dde;height:200px;padding:6px;position:relative}.x{background:#9cf;padding:10px}.in{height:100%;background:#36c}.mn{height:auto;min-height:80%}.row{display:flex}.col{display:flex;flex-direction:column}.g{display:grid}.f1{flex:1}.ce{align-items:center}.bl{display:block}small{font-size:10px;line-height:1}
+.w::after{content:attr(title);position:absolute;right:4px;bottom:2px;font:700 18px/22px 'Noto Sans KR';color:#c00}</style></head><body>""" + ''.join(f'<div class="w {c}">{x}</div>' for c, x in boxes) + """<script>
+addEventListener('load',()=>setInterval(()=>{for(const w of document.querySelectorAll('.w'))w.title=[...w.querySelectorAll('.x,.in')].map(e=>Math.round(e.offsetHeight)).join(' / ')},300))</script></body></html>""", encoding='utf-8')
+    build('old', [page, *(T / f'{n}.html' for n in 'process team features'.split())])
+
 for name in sys.argv[2:]:
     globals()[name]()
