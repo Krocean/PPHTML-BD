@@ -1,0 +1,171 @@
+[24:37.149] macOS 15.8.3 arm64
+[24:41.087] building: Python 3.15.3
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LziEJCsqyQ/decks/speed.pptm
+9 slides, 9 live, 3.9 MB, 20.3 s. One file for PowerPoint on Windows and on Mac.
+===== [] 0 20.3 s
+  36.02 s in   9 calls, longest  8.23  look 
+  15.26 s in  36 calls, longest  2.44  call Runtime.evaluate
+  13.64 s in  37 calls, longest  3.09  picture 
+  13.63 s in  37 calls, longest  3.09  call Page.captureScreenshot
+   9.66 s in  11 calls, longest  3.93  __init__ 
+   7.85 s in   9 calls, longest  1.20  run __look.settle(1500,false)
+   4.99 s in   9 calls, longest  2.44  run __look.ready()
+   4.20 s in  10 calls, longest  0.84  open 
+   2.12 s in   9 calls, longest  0.83  cut 
+   2.03 s in  10 calls, longest  0.66  call Target.createTarget
+   1.49 s in  10 calls, longest  0.31  call Page.enable
+   1.43 s in  10 calls, longest  0.30  call Page.navigate
+   1.33 s in   7 calls, longest  0.83  run cut("5113085952",0," !\"#$%&'()*+,-./0123456789:;<
+   0.83 s in  10 calls, longest  0.30  call Target.attachToTarget
+   0.60 s in   9 calls, longest  0.10  read 
+   0.59 s in   1 calls, longest  0.59  close 
+   0.49 s in   9 calls, longest  0.11  call Emulation.setDeviceMetricsOverride
+   0.42 s in  10 calls, longest  0.07  call Runtime.enable
+   0.40 s in  10 calls, longest  0.24  call Fetch.enable
+   0.40 s in   1 calls, longest  0.40  run cut("5105221632",0," !\"#$%&'()*+,-./0123456789:;<
+   0.39 s in   1 calls, longest  0.39  run cut("5109415936",0," !\"#$%&'()*+,-./0123456789:;<
+   0.34 s in  10 calls, longest  0.10  call Emulation.setFocusEmulationEnabled
+   0.31 s in   9 calls, longest  0.14  run __look.info()
+   0.24 s in   1 calls, longest  0.24  save 
+   0.23 s in   9 calls, longest  0.07  call Target.disposeBrowserContext
+   0.22 s in   9 calls, longest  0.11  call Page.addScriptToEvaluateOnNewDocument
+   0.21 s in  10 calls, longest  0.07  call Target.createBrowserContext
+   0.11 s in  18 calls, longest  0.04  packed 
+   0.03 s in   1 calls, longest  0.03  call Browser.close
+   0.02 s in   9 calls, longest  0.01  characters 
+   0.02 s in  30 calls, longest  0.00  add 
+   0.02 s in  30 calls, longest  0.00  read_sfnt 
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LziEJCsqyQ/decks/speed.pptm
+9 slides, 9 live, 3.9 MB, 11.1 s. One file for PowerPoint on Windows and on Mac.
+===== [] 0 11.1 s
+  23.57 s in   9 calls, longest  3.94  look 
+  10.08 s in  36 calls, longest  1.16  call Runtime.evaluate
+   7.67 s in   9 calls, longest  1.16  run __look.settle(1500,false)
+   6.99 s in  37 calls, longest  0.72  picture 
+   6.98 s in  37 calls, longest  0.72  call Page.captureScreenshot
+   5.71 s in  11 calls, longest  1.05  __init__ 
+   2.39 s in  10 calls, longest  0.45  open 
+   1.33 s in  10 calls, longest  0.27  call Page.enable
+   1.20 s in  10 calls, longest  0.20  call Target.createTarget
+   1.13 s in   9 calls, longest  0.37  run __look.ready()
+   1.12 s in   9 calls, longest  0.28  cut 
+   1.12 s in   9 calls, longest  0.28  run cut("5113085952",0," !\"#$%&'()*+,-./0123456789:;<
+   0.88 s in  10 calls, longest  0.19  call Page.navigate
+   0.63 s in  10 calls, longest  0.13  call Runtime.enable
+   0.56 s in  10 calls, longest  0.18  call Target.createBrowserContext
+   0.46 s in  10 calls, longest  0.10  call Target.attachToTarget
+   0.41 s in   9 calls, longest  0.08  call Page.addScriptToEvaluateOnNewDocument
+   0.38 s in  10 calls, longest  0.14  call Emulation.setFocusEmulationEnabled
+   0.37 s in   9 calls, longest  0.08  call Emulation.setDeviceMetricsOverride
+   0.35 s in   9 calls, longest  0.17  call Target.disposeBrowserContext
+   0.32 s in   1 calls, longest  0.32  close 
+   0.31 s in   9 calls, longest  0.05  read 
+   0.19 s in   1 calls, longest  0.19  save 
+   0.17 s in   9 calls, longest  0.08  run __look.info()
+   0.09 s in  10 calls, longest  0.02  call Fetch.enable
+   0.03 s in   1 calls, longest  0.03  call Browser.close
+   0.02 s in   9 calls, longest  0.00  characters 
+   0.01 s in 465 calls, longest  0.00  names 
+   0.00 s in  18 calls, longest  0.00  css 
+   0.00 s in   9 calls, longest  0.00  nearest 
+   0.00 s in  18 calls, longest  0.00  packed 
+  slide 1 kpi.html: 25 texts, 15 boxes, 2 pictures
+  slide 2 trend.html: 14 texts, 15 boxes, 1 picture
+  slide 3 whatif.html: 24 texts, 19 boxes, 1 picture
+  slide 4 pricing.html: 29 texts, 28 boxes
+  slide 5 matrix.html: 18 texts, 15 boxes
+  slide 6 process.html: 21 texts, 11 boxes
+  slide 7 market.html: 15 texts, 8 boxes
+  slide 8 ask.html: 21 texts, 22 boxes, 1 picture
+  slide 9 table.html: 56 texts, 35 boxes, 1 picture
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LziEJCsqyQ/decks/speed-shapes.pptx
+9 slides, 0 live, 0.4 MB, 11.9 s. One file for PowerPoint on Windows and on Mac.
+its text needs these fonts on every computer that shows it: Noto Sans KR
+===== ['--shapes'] 0 11.9 s
+  14.68 s in  71 calls, longest  1.82  call Runtime.evaluate
+   8.07 s in   9 calls, longest  1.19  run __look.settle(1500,false)
+   5.69 s in  11 calls, longest  0.98  __init__ 
+   2.17 s in  10 calls, longest  0.30  open 
+   1.82 s in   1 calls, longest  1.82  run queryLocalFonts().then(l=>[...new Set(l.flatMap(f=
+   1.67 s in   9 calls, longest  0.32  cut 
+   1.67 s in   9 calls, longest  0.32  run cut("5113085952",0," !\"#$%&'()*+,-./0123456789:;<
+   1.48 s in  10 calls, longest  0.31  call Target.createTarget
+   1.43 s in  10 calls, longest  0.34  call Page.enable
+   1.23 s in   9 calls, longest  0.26  run (()=>{const p=PHShapes.plan({});return PHShapes.wa
+   0.95 s in  10 calls, longest  0.18  call Page.navigate
+   0.60 s in   9 calls, longest  0.14  call Emulation.setDeviceMetricsOverride
+   0.55 s in  10 calls, longest  0.13  call Runtime.enable
+   0.52 s in  10 calls, longest  0.23  call Target.attachToTarget
+   0.46 s in   9 calls, longest  0.10  run __look.ready()
+   0.45 s in   1 calls, longest  0.45  close 
+   0.43 s in   9 calls, longest  0.19  run /* ppt-html design kit - the page reader. Describe
+   0.41 s in  10 calls, longest  0.09  call Emulation.setFocusEmulationEnabled
+   0.40 s in   9 calls, longest  0.11  call Page.addScriptToEvaluateOnNewDocument
+   0.35 s in   9 calls, longest  0.23  run PHShapes.screens()
+   0.35 s in   9 calls, longest  0.13  read 
+   0.26 s in   1 calls, longest  0.26  run png("4833902592","image/svg+xml",656.7,252)
+   0.24 s in   9 calls, longest  0.08  call Target.disposeBrowserContext
+   0.24 s in   1 calls, longest  0.24  picture 
+   0.24 s in   1 calls, longest  0.24  call Page.captureScreenshot
+   0.21 s in  10 calls, longest  0.05  call Target.createBrowserContext
+   0.11 s in  10 calls, longest  0.02  call Fetch.enable
+   0.10 s in   1 calls, longest  0.10  save 
+   0.09 s in   1 calls, longest  0.09  run png("4832985088","image/svg+xml",615,220)
+   0.08 s in   9 calls, longest  0.04  run window.__ihErr
+   0.07 s in   1 calls, longest  0.07  run png("4833902592","image/svg+xml",198.5,198.5)
+   0.07 s in   1 calls, longest  0.07  run png("4834033664","image/svg+xml",295.5,295.5)
+9 pages looked at in 11.8 s: fine
+===== ['--check'] 0 11.8 s
+  27.10 s in   9 calls, longest  4.57  look 
+  10.16 s in  36 calls, longest  1.19  call Runtime.evaluate
+   9.94 s in  37 calls, longest  0.95  picture 
+   9.94 s in  37 calls, longest  0.95  call Page.captureScreenshot
+   7.93 s in   9 calls, longest  1.19  run __look.settle(1500,false)
+   6.35 s in  11 calls, longest  0.88  __init__ 
+   2.32 s in  10 calls, longest  0.41  open 
+   1.64 s in  10 calls, longest  0.27  call Target.createTarget
+   1.38 s in   9 calls, longest  0.30  cut 
+   1.38 s in   9 calls, longest  0.30  run cut("5113085952",0," !\"#$%&'()*+,-./0123456789:;<
+   1.38 s in  10 calls, longest  0.34  call Page.enable
+   0.96 s in  10 calls, longest  0.17  call Page.navigate
+   0.67 s in   9 calls, longest  0.26  call Emulation.setDeviceMetricsOverride
+   0.66 s in  10 calls, longest  0.13  call Runtime.enable
+   0.65 s in   9 calls, longest  0.14  run __look.ready()
+   0.53 s in  10 calls, longest  0.12  call Target.attachToTarget
+   0.52 s in  10 calls, longest  0.27  call Fetch.enable
+   0.50 s in  10 calls, longest  0.14  call Emulation.setFocusEmulationEnabled
+   0.39 s in   9 calls, longest  0.09  call Page.addScriptToEvaluateOnNewDocument
+   0.31 s in   1 calls, longest  0.31  close 
+   0.29 s in   9 calls, longest  0.04  read 
+   0.24 s in  10 calls, longest  0.08  call Target.createBrowserContext
+   0.20 s in   9 calls, longest  0.09  run __look.info()
+   0.20 s in   9 calls, longest  0.04  call Target.disposeBrowserContext
+   0.03 s in   1 calls, longest  0.03  call Browser.close
+   0.02 s in   9 calls, longest  0.00  characters 
+   0.00 s in 465 calls, longest  0.00  names 
+   0.00 s in   9 calls, longest  0.00  css 
+   0.00 s in   9 calls, longest  0.00  nearest 
+   0.00 s in  18 calls, longest  0.00  packed 
+  slide 1, 2: 140 texts, 140 boxes
+  slide 3 lines-3.json: 126 texts, 126 boxes
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LziEJCsqyQ/decks/lines.pptx
+3 slides, 0 live, 0.0 MB, 3.9 s. One file for PowerPoint on Windows and on Mac.
+[27:38.849] PowerPoint 16.115.3
+[28:14.424] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[28:17.921] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[28:21.394] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[28:24.555] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[28:32.209] probe 1: 255 255 255
+[28:34.518] == speed
+[28:36.891] == lines
+[29:20.104] lost first signals: 0
+total 1144
+drwxr-xr-x  9 runner  staff     288 Dec 28 22:29 .
+drwxr-xr-x  5 runner  staff     160 Dec 28 22:24 ..
+-rw-r--r--  1 runner  staff  171457 Dec 28 22:29 full-lines-1.jpg
+-rw-r--r--  1 runner  staff  171953 Dec 28 22:29 full-lines-2.jpg
+-rw-r--r--  1 runner  staff  191461 Dec 28 22:29 full-lines-3.jpg
+-rw-r--r--  1 runner  staff   30500 Dec 28 22:29 sheet-1.jpg
+-rw-r--r--  1 runner  staff      84 Dec 28 22:29 shots.txt
+-rw-r--r--  1 runner  staff   10988 Dec 28 22:29 steps.txt
+-rw-r--r--  1 runner  staff       0 Dec 28 22:29 webkit.txt
