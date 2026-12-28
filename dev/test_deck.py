@@ -1,0 +1,242 @@
+"""Whole decks, from pages and from presentations, made by the one command and read back from the file.
+
+  python3 dev/test_deck.py -v"""
+
+import json
+import posixpath
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unicodedata import normalize
+from unittest import mock
+from xml.etree import ElementTree
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+sys.dont_write_bytecode = True
+import pptm                             # noqa: E402
+from deck import PT, VBA, Deck          # noqa: E402
+
+PAGE = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>{0}</title><style>body{{margin:0;background:#123456;color:#fff}}</style></head><body><h1 id="h">{0}</h1><script>window.n="{0}"</script></body></html>'
+MARKER = '<p:sp><p:nvSpPr><p:cNvPr id="{id}" name="here"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="1270000" y="635000"/><a:ext cx="6350000" cy="3810000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:p><a:r><a:t>{text}</a:t></a:r></a:p></p:txBody></p:sp>'
+
+
+def package(file):
+    """What is wrong with the parts of a presentation: PowerPoint would offer to repair it."""
+    bad = []
+    with ZipFile(file) as z:
+        names = z.namelist()
+        types = ElementTree.fromstring(z.read('[Content_Types].xml'))
+        ext = {t.get('Extension').lower() for t in types if t.tag.endswith('Default')}
+        over = {t.get('PartName').lstrip('/') for t in types if t.tag.endswith('Override')}
+        bad += [f'{n} is there twice' for n in set(names) if names.count(n) > 1] + [f'{n} has a type and is not there' for n in over - set(names)]
+        for n in names:
+            if n not in over and n.rsplit('.', 1)[-1].lower() not in ext and n != '[Content_Types].xml':
+                bad.append(f'{n} has no type')
+            if n.endswith('.rels'):
+                part = posixpath.join(posixpath.dirname(posixpath.dirname(n)), posixpath.basename(n)[:-5])
+                rels, text = ElementTree.fromstring(z.read(n)), z.read(part).decode('utf-8') if part in names and part.endswith('.xml') else ''
+                ids = [r.get('Id') for r in rels]
+                bad += [f'{n}: {i} is there twice' for i in set(ids) if ids.count(i) > 1] + [f'{part}: {i} leads nowhere' for i in set(re.findall(r'\sr:\w+="(rId\d+)"', text)) - set(ids)]
+                for r in rels:
+                    to = posixpath.normpath(posixpath.join('/' + posixpath.dirname(part), r.get('Target'))).lstrip('/')
+                    if r.get('TargetMode') != 'External' and to not in names:
+                        bad.append(f'{n}: {to} is not there')
+            elif n.endswith('.xml'):
+                ElementTree.fromstring(z.read(n))
+            if re.fullmatch(r'ppt/slides/slide\d+\.xml', n):        # numbers of shapes, as each PowerPoint sees them
+                for other in ('Fallback', 'Choice'):
+                    ids = re.findall(r'<p:cNvPr id="(\d+)"', re.sub(fr'<mc:{other}\b[\s\S]*?</mc:{other}>', '', z.read(n).decode('utf-8')))
+                    bad += [f'{n}: shape {i} is there twice' for i in set(ids) if ids.count(i) > 1]
+    return bad
+
+
+class Decks(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.folder, True)
+
+    def pages(self, *names, body=PAGE):
+        for name in names:
+            (self.folder / f'{name}.html').write_text(body.format(normalize('NFC', name)), encoding='utf-8')
+        return [str(self.folder / f'{name}.html') for name in names]
+
+    def build(self, *files, **more):
+        self.said = []
+        out, code = pptm.build(pptm.read_job([str(f) for f in files]), say=self.said.append, **more)
+        self.said = '\n'.join(self.said)
+        if out:
+            self.assertEqual(package(out), [], out.name)
+        return out if out else code
+
+    def base(self, *texts, name='base.pptx'):
+        """A presentation with a shape with this text on each slide, and something of its own."""
+        deck = Deck(ROOT / 'assets/template.pptx')
+        for n, text in enumerate(texts, 1):
+            n = n if n == 1 else deck.add_slide()
+            deck.draw(n, [MARKER.format(id=deck.free_id(n), text=text), MARKER.format(id=deck.free_id(n) + 1, text=f'own {n}').replace('x="1270000"', 'x="8000000"')], None)
+        return deck.save(self.folder / name, 'base')
+
+    @staticmethod
+    def slide(deck, n):
+        return deck.dom(deck.slides[n - 1]).documentElement.toxml()
+
+    # ------------------------------------------------ live pages
+
+    def test_one_file_for_windows_and_mac(self):
+        out = self.build(*self.pages('\u1112\u1161\u11ab', 'b'))        # the first name as a Mac writes it: in pieces
+        self.assertEqual([out.suffix, sorted(p.name for p in self.folder.iterdir() if p.suffix != '.html')], ['.pptm', [out.name]])
+        with ZipFile(out) as z:
+            names = z.namelist()
+            self.assertIn(b'macroEnabled.main', z.read('[Content_Types].xml'))
+            blocks = [ElementTree.fromstring(z.read(n)) for n in names if 'webextension' in n and n.endswith('.xml') and b'contentBlockHtml' in z.read(n)]
+            host = next(z.read(n).decode('utf-8') for n in names if n.startswith('customXml/item') and b'urn:ppt-html' in z.read(n))
+        self.assertIn('ppt/vbaProject.bin', names)
+        docs = [json.loads(p.get('value')) for b in blocks for p in b.iter() if p.get('name') == 'contentBlockHtml']
+        self.assertEqual(len(docs), 2)
+        self.assertTrue(all(d.startswith('<!DOCTYPE html>') for d in docs))
+        deck = Deck(out)
+        self.assertEqual(sorted(deck.pages()), [1, 2])
+        for n, name in ((1, '한'), (2, 'b')):
+            xml = self.slide(deck, n)
+            self.assertIn(f'descr="{name}', xml)
+            for piece in ('<mc:Choice', 'we:webextension', '<mc:Fallback', 'name="htmlArea"'):      # a Mac takes the first, Windows the second
+                self.assertIn(piece, xml)
+            self.assertIn(f'<h1 id="h">{name}</h1>', deck.pages()[n]['html'])
+        self.assertIn('urn:ppt-html', host)
+        self.assertIn('2 slides, 2 live', self.said)
+
+    def test_pages_go_where_a_presentation_asks_for_them(self):
+        self.pages('a', 'c')
+        base = self.base('{{html:a.html}}', 'nothing', '{{html:other.html}}')
+        self.assertRaisesRegex(ValueError, 'other.html: not found', self.build, base)
+        self.pages('other')
+        out = self.build(base, self.folder / 'c.html')
+        self.assertEqual(out.name, 'base_HTML.pptm')
+        deck, old = Deck(out), Deck(base)
+        self.assertEqual([len(deck.slides), sorted(deck.pages())], [4, [1, 3, 4]])
+        self.assertEqual(self.slide(deck, 2), self.slide(old, 2))
+        self.assertEqual([deck.spots(1)[0][1], deck.spots(4)[0][1]], [(1270000, 635000, 6350000, 3810000), (0, 0, deck.width, deck.height)])
+        self.assertNotIn('{{html', self.slide(deck, 1))
+        self.assertIn('own 1', self.slide(deck, 1))
+        page = deck.pages()[1]
+        self.assertEqual([page['w'], page['h']], [667, 400])
+
+    def test_a_job_file(self):
+        self.pages('a', 'b', 'c')
+        self.base('1', '2', '3')
+        job = {'deck': 'base.pptx', 'out': 'talk.pptm', 'mac': True, 'pages': [{'html': 'a.html', 'slide': 3, 'area': {'left': '50%', 'top': 100, 'width': '45%', 'height': '50%'}}, 'b.html', {'html': 'c.html', 'slide': 1, 'area': 'full'}]}
+
+        def run(**change):
+            (self.folder / 'job.json').write_text(json.dumps(dict(job, **change)), encoding='utf-8')
+            return self.build(self.folder / 'job.json')
+        deck = Deck(run())
+        self.assertEqual([sorted(deck.pages()), [round(v / PT) for v in deck.spots(3)[0][1]]], [[1, 3, 4], [480, 100, 432, 270]])
+        self.assertIn('not used (any more) in a job file: mac', self.said)
+        for pages, message in (([{'html': 'a.html', 'slide': 9}], 'there is no slide 9'), (['none.html'], 'none.html: not found'), ([{'html': 'a.html', 'slide': 1}, {'html': 'b.html', 'slide': 1}], 'one slide shows one page'),
+                               ([{'html': 'a.html', 'as': 'pdf'}], 'not "pdf"'), ([{'html': 'a.html', 'slide': 1, 'area': 'marker'}], 'has no shape with')):
+            self.assertRaisesRegex(ValueError, message, run, pages=pages)
+
+    def test_another_slide_size(self):
+        self.pages('a')
+        (self.folder / 'job.json').write_text(json.dumps({'slideSize': '4:3', 'pages': ['a.html']}), encoding='utf-8')
+        deck = Deck(self.build(self.folder / 'job.json'))
+        self.assertEqual([deck.width / PT, deck.height / PT, deck.pages()[1]['w'], deck.pages()[1]['h']], [720, 540, 960, 720])
+        layout = deck.linked(deck.slides[0], 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout')
+        for part in (layout, *deck.linked(deck.main, 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster', every=True)):
+            for x, w in re.findall(r'<a:off x="(\d+)"[^>]*/><a:ext cx="(\d+)"', deck.dom(part).toxml()):
+                self.assertLessEqual(int(x) + int(w), deck.width + 2, part)
+
+    def test_a_deck_of_an_earlier_build_is_made_anew(self):
+        out = self.build(*self.pages('a', 'b'))
+        deck = Deck(out)
+        page = deck.pages()[2]['html']
+        for name, value in (('HTMLSTATE0', '2'), ('HTMLSTATE1', '%EA%B0'), ('HTMLSTATE2', '%80')):
+            deck.tag(deck.slides[1], name, value)
+        deck.save(out)
+        again = Deck(self.build(out))
+        self.assertIn('window.__ihState="%EA%B0%80"', again.pages()[2]['html'] + ''.join(again.read(n).decode('utf-8') for n in again.info if 'webextension' in n and n.endswith('.xml')).replace('\\&quot;', '"'))
+        self.assertEqual(again.tags(again.slides[1]).get('HTMLSTATE1'), '%EA%B0')
+        self.assertEqual(*(re.sub(r'"(id|thumb)": ?"[^"]*"', '', text) for text in (again.pages()[2]['html'], page)))
+        self.assertEqual(len(again.slides), 2)
+        with ZipFile(out) as z:
+            self.assertEqual(len([n for n in z.namelist() if re.search(r'webextension\d*\.xml$', n)]), 2)
+
+    def test_a_deck_that_is_open_in_powerpoint_stays_whole(self):
+        out = self.build(*self.pages('a'))
+        before = out.read_bytes()
+        with mock.patch.object(Path, 'replace', side_effect=PermissionError(13, 'Permission denied')):
+            self.assertRaisesRegex(ValueError, 'open in PowerPoint', self.build, self.folder / 'a.html')
+        self.assertEqual([out.read_bytes(), [p.name for p in self.folder.iterdir() if p.name.startswith('.')]], [before, []])
+
+    def test_what_is_wrong_is_said(self):
+        (self.folder / 'bad.html').write_text(PAGE.format('bad').replace('</style>', '.x{backdrop-filter:blur(8px)}</style>').replace('<h1', '<img src="none.png"><div style="height:2000px"></div><h1').replace('window.n=', 'nothing();window.n='), encoding='utf-8')
+        self.assertEqual(self.build(self.folder / 'bad.html', check=True), 1)
+        for text in ('script error: Uncaught ReferenceError: nothing is not defined', 'not found: none.png', 'px tall on a slide of 720 px', 'perf-backdrop-filter'):
+            self.assertIn(text, self.said)
+        self.assertEqual(self.build(*self.pages('good'), check=True), 0)
+        self.assertRaisesRegex(ValueError, 'no HTML page in this folder', pptm.read_job, [tempfile.mkdtemp(dir=self.folder)])
+        deck = Deck(ROOT / 'assets/template.pptx')
+        deck.link(deck.main, VBA, deck.put('ppt/vbaProject.bin', b'macros of somebody', 'application/vnd.ms-office.vbaProject'))
+        self.assertRaisesRegex(ValueError, 'has macros of its own', self.build, deck.save(self.folder / 'own.pptm'))
+
+    # ------------------------------------------------ ordinary shapes
+
+    def test_a_page_as_shapes(self):
+        out = self.build(ROOT / 'dev/shapes-page.html', way='shapes')
+        self.addCleanup(out.unlink)
+        deck = Deck(out)
+        xml = self.slide(deck, 1)
+        with ZipFile(out) as z:
+            self.assertNotIn('ppt/vbaProject.bin', z.namelist())
+            self.assertIn(b'presentationml.presentation.main+xml', z.read('[Content_Types].xml'))
+        self.assertEqual(out.suffix, '.pptx')
+        for what, piece in (('the ground of the page', r'<p:bg><p:bgPr><a:gradFill|<p:bg [^>]*><p:bgPr><a:gradFill'), ('gradient at 45 degrees', r'<a:lin ang="18900000" scaled="0"/>'), ('four different corners', '<a:custGeom>'),
+                            ('a shadow', '<a:outerShdw '), ('a dashed line', 'prstDash val="dash"'), ('a circle', 'prst="ellipse"'), ('opacity', '<a:alpha val="60000"/>'), ('a table', 'gridSpan="2"'), ('cells over two rows', 'rowSpan="2"'),
+                            ('small letters above', 'baseline="30000"'), ('below', 'baseline="-25000"'), ('underline', ' u="sng"'), ('struck out', 'strike="sngStrike"'), ('slanted', ' i="1"'), ('wide letters', r' spc="\d+"'),
+                            ('letters in colours', r'<a:rPr[^>]*><a:gradFill'), ('a turned note', 'rot="20880000"'), ('the font', '<a:ea typeface="Noto Sans KR"/>')):
+            self.assertRegex(xml, piece, what)
+        rel = [r for r in deck.rels(deck.slides[0]).childNodes if r.getAttribute('TargetMode') == 'External']
+        self.assertEqual([r.getAttribute('Target') for r in rel], ['https://example.com/a?b=1&c=2'])
+        self.assertIn('needs these fonts on every computer', self.said)
+        self.assertIn('1 table', self.said)
+        text = deck.text(1)
+        for piece in ('그라데이션 글자', '양쪽 맞춤 문단은', '저절로 줄이 바뀝니다', '번호 둘', '연남점', '7,210'):
+            self.assertIn(piece, text)
+
+    def test_shapes_beside_live_pages(self):
+        self.pages('a')
+        (self.folder / 'tall.html').write_text('<body style="margin:0">' + ''.join(f'<section style="height:720px;background:#{c}">{n}</section>' for n, c in enumerate(('fee2e2', 'dbeafe', 'dcfce7'), 1)), encoding='utf-8')
+        (self.folder / 'list.json').write_text(json.dumps({'w': 1280, 'h': 720, 'bg': '#f8fafc', 'items': [{'t': 'auto', 'type': 92, 'x': 10, 'y': 10, 'w': 90, 'h': 90, 'fill': '#f59e0b'}, {'t': 'text', 'x': 10, 'y': 200, 'w': 300, 'h': 50, 's': '글\n둘', 'z': 30}]}), encoding='utf-8')
+        (self.folder / 'job.json').write_text(json.dumps({'pages': [{'html': 'tall.html', 'as': 'shapes'}, 'a.html', 'list.json']}), encoding='utf-8')
+        deck = Deck(self.build(self.folder / 'job.json'))
+        self.assertEqual([len(deck.slides), sorted(deck.pages()), [deck.text(n) for n in (1, 2, 3, 5)]], [5, [4], ['1', '2', '3', '글 둘']])
+        self.assertIn('on 3 slides', self.said)
+        self.assertIn('prst="star5"', self.slide(deck, 5))
+        for n, colour in ((1, 'FEE2E2'), (2, 'DBEAFE'), (5, 'F8FAFC')):
+            self.assertIn(colour, self.slide(deck, n))
+        only = Deck(self.build(self.folder / 'a.html', way='text'))
+        self.assertEqual([only.text(1), only.pages(), only.linked(only.main, VBA)], ['a', {}, None])
+        self.assertRegex(self.slide(only, 1), r'<p:bg[ >][\s\S]*(blipFill|solidFill)')
+
+    # ------------------------------------------------ for browsers
+
+    def test_the_slides_of_a_presentation_for_browsers(self):
+        self.pages('a')
+        base, shots = self.base('one', '{{html:a.html}}'), self.folder / 'shots'
+        shots.mkdir()
+        for n in (1, 2):
+            (shots / f'Slide{n}.png').write_bytes(b'\x89PNG' + bytes([n]))
+        out = self.build(base, web=True, slides=shots).with_suffix('.html')
+        text = out.read_text(encoding='utf-8')
+        found = json.JSONDecoder().raw_decode(text[text.index('{"size"'):])[0]['slides']
+        self.assertEqual([('image' in s, 'page' in s) for s in found], [(True, False), (True, True)])
+        self.assertIn('own 1', found[0]['text'])
+
+
+if __name__ == '__main__':
+    unittest.main()

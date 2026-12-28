@@ -4,6 +4,7 @@ import base64
 import re
 from contextlib import contextmanager
 from html import unescape
+from unicodedata import normalize
 
 import block
 import fonts
@@ -52,7 +53,8 @@ class Page:
     or "text" (shapes.py)."""
 
     def __init__(self, name, slide, box, file=None, doc='', state='', settle=None, way='live'):
-        self.name, self.slide, self.box, self.file, self.doc, self.state, self.way = name, slide, box, file, doc, state, way
+        self.name = normalize('NFC', name)          # a Mac hands over the names of files with their Hangul in pieces
+        self.slide, self.box, self.file, self.doc, self.state, self.way = slide, box, file, doc, state, way
         self.width, self.height = round(box[2] * 4 / 3), round(box[3] * 4 / 3)
         self.settle, self.notes, self.errors, self.title, self.faces = settle, [], [], '', []
 
@@ -69,7 +71,7 @@ class Page:
         else:
             self.doc = page_prep.strip_harness(re.sub(r'<script>window\.__ihDeck=[\s\S]*?</script>', '', self.doc))
         title = re.search(r'<title[^>]*>([\s\S]*?)</title>', self.doc, re.I)
-        self.title = ' '.join(unescape(title[1]).split()) if title else ''
+        self.title = normalize('NFC', ' '.join(unescape(title[1]).split())) if title else ''
 
     def dress(self, maker, tool):
         """The fonts go in, large pictures get the size that a slide can show."""

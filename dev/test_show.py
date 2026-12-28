@@ -36,7 +36,8 @@ MAC = '''<!DOCTYPE html><style>body{margin:0;overflow:hidden;background:#000}#sl
 iframe{position:absolute;border:0;width:0;height:0;transform-origin:0 0}</style><div id="slide"></div><iframe id="f" src="block"></iframe><script>
 const ppt={put(w,h,z,at,vis){const f=document.getElementById("f");f.style.cssText=`width:${w}px;height:${h}px;transform:scale(${z});left:${at}px;top:${at}px`;
 f.contentWindow.vis(vis)},edit(){ppt.put(960,540,1,0,"visible")},show(){ppt.put(1026/1.06,578/1.06,1.06,-1,"visible")},leave(){ppt.put(1026/1.06,578/1.06,1.06,-1,"hidden")}}</script>'''
-BLOCK = '''<html class="html-style"><head><style>.parent-iframe-html-style{}.html-style{width:min-content;height:fit-content}.no-body-styles{display:block;width:fit-content}</style></head>
+POLICY = "default-src 'self' 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src 'none'; img-src data: blob:; media-src data: blob:; style-src 'unsafe-inline' data: blob:"
+BLOCK = f'<html class="html-style"><head><meta http-equiv="Content-Security-Policy" content="{POLICY}">' + '''<style>.parent-iframe-html-style{}.html-style{width:min-content;height:fit-content}.no-body-styles{display:block;width:fit-content}</style></head>
 <body class="no-body-styles"><script>window.log=[];let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
 for(const[k,o,v]of[["visibilityState",document,()=>state],["hidden",document,()=>state==="hidden"],["width",screen,()=>1024],["height",screen,()=>768],["availTop",screen,()=>25],["availHeight",screen,()=>673]])Object.defineProperty(o,k,{get:v});
 Object.defineProperty(window,"requestAnimationFrame",{value:f=>state==="hidden"?waiting.push(f):slow?raf(()=>raf(f)):raf(f)});
@@ -45,8 +46,6 @@ for(const e of["pptshow","ppthide"])addEventListener(e,()=>log.push(e));addEvent
 addEventListener("load",()=>setTimeout(()=>{const page=new DOMParser().parseFromString(PAGE,"text/html"),add=(to,n)=>{
 if(n.nodeName==="SCRIPT"){const s=document.createElement("script");s.textContent=n.textContent;return to.append(s)}const c=document.importNode(n,false);to.append(c);for(const k of n.childNodes)add(c,k)};
 for(const k of["head","body"])for(const n of[...page[k].childNodes])add(document[k],n);window.written=true}))</script></body></html>'''
-POLICY = {'Content-Security-Policy': "default-src 'self' 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src 'none'; img-src data: blob:; media-src data: blob:; style-src 'unsafe-inline' data: blob:"}
-
 
 SILENCE = 'data:audio/wav;base64,' + base64.b64encode(struct.pack('<4sI8sIHHIIHH4sI', b'RIFF', 8036, b'WAVEfmt ', 16, 1, 1, 8000, 8000, 1, 8, b'data', 8000) + b'\x80' * 8000).decode()
 

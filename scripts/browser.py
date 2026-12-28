@@ -156,6 +156,8 @@ class Browser:
         except (OSError, ValueError):
             pass
         self.closed = True
+        self.socket.file.close()
+        self.socket.sock.close()
         for slot in list(self.waiting.values()):
             slot['done'].set()
 

@@ -59,7 +59,7 @@ def kid(node, ns, *names):
 
 
 def base(part):
-    """The folder of a part's relationships are relative to, and the part that holds them."""
+    """The folder that the relationships of a part are relative to, and the part that holds them."""
     folder, name = posixpath.split(part)
     return folder, posixpath.join(folder, '_rels', name + '.rels')
 
@@ -278,6 +278,32 @@ class Deck:
             if any(ph.getAttribute('type') == 'body' for ph in shape.getElementsByTagNameNS(P, 'ph')):
                 return '\n'.join(''.join(t.firstChild.data for t in line.getElementsByTagNameNS(A, 't') if t.firstChild) for line in shape.getElementsByTagNameNS(A, 'p')).strip()
         return ''
+
+    def text(self, number):
+        return ' '.join(' '.join(t.firstChild.data for t in self.tree(number).getElementsByTagNameNS(A, 't') if t.firstChild).split())
+
+    def links(self, number):
+        """What a click does on a slide: [((left, top, width, height), address or None, slide or None)]."""
+        part, found, jumps = self.slides[number - 1], [], dict(nextslide=number + 1, previousslide=number - 1, firstslide=1, lastslide=len(self.slides))
+        for click in self.tree(number).getElementsByTagNameNS(A, 'hlinkClick'):
+            shape, action, rid = click.parentNode, click.getAttribute('action'), click.getAttributeNS(R, 'id')
+            while shape.parentNode.localName not in ('spTree', 'grpSp', 'Choice', 'Fallback'):
+                shape = shape.parentNode
+            rel = self.rel(part, rid) if rid else None
+            href, to = rel.getAttribute('Target') if rel else '', self.target(part, rel) if rel else ''
+            href = href if re.match(r'(https?|mailto):', href, re.I) else None
+            slide = None if href else self.slides.index(to) + 1 if to in self.slides else jumps.get(action.partition('jump=')[2])
+            place = self._box(shape, part) if href or 0 < (slide or 0) <= len(self.slides) else None
+            while place and shape.parentNode.localName == 'grpSp':      # in a group, places are in the group's own measure
+                shape = shape.parentNode
+                inner = kid(kid(shape, P, 'grpSpPr'), A, 'xfrm')
+                if inner:
+                    (x, y, w, h), at, size = self._box(shape, part), kid(inner, A, 'chOff'), kid(inner, A, 'chExt')
+                    kx, ky = w / (int(size.getAttribute('cx')) or 1), h / (int(size.getAttribute('cy')) or 1)
+                    place = x + (place[0] - int(at.getAttribute('x'))) * kx, y + (place[1] - int(at.getAttribute('y'))) * ky, place[2] * kx, place[3] * ky
+            if place:
+                found.append((place, href, slide))
+        return found
 
     def resize(self, width, height):
         """Another slide size; what is on masters, layouts and slides keeps its proportion."""

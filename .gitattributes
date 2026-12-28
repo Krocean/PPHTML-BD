@@ -10,3 +10,6 @@
 *.pptm  binary
 *.pptx  binary
 *.ttf   binary
+
+# cmd.exe finds its labels only with CRLF, on every computer and in the zip.
+*.cmd   text eol=crlf

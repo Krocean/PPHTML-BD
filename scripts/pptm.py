@@ -6,6 +6,8 @@
   python3 pptm.py talk.pptx chart.html         onto a presentation: where a shape says {{html:chart.html}}, else at its end
   python3 pptm.py talk.pptm                    a deck of an earlier version: made anew, as one file
   python3 pptm.py job.json                     pages with slide numbers and places (references/job-file.md)
+  python3 pptm.py new talk 5                   starts a deck: a folder with pages and the design kit (new.py)
+  python3 pptm.py style https://example.com    measures the design of a reference for it (style.py)
 
 --shapes makes ordinary slides that can be edited: each page as text boxes, boxes, tables and pictures; --text: each page
 as one picture with its text on top (references/shapes.md). --web writes a version for browsers next to the deck (of a
@@ -15,6 +17,7 @@ presentation without pages: only that). --check only looks at the pages, --smoot
 
 import argparse
 import glob
+import importlib
 import json
 import os
 import re
@@ -23,6 +26,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unicodedata import normalize
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check as test                                # noqa: E402
@@ -38,18 +42,14 @@ DECKS, HTML = ('.pptx', '.pptm', '.potx', '.potm', '.ppsx', '.ppsm'), ('.html', 
 SIZES = {'16:9': (960, 540), '4:3': (720, 540), '16:10': (960, 600), 'a4': (780, 540)}
 
 
-def natural(path):
-    return [int(t) if t.isdigit() else t.casefold() for t in re.split(r'(\d+)', Path(path).name)]
-
-
 def read_job(names):
     """What the command line names, as one job: {deck, pages: [{html, slide, area}], folder, ...}."""
     job = {'pages': [], 'folder': Path.cwd(), 'unknown': []}
     for name in names:
-        found = [Path(p) for p in sorted(glob.glob(name), key=natural)] if any(c in name for c in '*?') and not Path(name).exists() else [Path(name)]
+        found = [Path(p) for p in sorted(glob.glob(name), key=viewer.natural)] if any(c in name for c in '*?') and not Path(name).exists() else [Path(name)]
         for path in found:
             if path.is_dir():
-                inside = [path / 'job.json'] if (path / 'job.json').is_file() else sorted((p for p in path.iterdir() if p.suffix.lower() in HTML), key=natural)
+                inside = [path / 'job.json'] if (path / 'job.json').is_file() else sorted((p for p in path.iterdir() if p.suffix.lower() in HTML), key=viewer.natural)
                 if not inside:
                     raise ValueError(f'{path}: no HTML page in this folder')
                 found.extend(inside)
@@ -128,7 +128,7 @@ def assign(job, deck, new, way='live'):
     return pages
 
 
-def build(job, check=False, web=False, pictures=None, smooth=False, way='live', say=print):
+def build(job, check=False, web=False, pictures=None, smooth=False, way='live', slides=None, say=print):
     """Builds the deck of a job and returns its path (None for a check); exit code in the second place."""
     began, new = time.time(), not job.get('deck')
     if job['unknown']:
@@ -143,10 +143,10 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
     if not pages:
         if web and not new:
             out = Path(job.get('out') or job['deck']).with_suffix('.html')
-            left = viewer.write(out, deck, {'slides': [{'title': deck.title(n)} for n in range(1, len(deck.slides) + 1)]}, [], viewer.pictures(job['deck']))
+            left = viewer.write(out, deck, {'slides': [{'title': deck.title(n)} for n in range(1, len(deck.slides) + 1)]}, [], viewer.pictures(job['deck'], slides))
             if left:
                 out.unlink()
-                raise ValueError('the slides of a presentation are drawn by PowerPoint for Windows, which is not here')
+                raise ValueError(f'{left} slides have no picture. PowerPoint draws them: where it cannot be asked (it can on Windows), export the slides there as PNG and name that folder with --slides')
             say(f'{out}\n{len(deck.slides)} slides for browsers, {out.stat().st_size / 1048576:.1f} MB')
             return out, 0
         raise ValueError('no page to put in: give HTML files, or a presentation with shapes that say {{html:file.html}}')
@@ -208,7 +208,7 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
         deck.place(page.slide, words, page.still, page.first, page.mac, tuple(round(v * PT) for v in page.box))
         host[page.slide] = {'html': page.live(about), 'w': page.width, 'h': page.height, 'settle': page.settle or 1500, 'bg': page.bg}
     deck.host(host)
-    deck.save(out, out.stem if new else None, pages[0].icon if new and pages[0] in live else None)
+    deck.save(out, normalize('NFC', out.stem) if new else None, pages[0].icon if new and pages[0] in live else None)
     say(f'{out}\n{len(deck.slides)} slides, {len(live)} live, {out.stat().st_size / 1048576:.1f} MB, {time.time() - began:.1f} s. One file for PowerPoint on Windows and on Mac.')
     for names, text in zip(shapes.fonts_of(fixed), ('needs these fonts on every computer that shows it', 'names fonts that only Windows has')):
         if names:
@@ -217,12 +217,15 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
     if web:
         native = len(pages) < len(deck.slides) or any(tuple(page.box) != (0, 0, deck.width / PT, deck.height / PT) for page in pages)
         page = out.with_suffix('.html')
-        left = viewer.write(page, deck, about, pages, viewer.pictures(out) if native else {})
-        say(f'{page}\nfor browsers, {page.stat().st_size / 1048576:.1f} MB' + (f'. {left} slides without a page are not in it: PowerPoint for Windows draws those, and it is not here' if left else ''))
+        left = viewer.write(page, deck, about, pages, viewer.pictures(out, slides) if native else {})
+        say(f'{page}\nfor browsers, {page.stat().st_size / 1048576:.1f} MB' + (f'. {left} slides without a page are not in it: export them from PowerPoint as PNG and name that folder with --slides' if left else ''))
     return out, 0
 
 
 def main(args=None):
+    args = sys.argv[1:] if args is None else args
+    if args and args[0] in ('new', 'style', 'star') and not Path(args[0]).exists():
+        return importlib.import_module(args[0]).main(args[1:])
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('files', nargs='*', metavar='FILE', help='pages, folders, a presentation, a job file')
     parser.add_argument('-o', '--out', help='the .pptm to write')
@@ -232,6 +235,7 @@ def main(args=None):
     parser.add_argument('--shapes', dest='way', action='store_const', const='shapes', default='live', help='pages as ordinary shapes that can be edited, instead of live ones')
     parser.add_argument('--text', dest='way', action='store_const', const='text', help='pages as a picture with their text on top')
     parser.add_argument('--web', action='store_true', help='also write a version for browsers')
+    parser.add_argument('--slides', metavar='DIR', help='for --web: the slides as pictures, exported from PowerPoint (not needed on Windows)')
     parser.add_argument('--pictures', metavar='DIR', help='keep a picture of each page, as it looks when its entrance is over')
     args = parser.parse_args(args)
     if hasattr(sys.stdout, 'reconfigure'):
@@ -247,7 +251,7 @@ def main(args=None):
         job = read_job(args.files)
         if args.out:
             job['out'] = Path(args.out).resolve()
-        return build(job, args.check or args.smooth, args.web or job.get('web'), args.pictures, args.smooth, args.way)[1]
+        return build(job, args.check or args.smooth, args.web or job.get('web'), args.pictures, args.smooth, args.way, args.slides)[1]
     except (ValueError, OSError, BrowserError) as error:
         print(f'error: {error}', file=sys.stderr)
         return 1
