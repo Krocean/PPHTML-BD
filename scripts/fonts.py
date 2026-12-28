@@ -34,7 +34,7 @@ ALWAYS = ''.join(map(chr, range(32, 127))) + '·•–—‘’“”…₩€°
 
 
 def read_sfnt(data):
-    """[{names, weight, hangul, free, variable, index}] of the font (or collection) in data."""
+    """[{names, weight, hangul, free, italic, rise, index}] of the font (or collection) in data. rise: the part of a line of PowerPoint that is above the baseline."""
     starts = struct.unpack_from('>%dI' % struct.unpack_from('>I', data, 8)[0], data, 12) if data[:4] == b'ttcf' else (0,)
     found = []
     for index, start in enumerate(starts):
@@ -50,13 +50,14 @@ def read_sfnt(data):
                 names.append(words[at:at + size].decode('utf-16-be', 'replace').strip().lower())
         names += [re.sub(r' (variable|vf)$', '', n) for n in names]
         low = high = struct.unpack_from('>H', os2, 4)[0]
+        up, down = struct.unpack_from('>2H', os2.ljust(78, b'\0'), 74)
         if b'fvar' in table:
             at, _, count, size = struct.unpack_from('>4H', table[b'fvar'], 4)
             for i in range(count):
                 tag, a, _, b = struct.unpack_from('>4s3i', table[b'fvar'], at + size * i)
                 if tag == b'wght':
                     low, high = round(a / 65536), round(b / 65536)
-        found.append({'names': set(names) - {''}, 'weight': (low, high), 'index': index, 'free': not struct.unpack_from('>H', os2, 8)[0] & 2,
+        found.append({'names': set(names) - {''}, 'weight': (low, high), 'index': index, 'rise': up / (up + down or 1), 'free': not struct.unpack_from('>H', os2, 8)[0] & 2,
                       'hangul': bool(struct.unpack_from('>I', os2, 46)[0] >> 24 & 1), 'italic': bool(struct.unpack_from('>H', os2, 62)[0] & 1)})
     return found
 

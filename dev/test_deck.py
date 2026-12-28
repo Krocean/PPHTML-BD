@@ -3,9 +3,11 @@
   python3 dev/test_deck.py -v"""
 
 import json
+import os
 import posixpath
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -16,9 +18,10 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
+sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'dev')]
 sys.dont_write_bytecode = True
 import pptm                             # noqa: E402
+import vba                              # noqa: E402
 from deck import PT, VBA, Deck          # noqa: E402
 
 PAGE = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>{0}</title><style>body{{margin:0;background:#123456;color:#fff}}</style></head><body><h1 id="h">{0}</h1><script>window.n="{0}"</script></body></html>'
@@ -183,6 +186,21 @@ class Decks(unittest.TestCase):
         deck = Deck(ROOT / 'assets/template.pptx')
         deck.link(deck.main, VBA, deck.put('ppt/vbaProject.bin', b'macros of somebody', 'application/vnd.ms-office.vbaProject'))
         self.assertRaisesRegex(ValueError, 'has macros of its own', self.build, deck.save(self.folder / 'own.pptm'))
+
+    @unittest.skipUnless(sys.platform == 'win32', 'pptm.cmd is for Windows')
+    def test_the_launcher(self):
+        """With the Python of this computer, and as on a computer without one: then it brings its own."""
+        page, system = self.pages('a b')[0], os.environ['SystemRoot'] + '\\System32'
+        for more in {}, {'PATH': system, 'LOCALAPPDATA': str(self.folder / 'local')}:
+            ran = subprocess.run([str(ROOT / 'scripts/pptm.cmd'), page], env={**os.environ, **more}, stdin=subprocess.DEVNULL, capture_output=True)
+            self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
+            self.assertEqual([package(self.folder / 'a b.pptm'), (self.folder / 'a b.pptm').unlink()], [[], None])
+        self.assertTrue((self.folder / 'local/ppt-html/python/tools/python.exe').exists())
+
+    def test_the_macros_are_what_their_sources_say(self):
+        streams = vba.made()
+        self.assertTrue(streams == vba.read(vba.PROJECT.read_bytes()), 'python3 dev/vba.py writes the project anew')
+        self.assertTrue(streams == vba.read(vba.write(streams)))
 
     # ------------------------------------------------ ordinary shapes
 

@@ -3,7 +3,7 @@ const L = [], out = document.getElementById('log'), size = () => visualViewport.
 const say = s => { L.push((performance.now() / 1000).toFixed(3).padStart(8) + ' ' + s); out.textContent = (L.length < 26 ? L : [...L.slice(0, 13), '...', ...L.slice(-12)]).join('\n'); };
 const where = () => `${document.visibilityState} ${size()} focus ${document.hasFocus()}`, rgb = e => getComputedStyle(e).color.replace(/[^\d,]/g, '');
 const styles = () => `body ${rgb(document.body)} probe ${rgb(document.querySelector('.pc'))} root ${document.documentElement.offsetWidth}`;
-say('script after ' + window.__polls + ' polls ' + (window.__tried || '') + ' ' + document.compatMode + ' ' + where() + ' ' + styles());
+say('script ' + document.compatMode + ' ' + where() + ' ' + styles());
 for (const t of [0, 50, 500, 3000]) setTimeout(() => say('timer ' + t + ' ' + styles()), t);
 let frames = 0; (function f() { frames++; document.getElementById('bar').style.transform = `translateX(${performance.now() / 4 % 1100}px)`; requestAnimationFrame(f); })();
 for (const e of ['pptshow', 'ppthide', 'resize', 'load', 'focus', 'blur']) addEventListener(e, () => say(e + ' frames ' + frames + ' ' + where()));

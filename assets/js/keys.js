@@ -16,6 +16,7 @@ function ihKeys(api, send, wheel) {
   const mover = (el, dir) => [...up(el)].find(x => moves(x, dir));
   // a button that got the focus from the mouse does not keep Space and Enter for itself; one reached with Tab does
   let tabbed = false, sent = 0, turned = 0;
+  const held = new Map();
   // the last listener of all: what the page uses itself (preventDefault) stays with the page
   const last = (type, f) => {
     const on = () => { removeEventListener(type, f); addEventListener(type, f, { passive: false }); };
@@ -39,7 +40,14 @@ function ihKeys(api, send, wheel) {
         e.preventDefault();
       }
     } else if (dir || k === 27 || k >= 35 && k <= 39 || api.host === "web" && (k === 70 || k === 71 || k === 78)) {
-      if (send("key" + (k === 32 && dir < 0 ? 33 : k)) !== false) e.preventDefault();
+      if (send("key" + (k === 32 && dir < 0 ? 33 : k)) !== false) return e.preventDefault();
+      // The show gets what nobody used here. At the end of a page the browser itself may find a fraction of a pixel to
+      // scroll and use the key up: nothing scrolls for this moment.
+      for (const x of [...up(el), document.body, root]) if (!held.has(x) && x.scrollHeight > x.clientHeight) {
+        held.set(x, x.style.cssText);
+        x.style.setProperty("overflow", "hidden", "important");
+      }
+      setTimeout(() => { held.forEach((was, x) => { x.style.cssText = was; }); held.clear(); });
     }
   });
   if (wheel) last("wheel", e => {

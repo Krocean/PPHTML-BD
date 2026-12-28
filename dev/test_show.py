@@ -377,9 +377,29 @@ class Block(unittest.TestCase):
             m.key(name)
             self.assertEqual(m.run(kept), '[false]', name)              # not used by the page: PowerPoint gets it
             self.assertEqual(m.run('new Promise(r=>setTimeout(()=>r(document.hasFocus()),50))'), focus, name)       # then the keyboard
+        # at the end of the page nothing may take the key, not even for a fraction of a pixel; then it scrolls again
+        m.run('new MutationObserver(()=>window.flow=(window.flow||"")+document.body.style.overflow+";").observe(document.body,{attributes:true})')
+        m.click(500, 300)
+        m.key('PageDown')
+        self.assertEqual(m.run('flow+document.body.style.overflow'), 'hidden;;')
+        m.key('PageUp')
+        self.assertEqual(m.still(), 810)
         self.assertEqual(m.run('document.querySelectorAll("[data-pphtml-tip]").length'), 0)
         m.run('pptHtml.next()')                                         # a button of the page cannot turn the slide: it says what can
         self.assertEqual(m.run('document.querySelectorAll("[data-pphtml-tip]").length'), 1)
+
+    def test_a_page_with_files_says_the_same_on_windows_and_on_the_mac(self):
+        """dev/policy-page asks for its files in the ways libraries do: XMLHttpRequest as JSON, as bytes, without waiting, given up
+        half way; a script made by a script; a worker that is ended; modules that import each other, JSON and a late one."""
+        doc = page_prep.prepare(ROOT / 'dev/policy-page/index.html').doc
+        want = {'json': '200:3:application/json;charset=utf-8', 'buffer': '31', 'sync': '200:3', 'events': 'loadstart,2,3,progress,4,load,loadend', 'aborted': 'quiet:0:0', 'script': 'classic', 'request': 'true:200:31:true',
+                'bytes': '31', 'worker': '11,12:true', 'modules': '5,2,7,9,Shape,true,conf,late,fn,true', 'plain': 'ran'}
+        mac, windows = self.mac(doc), Show(self.browser, doc)
+        self.addCleanup(windows.tab.close)
+        mac.ppt('show')
+        for place in (mac, windows):
+            place.wait(f'[...document.documentElement.attributes].filter(a=>a.name.startsWith("data-t-")).length==={len(want)}')
+            self.assertEqual(json.loads(place.run('JSON.stringify(Object.fromEntries([...document.documentElement.attributes].filter(a=>a.name.startsWith("data-t-")).map(a=>[a.name.slice(7),a.value])))')), want, type(place).__name__)
 
     def test_nothing_is_refused(self):
         page = page_prep.prepare(ROOT / 'assets' / 'templates' / 'kpi.html')

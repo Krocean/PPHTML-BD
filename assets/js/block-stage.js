@@ -141,9 +141,13 @@ function moved(a){var o=a[0];if(a.length===1&&o&&typeof o==="object"){return !!(
 function pass(o,n,is){var m=o&&o[n];if(typeof m!=="function"){return;}
 o[n]=function(){var b=document.body,t=this===undefined||this===null?window:this;
 if(b&&is(t)&&(on()||moved(arguments)&&enter())){return b[n].apply(b,arguments);}return m.apply(t,arguments);};}
-P=["scrollTo","scroll","scrollBy"];
-for(i=0;i<3;i++){pass(window,P[i],function(){return true;});
+P=["scrollTo","scroll"];
+for(i=0;i<2;i++){pass(window,P[i],function(){return true;});
 pass(EP,P[i],function(t){return t===d||t===document.body&&quirks()&&!on();});}
+// WebKit moves by less than it is told to where PowerPoint zooms the block (630 px were 595): from place to place instead.
+function by(o,x,y){o.scrollBy=function(a,b){var m=a&&typeof a==="object"?a:{left:a,top:b};
+this.scrollTo({left:this[x]+(+m.left||0),top:this[y]+(+m.top||0),behavior:m.behavior});};}
+by(window,"scrollX","scrollY");by(EP,"scrollLeft","scrollTop");
 // scrollIntoView of an element past the canvas that only the document's scroll can bring in (not in a fixed box or
 // in a box that clips or scrolls): the body scrolls, smoothly if asked.
 function fixedIn(el){for(;el&&el.nodeType===1&&el!==document.body;el=el.parentNode){if(getComputedStyle(el).position==="fixed"){return true;}}return false;}

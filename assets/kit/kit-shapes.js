@@ -28,7 +28,7 @@
   var REPLACED = { img: 1, canvas: 1, video: 1, iframe: 1, object: 1, embed: 1, input: 1, textarea: 1, select: 1, button: 1, progress: 1, meter: 1, audio: 1, br: 1, hr: 1 };
   var NOPSEUDO = { img: 1, canvas: 1, video: 1, iframe: 1, object: 1, embed: 1, input: 1, textarea: 1, select: 1, br: 1, hr: 1, progress: 1, meter: 1, audio: 1, svg: 1 };
   var W = 0, H = 0, opts = {}, pics = {}, notes = null, c2d = null, installed = null, bodyBgUsed = false, styleMemo = null;
-  var colorMemo = {}, sigMemo = {}, fontMemo = {}, metricMemo = {}, hasMemo = {}, other;
+  var colorMemo = {}, sigMemo = {}, fontMemo = {}, metricMemo = {}, hasMemo = {}, wedge;
 
   /* ---------------------------------------------------------------- small helpers */
   function R(v) { return Math.round(v * 100) / 100; }
@@ -96,7 +96,7 @@
   /* ---------------------------------------------------------------- fonts */
   var GENERIC = { "serif": 1, "sans-serif": 1, "monospace": 1, "cursive": 1, "fantasy": 1, "system-ui": 1, "ui-sans-serif": 1, "ui-serif": 1, "ui-monospace": 1, "ui-rounded": 1, "-apple-system": 1, "blinkmacsystemfont": 1, "emoji": 1, "math": 1, "fangsong": 1 };
   var CAND = ["Arial", "Malgun Gothic", "Segoe UI", "Times New Roman", "Batang", "Gulim", "Dotum", "Consolas", "Courier New", "Georgia", "Verdana", "Tahoma", "Calibri", "Cambria", "Gungsuh", "Microsoft YaHei", "Yu Gothic", "Meiryo", "MS Gothic", "SimSun", "Trebuchet MS", "Impact"];
-  var HAN = "\ud55c", KOREAN = ["Malgun Gothic", "Batang", "Gulim", "Dotum", "Gungsuh", "Apple SD Gothic Neo", "AppleMyungjo", "AppleGothic", "Nanum Myeongjo", "NanumGothic", "UnBatang", "MS Gothic", "SimSun"];
+  var BOTH = /^(arial|georgia|tahoma|times new roman|trebuchet ms|verdana|courier new)$/i;     // Windows and macOS have these, whatever this computer has
   function families(list) {
     var p = splitTop(list || ""), i, out = [];
     for (i = 0; i < p.length; i++) { p[i] = p[i].replace(/^["']|["']$/g, ""); if (p[i]) { out.push(p[i]); } }
@@ -112,25 +112,21 @@
     v = sigMemo[key] = h + ":" + Math.round(c.measureText(sample).width * 10);
     return v;
   }
-  /* Does the font itself draw the sample? Not when what stands behind it shows. Korean: a font that draws otherwise
-     than the system's own choice has it; for that choice itself another font is put behind it. */
-  function has(name, cjk) {
-    var key = name + (cjk ? "|k" : "|l"), v = hasMemo[key], q = '"' + name.replace(/"/g, "") + '"', none = '"ph-none"', list;
-    if (v !== undefined) { return v; }
-    if (cjk && other === undefined) {
-      list = KOREAN.slice();
-      document.fonts.forEach(function (f) { list.push(f.family.replace(/^["']|["']$/g, "")); });
-      other = list.filter(function (n) { return sig('"' + n + '"', HAN) !== sig(none, HAN); })[0] || "";
+  /* Does the font itself draw the sample (a font of a page may have no more than the letters of the page)? Behind it
+     stands a font with one wedge for every letter. */
+  function has(name, sample) {
+    var key = name + "|" + sample;
+    if (!wedge) {
+      wedge = new FontFace("ph-wedge", Uint8Array.from(atob("d09GMgABAAAAAADsAAoAAAAAAhwAAACmAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAKAoYNgE2AiQDCAsGAAQgBSIHIBuBAfifBU5ZFv8Trih6x2biHE0RjOfrr95zu/+ygu0+oL8CtANGLD7lqYBIAhJ+sAGnWSgRLHZyDpe3xFfeOtiA44kGkMQW5HGFG4EILtjAos4j35YWcKAnCrcxfLuBaDscHMEJENzUGAgosEDQWAEWgHTWX2aagSD8/LP2T/cf/K5XlalntAKh54E8455JAACViTwjKC2gAABQLloWW1Gckv70oQE="), function (c) { return c.charCodeAt(0); }));
+      document.fonts.add(wedge);
     }
-    v = cjk ? sig(q, HAN) !== sig(none, HAN) || !!other && sig(q + ',"' + other + '"', HAN) === sig(none, HAN)
-      : sig(q + ",serif", "Rg") === sig(q + ",monospace", "Rg");
-    hasMemo[key] = v;
-    return v;
+    if (hasMemo[key] === undefined) { hasMemo[key] = sig('"' + name.replace(/"/g, "") + '","ph-wedge"', sample) !== sig('"ph-wedge"', sample); }
+    return hasMemo[key];
   }
   /* the font behind a general name ("sans-serif") */
   function generic(name, cjk) {
-    var sample = cjk ? HAN : "Rg", want = sig(name, sample), i;
-    for (i = 0; i < CAND.length; i++) { if (has(CAND[i], cjk) && sig('"' + CAND[i] + '"', sample) === want) { return CAND[i]; } }
+    var sample = cjk || "Rg", want = sig(name, sample), i;
+    for (i = 0; i < CAND.length; i++) { if (has(CAND[i], sample) && sig('"' + CAND[i] + '"', sample) === want) { return CAND[i]; } }
     return cjk ? (/serif$/.test(name) && !/sans/.test(name) ? "Batang" : "Malgun Gothic") : /mono/.test(name) ? "Courier New" : /serif$/.test(name) && !/sans/.test(name) ? "Times New Roman" : "Arial";
   }
   function onPc(name) { return !installed || !!installed[name.toLowerCase()]; }
@@ -146,24 +142,24 @@
     return { n: name, b: w >= 600 };
   }
   /* the fonts PowerPoint is to use for a font list of the page: f (Latin and everything else), fe (Korean,
-     Japanese, Chinese - when the text has such letters and it is another font) */
+     Japanese, Chinese - when the text has such letters, cjk being one of them, and it is another font) */
   function fontFor(list, cjk, weight) {
-    var wc = weightClass(weight || 400), key = list + (cjk ? "|k" : "|") + wc, v = fontMemo[key], fams, i, n, low, f = "", fe = "", miss = "", a, e;
+    var wc = weightClass(weight || 400), key = list + "|" + cjk + wc, v = fontMemo[key], fams, i, n, low, f = "", fe = "", miss = "", a, e;
     if (v) { return v; }
     fams = families(list);
     for (i = 0; i < fams.length; i++) {
       n = fams[i]; low = n.toLowerCase();
       if (GENERIC[low]) {
-        if (!f) { f = generic(low, false); }
-        if (cjk && !fe) { fe = generic(low, true); }
+        if (!f) { f = generic(low, ""); }
+        if (cjk && !fe) { fe = generic(low, cjk); }
         break;
       }
-      if (!f && has(n, false)) { if (onPc(n)) { f = n; } else if (!miss) { miss = n; } }
-      if (cjk && !fe && has(n, true)) { if (onPc(n)) { fe = n; } else if (!miss) { miss = n; } }
+      if (!f && (has(n, "Rg") || BOTH.test(n))) { if (onPc(n)) { f = n; } else if (!miss) { miss = n; } }
+      if (cjk && !fe && has(n, cjk)) { if (onPc(n)) { fe = n; } else if (!miss) { miss = n; } }
       if (f && (!cjk || fe)) { break; }
     }
     if (!f) { f = fe || "Arial"; }
-    if (cjk && !fe) { fe = has(f, true) ? f : "Malgun Gothic"; }
+    if (cjk && !fe) { fe = has(f, cjk) ? f : "Malgun Gothic"; }
     if (miss) { notes.missing[miss] = f; }
     a = face(f, wc); e = fe ? face(fe, wc) : null;
     notes.fonts[a.n] = 1;
@@ -184,7 +180,8 @@
   function screenPx() { return window.devicePixelRatio || 1; }
   /* The browser lays fonts out in whole pixels of the screen: the height of a font above the baseline, in px of the page. */
   function ascent(m) { var z = screenPx(); return Math.round(m.a * z) / z; }
-  function hasCjk(s) { return /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/.test(s); }
+  /* the first letter of East Asia in a text, a Korean one if there is any; "" without */
+  function hasCjk(s) { return (/[\uac00-\ud7af]/.exec(s) || /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/.exec(s) || [""])[0]; }
 
   /* ---------------------------------------------------------------- what a box shows */
   /* corner radii -> px on the page: r [top left, top right, bottom right, bottom left] */
@@ -785,7 +782,7 @@
   /* Ends a stretch of running text: reads where the browser put every line and writes it as text boxes. */
   function flush(G) {
     var parts = G.parts, ctx = G.ctx, i, j, p, st, data, code, ch, rng, rs, single, rect, keep, preLine, pend = false, text = "", runs = [], lines = [], cur = null, lastSt = null, word = false,
-      n, L, hcs = G.cs, cb, al, flexy, reg, pitch, dev, mn, mx, bx1, bx2, it, allSeen = true, lh, x1s, x2s, mids, just = /justify/.test(hcs.textAlign || ""), wide, spaced, prev = null, extra, stiff = false, all, any;
+      n, L, hcs = G.cs, cb, al, flexy, reg, pitch, dev, mn, mx, bx1, bx2, it, allSeen = true, lh, x1s, x2s, mids, just = /justify/.test(hcs.textAlign || ""), wide, spaced, prev = null, extra, cut = 0, stiff = false, all, any;
     G.parts = [];
     if (!parts.length) { return; }
     function append(s, style) {
@@ -908,14 +905,16 @@
     /* A width with which PowerPoint breaks the text where the browser did, though its letters may be a little wider or
        narrower: more than the longest line has, less than any line has together with the first word of the next. 0: none. */
     function freely() {
-      var i, at, most = 0, least = 1e9;
+      var i, at, most = 0, least = 1e9, latin = false;
       for (i = 0; i < n; i++) {
         most = Math.max(most, lines[i].x2 - lines[i].x1);
         at = i + 1 < n ? lines[i + 1].at : 0;
         if (!at || text.charAt(at - 1) === "\n") { continue; }
-        if (text.charAt(at - 1) !== " " && !hasCjk(text.substr(at - 1, 2))) { return 0; }
+        if (text.charAt(at - 1) !== " ") { if (!hasCjk(text.substr(at - 1, 2))) { return 0; } cut = 1; }
+        if (!hasCjk(text.charAt(at))) { latin = true; }
         least = Math.min(least, lines[i].x2 - lines[i].x1 + Math.abs(lines[i + 1].word));
       }
+      if (cut && latin) { return 0; }      /* PowerPoint breaks inside Korean words only where it may do so in Latin ones, too */
       return least > most * 1.03 ? (most + Math.min(least, most * 1.2)) / 2 : 0;
     }
     if (n === 1) { one(lines[0], sideOf(lines[0])); return; }
@@ -942,7 +941,7 @@
       if (al !== "l") { it.al = al; }
       wide = any || stiff ? 0 : freely();
       if (wide) {
-        it.x = R(al === "c" ? (mn + mx - wide) / 2 : al === "r" ? mx - wide : mn); it.w = R(wide);
+        it.x = R(al === "c" ? (mn + mx - wide) / 2 : al === "r" ? mx - wide : mn); it.w = R(wide); it.cut = cut;
       } else {
         it.brk = [];
         for (i = 1; i < n; i++) { it.brk.push(lines[i].at); }
@@ -1003,7 +1002,7 @@
     z = (num(ms.fontSize) || num(cs.fontSize)) * ctx.sc;
     col = color(ms.color) || color(cs.color);
     if (!col || z < 0.5) { return; }
-    fo = fontFor(ms.fontFamily || cs.fontFamily, false, parseInt(ms.fontWeight, 10) || 400);
+    fo = fontFor(ms.fontFamily || cs.fontFamily, "", parseInt(ms.fontWeight, 10) || 400);
     m = metrics(fcs);
     base = first.rect.top + ascent(m) * ctx.sc;
     if ((type === "disc" || type === "circle" || type === "square") && (!ms.content || ms.content === "normal")) {

@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 src, out = map(Path, sys.argv[1:])
 names = [p for p in sorted(src.glob('*.jpg'), key=lambda p: p.stat().st_mtime) if p.name != 'look.jpg']
 for p in [p for p in names if p.name.startswith('full-')]:
-    im = Image.open(p).convert('RGB'); im.crop((0, 90, im.width, 680)).save(out / p.name, quality=46)
+    im = Image.open(p).convert('RGB'); (im.crop((0, 90, 1024, 680)) if im.width == 1024 else im).save(out / p.name, quality=46)
 rest = [p for p in names if not p.name.startswith('full-')]
 for k in range(0, len(rest), 16):
     part = rest[k:k + 16]; W, H = 480, 360; sheet = Image.new('RGB', (4 * W, (len(part) + 3) // 4 * (H + 14)), 'white'); draw = ImageDraw.Draw(sheet)

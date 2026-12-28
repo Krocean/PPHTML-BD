@@ -11,7 +11,7 @@ import urllib.parse
 from html import escape
 
 from deck import A, ASSETS, NOT_XML, PT, R
-from fonts import BOTH, FACE, ONE, css
+from fonts import BOTH, FACE, ONE, css, packed
 from page_prep import js
 
 SHOTS = {'full': 0, 'page': 1, 'ground': 2, 'peel': 3}         # pictures of the page that pieces are cut out of: PHShapes.bare(n)
@@ -41,13 +41,32 @@ def read(page, browser, deck, names):
             if n:
                 tab.run(f'PHShapes.scroll({n});new Promise(r=>setTimeout(r,300))')
             spec = tab.run(f'(()=>{{const p=PHShapes.plan({{}});return PHShapes.walk({{...{js(want)},pictures:{{page:1,full:1,ground:p.ground,peel:p.peel}}}})}})()')
-            spec['shots'] = {}
+            spec.update(items=tidy(spec['items'], spec), shots={})
             for name in {i.get('src') for i in spec['items']} & set(SHOTS):
                 tab.run(f'PHShapes.plan({{}});PHShapes.bare({SHOTS[name]})')
                 shot = tab.picture(kind='png')
                 spec['shots'][name] = ('png', shot) if len(shot) < 3 << 20 else ('jpg', tab.picture(92))
                 tab.run('PHShapes.bare(0)')
             page.screens.append(spec)
+
+
+def tidy(items, spec):
+    """Without what only the browser needs: a colour over the whole page is its ground; boxes side by side that look the same
+    are one (the cells of a row would leave hairlines between them)."""
+    out, rows, plain = [], {}, {'t', 'root', 'x', 'y', 'w', 'h', 'fill', 'grad', 'op'}
+    for item in items:
+        box = item['t'] == 'rect' and item.keys() <= plain and 'grad' not in item and (item['y'], item['h'], item.get('fill'), item.get('op'))
+        at, left = rows.get(box, (0, None)) if box else (0, None)
+        if left and abs(left['x'] + left['w'] - item['x']) < .3 and not any(
+                o.get('x', 0) < item['x'] + item['w'] and o.get('x', 0) + o.get('w', 1e9) > item['x'] + .5 and o.get('y', 0) < item['y'] + item['h'] and o.get('y', 0) + o.get('h', 1e9) > item['y'] for o in out[at:]):
+            left['w'] = item['x'] + item['w'] - left['x']
+            continue
+        if item['t'] == 'rect' and item.keys() <= plain - {'op'} and item['x'] <= 0 and item['y'] <= 0 and item['w'] >= spec['w'] and item['h'] >= spec['h'] and all(o.get('root') for o in out):
+            item['root'] = 1
+        out.append(item)
+        if box:
+            rows[box] = len(out), item
+    return out
 
 
 def write(page, deck, tool):
@@ -233,7 +252,9 @@ class Drawing:
         x, y = self.x + item['x'] * self.k, self.y + item['y'] * self.k
         if 'base' in item:      # the baseline of the first line is known: PowerPoint puts it where its line height and the font say
             size = float(item.get('bz') or item.get('z') or (item.get('runs') or [{}])[0].get('z') or 16)
-            above, normal = 1.2 * size * (item['ar'] if .5 < item.get('ar', 0) < .95 else .81), 1.2 * size
+            font = packed().get(str((item if 'f' in item else (item.get('runs') or [{}])[0]).get('f')).lower())
+            rise = font[0]['rise'] if font else item.get('ar', 0)       # browsers read another table of the font
+            above, normal = 1.2 * size * (rise if .5 < rise < .95 else .81), 1.2 * size
             if item.get('wrap') is False and not item.get('brk'):       # one line: the height of its box on the page is of no use here
                 item = {**item, 'lh': normal}
             high = item.get('lh') or normal
