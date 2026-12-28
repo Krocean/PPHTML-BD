@@ -1,4 +1,0 @@
-look 28:31.789
-full-lines-1 29:07.605
-full-lines-2 29:09.925
-full-lines-3 29:12.154
