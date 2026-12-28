@@ -269,11 +269,12 @@
   // data, a shader became one too) and runs it before any style of the page counts: colours were black, sizes wrong. So the
   // builder writes __ihRun(attributes, text) for each, and it gets its own element back as soon as the styles are there.
   const scripts = [];
-  window.__ihRun = (about, text) => scripts.push([doc.currentScript, about, text]);
+  let end = null;
+  window.__ihRun = (about, text) => { if (about) scripts.push([doc.currentScript, about, text]); else end = doc.currentScript; };
   // The body of the page is not PowerPoint's <body> but lies in an element there (a grid or a flex box on <body> had one item,
   // "body > .x" none, "height: 100%" no height). A last call at its end tells where: the content comes out, and the empty
   // element goes behind the page, as large as it was.
-  const unpack = end => {
+  const unpack = () => {
     for (let hold = end.parentNode, up; hold !== doc.body && doc.body.contains(hold); hold = up) {
       up = hold.parentNode;
       hold.before(...hold.childNodes);
@@ -283,9 +284,9 @@
     end.remove();
   };
   const begin = left => {
-    const there = doc.readyState === "complete", last = scripts[scripts.length - 1];        // PowerPoint for Windows loads the page as any other
+    const there = doc.readyState === "complete";        // PowerPoint for Windows loads the page as any other
     if (!there || left && getComputedStyle(spot).position !== "fixed") return void setTimeout(begin, 5, left - there);
-    if (last && !last[1]) unpack(scripts.pop()[0]);
+    if (end) unpack();
     for (const [stub, about, text] of scripts) {
       const s = doc.createElement("script");
       for (const [name, value] of about) s.setAttribute(name, value);

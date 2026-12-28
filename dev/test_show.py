@@ -45,7 +45,7 @@ window.vis=v=>{if(v!==state){state=v;document.dispatchEvent(new Event("visibilit
 for(const e of["pptshow","ppthide"])addEventListener(e,()=>log.push(e));addEventListener("error",e=>log.push(e.message));
 addEventListener("load",()=>setTimeout(()=>{const page=new DOMParser().parseFromString(PAGE,"text/html"),add=(to,n)=>{
 if(n.nodeName==="SCRIPT"){const s=document.createElement("script");s.textContent=n.textContent;return to.append(s)}const c=document.importNode(n,false);to.append(c);for(const k of n.childNodes)add(c,k)};
-for(const k of["head","body"])for(const n of[...page[k].childNodes])add(document[k],n);window.written=true}))})()</script></body></html>'''
+const hold=document.body.appendChild(document.createElement("div"));for(const[from,to]of[[page.head,document.head],[page.body,hold]])for(const n of[...from.childNodes])add(to,n);window.written=true}))})()</script></body></html>'''
 
 SILENCE = 'data:audio/wav;base64,' + base64.b64encode(struct.pack('<4sI8sIHHIIHH4sI', b'RIFF', 8036, b'WAVEfmt ', 16, 1, 1, 8000, 8000, 1, 8, b'data', 8000) + b'\x80' * 8000).decode()
 
@@ -423,6 +423,16 @@ class Block(unittest.TestCase):
             live.run(change), mac.run(change)
             time.sleep(.1)
             self.assertEqual(json.loads(mac.run(places)), json.loads(live.run(places)), change)
+
+    def test_what_is_in_the_body_is_in_the_body(self):
+        """PowerPoint for Mac puts it into an element of its own: a body that is a flex box or a grid had one item, and a slide of 100 % no height."""
+        kids = 'JSON.stringify([...document.body.children].filter(e=>!/^(SCRIPT|STYLE)$/.test(e.nodeName)).map(e=>{const r=e.getBoundingClientRect();return[e.nodeName,...[r.left,r.top,r.width,r.height].map(Math.round)].join(" ")}))'
+        for page in ('<style>html,body{height:100%}body{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}body>p{width:300px;height:40px;margin:0}</style><p>1</p><p>2</p><p>3</p>',
+                     '<style>body{margin:0;height:720px;display:grid;grid-template-columns:1fr 2fr}</style><h1>a</h1><h2>b</h2><p>c</p><script>document.body.append(document.createElement("hr"))</script>',
+                     '<style>html,body{height:100%;margin:0}main{height:100%}</style><main>x</main>'):
+            live, mac = Show(self.browser, page), Mac(self.browser, page)
+            mac.ppt('show')
+            self.assertEqual(json.loads(mac.run(kids)), json.loads(live.run(kids)))
 
     def test_dialogs_sizes_and_the_wheel_belong_to_the_canvas(self):
         m = self.mac('<style>#g{box-sizing:border-box;padding:0;border:0;width:400px;height:200px}#g::backdrop{background:rgb(1,2,3)}p{height:400px;margin:0 0 20px}'
