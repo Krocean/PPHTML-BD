@@ -1,0 +1,31 @@
+[01:54.955] macOS 15.8.3 arm64
+[01:58.740] building: Python 3.15.3
+  slide 5 k5.html: is 3000 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.WUdXpuwAv5/decks/keys.pptm
+6 slides, 6 live, 2.1 MB, 17.8 s. One file for PowerPoint on Windows and on Mac.
+[03:21.161] PowerPoint 16.115.3
+[03:56.074] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[03:59.677] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[04:03.096] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[04:06.513] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[04:14.043] probe 1: 249 250 252
+[04:16.239] == keys
+[04:47.137] no-click: 49>2 123>1 121>2 116>1 125>2 126>1 36>2 123>1 | AXLayoutArea Slide 1 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[05:03.387] space-left: c640,300 49>1 123>1 124>2 49>3 | AXLayoutArea Slide 3 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[05:18.274] space-space: c640,300 49>1 49>2 123>1 123>1 | AXLayoutArea Slide 1 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[05:31.527] return-left: c640,300 36>1 123>1 124>2 | AXLayoutArea Slide 2 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[06:00.999] space-page: c640,300 49>1 121>1 116>1 125>1 126>1 | AXWebArea < AXScrollArea < AXWebArea Copilot Content Block < AXScrollArea < AXGroup
+[06:22.139] click-click: c640,300 49>1 c640,300 49>1 c640,300 123>1 123>1 | AXLayoutArea Slide 1 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[06:50.133] page: c640,300 121>1 49>1 121>1 116>1 | AXWebArea < AXScrollArea < AXWebArea Copilot Content Block < AXScrollArea < AXGroup
+[07:13.507] field: 124>2 124>3 c420,580 124>4 123>3 49>4 123>3 | AXLayoutArea Slide 3 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[07:41.259] scroll: 124>2 124>3 124>4 124>5 c640,300 49>5 49>5 49>5 49>5 49>5 49>6 123>5 123>4 | AXLayoutArea Slide 4 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[08:05.111] scroll-page: 124>2 124>3 124>4 124>5 c640,300 121>5 121>5 116>5 126>5 125>5 124>6 | AXLayoutArea Slide 6 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[08:11.609] lost first signals: 0
+total 400
+drwxr-xr-x  7 runner  staff     224 Dec 28 20:08 .
+drwxr-xr-x  3 runner  staff      96 Dec 28 20:01 ..
+-rw-r--r--  1 runner  staff  173374 Dec 28 20:08 sheet-1.jpg
+-rw-r--r--  1 runner  staff   19616 Dec 28 20:08 sheet-2.jpg
+-rw-r--r--  1 runner  staff    1386 Dec 28 20:08 shots.txt
+-rw-r--r--  1 runner  staff    3798 Dec 28 20:08 steps.txt
+-rw-r--r--  1 runner  staff       0 Dec 28 20:08 webkit.txt
