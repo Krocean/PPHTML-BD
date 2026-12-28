@@ -3,9 +3,8 @@
 (function(W,H,A){var d=document.documentElement,last="",S=1,X=0,Y=0,i,bo;
 // PowerPoint for Mac writes the page into its own document, whose html already has a class ("html-style"):
 // the page's own attributes of <html> and <body> are dropped where one of that name is there (HTML parser
-// rule), so a free page (<html class="ph-free">) got the kit's frame rules back and the kit's white
-// background over its own black one (lab run 18). They are put back: class names and style declarations
-// added, the other attributes set to the page's values.
+// rule), and a free page (<html class="ph-free">) had the kit's frame and white background over its own.
+// They are put back: class names and style declarations added, the other attributes set to the page's values.
 function own(e,l){var k,j,n,v,c;if(!e||!l||e.__pphtmlOwn){return;}e.__pphtmlOwn=1;for(k=0;k<l.length;k++){n=l[k][0];v=l[k][1];
 try{if(n==="class"){c=v.split(/\s+/);for(j=0;j<c.length;j++){if(c[j]){e.classList.add(c[j]);}}}
 else if(n==="style"){if(e.getAttribute("style")!==v){e.style.cssText+=";"+v;}}
@@ -13,11 +12,11 @@ else if(e.getAttribute(n)!==v){e.setAttribute(n,v);}}catch(x){}}}
 own(d,A.html);own(document.body,A.body);
 if(!document.body&&window.MutationObserver){bo=new MutationObserver(function(){if(document.body){own(document.body,A.body);bo.disconnect();}});bo.observe(d,{childList:true});}
 document.addEventListener("DOMContentLoaded",function(){own(document.body,A.body);});
-// <body onload>: window.onload is the page's own handler then, whoever put the attribute there (the shim in
-// assets/harness-native.txt calls it once for a page that got no load event).
+// <body onload>: window.onload is the page's own handler then, whoever put the attribute there (block-shim.js calls
+// it once for a page that got no load event).
 for(i=0;A.body&&i<A.body.length;i++){if(A.body[i][0]==="onload"){window.__pphtmlOnload=1;}}
 // The real viewport from the getters saved before the page is shown its canvas (as in the Windows host).
-// In PowerPoint for Mac 16.115 the root's clientWidth/Height gave a wrong scale (run 8).
+// In PowerPoint for Mac 16.115 the root's clientWidth/Height gave a wrong scale.
 function real(n){var o=Object.getOwnPropertyDescriptor(window,n)||Object.getOwnPropertyDescriptor(Window.prototype,n);
 return o&&o.get?function(){return o.get.call(window);}:function(){return 0;};}
 var rw=real("innerWidth"),rh=real("innerHeight");

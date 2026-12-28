@@ -1,6 +1,6 @@
 /* Files a page loads while it runs (fetch("data.json"), img.src = "img/a.png", new Audio("beep.wav"), innerHTML with
    an <img>, a style with url(...)). In a presentation the page has no folder next to it, so the build puts those
-   files inside the page (window.__ihFiles: address as the page writes it -> data URI; cs\HtmlPrep.cs, RuntimeFiles)
+   files inside the page (window.__ihFiles: address as the page writes it -> data URI; scripts/page_prep.py)
    and this code hands them out wherever the page asks for one of those addresses. It is put into a page only when
    the page has such files, right before the first script of the page, and it travels with the page to every place
    the page runs (the slide show, the web version, PowerPoint for Mac).

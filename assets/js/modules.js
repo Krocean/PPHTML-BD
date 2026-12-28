@@ -1,6 +1,6 @@
 /* Module files of a page (import ... from "./util.js", import("./page.js")). The build gives every module file a
    name of its own ("ih-file/0/util.js") and writes an import map that leads from the name to the text of the file
-   (cs\HtmlPrep.cs and page_prep.py, ModuleName). Where the browser uses that map nothing here does anything.
+   (scripts/page_prep.py). Where the browser uses that map nothing here does anything.
    The content block of PowerPoint for Mac does not use it: the block puts every script of the page in as a plain
    script (a module script is no module there and the import map is no import map), and a script that starts from
    a data: address is refused (measured 2026-12-08, 16.115.2), so a module script that imports a file did not run

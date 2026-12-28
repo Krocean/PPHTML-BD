@@ -1,7 +1,7 @@
-// Font subsetting for the build (runs in Edge headless, or in Node for the dev-time font pack):
+// Font subsetting for the build (runs in the browser of the build, or in Node for the font pack):
 // HarfBuzz's subsetter (WebAssembly) cuts a font down to the characters a page uses and pins a variable font
-// to one weight; the result is packed as WOFF (the format the IE11 engine and every other browser reads).
-// Bundled by lab\tools\build.js into assets\tools\fonttool.js (global IHFont).
+// to one weight; the result is packed as WOFF.
+// Bundled by dev/build.js into assets/tools/fonttool.js (global IHFont).
 import pako from "pako";
 import wasmB64 from "harfbuzzjs/dist/harfbuzz-subset.wasm";
 

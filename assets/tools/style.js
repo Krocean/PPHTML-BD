@@ -1,4 +1,4 @@
-/* ppt-html: reads the look of the page it is evaluated in (get-style.ps1 runs it in the tool browser).
+/* ppt-html: reads the look of the page it is evaluated in (scripts/style.py runs it in the tool browser).
    Returns a JSON text: colours by how much they are used, fonts, sizes, corner shapes, shadows, buttons, cards,
    headings, CSS variables of the root. Nothing is sent anywhere; the page is only measured. */
 (function () {

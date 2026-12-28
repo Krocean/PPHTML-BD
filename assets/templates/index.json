@@ -1,5 +1,5 @@
 {
-  "note": "Templates of the ppt-html design kit. Each is a complete page for a full 16:9 slide (1280 x 720). Copy with scripts/new-deck.ps1 (-Recipe or -Pages), then change the text and the data block at the bottom of each page. The example content is made up (a coffee roaster, a mug, a bakery app).",
+  "note": "Templates of the ppt-html design kit. Each is a complete page for a full 16:9 slide (1280 x 720). Copy with `pptm.py new`, then change the text and the data block at the bottom of each page. The example content is made up (a coffee roaster, a mug, a bakery app).",
   "recipes": [
     {
       "id": "review",

@@ -13,9 +13,7 @@
    none for (a round gradient, a background picture, blur, glass, a filter, a canvas, a video) is cut out of
    the browser's own picture of the page when there is one (shapes.py takes them), so it looks the same;
    the text on top of it stays text.
-
-   It runs in the modern engine (Edge WebView2) and in current browsers. Written without new syntax, so that
-   a page that loads it still starts in the fallback engine, where it does nothing. */
+ */
 (function (window, document) {
   "use strict";
   if (window.PHShapes && window.PHShapes.version) { return; }
