@@ -77,5 +77,57 @@ def old():
 addEventListener('load',()=>setInterval(()=>{for(const w of document.querySelectorAll('.w'))w.title=[...w.querySelectorAll('.x,.in')].map(e=>Math.round(e.offsetHeight)).join(' / ')},300))</script></body></html>""", encoding='utf-8')
     build('old', [page, *(T / f'{n}.html' for n in 'process team features'.split())])
 
+def lines():
+    """Where PowerPoint puts a line of text: sizes across, line heights down; the red mark on the left is where the baseline should be."""
+    import json
+    from math import ceil, floor
+    specs = []
+    def put(items, x, base, size, high, font, text='H8'):
+        items.append({'t': 'rect', 'x': x, 'y': base, 'w': 12, 'h': 1, 'fill': '#e11d48'})
+        items.append({'t': 'text', 'x': x + 14, 'y': base - 50, 'w': 300, 'h': 90, 's': text, 'f': font, 'z': size * 2, 'base': base, 'ar': .8103, 'wrap': True, **({'lh': high * 2} if high else {})})
+    for font in 'Noto Sans KR', 'Arial':
+        items, x = [], 10
+        for size in 13.5, 16.5, 19.5, 21, 24, 28.5, 31.5, 33, 34.5, 36, 39, 40.5, 42, 48:
+            n = 1.2 * size
+            for i, high in enumerate((0, n, n, ceil(n), floor(n), ceil(n) + 1, floor(n) - 2, 1.3 * n, 1.7 * size, 1.1 * size)):
+                put(items, x, 100 + 104 * i, size, high, font, '글H8' if i == 2 else 'H8')
+            x += round(size * 3.2) + 30
+        specs.append(items)
+    items = []
+    for size, x0 in (31.5, 10), (48, 900):
+        for i in range(63):
+            put(items, x0 + i // 9 * (118 if size < 40 else 144), 110 + 114 * (i % 9), size, 1.2 * size - 3 + .2 * i, 'Noto Sans KR')
+    specs.append(items)
+    files = []
+    for i, items in enumerate(specs, 1):
+        files.append(out / f'lines-{i}.json')
+        files[-1].write_text(json.dumps({'w': 1920, 'h': 1080, 'bg': '#ffffff', 'group': False, 'items': items}), encoding='utf-8')
+    assert pptm.main([*map(str, files), '-o', str(out / 'lines.pptx')]) == 0
+
+def speed():
+    """What takes the time when a deck is made here."""
+    import browser, time
+    used = {}
+    def timed(owner, name, key=lambda a: ''):
+        plain = getattr(owner, name)
+        def run(*a, **k):
+            start = time.time()
+            try:
+                return plain(*a, **k)
+            finally:
+                used.setdefault(f'{name} {key(a)}', []).append(time.time() - start)
+        setattr(owner, name, run)
+    import deck, fonts, page_prep, pages
+    timed(browser.Browser, '__init__'); timed(browser.Browser, 'close'); timed(browser.Browser, 'call', lambda a: a[1]); timed(browser.Tab, 'open'); timed(browser.Tab, '__init__'); timed(browser.Tab, 'run', lambda a: ' '.join(a[1].split())[:50])
+    timed(browser.Tab, 'picture'); timed(deck.Deck, 'save'); timed(pages.Page, 'read'); timed(pages.Page, 'look'); timed(browser.Tool, 'cut')
+    for name in dir(fonts):
+        if callable(getattr(fonts, name)) and getattr(getattr(fonts, name), '__module__', '') == 'fonts' and name.islower(): timed(fonts, name)
+    for more in [], [], ['--shapes'], ['--check']:
+        used.clear(); start = time.time()
+        code = pptm.main([*(str(T / f'{n}.html') for n in 'kpi trend whatif pricing matrix process market ask table'.split()), *more, *([] if more == ['--check'] else ['-o', str(out / ('speed-shapes.pptx' if more else 'speed.pptm'))])])
+        print('=====', more, code, round(time.time() - start, 1), 's')
+        for name, all_ in sorted(used.items(), key=lambda x: -sum(x[1]))[:32]:
+            print(f'{sum(all_):7.2f} s in {len(all_):3} calls, longest {max(all_):5.2f}  {name}')
+
 for name in sys.argv[2:]:
     globals()[name]()

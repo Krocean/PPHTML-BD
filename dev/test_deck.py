@@ -228,9 +228,9 @@ class Decks(unittest.TestCase):
         said, look, talk = io.StringIO(), self.folder / 'look', self.folder / 'talk'
         with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
             self.assertEqual(style.main([str(self.folder / 'site.html'), '-o', str(look), '--name', 'brand']), 0, said.getvalue())
-            self.assertEqual(new.main([str(talk), 'Why now|What we do', '--style', str(look)]), 0)
+            self.assertEqual(new.main([str(talk), 'Why now', 'What we do', '--style', str(look)]), 0)
             self.assertEqual(new.main([str(self.folder / 'other'), 'review']), 0)
-            self.assertEqual(new.main([str(self.folder / 'none'), 'no-such-page']), 1)
+            self.assertEqual(new.main([str(self.folder / 'none'), '--style', 'no-such-theme']), 1)
         values = json.loads((look / 'style.json').read_text(encoding='utf-8'))['values']
         self.assertEqual([values[k].upper() for k in ('bg', 'surface', 'ink', 'accent')], ['#0B1020', '#161D33', '#E5E7EB', '#E11D48'])
         self.assertEqual(sorted(p.name for p in look.iterdir()), ['design.md', 'preview.png', 'ref_01.png', 'style.json', 'theme-brand.css'])

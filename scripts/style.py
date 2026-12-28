@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """The look of a reference, as a theme of the design kit.
 
-  python3 style.py https://example.com            a web page, HTML files, a presentation or a picture: how it looks is
-                                                  measured and written to the folder style-<name>
-  python3 style.py --set accent=#E11D48 radius=8  a theme from values alone
-  python3 style.py style-x --set bg=#0B1020       what was measured, with some values changed
+  python3 pptm.py style https://example.com            a web page, HTML files, a presentation or a picture: how it looks
+                                                       is measured and written to the folder style-<name>
+  python3 pptm.py style --set accent=#E11D48 radius=8  a theme from values alone
+  python3 pptm.py style style-x --set bg=#0B1020       what was measured, with some values changed
 
 In the folder: theme-<name>.css (for the pages), design.md (the look in words: a draft to correct), style.json (what was
 measured), pictures of the reference, preview.png (the kit in this theme).
@@ -418,7 +418,7 @@ def from_picture(path, browser, out, s, d, raw, notes):
 # ---------------------------------------------------------------- the result
 
 def css(tokens, name, source):
-    return (f'/* ppt-html design kit - theme "{name}": {source}\n   Made by scripts/style.py from a few values; change any of them by hand. Link one theme before kit.css. */\n:root {{\n'
+    return (f'/* ppt-html design kit - theme "{name}": {source}\n   Made by "pptm.py style" from a few values; change any of them by hand. Link one theme before kit.css. */\n:root {{\n'
             + ''.join(f'  --ph-{k}: {v};\n' for k, v in tokens.items()) + '}\n')
 
 
@@ -438,7 +438,7 @@ def preview(file, out, browser, tool, maker):
 
 
 def main(args=None):
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(prog='pptm.py style', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('reference', nargs='*', help='web addresses, HTML files, one presentation, one picture, or a folder this command has written')
     parser.add_argument('--set', nargs='+', default=[], metavar='VALUE', help='name=value, see above')
     parser.add_argument('--name', help='the name of the theme')

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Starts a deck: a folder with the design kit, numbered pages that link to each other, and a job file.
 
-  python3 new.py talk "Why now|What we do|Ask"      empty pages with these titles, to design freely
-  python3 new.py talk 5                             five empty pages
-  python3 new.py talk review                        the example pages of a recipe, to rework
-  python3 new.py talk cover,blank:Why now,closing   example pages by name; blank is an empty one
-  python3 new.py                                    lists the example pages, recipes and themes
+  python3 pptm.py new talk "Why now" "What we do" Ask    empty pages with these titles, to design freely
+  python3 pptm.py new talk 5                             five empty pages
+  python3 pptm.py new talk review                        the example pages of a recipe, to rework
+  python3 pptm.py new talk cover "Why now" kpi:Numbers   example pages by name (here one with a title) among empty ones
+  python3 pptm.py new                                    lists the example pages, recipes and themes
 
---style takes a folder that style.py has written, a theme of the kit or a theme file. Then: python3 pptm.py talk
+--style takes a folder that "pptm.py style" has written, a theme of the kit or a theme file. Then: python3 pptm.py talk
 """
 
 import argparse
@@ -39,7 +39,7 @@ def look(style, folder):
     given = Path(style)
     themes = sorted(given.glob('theme-*.css'), key=lambda p: p.stat().st_mtime) if given.is_dir() else [given] if given.is_file() else []
     if given.is_dir() and not themes or not themes and not (ASSETS / f'kit/theme-{style}.css').is_file():
-        raise ValueError(f'{style}: neither a theme of the kit nor a folder or file with one (python3 new.py lists the themes)')
+        raise ValueError(f'{style}: neither a theme of the kit nor a folder or file with one ("pptm.py new" lists the themes)')
     shutil.copytree(ASSETS / 'kit', folder / 'kit', ignore=shutil.ignore_patterns('*.png'), dirs_exist_ok=True)
     if given.is_dir():
         shutil.copytree(given, folder / 'design', dirs_exist_ok=True)
@@ -51,10 +51,10 @@ def look(style, folder):
 
 
 def main(args=None):
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(prog='pptm.py new', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('folder', nargs='?', help='the folder of the deck')
-    parser.add_argument('pages', nargs='?', default='3', help='a number, titles with | between them, a recipe, or names of example pages')
-    parser.add_argument('--style', help='a folder of style.py, a theme or a theme file')
+    parser.add_argument('pages', nargs='*', help='titles, a number, a recipe or names of example pages (default: three empty pages)')
+    parser.add_argument('--style', help='a folder of "pptm.py style", a theme or a theme file')
     parser.add_argument('--name', help='the name of the deck (default: that of the folder)')
     parser.add_argument('--no-nav', action='store_true', help='pages without the menu at the top')
     parser.add_argument('--force', action='store_true', help='write over pages that are there')
@@ -65,16 +65,21 @@ def main(args=None):
         print(__doc__)
         show()
         return 0
-    titles, recipe = {t['id']: t['title'] for t in KNOWN['templates']}, next((r for r in KNOWN['recipes'] if r['id'] == args.pages), {})
-    asked = [f'blank:{t}' for t in args.pages.split('|')] if '|' in args.pages else ['blank'] * int(args.pages) if args.pages.isdigit() else recipe.get('pages', args.pages).split(',')
-    plan = [(name.strip(), title.strip() or titles.get(name.strip()) or f'{n}장') for n, (name, _, title) in enumerate((a.partition(':') for a in asked), 1)]
+    titles, recipes = ({x['id']: x for x in KNOWN[key]} for key in ('templates', 'recipes'))
+    plan, theme = [], args.style
+    for asked in args.pages or ['3']:
+        kind, _, title = asked.partition(':')
+        if asked in recipes:
+            theme = theme or recipes[asked]['theme']
+            plan += [(k, titles[k]['title']) for k in recipes[asked]['pages'].split(',')]
+        elif asked.isdigit():
+            plan += [('blank', f'{len(plan) + n}장') for n in range(1, int(asked) + 1)]
+        else:
+            plan.append((kind, title or titles[kind]['title']) if kind in titles else ('blank', asked))
     folder = Path(args.folder)
     name = args.name or folder.resolve().name
     try:
-        for kind, _ in plan:
-            if kind not in titles and kind != 'blank':
-                raise ValueError(f'{kind}: no such example page or recipe (python3 new.py lists them)')
-        theme = look(args.style or recipe.get('theme') or 'cobalt', folder)
+        theme = look(theme or 'cobalt', folder)
         nav = '' if args.no_nav else 'PH.nav({ brand: %s, links: %s, page: %%d });' % (js(name).replace('%', '%%'), js([[t, n] for n, (_, t) in enumerate(plan, 1)]).replace('%', '%%'))
         (folder / 'pages').mkdir(exist_ok=True)
         files = []
@@ -95,8 +100,9 @@ def main(args=None):
     except (ValueError, OSError) as error:
         print(f'error: {error}', file=sys.stderr)
         return 1
-    print(f'{folder}: {len(plan)} pages in pages/, theme {theme}' + (', design/design.md holds the look to keep to' if (folder / 'design/design.md').is_file() else ''))
-    print(f'Write the pages, then: python3 {Path(__file__).with_name("pptm.py")} {folder}')
+    print(f'{folder / "pages"}, theme {theme}' + (', design/design.md holds the look to keep to' if (folder / 'design/design.md').is_file() else ''))
+    print('\n'.join(f'  {file}  {title}' for file, (_, title) in zip(files, plan)))
+    print(f'Write the pages, then: pptm.py {folder}')
     return 0
 
 

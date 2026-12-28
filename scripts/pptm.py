@@ -6,8 +6,8 @@
   python3 pptm.py talk.pptx chart.html         onto a presentation: where a shape says {{html:chart.html}}, else at its end
   python3 pptm.py talk.pptm                    a deck of an earlier version: made anew, as one file
   python3 pptm.py job.json                     pages with slide numbers and places (references/job-file.md)
-  python3 pptm.py new talk 5                   starts a deck: a folder with pages and the design kit (new.py)
-  python3 pptm.py style https://example.com    measures the design of a reference for it (style.py)
+  python3 pptm.py new talk "Why now" Ask       starts a deck: a folder with these pages and the design kit
+  python3 pptm.py style https://example.com    measures the design of a reference for it
 
 --shapes makes ordinary slides that can be edited: each page as text boxes, boxes, tables and pictures; --text: each page
 as one picture with its text on top (references/shapes.md). --web writes a version for browsers next to the deck (of a
