@@ -8,7 +8,7 @@ and in the same order, so that one page folder gives the same document from eith
   <base href>, an address from the root of a site, <use href="icons.svg#id">, a local <iframe src>, srcset
   without src, a style sheet that is switched on late, <script defer src>),
 - files the page asks for while it runs (fetch, img.src, new Worker ...) go into a table (window.__ihFiles) that
-  assets/harness-files.txt serves, and module files that scripts import go into an import map,
+  assets/js/files.js serves, and module files that scripts import go into an import map,
 - what could not be put inside is listed: notes, missing files, addresses of the internet.
 
 dev/test_html_prep.py prepares the same pages with both and compares the documents.
@@ -405,34 +405,22 @@ def data_uri(url, base_dir, r, what):
 # A page in a browser asks its folder for more files while it runs: fetch("data/items.json"),
 # img.src = "img/a.png", new Audio(...), new Worker("worker.js"), "icons/" + name + ".png", and module scripts
 # import other module files. In a presentation there is no folder, so those files are put inside the page too:
-# the addresses are read out of the page's scripts, and assets/harness-files.txt hands the files out when the page
+# the addresses are read out of the page's scripts, and assets/js/files.js hands the files out when the page
 # asks for them. Module files go into an import map.
 
-_shims = {}
+_scripts = {}
 
 
-def _folded(name):
-    """The text of a file of assets, folded into one line."""
-    if name not in _shims:
-        with open(os.path.join(ASSETS, name), encoding='utf-8') as file:
-            text = file.read().strip()
-        text = re.sub(r'/\*[\s\S]*?\*/', '', text)
-        _shims[name] = re.sub(r'\s*\n\s*', ' ', text.replace('\r', '')).strip().replace('</script', '<\\/script')
-    return _shims[name]
+def asset(name):
+    """A script of assets/js in one line, without its comments."""
+    if name not in _scripts:
+        with open(os.path.join(ASSETS, 'js', name), encoding='utf-8') as file:
+            text = re.sub(r'(?:^|(?<=[ \t]))[ \t]*//(?:[ \t].*)?$|^[ \t]*/\*[\s\S]*?\*/[ \t]*$', '', file.read().replace('\r', ''), flags=re.M)
+        _scripts[name] = re.sub(r'\s*\n\s*', ' ', text).strip().replace('</script', '<\\/script')
+    return _scripts[name]
 
 
-def files_shim():
-    """The text of assets/harness-files.txt, folded into one line."""
-    return _folded('harness-files.txt')
-
-
-def modules_shim():
-    """The text of assets/harness-modules.txt, folded into one line: it loads the module files itself where the
-    browser does not use the import map (the content block of PowerPoint for Mac)."""
-    return _folded('harness-modules.txt')
-
-
-# the entry of the import map that assets/harness-modules.txt asks for, to see whether the browser uses the map
+# the entry of the import map that assets/js/modules.js asks for, to see whether the browser uses the map
 MODULE_CHECK = '"ih-file/ok":"data:text/javascript,export default 1"'
 # import() as the browser has it, for the loader: with one argument, and (in a script of its own, because a browser
 # that does not know the second argument refuses the whole script) with two
@@ -459,7 +447,7 @@ def file_uri(path, r):
 
 def file_key(addr):
     """The name of a file in the table: the address without ?query and #part, "./" and "a/../" taken out.
-    assets/harness-files.txt brings what the page asks for into the same form (clean)."""
+    assets/js/files.js brings what the page asks for into the same form (clean)."""
     u = addr.strip()
     q = re.search(r'[?#]', u)
     if q:
@@ -617,7 +605,7 @@ def module_links(code, folder, r):
 
     def late(m):
         # import("./page.js") -> __ihImport("ih-file/1/page.js"): the browser's own import() where the import map
-        # is used, the loader of assets/harness-modules.txt where it is not
+        # is used, the loader of assets/js/modules.js where it is not
         name = module_name(m.group(3), folder, r)
         return m.group(0) if name is None else '__ihImport("' + name + '"'
     return _IMP_DYN.sub(late, _IMP_BARE.sub(link, _IMP_FROM.sub(link, code)))
@@ -1034,7 +1022,7 @@ def _runtime_block(out, base_dir, r):
     # Every module script of the page starts with a mark: a comment with its number and "import.meta;", which is
     # nothing in a module and an error in a plain script. The content block of PowerPoint puts the scripts of a
     # page in as plain scripts; the mark stops a module script there as a whole and the loader of
-    # assets/harness-modules.txt runs it as the module it is.
+    # assets/js/modules.js runs it as the module it is.
     marked = 0
     for s in out:
         if (s.kind == 2 and (attr(s.open, 'type') or '').strip().lower() == 'module' and attr(s.open, 'src') is None
@@ -1042,7 +1030,7 @@ def _runtime_block(out, base_dir, r):
             s.text = '/*ih-m' + str(marked) + '*/import.meta;' + s.text
             marked += 1
     block = ''
-    shim = files_shim()
+    shim = asset('files.js')
     if r.files and shim:
         block += ('<script>window.__ihFiles={' + ','.join(js_string(k) + ':' + js_string(u) for k, u in r.files)
                   + '};</script><script>' + shim + '</script>')
@@ -1073,7 +1061,7 @@ def _runtime_block(out, base_dir, r):
         r.notes.append(str(len(r.modules)) + " module file(s) that the page's scripts import were put inside the page "
                        "(an import map leads to them)")
     if r.modules or marked:
-        block += MODULE_START + modules_shim() + '</script>'
+        block += MODULE_START + asset('modules.js') + '</script>'
     if not block:
         return
     # before everything of the page: at the start of <head>, or of the page when it has none

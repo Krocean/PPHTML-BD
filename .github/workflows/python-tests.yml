@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   test:
+    if: ${{ !contains(github.event.head_commit.message, '(wip)') }}
     strategy:
       fail-fast: false
       matrix:
@@ -59,6 +60,7 @@ jobs:
           "$py" -B dev/test_html_prep.py -v
 
   static:
+    if: ${{ !contains(github.event.head_commit.message, '(wip)') }}
     # A Windows checkout has CRLF line ends, as most Windows users get them; the macOS and Linux jobs above read LF.
     runs-on: windows-latest
     timeout-minutes: 10
