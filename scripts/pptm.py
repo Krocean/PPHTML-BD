@@ -19,7 +19,6 @@ import argparse
 import glob
 import importlib
 import json
-import os
 import re
 import sys
 import time
@@ -164,7 +163,7 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
     out = out / (name + kind) if out.is_dir() else out.with_suffix(kind) if out.suffix.lower() in ('.pptm', '.pptx', '.html') else out.with_name(out.name + kind)
     if not check:
         out.parent.mkdir(parents=True, exist_ok=True)
-    with Browser() as browser, ThreadPoolExecutor(max(2, min(6, os.cpu_count() or 2))) as pool:
+    with Browser() as browser, ThreadPoolExecutor(8) as pool:
         list(pool.map(Page.read, pages))
         tool = Tool(browser)
         maker = Fonts(tool) if job.get('fonts', 'auto') != 'off' else None
