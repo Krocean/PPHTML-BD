@@ -1,0 +1,42 @@
+[36:40.752] macOS 15.8.3 x86_64
+[36:55.844] building: Python 3.14.7
+/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.Y8qXxiQaZZ/decks/same.pptm
+9 slides, 9 live, 8.0 MB, 61.9 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.Y8qXxiQaZZ/decks/ua.pptm
+2 slides, 2 live, 0.7 MB, 22.1 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.Y8qXxiQaZZ/decks/presses.pptm
+2 slides, 2 live, 0.8 MB, 34.3 s. One file for PowerPoint on Windows and on Mac.
+[41:38.617] PowerPoint 16.115.3
+[41:40.326] screen: displayplacer "id:19A6386A-27BA-6496-91F4-71DB1BBB8F8F res:1920x1080 hz:30 color_depth:4 enabled:true scaling:off origin:(0,0) degree:0"
+[42:33.494] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[42:42.158] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[42:50.628] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[42:57.236] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[43:07.019] probe 1: 6 % yellow
+[43:09.555] == same
+[45:39.707] == ua
+[46:48.878] == presses
+[47:24.672] screen 1920 x 1080
+[48:03.241] lost first signals: 0
+total 6392
+drwxr-xr-x  21 runner  staff     672 Dec 29 11:48 .
+drwxr-xr-x  29 runner  staff     928 Dec 29 11:36 ..
+-rw-r--r--   1 runner  staff    1263 Dec 29 11:46 displays.txt
+-rw-r--r--   1 runner  staff  190537 Dec 29 11:48 full-presses-1.jpg
+-rw-r--r--   1 runner  staff  145614 Dec 29 11:48 full-presses-2.jpg
+-rw-r--r--   1 runner  staff  136551 Dec 29 11:48 full-same-1.jpg
+-rw-r--r--   1 runner  staff  177753 Dec 29 11:48 full-same-2.jpg
+-rw-r--r--   1 runner  staff   34238 Dec 29 11:48 full-same-3.jpg
+-rw-r--r--   1 runner  staff  186511 Dec 29 11:48 full-same-4.jpg
+-rw-r--r--   1 runner  staff  144184 Dec 29 11:48 full-same-5.jpg
+-rw-r--r--   1 runner  staff  176187 Dec 29 11:48 full-same-6.jpg
+-rw-r--r--   1 runner  staff  205691 Dec 29 11:48 full-same-7.jpg
+-rw-r--r--   1 runner  staff   34183 Dec 29 11:48 full-same-8.jpg
+-rw-r--r--   1 runner  staff  182669 Dec 29 11:48 full-same-9.jpg
+-rw-r--r--   1 runner  staff  188725 Dec 29 11:48 full-same-edit.jpg
+-rw-r--r--   1 runner  staff  417913 Dec 29 11:48 full-ua-1.jpg
+-rw-r--r--   1 runner  staff  107065 Dec 29 11:48 full-ua-2.jpg
+-rw-r--r--@  1 runner  staff  889241 Dec 29 11:43 probe-1.jpg
+-rw-r--r--   1 runner  staff     343 Dec 29 11:47 shots.txt
+-rw-r--r--   1 runner  staff    2609 Dec 29 11:48 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 11:47 webkit.txt
