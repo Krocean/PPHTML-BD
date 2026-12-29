@@ -1,4 +1,4 @@
-<html lang="ko" class="ph-free">
+<html lang="ko" class="ph-free is-fixed">
 <head>
 <style>
 
@@ -6,7 +6,7 @@
 
 </style>
 
-<title>논의와 대안 설명</title>
+<title>분기마다: 마지막 금요일에 장부를 묶고 4구역 실물을 셉니다</title>
 <style>
 /* ppt-html design kit - theme "cobalt": clean white and blue, sans headlines (business reports) - the default.
    Link ONE theme file before kit.css. To match a company style, copy this file and change the values
@@ -302,464 +302,650 @@ html.ph-free .ph-dock, html.ph-free .ph-progress, html.ph-free .ph-shade, html.p
 
 </style>
 <style>
-/* Deck 043: Swiss International Typographic Style (D01) */
+/* Deck 040 — D26 Public Safety Signage & Handover Manual */
 :root {
-  --s-bg: #FFFFFF;
-  --s-tint: #F4F4F5;
-  --s-ink: #0A0A0A;
-  --s-ink2: #3F3F46;
-  --s-muted: #52525B;
-  --s-rule: #D4D4D8;
-  --s-chair: #B91C1C;
-  --s-chair-bg: #FDF2F2;
-  --s-adv: #1D4ED8;
-  --s-adv-bg: #EFF6FF;
-  --s-ext: #854D0E;
-  --s-ext-bg: #FEFCE8;
-  --s-ease: cubic-bezier(.2, .8, .2, 1);
+  --sg-bg: #EEF1F4;
+  --sg-surface: #FFFFFF;
+  --sg-surface2: #E3E8EE;
+  --sg-ink: #14181D;
+  --sg-ink2: #3F4852;
+  --sg-muted: #525D69;
+  --sg-red: #C41C1C;
+  --sg-red-ink: #9E1414;
+  --sg-red-soft: #FDECEC;
+  --sg-green: #007046;
+  --sg-green-ink: #005C39;
+  --sg-green-soft: #E4F4EC;
+  --sg-blue: #0B5CAD;
+  --sg-blue-ink: #084785;
+  --sg-blue-soft: #E6F1FC;
+  --sg-yellow: #F5C400;
+  --sg-yellow-soft: #FFF6CC;
+  --sg-line-soft: #B8C2CC;
+  --sg-font: "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --sg-ease: cubic-bezier(.2, .7, .2, 1);
 }
 
 html, body {
-  width: 1280px;
-  height: 720px;
   margin: 0;
   padding: 0;
-  overflow: hidden;
-  background: var(--s-bg);
-  color: var(--s-ink);
-  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+  width: 1280px;
+  background: var(--sg-bg);
+  color: var(--sg-ink);
+  font-family: var(--sg-font);
   font-size: 18px;
-  font-weight: 400;
-  line-height: 1.45;
+  font-weight: 500;
+  line-height: 1.4;
   word-break: keep-all;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-table { font: inherit; color: inherit; border-collapse: collapse; width: 100%; }
+table {
+  font: inherit;
+  color: inherit;
+  border-collapse: collapse;
+}
+
 button {
-  font-family: inherit;
+  font-family: var(--sg-font);
   font-size: 18px;
-  line-height: 1.2;
-  border-radius: 0;
+  font-weight: 700;
+  color: var(--sg-ink);
   cursor: pointer;
-  background: var(--s-bg);
-  color: var(--s-ink);
-  border: 1px solid var(--s-ink);
-  padding: 0 12px;
-  transition: transform 180ms var(--s-ease), opacity 180ms var(--s-ease);
+  border: 2px solid var(--sg-ink);
+  background: var(--sg-surface);
+  border-radius: 4px;
+  padding: 0;
+  line-height: 1.2;
+  transition: transform 180ms var(--sg-ease), background-color 180ms var(--sg-ease), border-color 180ms var(--sg-ease), color 180ms var(--sg-ease);
 }
-button:focus-visible { outline: 2px solid var(--s-ink); outline-offset: 2px; }
+
+button:focus-visible {
+  outline: 3px solid var(--sg-blue);
+  outline-offset: 2px;
+}
+
 button:disabled {
-  background: var(--s-tint);
-  color: var(--s-muted);
-  border-color: var(--s-rule);
   cursor: default;
+  background: var(--sg-surface2);
+  color: var(--sg-muted);
+  border-color: var(--sg-line-soft);
 }
 
-.num { font-variant-numeric: tabular-nums; }
-.is-meta { font-size: 15px; color: var(--s-muted); line-height: 1.35; }
-
-/* Slide Shell */
-.slide {
-  position: relative;
-  width: 1280px;
-  height: 720px;
-  background: var(--s-bg);
-  overflow: hidden;
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
-/* Top Swiss Header Bar (Slides 2~16) */
-.topbar {
-  position: absolute;
-  left: 0;
-  top: 0;
+/* Hazard stripe bar */
+.hazard-strip {
+  width: 100%;
+  height: 12px;
+  background: repeating-linear-gradient(-45deg, var(--sg-yellow) 0 12px, var(--sg-ink) 12px 24px);
+}
+
+.hazard-strip.thin {
+  height: 8px;
+}
+
+/* Top Signage Header Bar (slides 2, 4~13) */
+.sg-bar {
   width: 1280px;
-  height: 64px;
-  padding: 0 48px;
+  height: 68px;
+  background: var(--sg-ink);
+  color: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 2px solid var(--s-ink);
-  background: var(--s-bg);
+  padding: 0 24px;
+  border-bottom: 4px solid var(--sg-blue);
 }
-.topbar-left {
+
+.sg-bar.bar-green { border-bottom-color: var(--sg-green); }
+.sg-bar.bar-yellow { border-bottom-color: var(--sg-yellow); }
+.sg-bar.bar-red { border-bottom-color: var(--sg-red); }
+.sg-bar.bar-blue { border-bottom-color: var(--sg-blue); }
+
+.sg-bar-left {
   display: flex;
   align-items: center;
   gap: 14px;
-}
-.slide-tag {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--s-ink);
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-.nav-mini {
-  height: 34px;
-  padding: 0 12px;
-  font-size: 18px;
-  font-weight: 500;
-  border: 1px solid var(--s-rule);
-  color: var(--s-ink2);
-  background: var(--s-bg);
-  white-space: nowrap;
-}
-.nav-mini.is-cur {
-  background: var(--s-ink);
-  color: #FFFFFF;
-  border-color: var(--s-ink);
-  font-weight: 700;
+  min-width: 0;
 }
 
-.topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.rev-btn {
-  height: 38px;
-  padding: 0 12px;
-  font-size: 18px;
-  font-weight: 700;
-  border: 2px solid var(--s-rule);
-  background: var(--s-bg);
-  color: var(--s-ink2);
+.sign-code {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  white-space: nowrap;
-}
-.rev-swatch {
-  display: inline-block;
-  width: 11px;
-  height: 11px;
+  justify-content: center;
+  width: 52px;
+  height: 42px;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  border: 2px solid #FFFFFF;
+  border-radius: 4px;
   flex-shrink: 0;
-}
-.rev-btn[data-rev="chair"] .rev-swatch { background: var(--s-chair); }
-.rev-btn[data-rev="advisor"] .rev-swatch { background: var(--s-adv); }
-.rev-btn[data-rev="external"] .rev-swatch { background: var(--s-ext); }
-
-.rev-btn[data-rev="chair"].is-on {
-  border-color: var(--s-chair);
-  background: var(--s-chair);
-  color: #FFFFFF;
-}
-.rev-btn[data-rev="chair"].is-on .rev-swatch { background: #FFFFFF; }
-
-.rev-btn[data-rev="advisor"].is-on {
-  border-color: var(--s-adv);
-  background: var(--s-adv);
-  color: #FFFFFF;
-}
-.rev-btn[data-rev="advisor"].is-on .rev-swatch { background: #FFFFFF; }
-
-.rev-btn[data-rev="external"].is-on {
-  border-color: var(--s-ext);
-  background: var(--s-ext);
-  color: #FFFFFF;
-}
-.rev-btn[data-rev="external"].is-on .rev-swatch { background: #FFFFFF; }
-
-.count-btn {
-  height: 38px;
-  padding: 0 12px;
-  margin-left: 4px;
-  font-size: 18px;
-  font-weight: 700;
-  background: var(--s-tint);
-  border: 2px solid var(--s-ink);
-  color: var(--s-ink);
-  white-space: nowrap;
-}
-.count-btn.has-marks {
-  background: var(--s-ink);
-  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Conclusion Title (h1) */
-.slide-h1 {
-  position: absolute;
-  left: 48px;
-  top: 76px;
-  width: 1184px;
-  height: 38px;
+.sign-code.code-e { background: var(--sg-green); color: #FFFFFF; }
+.sign-code.code-m { background: var(--sg-blue); color: #FFFFFF; border-radius: 999px; width: 46px; height: 46px; }
+.sign-code.code-w { background: var(--sg-yellow); color: var(--sg-ink); border-color: var(--sg-yellow); }
+.sign-code.code-f { background: var(--sg-red); color: #FFFFFF; }
+
+.sg-title {
   margin: 0;
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.28;
+  font-size: 24px;
+  font-weight: 900;
+  color: #FFFFFF;
   letter-spacing: -0.02em;
-  color: var(--s-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-/* Main Body Stage */
-.stage {
-  position: absolute;
-  left: 48px;
-  top: 126px;
-  width: 1184px;
-  height: 570px;
-}
-
-/* Taggable Spot Box */
-.spot-box {
-  position: relative;
-  border-left: 4px solid transparent;
-  background: var(--s-bg);
-}
-.spot-box.is-tinted { background: var(--s-tint); }
-.spot-box.mark-chair { border-left-color: var(--s-chair); background: var(--s-chair-bg); }
-.spot-box.mark-advisor { border-left-color: var(--s-adv); background: var(--s-adv-bg); }
-.spot-box.mark-external { border-left-color: var(--s-ext); background: var(--s-ext-bg); }
-
-.spot-head {
+.sg-bar-right {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
+  gap: 12px;
+  flex-shrink: 0;
 }
-.spot-title {
-  font-size: 20px;
+
+.sg-jump {
+  height: 40px;
+  padding: 0 14px;
+  background: var(--sg-surface);
+  color: var(--sg-ink);
+  border: 2px solid #FFFFFF;
+  font-size: 18px;
   font-weight: 700;
-  color: var(--s-ink);
-  line-height: 1.3;
-}
-.spot-actions {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  flex-shrink: 0;
 }
-.spot-badges {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+
+.sg-jump.is-primary {
+  background: var(--sg-yellow);
+  color: var(--sg-ink);
+  border-color: var(--sg-yellow);
 }
-.rev-pill {
-  display: inline-flex;
-  align-items: center;
-  height: 30px;
-  padding: 0 8px;
+
+.sg-jump:hover {
+  transform: translateY(-1px);
+}
+
+.sg-page-num {
   font-size: 18px;
   font-weight: 700;
-  color: #FFFFFF;
-  white-space: nowrap;
+  color: #E3E8EE;
+  font-variant-numeric: tabular-nums;
+  min-width: 66px;
+  text-align: right;
 }
-.rev-pill.rev-chair { background: var(--s-chair); }
-.rev-pill.rev-advisor { background: var(--s-adv); }
-.rev-pill.rev-external { background: var(--s-ext); }
 
-.spot-btn {
-  height: 32px;
-  padding: 0 10px;
-  font-size: 18px;
-  font-weight: 500;
-  border: 1px solid var(--s-ink2);
-  background: var(--s-bg);
-  color: var(--s-ink);
-  white-space: nowrap;
+/* Common signage cards & boxes */
+.sg-card {
+  background: var(--sg-surface);
+  border: 2px solid var(--sg-ink);
+  border-radius: 6px;
 }
-.spot-btn.is-stamped-chair { background: var(--s-chair); border-color: var(--s-chair); color: #FFFFFF; font-weight: 700; }
-.spot-btn.is-stamped-advisor { background: var(--s-adv); border-color: var(--s-adv); color: #FFFFFF; font-weight: 700; }
-.spot-btn.is-stamped-external { background: var(--s-ext); border-color: var(--s-ext); color: #FFFFFF; font-weight: 700; }
 
-/* Segmented Mode / Filter Buttons */
-.seg-bar {
+.sg-prohibit {
+  background: var(--sg-red-soft);
+  border: 3px solid var(--sg-red);
+  border-radius: 6px;
+  padding: 14px 18px;
+}
+
+.sg-prohibit-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-.seg-btn {
-  height: 40px;
-  padding: 0 16px;
-  font-size: 18px;
-  font-weight: 500;
-  border: 2px solid var(--s-rule);
-  background: var(--s-bg);
-  color: var(--s-ink2);
-  white-space: nowrap;
-}
-.seg-btn.is-on {
-  border-color: var(--s-ink);
-  background: var(--s-ink);
-  color: #FFFFFF;
-  font-weight: 700;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--sg-red-ink);
+  margin-bottom: 8px;
 }
 
-/* Swiss / GOV.UK / LaTeX Statistical Table */
-.s-table {
-  width: 100%;
-  border-collapse: collapse;
-  border-top: 2px solid var(--s-ink);
-  border-bottom: 3px solid var(--s-ink);
-  font-size: 18px;
+.sg-warn-box {
+  background: var(--sg-yellow-soft);
+  border: 3px solid var(--sg-ink);
+  border-radius: 6px;
+  overflow: hidden;
 }
-.s-table th {
-  text-align: left;
+
+.sg-warn-inner {
+  padding: 12px 18px;
+}
+
+.sg-warn-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--sg-ink);
+  margin-bottom: 8px;
+}
+
+.sg-info-box {
+  background: var(--sg-blue-soft);
+  border: 2px solid var(--sg-blue);
+  border-radius: 6px;
+  padding: 14px 18px;
+}
+
+.sg-ok-box {
+  background: var(--sg-green-soft);
+  border: 2px solid var(--sg-green);
+  border-radius: 6px;
+  padding: 14px 18px;
+}
+
+/* Zoomable schematic wrapper */
+.zoom-box {
+  background: var(--sg-surface);
+  border: 2px solid var(--sg-ink);
+  border-radius: 6px;
+  position: relative;
+  cursor: zoom-in;
+}
+
+.zoom-hint {
+  font-size: 18px;
   font-weight: 700;
-  color: var(--s-ink);
-  padding: 9px 10px;
-  border-bottom: 2px solid var(--s-ink);
-  background: var(--s-bg);
+  color: var(--sg-blue-ink);
+  background: var(--sg-blue-soft);
+  border: 1px solid var(--sg-blue);
+  border-radius: 4px;
+  padding: 2px 10px;
+  display: inline-block;
+}
+
+/* Category icon badge */
+.cat-ico {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cat-ico svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+/* Status pills */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
   white-space: nowrap;
 }
-.s-table td {
-  padding: 9px 10px;
-  border-bottom: 1px solid var(--s-rule);
-  color: var(--s-ink);
+
+.pill-red { background: var(--sg-red); color: #FFFFFF; }
+.pill-red-soft { background: var(--sg-red-soft); color: var(--sg-red-ink); border: 1px solid var(--sg-red); }
+.pill-green { background: var(--sg-green); color: #FFFFFF; }
+.pill-green-soft { background: var(--sg-green-soft); color: var(--sg-green-ink); border: 1px solid var(--sg-green); }
+.pill-blue { background: var(--sg-blue); color: #FFFFFF; }
+.pill-blue-soft { background: var(--sg-blue-soft); color: var(--sg-blue-ink); border: 1px solid var(--sg-blue); }
+.pill-yellow { background: var(--sg-yellow); color: var(--sg-ink); border: 1px solid var(--sg-ink); }
+.pill-muted { background: var(--sg-surface2); color: var(--sg-muted); border: 1px solid var(--sg-line-soft); }
+
+/* Standard bullet list inside cards */
+.sg-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sg-list li {
+  font-size: 18px;
+  line-height: 1.42;
+  padding-left: 18px;
+  position: relative;
+}
+
+.sg-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 8px;
+  height: 8px;
+  background: var(--sg-ink);
+}
+
+.sg-prohibit .sg-list li::before {
+  background: var(--sg-red);
+  border-radius: 50%;
+}
+
+/* Fixed 1280x720 page utility */
+html.is-fixed,
+body.is-fixed {
+  height: 720px;
+  overflow: hidden;
+}
+
+/* Interactive step cards (slides 4~7) */
+.step-item {
+  width: 100%;
+  text-align: left;
+  background: var(--sg-surface);
+  border: 2px solid var(--sg-ink);
+  border-left: 6px solid var(--sg-line-soft);
+  border-radius: 6px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.step-item.is-on {
+  background: var(--sg-blue-soft);
+  border-color: var(--sg-blue);
+  border-left-color: var(--sg-blue);
+}
+
+.step-num {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--sg-ink);
+  color: #FFFFFF;
+  font-size: 18px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.step-item.is-on .step-num {
+  background: var(--sg-blue);
+}
+
+/* Shared table styling */
+.sg-table {
+  width: 100%;
+  font-size: 18px;
+}
+
+.sg-table th {
+  background: var(--sg-ink);
+  color: #FFFFFF;
+  font-weight: 700;
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 2px solid var(--sg-ink);
+}
+
+.sg-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--sg-line-soft);
   vertical-align: middle;
 }
-.s-table tr:last-child td { border-bottom: none; }
-.s-table th.r, .s-table td.r {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.s-table tr.is-hi td {
-  background: var(--s-tint);
-  font-weight: 700;
-}
-.s-table tr.is-click { cursor: pointer; }
 
-/* Primary & Danger Actions */
-.btn-primary {
-  height: 44px;
-  padding: 0 20px;
-  font-size: 18px;
-  font-weight: 700;
-  background: var(--s-ink);
-  color: #FFFFFF;
-  border: 2px solid var(--s-ink);
-  white-space: nowrap;
-}
-.btn-primary:disabled {
-  background: var(--s-tint);
-  color: var(--s-muted);
-  border-color: var(--s-rule);
-}
-.btn-wipe {
-  height: 44px;
-  padding: 0 14px;
-  font-size: 18px;
-  font-weight: 500;
-  background: var(--s-bg);
-  color: var(--s-ink2);
-  border: 2px solid var(--s-rule);
-  white-space: nowrap;
-}
-.btn-wipe.is-armed {
-  background: var(--s-chair);
-  color: #FFFFFF;
-  border-color: var(--s-chair);
+.sg-table tr.is-on td {
+  background: var(--sg-blue-soft);
   font-weight: 700;
 }
 
-/* Status Banner */
-.status-bar {
-  font-size: 18px;
-  color: var(--s-ink);
-  line-height: 1.35;
+.sg-table tr.is-hidden {
+  display: none;
 }
-.status-bar.is-done { color: var(--s-adv); font-weight: 700; }
-.status-bar.is-fail { color: var(--s-chair); font-weight: 700; }
+
+/* Prohibition / Warning inline icons */
+.iso-icon {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  display: inline-block;
+}
 
 </style>
 <style>
-  .s12-grid { display: flex; gap: 28px; height: 570px; }
-  .s12-left { width: 620px; display: flex; flex-direction: column; gap: 16px; }
-  .s12-item {
-    flex: 1; border-top: 3px solid var(--s-ink); border-bottom: 1px solid var(--s-rule);
-    padding: 12px 16px 12px 18px; display: flex; flex-direction: column; justify-content: center;
+  .wrap {
+    width: 1280px;
+    height: 652px;
+    padding: 18px 32px 22px;
+    display: flex;
+    gap: 24px;
   }
-  .s12-item p { margin: 4px 0 0 0; font-size: 18px; line-height: 1.5; color: var(--s-ink2); }
-
-  .s12-right { width: 536px; display: flex; flex-direction: column; gap: 18px; }
-  .s12-alt {
-    flex: 1; border-top: 4px solid var(--s-ink); border-bottom: 2px solid var(--s-ink);
-    padding: 16px 18px 16px 20px; display: flex; flex-direction: column; justify-content: space-between;
+  .map-col {
+    width: 636px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex-shrink: 0;
   }
-  .s12-claim { font-size: 18px; color: var(--s-ink2); margin: 0 0 10px 0; padding-left: 12px; border-left: 3px solid var(--s-muted); }
-  .s12-rebut { font-size: 18px; color: var(--s-ink); line-height: 1.5; margin: 0; }
+  .zone-btns {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    height: 46px;
+    flex-shrink: 0;
+  }
+  .zone-btn {
+    height: 46px;
+    background: var(--sg-surface);
+    color: var(--sg-ink);
+    border: 2px solid var(--sg-ink);
+    font-size: 18px;
+    font-weight: 900;
+  }
+  .zone-btn.is-on {
+    background: var(--sg-blue);
+    color: #FFFFFF;
+  }
+  .map-card {
+    height: 396px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .map-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 19px;
+    font-weight: 900;
+  }
+  .zone-detail {
+    flex: 1;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+  }
+  .zd-title {
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--sg-blue-ink);
+  }
+  .zd-desc {
+    margin: 0;
+    font-size: 18px;
+    color: var(--sg-ink);
+    line-height: 1.38;
+  }
+  .right-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .sched-banner {
+    height: 50px;
+    background: var(--sg-ink);
+    color: #FFFFFF;
+    border-radius: 5px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    font-size: 19px;
+    font-weight: 900;
+    flex-shrink: 0;
+  }
+  .audit-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .audit-card {
+    padding: 11px 16px;
+    background: var(--sg-surface);
+    border: 2px solid var(--sg-ink);
+    border-left: 6px solid var(--sg-blue);
+    border-radius: 5px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .audit-body strong {
+    display: block;
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--sg-ink);
+    margin-bottom: 2px;
+  }
+  .audit-body span {
+    font-size: 18px;
+    color: var(--sg-ink2);
+    line-height: 1.35;
+  }
+  .prohibit-box {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
 </style>
 </head>
-<body>
-<div class="slide">
-  <div id="topbar"></div>
-  <h1 class="slide-h1">고배속 손실은 시청 속도 자체와 되감기 생략이 겹친 결과이며, 선택 편향만으로는 설명되지 않는다</h1>
+<body class="is-fixed">
 
-  <div class="stage">
-    <div class="s12-grid">
-      <div class="s12-left">
-        <div class="spot-box s12-item" data-spot-box="s12-1">
-          <div class="spot-head">
-            <div class="spot-title">01 · 1.5배속 임계 구간과 과목별 인지 요구</div>
-            <div class="spot-actions">
-              <span class="spot-badges"></span>
-              <button type="button" class="spot-btn" data-spot="s12-1">+ 지적 찍기</button>
-            </div>
-          </div>
-          <p>1.25배속은 작업기억 여유 범위 안으로 보이나, 1.5배속을 넘기며 특히 개념·풀이형 과목에서 공식 전개와 문제 절차를 따라갈 처리 병목이 커졌습니다.</p>
-        </div>
+<header class="sg-bar bar-blue">
+  <div class="sg-bar-left">
+    <span class="sign-code code-m">M-09</span>
+    <h1 class="sg-title">분기마다: 마지막 금요일에 장부를 묶고 4구역 실물을 셉니다</h1>
+  </div>
+  <div class="sg-bar-right">
+    <button type="button" class="sg-jump" data-goto="3">← 3장 달력</button>
+    <span class="sg-page-num">09 / 13</span>
+  </div>
+</header>
 
-        <div class="spot-box s12-item" data-spot-box="s12-2">
-          <div class="spot-head">
-            <div class="spot-title">02 · 수동적 '흘려 듣기' 경로의 동반</div>
-            <div class="spot-actions">
-              <span class="spot-badges"></span>
-              <button type="button" class="spot-btn" data-spot="s12-2">+ 지적 찍기</button>
-            </div>
-          </div>
-          <p>배속을 높인 수강생일수록 10초 되감기를 함께 줄였습니다(3.62회→2.38회). 속도 증가에 자기점검 생략이 겹치며 전체 하락의 39.7%를 형성했습니다.</p>
-        </div>
+<main class="wrap">
+  <section class="map-col">
+    <div class="zone-btns" id="zone-btns">
+      <button type="button" class="zone-btn is-on" data-zone="A">A 만년필·잉크</button>
+      <button type="button" class="zone-btn" data-zone="B">B 노트·종이</button>
+      <button type="button" class="zone-btn" data-zone="C">C 포장 부자재</button>
+      <button type="button" class="zone-btn" data-zone="D">D 반품·불량</button>
+    </div>
 
-        <div class="spot-box s12-item" data-spot-box="s12-3">
-          <div class="spot-head">
-            <div class="spot-title">03 · 적응형 교수설계와 LMS 인터페이스 함의</div>
-            <div class="spot-actions">
-              <span class="spot-badges"></span>
-              <button type="button" class="spot-btn" data-spot="s12-3">+ 지적 찍기</button>
-            </div>
-          </div>
-          <p>일괄 배속 차단보다 개념·풀이 단원의 핵심 구간에 1.0배속 권장 표지와 10초 되감기 단축 동선을 배치하는 설계가 학습 자율성과 성취를 함께 지킵니다.</p>
+    <div class="zoom-box map-card" data-zoom>
+      <div class="map-head">
+        <span>모눈문구 창고 4구역 배치도</span>
+        <span class="zoom-hint">눌러 확대</span>
+      </div>
+      <svg viewBox="0 0 600 330" width="600" height="330" aria-label="창고 4구역 배치도">
+        <rect x="4" y="4" width="592" height="322" rx="6" fill="#EEF1F4" stroke="#14181D" stroke-width="3"/>
+        <!-- Zone A -->
+        <rect id="svg-A" x="20" y="20" width="268" height="146" rx="5" fill="#E6F1FC" stroke="#0B5CAD" stroke-width="4"/>
+        <text x="154" y="68" text-anchor="middle" fill="#084785" font-size="22" font-weight="900">A 구역</text>
+        <text x="154" y="102" text-anchor="middle" fill="#14181D" font-size="18" font-weight="700">만년필 · 병잉크</text>
+        <text x="154" y="134" text-anchor="middle" fill="#3F4852" font-size="18" font-weight="700">선반 1~3열 · 전수 계수</text>
+
+        <!-- Zone B -->
+        <rect id="svg-B" x="308" y="20" width="272" height="146" rx="5" fill="#FFFFFF" stroke="#14181D" stroke-width="2.5"/>
+        <text x="444" y="68" text-anchor="middle" fill="#14181D" font-size="22" font-weight="900">B 구역</text>
+        <text x="444" y="102" text-anchor="middle" fill="#14181D" font-size="18" font-weight="700">노트 · 종이류</text>
+        <text x="444" y="134" text-anchor="middle" fill="#3F4852" font-size="18" font-weight="700">선반 4~7열 · 10권 묶음</text>
+
+        <!-- Zone C -->
+        <rect id="svg-C" x="20" y="182" width="268" height="128" rx="5" fill="#FFFFFF" stroke="#14181D" stroke-width="2.5"/>
+        <text x="154" y="226" text-anchor="middle" fill="#14181D" font-size="22" font-weight="900">C 구역</text>
+        <text x="154" y="258" text-anchor="middle" fill="#14181D" font-size="18" font-weight="700">박스 · 완충재</text>
+        <text x="154" y="288" text-anchor="middle" fill="#3F4852" font-size="18" font-weight="700">팔레트 잔량 확인</text>
+
+        <!-- Zone D -->
+        <rect id="svg-D" x="308" y="182" width="272" height="128" rx="5" fill="#FDECEC" stroke="#C41C1C" stroke-width="2.5"/>
+        <text x="444" y="226" text-anchor="middle" fill="#9E1414" font-size="22" font-weight="900">D 구역 (격리)</text>
+        <text x="444" y="258" text-anchor="middle" fill="#14181D" font-size="18" font-weight="700">반품 · 불량 격리함</text>
+        <text x="444" y="288" text-anchor="middle" fill="#9E1414" font-size="18" font-weight="700">판매 재고와 분리</text>
+      </svg>
+    </div>
+
+    <div class="sg-info-box zone-detail" id="zone-detail">
+      <div class="zd-title" id="zd-title">A 구역 · 만년필·병잉크 (선반 1~3열)</div>
+      <p class="zd-desc" id="zd-desc">고가·파손 주의 품목이다. 상자째 세지 않고 낱개 뚜껑·촉 파손 여부까지 전수 확인한다.</p>
+    </div>
+  </section>
+
+  <section class="right-col">
+    <div class="sched-banner">실사일: 3·6·9·12월 마지막 금요일 오후 2시 (출고 마감 뒤)</div>
+
+    <div class="audit-steps">
+      <div class="audit-card">
+        <span class="step-num">1</span>
+        <div class="audit-body">
+          <strong>14:00 · 장부 동결</strong>
+          <span>당일 출고 송장을 모두 반영한 뒤 재고 시트를 사본으로 잠근다.</span>
         </div>
       </div>
-
-      <div class="s12-right">
-        <div class="spot-box is-tinted s12-alt" data-spot-box="s12-4">
-          <div>
-            <div class="spot-head">
-              <div class="spot-title">대안 설명 1 · 사전 역량 선택 편향</div>
-              <div class="spot-actions">
-                <span class="spot-badges"></span>
-                <button type="button" class="spot-btn" data-spot="s12-4">+ 지적 찍기</button>
-              </div>
-            </div>
-            <p class="s12-claim">"원래 성적이 낮거나 동기가 약한 학생이 2배속을 택했을 수 있습니다."</p>
-            <p class="s12-rebut num"><strong>본 연구의 점검:</strong> 배속 4구간 간 직전 학기 사전 성취도는 통계적으로 동일했습니다(79.8~78.8점, F=0.24, p=.868). 성향점수 역확률 가중(IPW)에서도 -3.44점(p&lt;.001)이 유지되었습니다.</p>
-          </div>
+      <div class="audit-card">
+        <span class="step-num">2</span>
+        <div class="audit-body">
+          <strong>14:30 · 구역별 2인 1조 계수</strong>
+          <span>한 명이 세고 한 명이 적는다(A→B→C→D 순서 고정).</span>
         </div>
-
-        <div class="spot-box is-tinted s12-alt" data-spot-box="s12-5">
-          <div>
-            <div class="spot-head">
-              <div class="spot-title">대안 설명 2 · 절약 시간의 복습 전용</div>
-              <div class="spot-actions">
-                <span class="spot-badges"></span>
-                <button type="button" class="spot-btn" data-spot="s12-5">+ 지적 찍기</button>
-              </div>
-            </div>
-            <p class="s12-claim">"2배속으로 아낀 시간을 문제 풀이 복습에 쓰면 점수 손실이 상쇄될 수 있습니다."</p>
-            <p class="s12-rebut num"><strong>본 연구의 점검:</strong> 2배속 집단의 주간 총 학습시간(3.98시간)은 1.0배속 집단(4.42시간)보다 길지 않았습니다(p=.319). 총 학습시간을 통제해도 2배속 하락 효과는 그대로 남았습니다.</p>
-          </div>
+      </div>
+      <div class="audit-card">
+        <span class="step-num">3</span>
+        <div class="audit-body">
+          <strong>16:30 · 오차 대조</strong>
+          <span>장부와 실물 차이가 3개 이상인 품목만 즉시 다시 센다.</span>
+        </div>
+      </div>
+      <div class="audit-card">
+        <span class="step-num">4</span>
+        <div class="audit-body">
+          <strong>17:30 · 조정·폐기 승인</strong>
+          <span>오차 사유와 불량 폐기 목록을 대표 승인 뒤 장부에 반영한다.</span>
         </div>
       </div>
     </div>
-  </div>
-</div>
+
+    <div class="sg-prohibit prohibit-box">
+      <div class="sg-prohibit-head">
+        <svg class="iso-icon" viewBox="0 0 26 26" aria-hidden="true">
+          <circle cx="13" cy="13" r="11" fill="none" stroke="#C41C1C" stroke-width="3"/>
+          <line x1="5" y1="5" x2="21" y2="21" stroke="#C41C1C" stroke-width="3"/>
+        </svg>
+        <span>금지 사항</span>
+      </div>
+      <ul class="sg-list">
+        <li>원인 확인 없이 장부 수량을 실물에 맞춰 임의 덮어쓰기 금지</li>
+        <li>D구역 반품·불량품을 A·B 구역 선반에 섞어 적재 금지</li>
+      </ul>
+    </div>
+  </section>
+</main>
 
 <script>/* ppt-html design kit - behaviour. Everything is drawn with HTML and SVG, so it stays sharp when PowerPoint enlarges the page.
    Load it at the END of <body> (after the markup), then call PH.* from your own script below it.
@@ -1828,609 +2014,301 @@ button:disabled {
 }(window, document));
 </script>
 <script>
-/* Deck 043 shared data, state sync, addShapes builder, and audit helpers */
+/* Deck 040 — Shared Data & Verification Helpers */
 (function () {
-  var NS = "d043.";
-  var mem = {};
+  var WEEKDAYS = [1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26, 29, 30];
+  var DOW_NAMES = ["월", "화", "수", "목", "금", "토", "일"];
 
-  function shGet(k, d) {
-    try {
-      var v = localStorage.getItem(NS + k);
-      if (v !== null) { return JSON.parse(v); }
-    } catch (e) { }
-    return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : d;
-  }
-  function shSet(k, v) {
-    mem[k] = v;
-    try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch (e) { }
-  }
-  function shDel(k) {
-    delete mem[k];
-    try { localStorage.removeItem(NS + k); } catch (e) { }
-  }
-
-  var REVIEWERS = {
-    chair:    { id: "chair",    role: "위원장",   short: "위원장", name: "박정호 교수", field: "측정평가", color: "#B91C1C", bg: "#FDF2F2" },
-    advisor:  { id: "advisor",  role: "지도교수", short: "지도",   name: "서혜진 교수", field: "교수설계", color: "#1D4ED8", bg: "#EFF6FF" },
-    external: { id: "external", role: "외부 위원", short: "외부",  name: "최윤석 교수", field: "학습분석", color: "#854D0E", bg: "#FEFCE8" }
-  };
-  var REV_ORDER = ["chair", "advisor", "external"];
-
-  var SPOTS = {
-    "s02-1": { slide: 2, label: "결론 1. 2.0배속 주효과(-7.80점)" },
-    "s02-2": { slide: 2, label: "결론 2. 과목 유형 조절(-11.2 vs -4.4점)" },
-    "s02-3": { slide: 2, label: "결론 3. 다시 보기 매개(39.7%)" },
-    "s03-1": { slide: 3, label: "그림 1. 186명 배속 구간 분포" },
-    "s03-2": { slide: 3, label: "문제 1. 현장 관행과 정책 공백" },
-    "s03-3": { slide: 3, label: "문제 2. 시간 절약 대 인지 과부하" },
-    "s04-1": { slide: 4, label: "선행 흐름 01. 인지부하와 처리 속도" },
-    "s04-2": { slide: 4, label: "선행 흐름 02. 자기조절 학습과 전략" },
-    "s04-3": { slide: 4, label: "선행 흐름 03. 과목 특성과 매체 효과" },
-    "s04-4": { slide: 4, label: "연구의 빈틈 요약" },
-    "s05-1": { slide: 5, label: "RQ1·H1. 배속 시청 주효과 가설" },
-    "s05-2": { slide: 5, label: "RQ2·H2. 과목 유형 조절 가설" },
-    "s05-3": { slide: 5, label: "RQ3·H3. 다시 보기 매개 가설" },
-    "s05-4": { slide: 5, label: "그림 2. 연구 모형 경로도" },
-    "s06-1": { slide: 6, label: "표본 개요(186명·6강좌·12주)" },
-    "s06-2": { slide: 6, label: "표 1. 주요 변수 정의 및 기술통계" },
-    "s07-1": { slide: 7, label: "분석 회귀식 및 중심화 기준" },
-    "s07-2": { slide: 7, label: "1단계. 주효과 및 구간 비교" },
-    "s07-3": { slide: 7, label: "2단계. 과목 유형 조절 검증" },
-    "s07-4": { slide: 7, label: "3단계. 부트스트랩 매개·강건성" },
-    "s08-1": { slide: 8, label: "그림 3. 배속 구간별 성취도 차트" },
-    "s08-2": { slide: 8, label: "표 2. 배속 구간별 성취도 비교" },
-    "s08-3": { slide: 8, label: "결과 1 핵심 해석" },
-    "s09-1": { slide: 9, label: "그림 4. 과목 유형×배속 상호작용" },
-    "s09-2": { slide: 9, label: "표 3. 과목 유형별 조정 평균·기울기" },
-    "s09-3": { slide: 9, label: "상호작용항 통계 검증" },
-    "s10-1": { slide: 10, label: "그림 5. 다시 보기 매개 경로도" },
-    "s10-2": { slide: 10, label: "표 4. 총·직접·간접효과 분해" },
-    "s10-3": { slide: 10, label: "매개 경로 핵심 해석" },
-    "s11-1": { slide: 11, label: "표 5. 민감도·강건성 점검 4종" },
-    "s11-2": { slide: 11, label: "점검별 세부 해석" },
-    "s12-1": { slide: 12, label: "논의 01. 1.5배속 임계 구간" },
-    "s12-2": { slide: 12, label: "논의 02. 수동적 흘려 듣기 경로" },
-    "s12-3": { slide: 12, label: "논의 03. 적응형 교수설계 함의" },
-    "s12-4": { slide: 12, label: "대안 설명 1. 선택 편향 반증" },
-    "s12-5": { slide: 12, label: "대안 설명 2. 절약 시간 복습 반증" },
-    "s13-1": { slide: 13, label: "한계 01. 관찰 자료의 인과 한계" },
-    "s13-2": { slide: 13, label: "한계 02. 오프라인 학습 미포착" },
-    "s13-3": { slide: 13, label: "한계 03. 배속의 학기 평균화" },
-    "s13-4": { slide: 13, label: "한계 04. 단일 대학 6개 강좌 표본" },
-    "s14-1": { slide: 14, label: "학술적 기여" },
-    "s14-2": { slide: 14, label: "교육 현장 시사점" },
-    "s14-3": { slide: 14, label: "후속 연구 3단계 로드맵" },
-    "s15-S1": { slide: 15, label: "보충 표 S1. 표본 정제 및 제외 기준" },
-    "s15-S2": { slide: 15, label: "보충 표 S2. 배속별 사전 동질성" },
-    "s15-S3": { slide: 15, label: "보충 표 S3. 위계적 회귀 전체 계수" },
-    "s15-S4": { slide: 15, label: "보충 표 S4. Bonferroni 사후 비교" },
-    "s15-S5": { slide: 15, label: "보충 표 S5. 6개 강좌별 기울기" },
-    "s15-S6": { slide: 15, label: "보충 표 S6. 조건부 매개효과" }
+  var META = {
+    company: "주식회사 모눈문구",
+    presenter: "서지연",
+    meetingDate: "2027. 10. 25 (월)",
+    lastWorkDay: "2027. 10. 29 (금)",
+    leaveDate: "2027. 10. 31 (일)",
+    monthLabel: "2027년 11월",
+    daysCount: 30,
+    disclosure: "이 덱의 회사·인물·연락처·갱신일은 지어낸 예시이며, 세무·노무 기한은 담당 대리인 안내를 확인합니다."
   };
 
-  var SPEEDS = [
-    { key: "1.0x",  range: "0.95–1.12", n: 28, pct: 15.1, avgSpeed: 1.02, cN: 14, cRaw: 82.6, cAdj: 82.3, nN: 14, nRaw: 82.2, nAdj: 81.9, raw: 82.4, adj: 82.1, ci: 2.1, diff: "기준",  p: "—",     replay: 3.62 },
-    { key: "1.25x", range: "1.13–1.37", n: 30, pct: 16.1, avgSpeed: 1.26, cN: 15, cRaw: 81.8, cAdj: 81.5, nN: 15, nRaw: 81.8, nAdj: 81.5, raw: 81.8, adj: 81.5, ci: 2.0, diff: "-0.60", p: ".612",  replay: 3.40 },
-    { key: "1.5x",  range: "1.38–1.74", n: 74, pct: 39.8, avgSpeed: 1.56, cN: 37, cRaw: 78.4, cAdj: 78.6, nN: 37, nRaw: 80.8, nAdj: 81.0, raw: 79.6, adj: 79.8, ci: 1.3, diff: "-2.30", p: ".038",  replay: 2.70 },
-    { key: "2.0x",  range: "1.75–2.25", n: 54, pct: 29.0, avgSpeed: 1.94, cN: 27, cRaw: 70.2, cAdj: 71.1, nN: 27, nRaw: 76.6, nAdj: 77.5, raw: 73.4, adj: 74.3, ci: 1.5, diff: "-7.80", p: "<.001", replay: 2.38 }
+  var MEMBERS = [
+    { id: "p1", name: "강도현", role: "대표", shortRole: "대표" },
+    { id: "p2", name: "윤채린", role: "MD 팀장", shortRole: "MD" },
+    { id: "p3", name: "박민수", role: "물류·출고", shortRole: "물류" },
+    { id: "p4", name: "이수진", role: "CS·운영", shortRole: "CS" },
+    { id: "p5", name: "정태호", role: "마케팅·웹", shortRole: "웹" }
   ];
 
-  var ROBUSTNESS = [
-    { id: 0, name: "기준 모형 (본 분석)",         n: 186, beta: -3.90, lo: -5.32, hi: -2.48, p: "<.001", note: "사전 성취·완료율·학습시간 통제 OLS 주효과(R²=.384). 모든 후속 점검의 기준선입니다." },
-    { id: 1, name: "점검 1. 극단치 6명 제외",      n: 180, beta: -3.72, lo: -5.10, hi: -2.34, p: "<.001", note: "기말 점수·배속 상하위 1.5%(6명)를 빼도 기울기 변화는 0.18점에 그쳤습니다." },
-    { id: 2, name: "점검 2. 완료율 80% 미만 제외", n: 164, beta: -3.58, lo: -5.06, hi: -2.10, p: "<.001", note: "강의를 끝까지 듣지 않은 22명을 제외해도 2배속 부적 관련은 뚜렷하게 남았습니다." },
-    { id: 3, name: "점검 3. 6개 강좌 고정효과",    n: 186, beta: -3.81, lo: -5.27, hi: -2.35, p: "<.001", note: "교수자·시험 난이도 차이를 강좌 더미 5개로 흡수해도 추정치는 -3.81점으로 안정적입니다." },
-    { id: 4, name: "점검 4. 성향점수 가중(IPW)",   n: 186, beta: -3.44, lo: -5.04, hi: -1.84, p: "<.001", note: "고배속 선택 확률을 사전 성취·학습시간으로 역가중 보정해도 95% CI가 0 미만입니다." }
+  var CATS = [
+    { id: "ord", label: "주문·출고" },
+    { id: "pur", label: "발주·재고" },
+    { id: "tax", label: "세무·급여" },
+    { id: "set", label: "정산·계약" },
+    { id: "sys", label: "계정·시설" }
   ];
 
-  var QUESTIONS = [
-    { id: "Q01", group: "표본·측정", short: "214명→186명 제외 기준은?", full: "Q01. 전체 수강생 214명 중 186명만 최종 분석에 남긴 제외 기준은 무엇인가?", sup: "S1", hiRow: 0 },
-    { id: "Q02", group: "표본·측정", short: "학년·전공 분포 치우침은?", full: "Q02. 학년 분포가 특정 배속 구간에 치우치지 않았는가?", sup: "S1", hiRow: 4 },
-    { id: "Q03", group: "표본·측정", short: "저성취자 선택 편향 우려는?", full: "Q03. 원래 성적이 낮은 학생이 2배속을 택한 선택 편향은 없는가?", sup: "S2", hiRow: 0 },
-    { id: "Q04", group: "표본·측정", short: "절약 시간의 학습시간 차이는?", full: "Q04. 2배속 집단이 아낀 시간을 다른 공부에 덜 쓴 것은 아닌가?", sup: "S2", hiRow: 1 },
-    { id: "Q05", group: "모형·내생성", short: "통제변수 계수와 VIF 값은?", full: "Q05. 통제변수(사전 성취·완료율·학습시간) 개별 계수와 VIF는 얼마인가?", sup: "S3", hiRow: 0 },
-    { id: "Q06", group: "모형·내생성", short: "연속 대 더미 설명력 차이는?", full: "Q06. 위계적 모형 M1→M2→M3에서 설명력(R²) 증가는 어떠한가?", sup: "S3", hiRow: 4 },
-    { id: "Q07", group: "모형·내생성", short: "1.0x와 1.25x 차이 검증은?", full: "Q07. 1.0배속과 1.25배속 사이에는 다중비교 보정 후에도 차이가 없는가?", sup: "S4", hiRow: 0 },
-    { id: "Q08", group: "모형·내생성", short: "1.5x→2.0x 급락 근거는?", full: "Q08. 1.5배속에서 2.0배속으로 갈 때 낙폭이 급격해지는 통계 근거는?", sup: "S4", hiRow: 4 },
-    { id: "Q09", group: "해석·일반화", short: "특정 1개 강좌 편중 여부는?", full: "Q09. 6개 강좌 중 특정 1개 강좌가 상호작용 효과를 끌어간 것은 아닌가?", sup: "S5", hiRow: 1 },
-    { id: "Q10", group: "해석·일반화", short: "6개 강좌별 개별 기울기는?", full: "Q10. 6개 강좌(각 31명)의 개별 +0.5배속 기울기는 일관적인가?", sup: "S5", hiRow: 3 },
-    { id: "Q11", group: "해석·일반화", short: "과목별 매개효과 크기 차이는?", full: "Q11. 다시 보기 횟수의 매개효과도 과목 유형에 따라 크기가 다른가?", sup: "S6", hiRow: 0 },
-    { id: "Q12", group: "해석·일반화", short: "일시 정지로 대체한 결과는?", full: "Q12. 되감기 횟수 대신 일시 정지 횟수를 넣어도 같은 경로가 나오는가?", sup: "S6", hiRow: 2 }
+  var CYCLES = [
+    { id: "daily", label: "매일" },
+    { id: "weekly", label: "매주" },
+    { id: "monthly", label: "매달" },
+    { id: "periodic", label: "분기·연간" },
+    { id: "incident", label: "비상·수시" }
   ];
 
-  var SUP_TABLES = {
-    S1: {
-      id: "S1", spot: "s15-S1", title: "보충 표 S1. 표본 정제 및 학년 균형", mainSlide: 6, mainLabel: "6장(자료)",
-      cols: ["단계 / 구분", "인원", "비율", "비고"],
-      rows: [
-        ["원표본 (6개 정규 강좌)", "214명", "100.0%", "2026년 1학기 전체 등록"],
-        ["수강 철회 제외", "-11명", "-5.1%", "중간 철회자"],
-        ["기말시험 미응시 제외", "-9명", "-4.2%", "종속변수 결측"],
-        ["LMS 로그 누락 제외", "-8명", "-3.7%", "재생 기록 3주 미만"],
-        ["최종 표본 (1·2학년 98 / 3·4학년 88)", "186명", "86.9%", "구간별 학년 χ² p=.641"]
-      ]
-    },
-    S2: {
-      id: "S2", spot: "s15-S2", title: "보충 표 S2. 배속 구간별 사전 동질성", mainSlide: 6, mainLabel: "6장(자료)",
-      cols: ["변수", "1.0x", "1.25x", "1.5x", "2.0x", "F (p)"],
-      rows: [
-        ["사전 성취도(점)", "79.8", "79.5", "79.1", "78.8", "0.24 (.868)"],
-        ["주간 학습시간(h)", "4.42", "4.28", "4.12", "3.98", "1.18 (.319)"],
-        ["시청 완료율(%)", "90.2", "89.6", "88.1", "87.2", "0.89 (.447)"]
-      ]
-    },
-    S3: {
-      id: "S3", spot: "s15-S3", title: "보충 표 S3. 위계적 회귀 전체 계수(M1~M3)", mainSlide: 7, mainLabel: "7장(방법)",
-      cols: ["투입 변수 / 지표", "M1 통제", "M2 주효과", "M3 조절", "VIF"],
-      rows: [
-        ["사전 성취도 (C1)", "+0.42***", "+0.41***", "+0.40***", "1.18"],
-        ["시청 완료율 (C2)", "+0.16**", "+0.14*", "+0.14*", "1.26"],
-        ["주간 학습시간 (C3)", "+0.85*", "+0.72*", "+0.69*", "1.31"],
-        ["평균 배속 (+0.5x)", "—", "-3.90***", "-2.20*", "1.42"],
-        ["배속 × 개념·풀이형 (R²)", "(.248)", "(.384)", "-3.40* (.419)", "1.38"]
-      ]
-    },
-    S4: {
-      id: "S4", spot: "s15-S4", title: "보충 표 S4. 배속 구간 쌍별 비교(Bonferroni)", mainSlide: 8, mainLabel: "8장(결과 1)",
-      cols: ["비교 구간", "조정 차이", "SE", "보정 p", "판정"],
-      rows: [
-        ["1.25x vs 1.0x", "-0.60점", "1.18", "1.000", "유의하지 않음"],
-        ["1.5x vs 1.0x", "-2.30점", "1.10", ".228", "경계 수준"],
-        ["2.0x vs 1.0x", "-7.80점", "1.14", "<.001", "유의한 하락"],
-        ["2.0x vs 1.25x", "-7.20점", "1.11", "<.001", "유의한 하락"],
-        ["2.0x vs 1.5x", "-5.50점", "0.94", "<.001", "고배속 급락"]
-      ]
-    },
-    S5: {
-      id: "S5", spot: "s15-S5", title: "보충 표 S5. 6개 강좌별 개별 기울기(+0.5x)", mainSlide: 9, mainLabel: "9장(결과 2)",
-      cols: ["강좌명", "유형", "n", "β (+0.5x)", "유형 평균"],
-      rows: [
-        ["통계입문", "개념·풀이", "31", "-5.80점", "-5.60점"],
-        ["알고리즘기초", "개념·풀이", "31", "-5.90점", "-5.60점"],
-        ["회로원리", "개념·풀이", "31", "-5.10점", "-5.60점"],
-        ["교육심리개론", "개론·서술", "31", "-2.40점", "-2.20점"],
-        ["사회학입문 / 미디어사", "개론·서술", "62", "-2.20 / -2.00", "-2.20점"]
-      ]
-    },
-    S6: {
-      id: "S6", spot: "s15-S6", title: "보충 표 S6. 조건부 매개 및 일시 정지 대체", mainSlide: 10, mainLabel: "10장(결과 3)",
-      cols: ["모형 / 하위 집단", "간접효과", "매개율", "95% Boot CI"],
-      rows: [
-        ["개념·풀이형 (n=93)", "-2.12점", "37.9%", "[-3.24, -1.12]"],
-        ["개론·서술형 (n=93)", "-0.98점", "44.5%", "[-1.74, -0.32]"],
-        ["일시 정지 대체 모형 (N=186)", "-1.18점", "30.3%", "[-1.96, -0.49]"]
-      ]
+  var TASKS = [
+    { id: "t01", name: "주문 수집·송장 출력", cat: "ord", cycle: "daily", cycleText: "매일(평일)", days: WEEKDAYS.slice(), slide: 4, desc: "오전 9시·오후 2시 주문서 내려받아 물류 전달" },
+    { id: "t02", name: "품절·재입고 처리", cat: "ord", cycle: "daily", cycleText: "매일(평일)", days: WEEKDAYS.slice(), slide: 4, desc: "재고 0 품목 숨김 처리 뒤 고객 문자 발송" },
+    { id: "t03", name: "교환·반품 검수", cat: "ord", cycle: "daily", cycleText: "매일(평일)", days: WEEKDAYS.slice(), slide: 4, desc: "오후 4시 반품 송장 대조 뒤 환불 승인" },
+    { id: "t04", name: "일본 거래처 발주", cat: "pur", cycle: "weekly", cycleText: "매주 월", days: [1, 8, 15, 22, 29], slide: 5, desc: "오전 10시 안전재고 미만 품목 발주서 발송" },
+    { id: "t05", name: "유럽 선적 서류 확인", cat: "pur", cycle: "weekly", cycleText: "매주 월", days: [1, 8, 15, 22, 29], slide: 5, desc: "인보이스·패킹리스트 검토 뒤 포워더 전달" },
+    { id: "t06", name: "주간 출금 예정 보고", cat: "set", cycle: "weekly", cycleText: "매주 수", days: [3, 10, 17, 24], slide: 8, desc: "이번 주 출금 예정 금액 정리해 대표 보고" },
+    { id: "t07", name: "포장 부자재 발주", cat: "pur", cycle: "weekly", cycleText: "매주 목", days: [4, 11, 18, 25], slide: 5, desc: "박스·완충재 소진량 확인 뒤 2주치 주문" },
+    { id: "t08", name: "주간 택배 정산 집계", cat: "ord", cycle: "weekly", cycleText: "매주 금", days: [5, 12, 19, 26], slide: 4, desc: "분실·파손 건 택배사 보상 접수 뒤 마감" },
+    { id: "t09", name: "전월 매출·입금 대사", cat: "set", cycle: "monthly", cycleText: "매달 2일", days: [2], slide: 8, desc: "쇼핑몰·PG 입금액과 통장 입금 내역 대조" },
+    { id: "t10", name: "원천세 자료 전달", cat: "tax", cycle: "monthly", cycleText: "매달 5일", days: [5], slide: 6, desc: "급여·프리랜서 지급 내역 세무 대리인 전달" },
+    { id: "t11", name: "세금계산서 발행 대조", cat: "set", cycle: "monthly", cycleText: "매달 8일", days: [8], slide: 8, desc: "전월 매입·매출 계산서 누락 여부 최종 확인" },
+    { id: "t12", name: "원천세 납부 확인", cat: "tax", cycle: "monthly", cycleText: "매달 10일", days: [10], slide: 6, desc: "세무 대리인 납부서 확인 뒤 기한 내 납부" },
+    { id: "t13", name: "4대 보험 고지 대조", cat: "tax", cycle: "monthly", cycleText: "매달 10일", days: [10], slide: 7, desc: "고지 내역과 입·퇴사 변동 사항 일치 확인" },
+    { id: "t14", name: "법인카드 영수증 정리", cat: "set", cycle: "monthly", cycleText: "매달 15일", days: [15], slide: 8, desc: "팀별 지출 증빙 취합 뒤 항목별 정리 전달" },
+    { id: "t15", name: "급여 근태·수당 마감", cat: "tax", cycle: "monthly", cycleText: "매달 20일*", days: [19], slide: 7, desc: "근태 반영해 급여 초안 작성 (11월은 19일 금 마감)" },
+    { id: "t16", name: "급여 이체·명세 발송", cat: "tax", cycle: "monthly", cycleText: "매달 25일", days: [25], slide: 7, desc: "대표 승인 뒤 오전 급여 이체·명세서 발송" },
+    { id: "t17", name: "말일 거래처 정산", cat: "set", cycle: "monthly", cycleText: "매달 말일", days: [30], slide: 8, desc: "물류·포장·해외 송금 마감 뒤 정산표 확정" },
+    { id: "t18", name: "분기 재고 실사 준비", cat: "pur", cycle: "periodic", cycleText: "분기(11월)", days: [26], slide: 9, desc: "4분기 말 실사 전 장부 동결·구역표 확정" },
+    { id: "t19", name: "도메인·SSL 갱신", cat: "sys", cycle: "periodic", cycleText: "연 1회(11월)", days: [18], slide: 10, desc: "11월 24일 만료 도메인 자동결제 카드 확인" },
+    { id: "t20", name: "창고·적하보험 갱신", cat: "sys", cycle: "periodic", cycleText: "연 1회(11월)", days: [23], slide: 10, desc: "연간 보험 증권 조건 검토 뒤 갱신 견적 확인" },
+    { id: "t21", name: "법인카드 만료 점검", cat: "sys", cycle: "periodic", cycleText: "연 1회(11월)", days: [12], slide: 10, desc: "해외 결제 카드 유효기간·자동이체 항목 점검" },
+    { id: "t22", name: "통관 보류 비상 대응", cat: "pur", cycle: "incident", cycleText: "수시(비상)", days: [4], slide: 11, desc: "통관 보류 시 관세사 연락·서류 제출 (11/4 연락망)" },
+    { id: "t23", name: "PG 장애·계정 관리", cat: "sys", cycle: "incident", cycleText: "수시(비상)", days: [16], slide: 12, desc: "결제 장애 대응·비밀번호 금고 관리 (11/16 점검)" }
+  ];
+
+  var TASK_MAP = {};
+  for (var i = 0; i < TASKS.length; i++) { TASK_MAP[TASKS[i].id] = TASKS[i]; }
+  var MEMBER_MAP = {};
+  for (var j = 0; j < MEMBERS.length; j++) { MEMBER_MAP[MEMBERS[j].id] = MEMBERS[j]; }
+
+  function iconSvg(cat) {
+    if (cat === "ord") {
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="#14181D" stroke-width="2.2"/><path d="M3 10h18M9 14l2 2 4-4" fill="none" stroke="#14181D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     }
-  };
-
-  function emptyMarks(t) {
-    return { v: 1, t: t || Date.now(), seq: 0, items: [] };
-  }
-  function isValidMarks(m) {
-    return !!(m && typeof m === "object" && Array.isArray(m.items) && typeof m.t === "number");
-  }
-  function nextT(prev) {
-    var now = Date.now();
-    return (prev && now <= prev) ? prev + 1 : now;
-  }
-
-  var state = {
-    slide: 1,
-    rev: "chair",
-    marks: emptyMarks(0),
-    pageRender: null,
-    pageProbe: null,
-    lastSpec: null
-  };
-
-  function syncFromStorage() {
-    var lsMarks = shGet("marks", null);
-    var keptMarks = (window.PH && PH.kept) ? PH.kept("marks", null) : null;
-    var best = state.marks;
-    if (isValidMarks(lsMarks) && lsMarks.t >= best.t) { best = lsMarks; }
-    if (isValidMarks(keptMarks) && keptMarks.t > best.t) {
-      best = keptMarks;
-      shSet("marks", best);
+    if (cat === "pur") {
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M5 15V7l7-3 7 3v8" fill="none" stroke="#14181D" stroke-width="2.2" stroke-linejoin="round"/><rect x="9" y="10" width="6" height="5" fill="#14181D"/></svg>';
     }
-    if (!isValidMarks(best) || best.t === 0) {
-      var slideKept = (window.PH && PH.kept) ? PH.kept("slideMarks", null) : null;
-      if (Array.isArray(slideKept) && slideKept.length > 0) {
-        best = { v: 1, t: Date.now(), seq: slideKept.length, items: slideKept.slice() };
-      } else if (!isValidMarks(best)) {
-        best = emptyMarks(0);
+    if (cat === "tax") {
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="#14181D" stroke-width="2.2"/><path d="M8 8h8M8 12h8M8 16h5" fill="none" stroke="#14181D" stroke-width="2.2" stroke-linecap="round"/></svg>';
+    }
+    if (cat === "set") {
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#14181D" stroke-width="2.2"/><path d="M12 7v5l3.5 2" fill="none" stroke="#14181D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="4.5" fill="none" stroke="#14181D" stroke-width="2.2"/><path d="M13.5 12H21M18 12v3M21 12v3" fill="none" stroke="#14181D" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  }
+
+  function dow(day) {
+    return DOW_NAMES[(day - 1) % 7];
+  }
+
+  function isWeekend(day) {
+    var idx = (day - 1) % 7;
+    return idx === 5 || idx === 6;
+  }
+
+  function tasksForDay(day) {
+    var out = [];
+    for (var k = 0; k < TASKS.length; k++) {
+      if (TASKS[k].days.indexOf(day) >= 0) { out.push(TASKS[k]); }
+    }
+    return out;
+  }
+
+  function cleanOwners(obj) {
+    var clean = {};
+    if (!obj || typeof obj !== "object") { return clean; }
+    for (var k in obj) {
+      if (Object.prototype.hasOwnProperty.call(obj, k) && TASK_MAP[k] && MEMBER_MAP[obj[k]]) {
+        clean[k] = obj[k];
       }
     }
-    state.marks = best;
-
-    var lsRev = shGet("rev", null);
-    var keptRev = (window.PH && PH.kept) ? PH.kept("rev", null) : null;
-    var r = lsRev || keptRev || state.rev || "chair";
-    if (!REVIEWERS[r]) { r = "chair"; }
-    state.rev = r;
+    return clean;
   }
 
-  function persistMarks(m, doKeep) {
-    state.marks = m;
-    shSet("marks", m);
-    if (doKeep && window.PH && PH.keep) {
-      PH.keep("marks", m);
-      var here = m.items.filter(function (it) { return it.slide === state.slide; });
-      PH.keep("slideMarks", here);
+  function dayStats(day, owners) {
+    var list = tasksForDay(day);
+    var assigned = 0;
+    for (var k = 0; k < list.length; k++) {
+      if (owners && owners[list[k].id]) { assigned++; }
     }
-  }
-
-  function setRev(r, doKeep) {
-    if (!REVIEWERS[r]) { return; }
-    state.rev = r;
-    shSet("rev", r);
-    if (doKeep !== false && window.PH && PH.keep) { PH.keep("rev", r); }
-    renderChrome();
-    if (state.pageRender) { state.pageRender(); }
-  }
-
-  function toggleSpot(spotId) {
-    var meta = SPOTS[spotId];
-    if (!meta) { return; }
-    var id = spotId + ":" + state.rev;
-    var items = state.marks.items.slice();
-    var idx = -1;
-    for (var i = 0; i < items.length; i++) {
-      if (items[i].id === id) { idx = i; break; }
-    }
-    var seq = state.marks.seq || 0;
-    if (idx >= 0) {
-      items.splice(idx, 1);
-    } else {
-      seq += 1;
-      items.push({ id: id, slide: meta.slide, spot: spotId, rev: state.rev, label: meta.label, seq: seq });
-    }
-    persistMarks({ v: 1, t: nextT(state.marks.t), seq: seq, items: items }, true);
-    renderChrome();
-    if (state.pageRender) { state.pageRender(); }
-  }
-
-  function removeMark(id) {
-    var items = state.marks.items.filter(function (it) { return it.id !== id; });
-    persistMarks({ v: 1, t: nextT(state.marks.t), seq: state.marks.seq || 0, items: items }, true);
-    renderChrome();
-    if (state.pageRender) { state.pageRender(); }
-  }
-
-  function wipeAll() {
-    var m = emptyMarks(nextT(state.marks.t));
-    persistMarks(m, true);
-    if (window.PH && PH.keep) { PH.keep("shape", null); }
-    renderChrome();
-    if (state.pageRender) { state.pageRender(); }
-  }
-
-  function seedList(pairs) {
-    var items = [];
-    for (var i = 0; i < pairs.length; i++) {
-      var sp = pairs[i][0], rv = pairs[i][1], meta = SPOTS[sp];
-      if (!meta || !REVIEWERS[rv]) { continue; }
-      items.push({ id: sp + ":" + rv, slide: meta.slide, spot: sp, rev: rv, label: meta.label, seq: i + 1 });
-    }
-    persistMarks({ v: 1, t: nextT(state.marks.t), seq: items.length, items: items }, true);
-    renderChrome();
-    if (state.pageRender) { state.pageRender(); }
-  }
-
-  function seedDemo() {
-    seedList([
-      ["s06-2", "chair"],
-      ["s08-1", "advisor"],
-      ["s09-2", "external"],
-      ["s10-1", "chair"]
-    ]);
-  }
-
-  function seedMany(n) {
-    var pool = [
-      ["s02-1", "chair"], ["s03-1", "advisor"], ["s04-4", "external"],
-      ["s05-4", "chair"], ["s06-2", "advisor"], ["s07-1", "external"],
-      ["s08-2", "chair"], ["s09-1", "advisor"], ["s10-1", "external"],
-      ["s11-1", "chair"], ["s12-4", "advisor"], ["s13-1", "external"],
-      ["s14-2", "chair"], ["s15-S3", "advisor"], ["s15-S5", "external"]
-    ];
-    seedList(pool.slice(0, Math.max(0, Math.min(n || 12, pool.length))));
-  }
-
-  function zero() {
-    shDel("marks");
-    shDel("rev");
-    if (window.PH && PH.keep) {
-      PH.keep("marks", null);
-      PH.keep("slideMarks", null);
-      PH.keep("rev", null);
-      PH.keep("shape", null);
-    }
-    state.rev = "chair";
-    state.marks = emptyMarks(0);
-    state.lastSpec = null;
-    if (window.D43 && typeof window.D43._pageZero === "function") {
-      window.D43._pageZero();
-    }
-    renderChrome();
-    if (state.pageRender) { state.pageRender(); }
-  }
-
-  function gotoSlide(n) {
-    if (window.pptHtml && typeof pptHtml.gotoSlide === "function") {
-      pptHtml.gotoSlide(n);
-    }
-  }
-
-  function renderChrome() {
-    var btns = document.querySelectorAll(".rev-btn[data-rev]");
-    for (var i = 0; i < btns.length; i++) {
-      var r = btns[i].getAttribute("data-rev");
-      btns[i].classList.toggle("is-on", r === state.rev);
-      btns[i].setAttribute("aria-pressed", r === state.rev ? "true" : "false");
-    }
-    var cnt = document.getElementById("mark-count");
-    if (cnt) {
-      var n = state.marks.items.length;
-      cnt.textContent = "지적 " + n + "건";
-      cnt.classList.toggle("has-marks", n > 0);
-    }
-
-    var spotBtns = document.querySelectorAll("button.spot-btn[data-spot]");
-    for (var j = 0; j < spotBtns.length; j++) {
-      var sb = spotBtns[j];
-      var sid = sb.getAttribute("data-spot");
-      var matched = [];
-      for (var k = 0; k < state.marks.items.length; k++) {
-        if (state.marks.items[k].spot === sid) { matched.push(state.marks.items[k].rev); }
-      }
-      var activeStamped = matched.indexOf(state.rev) >= 0;
-      sb.classList.remove("is-stamped-chair", "is-stamped-advisor", "is-stamped-external");
-      if (activeStamped) {
-        sb.classList.add("is-stamped-" + state.rev);
-        sb.textContent = REVIEWERS[state.rev].short + " 찍힘 ✓";
-      } else {
-        sb.textContent = "+ 지적 찍기";
-      }
-      var box = document.querySelector('[data-spot-box="' + sid + '"]');
-      if (box) {
-        box.classList.remove("mark-chair", "mark-advisor", "mark-external");
-        if (matched.length > 0) {
-          box.classList.add("mark-" + matched[matched.length - 1]);
-        }
-        var bWrap = box.querySelector(".spot-badges");
-        if (bWrap) {
-          var html = "";
-          for (var m = 0; m < matched.length; m++) {
-            var rv = REVIEWERS[matched[m]];
-            if (rv) {
-              html += '<span class="rev-pill rev-' + rv.id + '">' + rv.short + '</span>';
-            }
-          }
-          bWrap.innerHTML = html;
-        }
-      }
-    }
-  }
-
-  function buildTopbar(slideNum, sectionLabel) {
-    var host = document.getElementById("topbar");
-    if (!host) { return; }
-    var numStr = (slideNum < 10 ? "0" : "") + slideNum;
-    host.className = "topbar";
-    host.innerHTML =
-      '<div class="topbar-left">' +
-        '<span class="slide-tag num">' + numStr + ' / ' + sectionLabel + '</span>' +
-        '<button type="button" class="nav-mini' + (slideNum === 15 ? ' is-cur' : '') + '" data-goto="15">질문 15</button>' +
-        '<button type="button" class="nav-mini' + (slideNum === 16 ? ' is-cur' : '') + '" data-goto="16">정리 16</button>' +
-      '</div>' +
-      '<div class="topbar-right">' +
-        '<button type="button" class="rev-btn" data-rev="chair"><span class="rev-swatch"></span>위원장</button>' +
-        '<button type="button" class="rev-btn" data-rev="advisor"><span class="rev-swatch"></span>지도교수</button>' +
-        '<button type="button" class="rev-btn" data-rev="external"><span class="rev-swatch"></span>외부 위원</button>' +
-        '<button type="button" class="count-btn num" id="mark-count" data-goto="16">지적 0건</button>' +
-      '</div>';
-  }
-
-  function buildShapesSpec(items) {
-    var cChair = 0, cAdv = 0, cExt = 0;
-    for (var i = 0; i < items.length; i++) {
-      if (items[i].rev === "chair") { cChair++; }
-      else if (items[i].rev === "advisor") { cAdv++; }
-      else if (items[i].rev === "external") { cExt++; }
-    }
-    var maxRows = 10;
-    var overflow = items.length > maxRows;
-    var showItems = overflow ? items.slice(0, maxRows - 1) : items.slice();
-    var rowCount = showItems.length + (overflow ? 1 : 0);
-    var rowH = rowCount <= 7 ? 56 : 46;
-    var rowsH = [38];
-    var cells = [[
-      { s: "번호", f: "Malgun Gothic", z: 15, b: 1, c: "#ffffff", fill: "#0a0a0a", al: "c", va: "m", pad: [4, 6, 4, 6] },
-      { s: "장", f: "Malgun Gothic", z: 15, b: 1, c: "#ffffff", fill: "#0a0a0a", al: "c", va: "m", pad: [4, 6, 4, 6] },
-      { s: "심사위원", f: "Malgun Gothic", z: 15, b: 1, c: "#ffffff", fill: "#0a0a0a", al: "c", va: "m", pad: [4, 6, 4, 6] },
-      { s: "지적 위치 (표·문장)", f: "Malgun Gothic", z: 15, b: 1, c: "#ffffff", fill: "#0a0a0a", al: "l", va: "m", pad: [4, 10, 4, 10] },
-      { s: "수정 반영 계획 (심사 후 기입)", f: "Malgun Gothic", z: 15, b: 1, c: "#ffffff", fill: "#0a0a0a", al: "l", va: "m", pad: [4, 10, 4, 10] }
-    ]];
-
-    for (var j = 0; j < showItems.length; j++) {
-      var it = showItems[j];
-      var rv = REVIEWERS[it.rev] || REVIEWERS.chair;
-      rowsH.push(rowH);
-      cells.push([
-        { s: String(j + 1), f: "Malgun Gothic", z: 14, c: "#0a0a0a", fill: "#ffffff", al: "c", va: "m", bb: ["#d4d4d8", 1] },
-        { s: it.slide + "장", f: "Malgun Gothic", z: 14, b: 1, c: "#0a0a0a", fill: "#ffffff", al: "c", va: "m", bb: ["#d4d4d8", 1] },
-        { s: rv.role, f: "Malgun Gothic", z: 14, b: 1, c: rv.color, fill: rv.bg, al: "c", va: "m", bb: ["#d4d4d8", 1] },
-        { s: it.label, f: "Malgun Gothic", z: 14, c: "#0a0a0a", fill: "#ffffff", al: "l", va: "m", pad: [4, 10, 4, 10], bb: ["#d4d4d8", 1] },
-        { s: "[심사 후 수정 내용 및 반영 쪽수 기입]", f: "Malgun Gothic", z: 13, c: "#52525b", fill: "#ffffff", al: "l", va: "m", pad: [4, 10, 4, 10], bb: ["#d4d4d8", 1] }
-      ]);
-    }
-    if (overflow) {
-      var rest = items.length - (maxRows - 1);
-      rowsH.push(rowH);
-      cells.push([
-        { s: "…", f: "Malgun Gothic", z: 14, c: "#52525b", fill: "#f4f4f5", al: "c", va: "m" },
-        { s: "—", f: "Malgun Gothic", z: 14, c: "#52525b", fill: "#f4f4f5", al: "c", va: "m" },
-        { s: "요약", f: "Malgun Gothic", z: 14, b: 1, c: "#0a0a0a", fill: "#f4f4f5", al: "c", va: "m" },
-        { s: "외 " + rest + "건 (16장 화면 목록 참조)", f: "Malgun Gothic", z: 14, b: 1, c: "#0a0a0a", fill: "#f4f4f5", al: "l", va: "m", pad: [4, 10, 4, 10] },
-        { s: "[나머지 항목은 16장 목록을 참조해 기입]", f: "Malgun Gothic", z: 13, c: "#52525b", fill: "#f4f4f5", al: "l", va: "m", pad: [4, 10, 4, 10] }
-      ]);
-    }
-
-    var spec = {
-      w: 1280,
-      h: 720,
-      bg: "#ffffff",
-      name: "revision_table",
-      items: [
-        { t: "rect", x: 0, y: 0, w: 1280, h: 12, fill: "#0a0a0a" },
-        { t: "text", x: 48, y: 26, w: 960, h: 44, s: "석사학위 청구논문 수정 요구 대조표", f: "Malgun Gothic", z: 28, b: 1, c: "#0a0a0a", wrap: false },
-        { t: "text", x: 48, y: 72, w: 1184, h: 26, s: "청구자: 김도윤(교육공학과)  |  심사일: 2026년 12월 18일  |  총 " + items.length + "건 (위원장 " + cChair + " · 지도교수 " + cAdv + " · 외부 위원 " + cExt + ")", f: "Malgun Gothic", z: 14, c: "#3f3f46", wrap: false },
-        { t: "line", x1: 48, y1: 106, x2: 1232, y2: 106, line: "#0a0a0a", lw: 2 },
-        { t: "table", x: 48, y: 120, w: 1184, h: rowsH.reduce(function (a, b) { return a + b; }, 0), cols: [56, 76, 132, 420, 500], rows: rowsH, cells: cells },
-        { t: "text", x: 48, y: 676, w: 1184, h: 26, s: "본 대조표는 최종 심사 중 자동 생성된 편집 가능 도형입니다. 심사 후 PowerPoint에서 수정 반영 계획을 기입해 제출하십시오.", f: "Malgun Gothic", z: 13, c: "#52525b", wrap: false }
-      ]
+    return {
+      total: list.length,
+      assigned: assigned,
+      unassigned: list.length - assigned,
+      isWeekend: list.length === 0
     };
-    state.lastSpec = spec;
-    return spec;
   }
 
-  function audit() {
-    var root = document.querySelector(".slide") || document.body;
-    var small = 0, out = 0, ov = 0;
-    var all = root.querySelectorAll("*");
-    for (var i = 0; i < all.length; i++) {
-      var el = all[i];
-      if (el.closest && el.closest(".ph-dock, .ph-picker, .ph-pen-bar, .ph-edit-bar")) { continue; }
-      var cs = window.getComputedStyle(el);
-      if (cs.display === "none" || cs.visibility === "hidden") { continue; }
-      var r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) { continue; }
-
-      if (r.right > 1280.6 || r.bottom > 720.6 || r.left < -0.6 || r.top < -0.6) {
-        out++;
+  function summary(owners) {
+    var byMember = {};
+    for (var m = 0; m < MEMBERS.length; m++) { byMember[MEMBERS[m].id] = []; }
+    var assigned = 0;
+    for (var k = 0; k < TASKS.length; k++) {
+      var oid = owners && owners[TASKS[k].id];
+      if (oid && byMember[oid]) {
+        byMember[oid].push(TASKS[k]);
+        assigned++;
       }
+    }
+    var redDays = 0, greenDays = 0;
+    for (var d = 1; d <= 30; d++) {
+      var st = dayStats(d, owners);
+      if (st.total > 0) {
+        if (st.unassigned > 0) { redDays++; } else { greenDays++; }
+      }
+    }
+    return {
+      total: TASKS.length,
+      assigned: assigned,
+      unassigned: TASKS.length - assigned,
+      redDays: redDays,
+      greenDays: greenDays,
+      byMember: byMember
+    };
+  }
 
-      var hasDirectText = false;
+  function nextRedDay(fromDay, owners) {
+    for (var off = 1; off <= 30; off++) {
+      var d = ((fromDay - 1 + off) % 30) + 1;
+      if (dayStats(d, owners).unassigned > 0) { return d; }
+    }
+    return 0;
+  }
+
+  function checkData() {
+    var catCounts = CATS.map(function (c) {
+      return TASKS.filter(function (t) { return t.cat === c.id; }).length;
+    }).join(",");
+    var cycCounts = CYCLES.map(function (c) {
+      return TASKS.filter(function (t) { return t.cycle === c.id; }).length;
+    }).join(",");
+    var maxDay = 0;
+    for (var d = 1; d <= 30; d++) {
+      var n = tasksForDay(d).length;
+      if (n > maxDay) { maxDay = n; }
+    }
+    var allInNov = TASKS.every(function (t) {
+      return t.days.length > 0 && t.days.some(function (x) { return x >= 1 && x <= 30; });
+    });
+    return "tasks=" + TASKS.length + ";members=" + MEMBERS.length + ";cats=" + catCounts + ";cycles=" + cycCounts + ";maxDay=" + maxDay + ";allInNov=" + allInNov;
+  }
+
+  function checkOverflow(maxH) {
+    var sw = document.documentElement.scrollWidth <= 1280;
+    var sh = !maxH || document.documentElement.scrollHeight <= maxH;
+    return sw && sh;
+  }
+
+  function countSmallText() {
+    var count = 0;
+    var all = document.body.querySelectorAll("*");
+    for (var k = 0; k < all.length; k++) {
+      var el = all[k];
+      if (el.closest && el.closest(".sign-code, .ph-dock, .ph-picker, .ph-pen, .ph-edit, .ph-bar, .ph-toast, [id^='ph-'], [class^='ph-']")) {
+        continue;
+      }
+      var hasText = false;
       for (var c = 0; c < el.childNodes.length; c++) {
         if (el.childNodes[c].nodeType === 3 && el.childNodes[c].nodeValue.trim().length > 0) {
-          hasDirectText = true;
+          hasText = true;
           break;
         }
       }
-      if (hasDirectText && !el.classList.contains("is-meta") && !(el.closest && el.closest(".is-meta"))) {
-        var fs = parseFloat(cs.fontSize || "18");
-        if (fs < 17.9) { small++; }
-      }
+      if (!hasText) { continue; }
+      var st = window.getComputedStyle(el);
+      if (st.display === "none" || st.visibility === "hidden") { continue; }
+      var r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) { continue; }
+      var fs = parseFloat(st.fontSize);
+      if (fs > 0 && fs < 17.9) { count++; }
     }
+    return count;
+  }
 
-    var svgs = root.querySelectorAll("svg");
-    for (var s = 0; s < svgs.length; s++) {
-      var texts = svgs[s].querySelectorAll("text");
-      var rects = [];
-      for (var t = 0; t < texts.length; t++) {
-        var tr = texts[t].getBoundingClientRect();
-        if (tr.width > 0 && tr.height > 0) { rects.push(tr); }
-      }
-      for (var a = 0; a < rects.length; a++) {
-        for (var b = a + 1; b < rects.length; b++) {
-          var ra = rects[a], rb = rects[b];
-          if (ra.left + 2 < rb.right && ra.right - 2 > rb.left && ra.top + 2 < rb.bottom && ra.bottom - 2 > rb.top) {
-            ov++;
-          }
+  function checkNoOverlap(selA, selB) {
+    var a = document.querySelectorAll(selA);
+    var b = document.querySelectorAll(selB);
+    var hits = 0;
+    for (var i1 = 0; i1 < a.length; i1++) {
+      var r1 = a[i1].getBoundingClientRect();
+      if (!r1.width || !r1.height) { continue; }
+      for (var j1 = 0; j1 < b.length; j1++) {
+        if (a[i1] === b[j1]) { continue; }
+        var r2 = b[j1].getBoundingClientRect();
+        if (!r2.width || !r2.height) { continue; }
+        if (r1.left < r2.right - 1 && r1.right > r2.left + 1 && r1.top < r2.bottom - 1 && r1.bottom > r2.top + 1) {
+          hits++;
         }
       }
     }
-    return "small=" + small + ";ov=" + ov + ";out=" + out;
+    return hits;
   }
 
-  function errCount() {
-    return (window.__ihErr && window.__ihErr.length) ? window.__ihErr.length : 0;
-  }
-
-  function hereCount() {
-    var n = 0;
-    for (var i = 0; i < state.marks.items.length; i++) {
-      if (state.marks.items[i].slide === state.slide) { n++; }
-    }
-    return n;
-  }
-
-  function init(opts) {
-    state.slide = opts.slide || 1;
-    state.pageRender = opts.render || null;
-    state.pageProbe = opts.probe || null;
-
-    if (opts.section) { buildTopbar(state.slide, opts.section); }
-    syncFromStorage();
-
-    document.addEventListener("click", function (e) {
-      var t = e.target;
-      if (!t || !t.closest) { return; }
-      var revBtn = t.closest(".rev-btn[data-rev]");
-      if (revBtn) { setRev(revBtn.getAttribute("data-rev"), true); return; }
-      var spotBtn = t.closest("button.spot-btn[data-spot]");
-      if (spotBtn) { toggleSpot(spotBtn.getAttribute("data-spot")); return; }
-    });
-
-    document.addEventListener("keydown", function (e) {
-      var t = e.target;
-      if (t && t.closest && t.closest("input, textarea, [contenteditable]")) { return; }
-      if (e.key === "1") { setRev("chair", true); e.preventDefault(); }
-      else if (e.key === "2") { setRev("advisor", true); e.preventDefault(); }
-      else if (e.key === "3") { setRev("external", true); e.preventDefault(); }
-    }, true);
-
-    if (window.PH && PH.onShow) {
-      PH.onShow(function () {
-        syncFromStorage();
-        renderChrome();
-        if (state.pageRender) { state.pageRender(); }
-      });
-    }
-
-    renderChrome();
-    if (state.pageRender) { state.pageRender(); }
-  }
-
-  window.D43 = {
-    DATA: {
-      REVIEWERS: REVIEWERS,
-      REV_ORDER: REV_ORDER,
-      SPOTS: SPOTS,
-      SPEEDS: SPEEDS,
-      ROBUSTNESS: ROBUSTNESS,
-      QUESTIONS: QUESTIONS,
-      SUP_TABLES: SUP_TABLES
-    },
-    init: init,
-    setRev: function (r) { setRev(r, true); },
-    getRev: function () { return state.rev; },
-    toggleSpot: toggleSpot,
-    removeMark: removeMark,
-    getMarks: function () { return state.marks; },
-    hereCount: hereCount,
-    errCount: errCount,
-    wipeAll: wipeAll,
-    seedDemo: seedDemo,
-    seedMany: seedMany,
-    zero: zero,
-    gotoSlide: gotoSlide,
-    buildShapesSpec: buildShapesSpec,
-    lastSpec: function () { return state.lastSpec; },
-    audit: audit,
-    probe: function () {
-      if (state.pageProbe) { return state.pageProbe(); }
-      return "slide=" + state.slide + ";rev=" + state.rev + ";marks=" + state.marks.items.length + ";here=" + hereCount() + ";err=" + errCount();
-    }
+  window.D40 = {
+    META: META,
+    WEEKDAYS: WEEKDAYS,
+    MEMBERS: MEMBERS,
+    MEMBER_MAP: MEMBER_MAP,
+    CATS: CATS,
+    CYCLES: CYCLES,
+    TASKS: TASKS,
+    TASK_MAP: TASK_MAP,
+    iconSvg: iconSvg,
+    dow: dow,
+    isWeekend: isWeekend,
+    tasksForDay: tasksForDay,
+    cleanOwners: cleanOwners,
+    dayStats: dayStats,
+    summary: summary,
+    nextRedDay: nextRedDay,
+    checkData: checkData,
+    checkOverflow: checkOverflow,
+    countSmallText: countSmallText,
+    checkNoOverlap: checkNoOverlap
   };
 })();
 
 </script>
 <script>
 PH.deck({ progress: false });
-D43.init({ slide: 12, section: "논의와 대안 설명" });
+var ZONES = {
+  A: ["A 구역 · 만년필·병잉크 (선반 1~3열)", "고가·파손 주의 품목이다. 상자째 세지 않고 낱개 뚜껑·촉 파손 여부까지 전수 확인한다."],
+  B: ["B 구역 · 노트·종이류 (선반 4~7열)", "10권 묶음 단위로 세고, 습기나 모서리 찍힘이 있는 묶음은 D구역으로 즉시 옮긴다."],
+  C: ["C 구역 · 포장 부자재 (팔레트 구역)", "택배 박스 3종·완충재·테이프 잔량을 팔레트 단위로 세어 단단박스 발주 기준을 갱신한다."],
+  D: ["D 구역 · 반품·불량 격리함 (판매 제외)", "판매 가능 재고와 섞이지 않게 격리 보관한다. 분기마다 폐기 목록을 뽑아 대표 승인을 받는다."]
+};
+var S = { zone: "A" };
+function renderZone() {
+  var btns = document.querySelectorAll(".zone-btn");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].classList.toggle("is-on", btns[i].dataset.zone === S.zone);
+  }
+  ["A", "B", "C", "D"].forEach(function (z) {
+    var r = document.getElementById("svg-" + z);
+    if (z === S.zone) {
+      r.setAttribute("fill", z === "D" ? "#FDECEC" : "#E6F1FC");
+      r.setAttribute("stroke", z === "D" ? "#C41C1C" : "#0B5CAD");
+      r.setAttribute("stroke-width", "4");
+    } else {
+      r.setAttribute("fill", z === "D" ? "#FFF5F5" : "#FFFFFF");
+      r.setAttribute("stroke", z === "D" ? "#C41C1C" : "#14181D");
+      r.setAttribute("stroke-width", "2.5");
+    }
+  });
+  document.getElementById("zd-title").textContent = ZONES[S.zone][0];
+  document.getElementById("zd-desc").textContent = ZONES[S.zone][1];
+}
+document.getElementById("zone-btns").addEventListener("click", function (e) {
+  var b = e.target.closest(".zone-btn");
+  if (b) { S.zone = b.dataset.zone; renderZone(); }
+});
+renderZone();
 </script>
-<div data-check style="position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#fff;font:15px/1.3 Pretendard;padding:3px 8px;max-width:1264px"></div><script>(()=>{const want=[["div.slide",0,0,1280,720,1,""],["div#topbar.topbar",0,0,1280,64,1,""],["div.topbar-left",48,14,359.2,34,1,""],["span.slide-tag num",48,17.95,161.83,26.09,1,"12 / 논의와 대안 설명"],["button.nav-mini",223.83,14,84.69,34,1,"질문 15"],["button.nav-mini",322.52,14,84.69,34,1,"정리 16"],["div.topbar-right",785.44,12,446.56,38,1,""],["button.rev-btn is-on",785.44,12,95.69,38,1,""],["span.rev-swatch",799.44,25.5,11,11,1,""],["button.rev-btn",889.13,12,112.25,38,1,""],["span.rev-swatch",903.13,25.5,11,11,1,""],["button.rev-btn",1009.38,12,117.28,38,1,""],["span.rev-swatch",1023.38,25.5,11,11,1,""],["button#mark-count.count-btn num",1138.66,12,93.34,38,1,"지적 0건"],["h1.slide-h1",48,76,1184,38,1,"고배속 손실은 시청 속도 자체와 되감기 생략이 겹친 결과이며, 선택 편향"],["div.stage",48,126,1184,570,1,""],["div.s12-grid",48,126,1184,570,1,""],["div.s12-left",48,126,620,570,1,""],["div.spot-box s12-item",48,126,620,179.33,1,""],["div.spot-head",70,167.66,582,32,1,""],["div.spot-title",70,170.66,357.05,26,1,"01 · 1.5배속 임계 구간과 과목별 인지 요구"],["div.spot-actions",537.41,167.66,114.59,32,1,""],["span.spot-badges",537.41,183.66,0,0,1,""],["button.spot-btn",543.41,167.66,108.59,32,1,"+ 지적 찍기"],["p.",70,211.66,582,54,1,"1.25배속은 작업기억 여유 범위 안으로 보이나, 1.5배속을 넘기며 특"],["div.spot-box s12-item",48,321.33,620,179.34,1,""],["div.spot-head",70,363,582,32,1,""],["div.spot-title",70,366,297.56,26,1,"02 · 수동적 '흘려 듣기' 경로의 동반"],["div.spot-actions",537.41,363,114.59,32,1,""],["span.spot-badges",537.41,379,0,0,1,""],["button.spot-btn",543.41,363,108.59,32,1,"+ 지적 찍기"],["p.",70,407,582,54,1,"배속을 높인 수강생일수록 10초 되감기를 함께 줄였습니다(3.62회→2."],["div.spot-box s12-item",48,516.67,620,179.33,1,""],["div.spot-head",70,558.33,582,32,1,""],["div.spot-title",70,561.33,380.83,26,1,"03 · 적응형 교수설계와 LMS 인터페이스 함의"],["div.spot-actions",537.41,558.33,114.59,32,1,""],["span.spot-badges",537.41,574.33,0,0,1,""],["button.spot-btn",543.41,558.33,108.59,32,1,"+ 지적 찍기"],["p.",70,602.33,582,54,1,"일괄 배속 차단보다 개념·풀이 단원의 핵심 구간에 1.0배속 권장 표지와"],["div.s12-right",696,126,536,570,1,""],["div.spot-box is-tinted s12-alt",696,126,536,276,1,""],["div.",720,146,494,210.19,1,""],["div.spot-head",720,146,494,32,1,""],["div.spot-title",720,149,278.33,26,1,"대안 설명 1 · 사전 역량 선택 편향"],["div.spot-actions",1099.41,146,114.59,32,1,""],["span.spot-badges",1099.41,162,0,0,1,""],["button.spot-btn",1105.41,146,108.59,32,1,"+ 지적 찍기"],["p.s12-claim",720,186,494,52.19,1,"\"원래 성적이 낮거나 동기가 약한 학생이 2배속을 택했을 수 있습니다.\""],["p.s12-rebut num",720,248.19,494,108,1,""],["strong.",720,250.19,115.31,22,1,"본 연구의 점검:"],["div.spot-box is-tinted s12-alt",696,420,536,276,1,""],["div.",720,440,494,183.19,1,""],["div.spot-head",720,440,494,32,1,""],["div.spot-title",720,443,296.73,26,1,"대안 설명 2 · 절약 시간의 복습 전용"],["div.spot-actions",1099.41,440,114.59,32,1,""],["span.spot-badges",1099.41,456,0,0,1,""],["button.spot-btn",1105.41,440,108.59,32,1,"+ 지적 찍기"],["p.s12-claim",720,480,494,52.19,1,"\"2배속으로 아낀 시간을 문제 풀이 복습에 쓰면 점수 손실이 상쇄될 수 "],["p.s12-rebut num",720,542.19,494,81,1,""],["strong.",720,544.19,115.31,22,1,"본 연구의 점검:"],["div.ph-dock ph-noedit",1021,679,195,34,0,""],["span.",1027,679,30,34,0,""],["svg.",1034,688,16,16,0,""],["span.ph-dock-n",1057,679,54,34,0,"6 / 1"],["span.",1111,679,30,34,0,""],["svg.",1118,688,16,16,0,""],["i.",1145,680,1,16,0,""],["span.",1150,679,30,34,0,""],["svg.",1157,688,16,16,0,""],["span.",1180,679,30,34,0,""],["svg.",1187,688,16,16,0,""],["span.",0,0,0,0,0,"지우기"]],box=document.querySelector("[data-check]");const rects=()=>{return JSON.stringify([...document.body.querySelectorAll("*")].filter(e => !e.closest("[data-pphtml-spot],[data-pphtml-backdrop],[data-ph-tools],script,style,noscript,template") && !(e.ownerSVGElement)).map(e => {
+<div data-check style="position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#fff;font:15px/1.3 Pretendard;padding:3px 8px;max-width:1264px"></div><script>(()=>{const want=[["header.sg-bar bar-blue",0,0,1280,68,1,""],["div.sg-bar-left",24,9,644.22,46,1,""],["span.sign-code code-m",24,9,46,46,1,"M-09"],["h1.sg-title",84,15.2,584.22,33.59,1,"분기마다: 마지막 금요일에 장부를 묶고 4구역 실물을 셉니다"],["div.sg-bar-right",1057.61,12,198.39,40,1,""],["button.sg-jump",1057.61,12,120.39,40,1,"← 3장 달력"],["span.sg-page-num",1190,19.41,66,25.19,1,"09 / 13"],["main.wrap",0,68,1280,652,1,""],["section.map-col",32,86,636,612,1,""],["div#zone-btns.zone-btns",32,86,636,46,1,""],["button.zone-btn is-on",32,86,153,46,1,"A 만년필·잉크"],["button.zone-btn",193,86,153,46,1,"B 노트·종이"],["button.zone-btn",354,86,153,46,1,"C 포장 부자재"],["button.zone-btn",515,86,153,46,1,"D 반품·불량"],["div.zoom-box map-card",32,144,636,396,1,""],["div.map-head",50,158,600,31.19,1,""],["span.",50,160.3,219.81,26.59,1,"모눈문구 창고 4구역 배치도"],["span.zoom-hint",556.72,158,93.28,31.19,1,"눌러 확대"],["svg.",50,196,600,330,1,""],["div#zone-detail.sg-info-box zone-detail",32,552,636,146,1,""],["div#zd-title.zd-title",50,584.88,600,26.59,1,"A 구역 · 만년필·병잉크 (선반 1~3열)"],["p#zd-desc.zd-desc",50,615.47,600,49.66,1,"고가·파손 주의 품목이다. 상자째 세지 않고 낱개 뚜껑·촉 파손 여부까지"],["section.right-col",692,86,556,612,1,""],["div.sched-banner",692,86,556,50,1,"실사일: 3·6·9·12월 마지막 금요일 오후 2시 (출고 마감 뒤)"],["div.audit-steps",692,148,556,349.13,1,""],["div.audit-card",692,148,556,79.78,1,""],["span.step-num",714,163,34,34,1,"1"],["div.audit-body",760,161,464.75,53.78,1,""],["strong.",760,161,464.75,26.59,1,"14:00 · 장부 동결"],["span.",760,190.59,464.75,22,1,"당일 출고 송장을 모두 반영한 뒤 재고 시트를 사본으로 잠근다."],["div.audit-card",692,237.78,556,79.78,1,""],["span.step-num",714,252.78,34,34,1,"2"],["div.audit-body",760,250.78,403.3,53.78,1,""],["strong.",760,250.78,403.3,26.59,1,"14:30 · 구역별 2인 1조 계수"],["span.",760,280.38,403.3,22,1,"한 명이 세고 한 명이 적는다(A→B→C→D 순서 고정)."],["div.audit-card",692,327.56,556,79.78,1,""],["span.step-num",714,342.56,34,34,1,"3"],["div.audit-body",760,340.56,403.73,53.78,1,""],["strong.",760,340.56,403.73,26.59,1,"16:30 · 오차 대조"],["span.",760,370.16,403.73,22,1,"장부와 실물 차이가 3개 이상인 품목만 즉시 다시 센다."],["div.audit-card",692,417.34,556,79.78,1,""],["span.step-num",714,432.34,34,34,1,"4"],["div.audit-body",760,430.34,448.19,53.78,1,""],["strong.",760,430.34,448.19,26.59,1,"17:30 · 조정·폐기 승인"],["span.",760,459.94,448.19,22,1,"오차 사유와 불량 폐기 목록을 대표 승인 뒤 장부에 반영한다."],["div.sg-prohibit prohibit-box",692,509.13,556,188.88,1,""],["div.sg-prohibit-head",713,557.02,514,28,1,""],["svg.iso-icon",713,558.02,26,26,1,""],["span.",749,557.02,79.2,28,1,"금지 사항"],["ul.sg-list",713,593.02,514,57.09,1,""],["li.",713,593.02,514,25.55,1,"원인 확인 없이 장부 수량을 실물에 맞춰 임의 덮어쓰기 금지"],["li.",713,624.56,514,25.55,1,"D구역 반품·불량품을 A·B 구역 선반에 섞어 적재 금지"],["div.ph-dock ph-noedit",1021,679,195,34,0,""],["span.",1027,679,30,34,0,""],["svg.",1034,688,16,16,0,""],["span.ph-dock-n",1057,679,54,34,0,"6 / 1"],["span.",1111,679,30,34,0,""],["svg.",1118,688,16,16,0,""],["i.",1145,679,1,16,0,""],["span.",1150,679,30,34,0,""],["svg.",1157,688,16,16,0,""],["span.",1180,679,30,34,0,""],["svg.",1187,688,16,16,0,""],["span.",0,0,0,0,0,"지우기"]],box=document.querySelector("[data-check]");const rects=()=>{return JSON.stringify([...document.body.querySelectorAll("*")].filter(e => !e.closest("[data-pphtml-spot],[data-pphtml-backdrop],[data-ph-tools],script,style,noscript,template") && !(e.ownerSVGElement)).map(e => {
   const r = e.getBoundingClientRect(), s = getComputedStyle(e); return [e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + "." + (e.getAttribute("class") || ""), r.left, r.top, r.width, r.height, s.visibility === "hidden" || s.opacity === "0" || s.display === "none" ? 0 : 1, (e.childElementCount ? "" : e.textContent.trim().slice(0, 40))].map(v => typeof v === "number" ? +v.toFixed(2) : v) }))
 };
 const show=()=>{const now=JSON.parse(rects()).filter(x=>x[0]!=="div."||!/^[^ ]+: |^same/.test(x[6]));let i=0;const bad=[];let n=0;for(const x of want){const j=now.findIndex((y,k)=>k>=i&&k<i+12&&y[0]===x[0]);if(j<0)continue;i=j+1;const y=now[j];if(!x[5]||!y[5]||x[0].startsWith("col")||!(x[3]&&x[4])||x[1]>1280||x[2]>720)continue;n++;const d=Math.max(...[1,2,3,4].map(k=>Math.abs(x[k]-y[k])));bad.push([d,x[0],x.slice(1,5),y.slice(1,5)])}

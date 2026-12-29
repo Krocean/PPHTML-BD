@@ -4,10 +4,9 @@
 
 
 
-
 </style>
 
-<title>6 방법의 구멍</title>
+<title>과장님이 얻는 것: 추 여섯 개와 셈법</title>
 <style>
 /* ppt-html design kit - theme "cobalt": clean white and blue, sans headlines (business reports) - the default.
    Link ONE theme file before kit.css. To match a company style, copy this file and change the values
@@ -303,992 +302,475 @@ html.ph-free .ph-dock, html.ph-free .ph-progress, html.ph-free .ph-shade, html.p
 
 </style>
 <style>
+/* Deck 030: D34 종이 공작·콜라주 공통 스타일 */
 :root {
-  --jc-desk: #1C2128;
-  --jc-desk-card: #252C37;
-  --jc-desk-card2: #2D3644;
-  --jc-desk-line: #3B4656;
-  --jc-desk-ink: #F1F5F9;
-  --jc-desk-sub: #CBD5E1;
-  --jc-desk-muted: #94A3B8;
-
-  --jc-paper: #F8FAFC;
-  --jc-paper-soft: #F1F5F9;
-  --jc-paper-line: #CBD5E1;
-  --jc-paper-ink: #111827;
-  --jc-paper-sub: #374151;
-  --jc-paper-muted: #4B5563;
-  --jc-paper-dis: #E5E7EB;
-
-  --jc-hi: #FEF08A;
-  --jc-hi-on: #FDE047;
-
-  --jc-support: #1D4ED8;
-  --jc-support-bg: #EFF6FF;
-  --jc-weak: #9A3412;
-  --jc-weak-bg: #FFF7ED;
-  --jc-none: #B91C1C;
-  --jc-none-bg: #FEF2F2;
-
-  --jc-desk-hi: #FDE047;
-  --jc-desk-blue: #93C5FD;
-  --jc-desk-red: #FCA5A5;
-
-  --jc-serif: "Noto Serif KR", "Malgun Gothic", serif;
-  --jc-sans: "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --p-bg: #F5EFE2;
+  --p-kraft: #E5D4B7;
+  --p-paper: #FFFDF8;
+  --p-ink: #1F1B18;
+  --p-ink2: #4E453D;
+  --p-muted: #685E53;
+  --p-fest: #1F5B48;
+  --p-fest-soft: #E7F2EC;
+  --p-req: #B54223;
+  --p-req-ink: #993318;
+  --p-req-soft: #FBECE6;
+  --p-tape: #E9C46A;
+  --p-line: #BFB097;
+  --p-line-dark: #2B241E;
+  --p-shadow: #CBBBA0;
+  --p-dis-bg: #EFE7D6;
+  --p-serif: "Noto Serif KR", "Malgun Gothic", serif;
+  --p-sans: "Noto Sans KR", "Malgun Gothic", sans-serif;
 }
 
 html, body {
   width: 1280px;
   height: 720px;
-  margin: 0;
-  padding: 0;
   overflow: hidden;
-  background: var(--jc-desk);
-  color: var(--jc-desk-ink);
-  font-family: var(--jc-sans);
+  background: var(--p-bg);
+  color: var(--p-ink);
+  font-family: var(--p-sans);
   font-size: 18px;
-  line-height: 1.45;
-  word-break: keep-all;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
-.tnum {
-  font-variant-numeric: tabular-nums;
+body {
+  position: relative;
+  /* 종이 공작 미세 도트 패턴 (순수 CSS 그라디언트, 정지 바탕) */
+  background-image:
+    radial-gradient(#DFD5C1 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 table {
   font: inherit;
   color: inherit;
-  border-collapse: collapse;
 }
 
-button {
-  font-family: var(--jc-sans);
-  font-size: 18px;
-  line-height: 1.25;
-  cursor: pointer;
-  border: 1px solid transparent;
-  background: transparent;
-  color: inherit;
-  padding: 0;
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--jc-desk-hi);
-  outline-offset: 2px;
+.serif {
+  font-family: var(--p-serif);
 }
 
-/* ===== Slide Shell (Slides 2~7) ===== */
-.slide-wrap {
+/* 장 공통 틀 */
+.stage {
   position: relative;
   width: 1280px;
   height: 720px;
-  padding: 20px 40px 10px 40px;
+  padding: 16px 36px 14px;
   overflow: hidden;
 }
 
-.slide-hd {
-  height: 68px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  margin-bottom: 10px;
+/* 오려 붙인 배경 색종이 장식 조각 (정지 요소) */
+.scrap {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
 }
 
-.slide-meta-row {
-  height: 24px;
+/* 공통 머리띠 */
+.hdr {
+  position: relative;
+  z-index: 2;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  font-size: 18px;
-  line-height: 1.2;
-  color: var(--jc-desk-sub);
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.eyebrow {
+  display: inline-block;
+  font-family: var(--p-sans);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--p-ink2);
+  background: var(--p-kraft);
+  border: 1.5px solid var(--p-line);
+  padding: 2px 10px;
+  border-radius: 3px;
   margin-bottom: 4px;
 }
 
-.meta-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+.page-title {
+  font-family: var(--p-serif);
   font-weight: 700;
-  color: var(--jc-desk-hi);
-}
-
-.meta-step {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  color: var(--jc-desk-sub);
-}
-
-.slide-title {
-  margin: 0;
-  font-family: var(--jc-serif);
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: 28px;
+  line-height: 1.24;
   letter-spacing: -0.02em;
-  color: var(--jc-desk-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--p-ink);
 }
 
-.slide-body {
+/* 오려 붙인 종이 카드 (흐림 없는 단색 어긋남 그림자) */
+.paper-card {
   position: relative;
-  width: 1200px;
-  height: 582px;
+  z-index: 2;
+  background: var(--p-paper);
+  border: 2px solid var(--p-line-dark);
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 var(--p-shadow);
 }
 
-.slide-ft {
+.kraft-card {
+  position: relative;
+  z-index: 2;
+  background: var(--p-kraft);
+  border: 2px solid var(--p-line-dark);
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 var(--p-shadow);
+}
+
+/* 마스킹 테이프 조각 */
+.tape {
   position: absolute;
-  left: 40px;
-  right: 190px;
-  bottom: 8px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  height: 18px;
+  background: var(--p-tape);
+  border: 1.5px solid #C5A048;
+  pointer-events: none;
+  z-index: 5;
 }
 
-.decor-meta {
-  font-family: var(--jc-sans);
-  font-size: 14px;
+/* 버튼 기본 */
+.pbtn {
+  appearance: none;
+  font-family: var(--p-sans);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--p-ink);
+  background: var(--p-paper);
+  border: 2px solid var(--p-line-dark);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--p-shadow);
+  padding: 6px 14px;
+  cursor: pointer;
   line-height: 1.2;
-  color: var(--jc-desk-muted);
+  transition: transform 180ms cubic-bezier(0, 0, 0.32, 1), background-color 160ms ease, color 160ms ease;
 }
 
-.paper .decor-meta {
-  color: var(--jc-paper-muted);
-}
-
-/* ===== Paper Sheet & Desk Card ===== */
-.paper {
-  background: var(--jc-paper);
-  color: var(--jc-paper-ink);
-  border: 1px solid var(--jc-paper-line);
-  border-radius: 3px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
-}
-
-.desk-card {
-  background: var(--jc-desk-card);
-  color: var(--jc-desk-ink);
-  border: 1px solid var(--jc-desk-line);
-  border-radius: 6px;
-}
-
-/* ===== Highlighter & Paper Rules ===== */
-.hi-mark {
-  background: linear-gradient(180deg, transparent 10%, var(--jc-hi) 10%, var(--jc-hi) 92%, transparent 92%);
-  color: var(--jc-paper-ink);
-  padding: 1px 4px;
-  border-radius: 2px;
-  transition: background-color 160ms ease-out;
-}
-
-.hi-mark.is-on,
-.is-sel .hi-mark {
-  background: linear-gradient(180deg, transparent 6%, var(--jc-hi-on) 6%, var(--jc-hi-on) 95%, transparent 95%);
-}
-
-.paper-rule-heavy {
-  border: 0;
-  border-top: 2.5px solid var(--jc-paper-ink);
-  margin: 0;
-}
-
-.paper-rule-thin {
-  border: 0;
-  border-top: 1px solid var(--jc-paper-line);
-  margin: 0;
-}
-
-/* ===== Rubber Stamps ===== */
-.stamp-slot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 86px;
-  height: 32px;
-  padding: 0 10px;
-  font-family: var(--jc-sans);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  border-radius: 3px;
-  border: 2px dashed var(--jc-paper-line);
-  background: var(--jc-paper-dis);
-  color: var(--jc-paper-muted);
-  transform: rotate(0deg);
-}
-
-.desk-card .stamp-slot,
-.desk-stamp-slot {
-  border-color: var(--jc-desk-line);
-  background: #202630;
-  color: var(--jc-desk-muted);
-}
-
-.stamp-slot.st-support {
-  border: 2.5px solid var(--jc-support);
-  background: var(--jc-support-bg);
-  color: var(--jc-support);
-  transform: rotate(-5deg);
-  box-shadow: inset 0 0 0 1.5px var(--jc-support);
-}
-
-.stamp-slot.st-weak {
-  border: 2.5px solid var(--jc-weak);
-  background: var(--jc-weak-bg);
-  color: var(--jc-weak);
-  transform: rotate(-5deg);
-  box-shadow: inset 0 0 0 1.5px var(--jc-weak);
-}
-
-.stamp-slot.st-none {
-  border: 2.5px solid var(--jc-none);
-  background: var(--jc-none-bg);
-  color: var(--jc-none);
-  transform: rotate(-6deg);
-  box-shadow: inset 0 0 0 1.5px var(--jc-none);
-}
-
-.stamp-slot.st-pop {
-  animation: jcStampHit 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-
-@keyframes jcStampHit {
-  0% { transform: scale(1.22) rotate(-6deg); }
-  100% { transform: scale(1) rotate(-5deg); }
-}
-
-/* ===== Buttons ===== */
-.btn-stamp-row {
-  display: flex;
-  gap: 8px;
-}
-
-.btn-stamp {
-  flex: 1;
-  height: 40px;
-  border-radius: 4px;
-  font-size: 18px;
-  font-weight: 700;
-  border: 1.5px solid var(--jc-desk-line);
-  background: #202630;
-  color: var(--jc-desk-sub);
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
-}
-
-.btn-stamp:hover {
-  border-color: var(--jc-desk-hi);
-  color: var(--jc-desk-ink);
-}
-
-.btn-stamp[data-stamp="support"].is-on {
-  background: var(--jc-support);
-  border-color: #60A5FA;
-  color: #FFFFFF;
-}
-
-.btn-stamp[data-stamp="weak"].is-on {
-  background: var(--jc-weak);
-  border-color: #FDBA74;
-  color: #FFFFFF;
-}
-
-.btn-stamp[data-stamp="none"].is-on {
-  background: var(--jc-none);
-  border-color: #FCA5A5;
-  color: #FFFFFF;
-}
-
-.btn-desk {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 42px;
-  padding: 0 14px;
-  border-radius: 5px;
-  font-size: 18px;
-  font-weight: 700;
-  border: 1px solid var(--jc-desk-line);
-  background: var(--jc-desk-card);
-  color: var(--jc-desk-ink);
-  transition: background-color 140ms ease, border-color 140ms ease;
-}
-
-.btn-desk:hover {
-  background: var(--jc-desk-card2);
-  border-color: var(--jc-desk-sub);
-}
-
-.btn-desk.is-on {
-  background: var(--jc-desk-hi);
-  border-color: var(--jc-desk-hi);
-  color: var(--jc-paper-ink);
-}
-
-.btn-desk.is-danger {
-  background: var(--jc-none);
-  border-color: #FCA5A5;
-  color: #FFFFFF;
-}
-
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 48px;
-  padding: 0 18px;
-  border-radius: 5px;
-  font-size: 18px;
-  font-weight: 700;
-  background: var(--jc-desk-hi);
-  border: 1px solid var(--jc-desk-hi);
-  color: var(--jc-paper-ink);
-  transition: transform 140ms ease;
-}
-
-.btn-primary:hover {
-  transform: translateY(-1px);
-}
-
-/* ===== 2-Column Figure Review Layout (Slides 3 & 4) ===== */
-.fig-split {
-  display: flex;
-  gap: 24px;
-  width: 1200px;
-  height: 582px;
-}
-
-.claim-col {
-  width: 384px;
-  height: 582px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.claim-card {
-  width: 384px;
-  height: 282px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  border-left: 4px solid var(--jc-desk-line);
-}
-
-.claim-card.is-focus {
-  border-left-color: var(--jc-desk-hi);
-}
-
-.claim-card-hd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 34px;
-}
-
-.claim-tag {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--jc-desk-hi);
-}
-
-.claim-quote-btn {
-  width: 100%;
-  text-align: left;
-  background: var(--jc-paper);
-  color: var(--jc-paper-ink);
-  border: 1.5px solid var(--jc-paper-line);
-  border-radius: 4px;
-  padding: 10px 12px;
-  font-family: var(--jc-serif);
-  font-size: 18px;
-  line-height: 1.42;
-  transition: border-color 140ms ease;
-}
-
-.claim-quote-btn:hover {
-  border-color: var(--jc-support);
-}
-
-.claim-cue {
-  display: block;
-  margin-top: 6px;
-  font-family: var(--jc-sans);
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--jc-support);
-}
-
-.claim-clue {
-  font-size: 18px;
-  line-height: 1.35;
-  color: var(--jc-desk-sub);
-}
-
-.plate-sheet {
-  width: 792px;
-  height: 582px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-}
-
-.plate-hd {
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-  border-bottom: 2px solid var(--jc-paper-ink);
-  padding-bottom: 4px;
-}
-
-.plate-title {
-  font-family: var(--jc-serif);
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--jc-paper-ink);
-  white-space: nowrap;
-}
-
-.plate-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  width: 758px;
-  height: 510px;
-}
-
-.panel-btn {
-  width: 372px;
-  height: 248px;
-  background: #FFFFFF;
-  border: 1.5px solid var(--jc-paper-line);
-  border-radius: 4px;
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  text-align: left;
-  color: var(--jc-paper-ink);
-  transition: border-color 140ms ease, transform 160ms ease;
-}
-
-.panel-btn:hover {
-  border-color: var(--jc-support);
+.pbtn:hover:not(:disabled) {
   transform: translateY(-2px);
 }
 
-.panel-btn.is-focus {
-  border: 2px solid var(--jc-none);
-  background: #FFFDF7;
+.pbtn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
-.panel-btn-hd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.pbtn:focus-visible {
+  outline: 3px solid var(--p-fest);
+  outline-offset: 2px;
+}
+
+.pbtn:disabled {
+  background: var(--p-dis-bg);
+  border-color: var(--p-line);
+  color: var(--p-muted);
+  box-shadow: none;
+  cursor: default;
+}
+
+.pbtn-fest {
+  background: var(--p-fest);
+  color: var(--p-paper);
+  border-color: #133B2E;
+  box-shadow: 3px 3px 0 #133B2E;
+}
+
+.pbtn-req {
+  background: var(--p-req);
+  color: var(--p-paper);
+  border-color: #7A2811;
+  box-shadow: 3px 3px 0 #7A2811;
+}
+
+/* 배지 */
+.tag-fest {
+  display: inline-block;
+  background: var(--p-fest);
+  color: var(--p-paper);
   font-size: 18px;
   font-weight: 700;
-  color: var(--jc-paper-ink);
-  line-height: 1.2;
+  padding: 2px 10px;
+  border-radius: 3px;
 }
 
-.mini-svg {
-  width: 348px;
-  height: 182px;
-  display: block;
+.tag-req {
+  display: inline-block;
+  background: var(--p-req);
+  color: var(--p-paper);
+  font-size: 18px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 3px;
 }
 
-.svg-tick {
-  font-family: var(--jc-sans);
-  font-size: 13px;
-  fill: #374151;
+.tag-soft-fest {
+  display: inline-block;
+  background: var(--p-fest-soft);
+  color: var(--p-fest);
+  border: 1.5px solid var(--p-fest);
+  font-size: 18px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 3px;
 }
 
-.svg-mini {
-  font-family: var(--jc-sans);
-  font-size: 14px;
-  line-height: 1.2;
-  color: #374151;
-  fill: #374151;
+.tag-soft-req {
+  display: inline-block;
+  background: var(--p-req-soft);
+  color: var(--p-req-ink);
+  border: 1.5px solid var(--p-req);
+  font-size: 18px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 3px;
 }
 
-/* ===== Zoom Layer (#zoom-stage) ===== */
-#zoom-stage {
+/* 하단 지어낸 예시 고지 */
+.disclaimer {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 1280px;
-  height: 720px;
-  background: rgba(18, 23, 30, 0.94);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: 40;
-}
-
-#zoom-stage.is-open {
-  display: flex;
-}
-
-.zoom-card {
-  width: 1184px;
-  height: 644px;
-  display: flex;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1.5px solid var(--jc-desk-line);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
-  transform: translateY(0) scale(1);
-}
-
-#zoom-stage.is-open .zoom-card {
-  animation: jcZoomRise 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-@keyframes jcZoomRise {
-  0% { opacity: 0.4; transform: translateY(16px) scale(0.96); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.zoom-left {
-  width: 774px;
-  height: 644px;
-  background: var(--jc-paper);
-  color: var(--jc-paper-ink);
-  padding: 18px 22px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.zoom-left-hd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 2px solid var(--jc-paper-ink);
-  padding-bottom: 8px;
-}
-
-.zoom-left-title {
-  font-family: var(--jc-serif);
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--jc-paper-ink);
-}
-
-.zoom-svg {
-  width: 730px;
-  height: 468px;
-  display: block;
-}
-
-.zoom-left-note {
-  background: var(--jc-paper-soft);
-  border-left: 4px solid var(--jc-support);
-  padding: 10px 14px;
+  left: 36px;
+  right: 36px;
+  bottom: 12px;
+  z-index: 2;
   font-size: 18px;
-  line-height: 1.4;
-  color: var(--jc-paper-ink);
-  min-height: 66px;
+  color: var(--p-ink2);
   display: flex;
+  justify-content: space-between;
   align-items: center;
 }
 
-.zoom-left-note.is-warn {
-  background: var(--jc-none-bg);
-  border-left-color: var(--jc-none);
-}
-
-.zoom-right {
-  width: 410px;
-  height: 644px;
-  background: var(--jc-desk-card);
-  color: var(--jc-desk-ink);
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.zoom-top-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.zoom-tabs {
-  display: flex;
-  gap: 6px;
-}
-
-.zoom-tab {
-  height: 38px;
-  padding: 0 12px;
-  border-radius: 4px;
-  font-size: 18px;
+.stamp-meta {
+  font-size: 13px;
   font-weight: 700;
-  border: 1px solid var(--jc-desk-line);
-  background: #202630;
-  color: var(--jc-desk-sub);
-}
-
-.zoom-tab.is-on {
-  background: var(--jc-desk-hi);
-  border-color: var(--jc-desk-hi);
-  color: var(--jc-paper-ink);
-}
-
-.zoom-close-btn {
-  height: 38px;
-  padding: 0 14px;
-  border-radius: 4px;
-  font-size: 18px;
-  font-weight: 700;
-  background: #202630;
-  border: 1px solid var(--jc-desk-line);
-  color: var(--jc-desk-ink);
-}
-
-.zoom-close-btn:hover {
-  border-color: var(--jc-desk-hi);
-}
-
-.zoom-claim-box {
-  background: var(--jc-paper);
-  color: var(--jc-paper-ink);
-  border-radius: 4px;
-  padding: 10px 12px;
-  font-family: var(--jc-serif);
-  font-size: 18px;
-  line-height: 1.45;
-}
-
-.zoom-ctrl-box {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.zoom-ctrl-label {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--jc-desk-hi);
-}
-
-.seg-row {
-  display: flex;
-  gap: 6px;
-}
-
-.seg-btn {
-  flex: 1;
-  height: 40px;
-  padding: 0 8px;
-  border-radius: 4px;
-  font-size: 18px;
-  font-weight: 700;
-  background: #202630;
-  border: 1px solid var(--jc-desk-line);
-  color: var(--jc-desk-sub);
-}
-
-.seg-btn.is-on {
-  background: var(--jc-support);
-  border-color: #60A5FA;
-  color: #FFFFFF;
-}
-
-.tog-btn {
-  width: 100%;
-  height: 42px;
-  padding: 0 12px;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 18px;
-  font-weight: 700;
-  background: #202630;
-  border: 1px solid var(--jc-desk-line);
-  color: var(--jc-desk-sub);
-}
-
-.tog-btn.is-on {
-  background: var(--jc-none-bg);
-  border-color: var(--jc-none);
-  color: var(--jc-none);
-}
-
-.zoom-stat-box {
-  background: #1C2128;
-  border: 1px solid var(--jc-desk-line);
-  border-radius: 4px;
-  padding: 10px 12px;
-  font-size: 18px;
-  line-height: 1.45;
-  color: var(--jc-desk-ink);
-}
-
-.zoom-stamp-box {
-  border-top: 1px solid var(--jc-desk-line);
-  padding-top: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.zoom-stamp-hd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--jc-desk-ink);
+  letter-spacing: 0.08em;
+  color: var(--p-ink);
 }
 
 </style>
 <style>
-  .s6-grid {
+  .grid-s3 {
+    position: relative;
+    z-index: 2;
     display: flex;
     gap: 24px;
-    width: 1200px;
-    height: 582px;
+    height: 594px;
   }
-  .meth-sheet {
-    width: 452px;
-    height: 582px;
-    padding: 14px 16px;
+  .offer-col {
+    width: 696px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
   }
-  .meth-hd {
-    padding-bottom: 8px;
-    border-bottom: 2px solid var(--jc-paper-ink);
-    font-family: var(--jc-serif);
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--jc-paper-ink);
+  #offer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
   }
-  .meth-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .meth-btn {
-    width: 100%;
-    height: 160px;
-    padding: 12px 14px;
+  .wcard {
+    appearance: none;
+    position: relative;
     text-align: left;
-    background: #FFFFFF;
-    border: 1.5px solid var(--jc-paper-line);
-    border-left: 4px solid var(--jc-paper-line);
+    height: 164px;
+    padding: 16px 18px 14px 22px;
+    background: var(--p-paper);
+    border: 2px solid var(--p-line-dark);
+    border-left: 8px solid var(--p-fest);
     border-radius: 4px;
+    box-shadow: 3px 3px 0 var(--p-shadow);
+    cursor: pointer;
+    font-family: var(--p-sans);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    color: var(--jc-paper-ink);
+    transition: transform 180ms cubic-bezier(0, 0, 0.32, 1), background-color 150ms ease;
   }
-  .meth-btn.is-sel {
-    border-color: var(--jc-none);
-    border-left-color: var(--jc-none);
-    background: #FFFDF7;
+  .wcard:hover { transform: translateY(-2px); }
+  .wcard.is-on {
+    background: var(--p-fest-soft);
+    box-shadow: 4px 4px 0 #133B2E;
+    transform: translateY(-2px);
   }
-  .meth-tag {
+  .wcard-top {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--jc-none);
-  }
-  .meth-quote {
-    font-family: var(--jc-serif);
-    font-size: 18px;
-    line-height: 1.48;
-    color: var(--jc-paper-ink);
-  }
-
-  /* Right Margin Notes */
-  .memo-col {
-    width: 724px;
-    height: 582px;
-    display: flex;
-    flex-direction: column;
     justify-content: space-between;
   }
-  .memo-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .memo-card {
-    width: 724px;
-    height: 168px;
-    padding: 12px 14px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    border-left: 5px solid var(--jc-desk-line);
-  }
-  .memo-card.is-sel {
-    border-left-color: var(--jc-desk-hi);
-    background: var(--jc-desk-card2);
-  }
-  .memo-card.is-on {
-    border-left-color: var(--jc-none);
-  }
-  .mc-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
-  .mc-title {
+  .wcard-name {
     font-size: 20px;
     font-weight: 700;
-    color: var(--jc-desk-ink);
+    color: var(--p-ink);
   }
-  .hole-tog {
-    height: 36px;
-    padding: 0 14px;
-    border-radius: 4px;
+  .eyelet {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--p-bg);
+    border: 2px solid var(--p-line-dark);
+  }
+  .wcard-qty {
     font-size: 18px;
-    font-weight: 700;
-    background: #1C2128;
-    border: 1.5px solid var(--jc-desk-line);
-    color: var(--jc-desk-sub);
+    color: var(--p-ink2);
   }
-  .hole-tog.is-on {
-    background: var(--jc-none);
-    border-color: #FCA5A5;
-    color: #FFFFFF;
-  }
-  .mc-reason {
-    font-size: 18px;
-    line-height: 1.38;
-    color: var(--jc-desk-sub);
-  }
-  .mc-input-row {
+  .wcard-bot {
     display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .hole-input {
-    flex: 1;
-    min-width: 180px;
-    height: 38px;
-    padding: 0 10px;
-    border-radius: 4px;
-    border: 1.5px solid var(--jc-desk-line);
-    background: #1C2128;
-    color: var(--jc-desk-ink);
-    font-family: var(--jc-sans);
-    font-size: 18px;
-  }
-  .hole-input::placeholder {
-    color: var(--jc-desk-muted);
-  }
-  .preset-btn {
-    flex: 0 0 auto;
-    height: 38px;
-    padding: 0 10px;
-    border-radius: 4px;
-    font-size: 18px;
-    font-weight: 700;
-    background: #1C2128;
-    border: 1px solid var(--jc-desk-line);
-    color: var(--jc-desk-blue);
-    white-space: nowrap;
-  }
-  .preset-btn:hover {
-    border-color: var(--jc-desk-hi);
-    color: var(--jc-desk-hi);
-  }
-  .s6-foot-bar {
-    height: 44px;
-    padding: 0 12px 0 14px;
-    display: flex;
+    align-items: baseline;
     justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    font-size: 18px;
+    border-top: 1.5px dashed var(--p-line);
+    padding-top: 8px;
   }
-  .s6-foot-r {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+  .wcard-val {
+    font-family: var(--p-serif);
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--p-fest);
   }
-  .s6-reset-btn {
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 4px;
+  .wcard-share {
     font-size: 18px;
     font-weight: 700;
-    border: 1px solid var(--jc-desk-line);
-    background: #1C2128;
-    color: var(--jc-desk-sub);
+    color: var(--p-ink2);
   }
-  .s6-reset-btn.is-danger {
-    background: var(--jc-none);
-    border-color: #FCA5A5;
-    color: #FFFFFF;
+
+  .sum-bar {
+    height: 64px;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
-  .s6-foot-bar b {
-    color: var(--jc-desk-hi);
+  .sum-bar-left {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+  .sum-bar-lbl { font-size: 19px; font-weight: 700; color: var(--p-ink); }
+  .sum-bar-val { font-family: var(--p-serif); font-size: 28px; font-weight: 700; color: var(--p-fest); }
+  .sum-bar-hint { font-size: 18px; color: var(--p-ink2); }
+
+  #calc-card {
+    width: 488px;
+    height: 594px;
+    padding: 26px 28px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background-image: linear-gradient(to bottom, transparent 31px, #EFE7D6 31px, #EFE7D6 32px);
+    background-size: 100% 32px;
+  }
+  .calc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #calc-idx { font-size: 18px; font-weight: 700; color: var(--p-ink2); }
+  .calc-title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--p-line-dark);
+  }
+  #calc-name {
+    font-family: var(--p-serif);
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--p-ink);
+  }
+  #calc-val {
+    font-family: var(--p-serif);
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--p-fest);
+  }
+  #calc-formula {
+    background: var(--p-kraft);
+    border: 2px solid var(--p-line-dark);
+    border-radius: 4px;
+    padding: 14px 16px;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.42;
+    word-break: keep-all;
+    color: var(--p-ink);
+    margin: 14px 0;
+  }
+  #calc-basis {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1;
+  }
+  #calc-basis li {
+    font-size: 18px;
+    line-height: 1.52;
+    color: var(--p-ink);
+    padding-left: 28px;
+    position: relative;
+    word-break: keep-all;
+  }
+  #calc-basis li .bno {
+    position: absolute;
+    left: 0;
+    top: 1px;
+    font-weight: 700;
+    color: var(--p-fest);
+  }
+  .calc-foot {
+    border-top: 1.5px dashed var(--p-line);
+    padding-top: 12px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--p-fest);
   }
 </style>
 </head>
 <body>
-<div class="slide-wrap">
-  <header class="slide-hd">
-    <div class="slide-meta-row">
-      <span class="meta-eyebrow">저널 클럽 · 연구 방법론 비평 (여백 메모)</span>
-      <span class="meta-step">6 / 7</span>
+<div class="stage">
+  <header class="hdr">
+    <div>
+      <span class="eyebrow" data-deco-small>3 / 6 · 축제 쪽 접시 (추 여섯 개)</span>
+      <h1 class="page-title">과장님이 얻으시는 여섯 가지 추는 셈법을 공개해 600만원으로 쟀습니다</h1>
     </div>
-    <h1 class="slide-title">지점 1 대 1, 관측 2년, 기온 미통제가 결론을 흔듭니다</h1>
   </header>
 
-  <main class="slide-body">
-    <div class="s6-grid">
-      <!-- Left: Methods Section Excerpts -->
-      <section class="paper meth-sheet chk-box">
-        <div class="meth-hd">METHODS · 연구 방법 발췌 (pp. 216–217)</div>
-        <div class="meth-list" id="s6-meth-list"></div>
-      </section>
-
-      <!-- Right: 3 Margin Review Notes -->
-      <section class="memo-col chk-box">
-        <div class="memo-stack" id="s6-memo-stack"></div>
-        <div class="desk-card s6-foot-bar tnum">
-          <span>인용 차단 사유 채택 <b id="s6-cnt">0</b> / 3건 (7장 판정표에 연동)</span>
-          <div class="s6-foot-r">
-            <span id="s6-note-cnt">메모 0건</span>
-            <button type="button" class="s6-reset-btn" id="btn-reset-s6">초기화</button>
-          </div>
+  <main class="grid-s3">
+    <section class="offer-col">
+      <div id="offer-grid"></div>
+      <div class="kraft-card sum-bar">
+        <div class="sum-bar-left">
+          <span class="sum-bar-lbl">여섯 가지 추 합계</span>
+          <span class="sum-bar-val num">600만원</span>
         </div>
-      </section>
-    </div>
-  </main>
+        <span class="sum-bar-hint">추를 누르면 오른쪽에 셈법이 열립니다</span>
+      </div>
+    </section>
 
-  <footer class="slide-ft">
-    <span class="decor-meta">지어낸 논문 예시 · 방법 절 발췌와 세미나 여백 메모</span>
-    <span class="decor-meta">직접 입력하거나 오른쪽 선택지를 눌러 메모를 남깁니다</span>
-  </footer>
+    <aside id="calc-card" class="paper-card">
+      <div class="tape" style="left:176px;top:-9px;width:128px;transform:rotate(1deg);"></div>
+      <div>
+        <div class="calc-head">
+          <span class="tag-fest">셈법 공개</span>
+          <span id="calc-idx" class="num">1 / 6</span>
+        </div>
+        <div class="calc-title-row">
+          <span id="calc-name">쿠폰 배포</span>
+          <span id="calc-val" class="num">150만원</span>
+        </div>
+        <div id="calc-formula" class="num"></div>
+      </div>
+      <ul id="calc-basis"></ul>
+      <div id="calc-range" class="calc-foot"></div>
+    </aside>
+  </main>
 </div>
 
 <script>/* ppt-html design kit - behaviour. Everything is drawn with HTML and SVG, so it stays sharp when PowerPoint enlarges the page.
@@ -2358,1160 +1840,591 @@ input:focus-visible {
 }(window, document));
 </script>
 <script>
-(function (W) {
-  "use strict";
-
-  var NS = "d042.";
+/* Deck 030 공통 자료, 계산 엔진, 저장소, 확인 식 도우미 */
+(function () {
+  var NS = "d030.";
   var mem = {};
 
   function shGet(k, d) {
     try {
-      var v = W.localStorage.getItem(NS + k);
+      var v = localStorage.getItem(NS + k);
       if (v !== null) { return JSON.parse(v); }
     } catch (e) {}
-    return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : d;
+    return mem.hasOwnProperty(k) ? mem[k] : d;
   }
 
   function shSet(k, v) {
     mem[k] = v;
-    try { W.localStorage.setItem(NS + k, JSON.stringify(v)); } catch (e) {}
+    try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch (e) {}
   }
 
   function shDel(k) {
     delete mem[k];
-    try { W.localStorage.removeItem(NS + k); } catch (e) {}
+    try { localStorage.removeItem(NS + k); } catch (e) {}
+  }
+
+  function fmtNum(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
 
   var DATA = {
-    paper: {
-      journal: "Journal of Urban Avian Ecology · Vol. 14, No. 3, pp. 214–226 (2025)",
-      titleKo: "야간 인공조명이 도시 박새의 산란 시기를 앞당긴다",
-      titleEn: "Artificial Light at Night Advances Laying Dates in Urban Great Tits",
-      authors: "J. H. Park · M. S. Choi · K. R. Han",
-      seminarDate: "2026. 11. 19.",
-      lab: "한빛대학교 도시조류생태연구실",
-      presenter: "서도윤 (석사 2학기)",
-      audience: "윤성호 교수 외 연구실 구성원 12명"
+    meta: {
+      university: "솔마루대학교",
+      festival: "제42회 솔마루 대동제",
+      presenter: "강도윤",
+      presenterRole: "대외협력팀장 · 경영학과 3학년",
+      company: "버들집 치킨",
+      branch: "남부권역본부 마케팅팀",
+      store: "버들집 치킨 솔마루정문점",
+      recipient: "서진호 과장",
+      meetDate: "2027년 4월 15일",
+      meetDateDot: "2027. 04. 15.",
+      festDates: "2027년 5월 19일(수)~21일(금)",
+      disclaimer: "이 덱의 대학·상호·인물·숫자는 지어낸 예시입니다."
     },
-    claims: [
+    promises: [
       {
-        id: "c1", num: 1, short: "야간 조도 8.5배",
-        text: "도심 조사 구간의 야간 조도는 외곽 구간보다 평균 8.5배 높았다.",
-        panels: ["2a", "2b"], panelLabel: "Fig. 2a–2b", slide: 3,
-        clue: "도심 18.7 lx ÷ 외곽 2.2 lx = 8.5배 (단, 지점 1 대 1 비교)",
-        citeOk: "세림시 도심 구간 야간 조도가 외곽의 8.5배였음을 사례로 한정 인용",
-        citeWeak: "단일 지점 비교(1 대 1)로 도시 일반화 보류",
-        citeNone: "대조 지점 대표성 부족으로 인용 제외"
+        id: 0,
+        title: "치킨 업종 단독 제안",
+        lead: "버들집 치킨 한 곳에만 먼저 보냈습니다",
+        detail: "축제 전 치킨·튀김 프랜차이즈 가운데 버들집 치킨을 1순위로 제안드립니다. 과장님께서 원하시면 5장 저울에서 업종 독점 추를 올리거나 내릴 수 있습니다."
       },
       {
-        id: "c2", num: 2, short: "2년 연속 조기 산란",
-        text: "2023년과 2024년 모두 도심 박새의 첫 산란일이 외곽보다 앞당겨졌다.",
-        panels: ["2c", "2d"], panelLabel: "Fig. 2c–2d", slide: 3,
-        clue: "2023년 6.4일 → 2024년 2.8일 (95% CI 3.3일 겹침·기온 동행)",
-        citeOk: "2023년 6.4일·2024년 2.8일 앞섰다는 관찰값만 기온 조건 병기 인용",
-        citeWeak: "2024년 95% CI 겹침·기온 교란 미통제로 결론 보류",
-        citeNone: "연도 변동·기온 교란 미검증으로 인용 제외"
+        id: 1,
+        title: "추 여섯 개의 셈법 공개",
+        lead: "무대 로고와 쿠폰 값어치를 숫자로 밝힙니다",
+        detail: "감으로 매긴 협찬가가 아닙니다. 3장에서 쿠폰 장당 300원, 부스 1일 50만원처럼 여섯 가지 추의 단가 산출 근거를 모두 보여 드립니다."
       },
       {
-        id: "c3", num: 3, short: "조도-산란일 상관",
-        text: "둥지 주변 야간 조도가 높을수록 첫 산란일이 직선으로 앞당겨졌다(r = −0.67).",
-        panels: ["3a", "3b"], panelLabel: "Fig. 3a–3b", slide: 4,
-        clue: "전체 r = −0.67 ↔ 지점 안 외곽 r = −0.08 · 도심 r = +0.16",
-        citeOk: "전체 통합 상관 r = −0.67 보고값만 참고(인과 해석 제외)",
-        citeWeak: "집단 안 상관 부재(외곽 −0.08·도심 +0.16)로 보류",
-        citeNone: "떨어진 두 집단 묶음 착시로 인용 제외"
-      },
-      {
-        id: "c4", num: 4, short: "백색 LED 우위",
-        text: "백색 LED(4000K) 구역 둥지는 나트륨 황색광(2200K) 구역보다 산란일이 유의하게 빨랐다.",
-        panels: ["3c", "3d"], panelLabel: "Fig. 3c–3d", slide: 4,
-        clue: "±1 SE는 0.5일 비겹침이나 95% CI 2.8일 겹침(t=1.74<2.16)",
-        citeOk: "광원별 표본 평균 차이(2.7일)만 탐색 관찰값으로 제한 인용",
-        citeWeak: "95% CI 2.8일 겹침 · t=1.74<2.16 · U-04 의존으로 보류",
-        citeNone: "유의수준 미충족(p > 0.05)으로 인용 제외"
-      },
-      {
-        id: "c5", num: 5, short: "조기 산란→이소율 저하",
-        text: "조기 산란한 도심 개체는 유충 발생 시기와 어긋나 번식 성공률(이소율)이 낮아졌다.",
-        panels: [], panelLabel: "패널 없음", slide: 5,
-        clue: "그림 1~3·표 1~2·보충자료 모두 이소율 자료 0건 (본문 223쪽 두 문장만)",
-        citeOk: "(그림 없음 — 원자료 확인 전 인용 비권고)",
-        citeWeak: "본문 추정 문장만 존재하여 인용 보류",
-        citeNone: "받치는 그림·표·원자료 전무, 인용 제외"
+        id: 2,
+        title: "그 자리에서 합의서 완성",
+        lead: "수평이 된 두 접시가 합의서 한 장이 됩니다",
+        detail: "5장 저울에서 숫자를 고치고 추를 옮겨 수평을 맞추면, 아래 합의서 초안이 곧바로 바뀌고 PowerPoint 합의서 슬라이드로 남습니다."
       }
     ],
-    luxR: [1.3, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.0, 2.1, 2.2, 2.3, 2.3, 2.4, 2.5, 2.6, 2.9, 3.1, 3.4],
-    luxU: [14.2, 15.1, 15.8, 16.4, 16.9, 17.3, 17.8, 18.2, 18.6, 18.9, 19.2, 19.6, 20.1, 20.5, 21.0, 21.6, 22.3, 23.1],
-    yearly: [
-      { year: 2023, uMean: 8.2, uSe: 1.1, uN: 14, uT: 2.160, rMean: 14.6, rSe: 1.2, rN: 13, rT: 2.179, uTemp: 4.8, rTemp: 2.7 },
-      { year: 2024, uMean: 11.4, uSe: 1.3, uN: 15, uT: 2.145, rMean: 14.2, rSe: 1.5, rN: 12, rT: 2.201, uTemp: 3.9, rTemp: 2.5 }
-    ],
-    scatterR: [
-      [1.3, 15], [1.5, 13], [1.6, 17], [1.8, 12], [1.9, 16], [2.0, 14], [2.1, 15],
-      [2.2, 13], [2.3, 18], [2.4, 14], [2.6, 12], [2.8, 16], [3.0, 14], [3.3, 14]
-    ],
-    urbanNests: [
-      { id: "U-04", lux: 19.4, day: 2, light: "LED" },
-      { id: "U-02", lux: 16.2, day: 7, light: "LED" },
-      { id: "U-09", lux: 21.8, day: 8, light: "LED" },
-      { id: "U-12", lux: 17.6, day: 9, light: "LED" },
-      { id: "U-07", lux: 22.6, day: 10, light: "LED" },
-      { id: "U-15", lux: 18.4, day: 11, light: "LED" },
-      { id: "U-01", lux: 15.0, day: 6, light: "Na" },
-      { id: "U-05", lux: 20.2, day: 8, light: "Na" },
-      { id: "U-11", lux: 16.8, day: 9, light: "Na" },
-      { id: "U-03", lux: 18.0, day: 10, light: "Na" },
-      { id: "U-14", lux: 21.0, day: 10, light: "Na" },
-      { id: "U-06", lux: 15.6, day: 11, light: "Na" },
-      { id: "U-10", lux: 19.8, day: 12, light: "Na" },
-      { id: "U-08", lux: 22.2, day: 14, light: "Na" },
-      { id: "U-13", lux: 17.4, day: 15, light: "Na" }
-    ],
-    holes: [
-      {
-        id: "control", num: "①", title: "대조 지점 1곳 (가성반복)",
-        excerpt: "도심 가로등 1구역(18둥지)과 외곽 수목원 1구역(18둥지)을 선정하였다.",
-        reason: "둥지 36개를 독립 표본처럼 넣었으나 처리(조명) 단위 표본은 지점 1 대 1뿐입니다.",
-        presets: ["최소 3개 이상 독립 지점 필요", "둥지 비독립성 미반영"]
+    days: {
+      all: {
+        id: "all", label: "전체 사흘", date: "5.19(수)~21(금)",
+        event: "제42회 대동제 전체 사흘",
+        visitors: 13500, peak: "18:00~23:00", exit: "매일 21:30~22:30 정문 귀가 집중"
       },
-      {
-        id: "years", num: "②", title: "관측 기간 2년 한계",
-        excerpt: "번식 자료는 2023년과 2024년 두 번식기에 걸쳐 수집하였다.",
-        reason: "2년 사이 차이가 6.4일에서 2.8일로 반감해 연도 간 기상 변동을 거르지 못했습니다.",
-        presets: ["장기 추세 판단 불가", "2024년 효과 약화 미설명"]
+      d1: {
+        id: "d1", label: "5/19 수", date: "5월 19일(수)",
+        event: "개막식 · 동아리 무대 · 플리마켓",
+        visitors: 3800, peak: "18:00~22:00", exit: "21:30 정문 출구 이동 집중"
       },
-      {
-        id: "temp", num: "③", title: "기온 공변량 미통제",
-        excerpt: "야간 조도와 산란일의 관계를 단순 선형회귀와 t-검정으로 분석하였다.",
-        reason: "도심 3월 최저기온이 1.4~2.1°C 높았으나 도시 열섬(기온)을 모형에 넣지 않았습니다.",
-        presets: ["열섬 기온 교란 분리 불가", "조명-기온 다중회귀 필요"]
+      d2: {
+        id: "d2", label: "5/20 목", date: "5월 20일(목)",
+        event: "초청 밴드 공연 · 야간 주점 (사흘 중 최다)",
+        visitors: 5200, peak: "19:00~23:00", exit: "22:30 정문 출구 이동 집중"
+      },
+      d3: {
+        id: "d3", label: "5/21 금", date: "5월 21일(금)",
+        event: "폐막식 · 야식 퀴즈 · 불꽃놀이",
+        visitors: 4500, peak: "18:30~22:30", exit: "22:00 정문 출구 이동 집중"
       }
+    },
+    spots: {
+      stage: {
+        id: "stage", name: "중앙광장 주무대", btnLabel: "주무대 · 4분",
+        dist: "320m", minutes: 4, share: "62%",
+        note: "공연 종료 뒤 정문 직진 동선으로, 솔마루정문점 바로 앞을 지납니다."
+      },
+      booth: {
+        id: "booth", name: "시식 부스(학생회관 앞)", btnLabel: "시식 부스 · 3분",
+        dist: "210m", minutes: 3, share: "26%",
+        note: "쿠폰 수령과 시식 직후 정문까지 도보 3분, 포장 방문으로 곧장 이어집니다."
+      },
+      dorm: {
+        id: "dorm", name: "느티나무 기숙사 입구", btnLabel: "기숙사 · 6분",
+        dist: "480m", minutes: 6, share: "12%",
+        note: "밤 10시 이후 후문 골목에서 정문점 포장·배달 주문이 몰리는 구간입니다."
+      }
+    },
+    weights: [
+      {
+        id: "f1", side: "left", name: "쿠폰 배포", short: "쿠폰",
+        editable: true, initVal: 5000, min: 1000, max: 12000, step: 1000, unit: "장",
+        presets: [3000, 5000, 8000],
+        unitHint: "천 장당 30만원 (장당 300원)",
+        formula: "5,000장 × 장당 300원 = 150만원",
+        rangeText: "5장 저울 조정 폭: 1,000~12,000장 (1,000장 단위)",
+        share: "25.0%",
+        basis: [
+          "입장 팔찌 배부 시 1인 1매 직접 손전달합니다.",
+          "무작위 전단보다 높은 8% 회수율(천 장당 80건)을 가정했습니다.",
+          "주문 건당 유입 광고비 3,750원으로 환산해 천 장당 30만원입니다."
+        ]
+      },
+      {
+        id: "f2", side: "left", name: "업종 독점", short: "독점",
+        editable: false, initVal: 1, min: 1, max: 1, step: 1, unit: "식",
+        presets: [],
+        unitHint: "고정 추 · 120만원",
+        formula: "타 치킨 브랜드 2구좌 기회비용(각 60만) = 120만원",
+        rangeText: "5장 저울 조정 폭: 접시에 올리거나 내릴 수 있습니다",
+        share: "20.0%",
+        basis: [
+          "축제 푸드존과 협찬 구좌에서 타 치킨·튀김 브랜드를 제외합니다.",
+          "기존 타 브랜드 2곳 유치 문의(각 60만원)를 포기하는 기준입니다.",
+          "본부 결재가 부담스러우면 5장에서 바로 내리실 수 있습니다."
+        ]
+      },
+      {
+        id: "f3", side: "left", name: "시식 부스 자리", short: "부스",
+        editable: true, initVal: 3, min: 1, max: 3, step: 1, unit: "일",
+        presets: [1, 2, 3],
+        unitHint: "1일당 50만원 (텐트·전기 포함)",
+        formula: "중앙광장 3×3m 부스 3일 × 일당 50만원 = 150만원",
+        rangeText: "5장 저울 조정 폭: 1~3일 (1일 단위)",
+        share: "25.0%",
+        basis: [
+          "중앙광장 메인 통로 3×3m 몽골텐트와 테이블 2조를 제공합니다.",
+          "3kW 전기 배선과 야간 조명 사용료가 포함되어 있습니다.",
+          "교내 외부 상업 부스 1일 기준비 50만원으로 3일을 산정했습니다."
+        ]
+      },
+      {
+        id: "f4", side: "left", name: "주무대 로고·멘트", short: "무대",
+        editable: true, initVal: 6, min: 0, max: 12, step: 2, unit: "회",
+        presets: [4, 6, 10],
+        unitHint: "1회당 15만원 (전광판+멘트)",
+        formula: "야간 본공연 전광판·멘트 6회 × 회당 15만원 = 90만원",
+        rangeText: "5장 저울 조정 폭: 0~12회 (2회 단위)",
+        share: "15.0%",
+        basis: [
+          "야간 본공연(일 평균 4,500명) 전광판에 로고를 상시 송출합니다.",
+          "공연 시작과 전환 시 사회자 감사 멘트를 하루 2회(사흘 6회) 넣습니다.",
+          "교내 무대 협찬 단가 회당 15만원 기준으로 산정했습니다."
+        ]
+      },
+      {
+        id: "f5", side: "left", name: "총학생회 SNS 카드", short: "SNS",
+        editable: true, initVal: 4, min: 0, max: 10, step: 1, unit: "편",
+        presets: [2, 4, 6],
+        unitHint: "1편당 15만원 (팔로워 9,200명)",
+        formula: "총학생회 공식 SNS 4편 × 편당 15만원 = 60만원",
+        rangeText: "5장 저울 조정 폭: 0~10편 (1편 단위)",
+        share: "10.0%",
+        basis: [
+          "총학생회 인스타그램 팔로워 9,200명(축제 주간 평균 도달 6,000회)입니다.",
+          "행사 전 예고 2편과 축제 기간 현장 스케치 2편을 고정 게시합니다.",
+          "솔마루정문점 약도와 쿠폰 사용 안내를 카드뉴스에 담습니다."
+        ]
+      },
+      {
+        id: "f6", side: "left", name: "야식 퀴즈 이벤트", short: "퀴즈",
+        editable: true, initVal: 1, min: 0, max: 4, step: 1, unit: "회",
+        presets: [1, 2, 3],
+        unitHint: "1회당 30만원 (무대 앞 10분)",
+        formula: "야간 무대 참여 퀴즈 1회 × 회당 30만원 = 30만원",
+        rangeText: "5장 저울 조정 폭: 0~4회 (1회 단위)",
+        share: "5.0%",
+        basis: [
+          "둘째 날 밤 9시 주무대 앞에서 10분간 참여형 야식 퀴즈를 엽니다.",
+          "퀴즈 문항에 브랜드명과 정문점 도보 4분 동선을 자연스럽게 넣습니다.",
+          "현장 반응을 키우고 싶으시면 5장에서 2~4회로 늘리실 수 있습니다."
+        ]
+      },
+      {
+        id: "c1", side: "right", name: "현금 협찬", short: "현금",
+        editable: true, initVal: 300, min: 0, max: 600, step: 50, unit: "만원",
+        presets: [200, 250, 300],
+        unitHint: "액면 1:1 (50만원 단위)",
+        kind: "현금 · 음향·조명·안전 펜스 분담",
+        rangeText: "5장 저울 조정 폭: 0~600만원 (50만원 단위)",
+        share: "52.6%",
+        basis: [
+          "주무대 음향·조명 임차료와 안전 펜스 설치비에 전액 집행합니다.",
+          "학교 산학협력단 명의 영수증과 집행 내역서를 사후 제출합니다.",
+          "현금 비중이 크시면 5장에서 줄이고 현물 추를 늘려 맞출 수 있습니다."
+        ]
+      },
+      {
+        id: "c2", side: "right", name: "치킨 교환권", short: "교환권",
+        editable: true, initVal: 80, min: 0, max: 200, step: 20, unit: "장",
+        presets: [60, 80, 100],
+        unitHint: "1장당 2만원 (정문점 소비자가)",
+        kind: "현물 · 정문점 한 마리 교환권 (장당 2만원)",
+        rangeText: "5장 저울 조정 폭: 0~200장 (20장 단위)",
+        share: "28.1%",
+        basis: [
+          "솔마루정문점 전용 한 마리 교환권 80장(소비자가 2만원 기준)입니다.",
+          "야식 퀴즈와 SNS 댓글 이벤트 당첨자 경품으로 배부합니다.",
+          "당첨자가 정문점에 직접 방문해 수령하므로 추가 주문이 이어집니다."
+        ]
+      },
+      {
+        id: "c3", side: "right", name: "스태프 야식 지원", short: "야식",
+        editable: true, initVal: 40, min: 0, max: 100, step: 10, unit: "마리",
+        presets: [30, 40, 60],
+        unitHint: "1마리당 1.5만원 (공급 원가)",
+        kind: "현물 · 진행요원 60명 몫 (마리당 1.5만원)",
+        rangeText: "5장 저울 조정 폭: 0~100마리 (10마리 단위)",
+        share: "10.5%",
+        basis: [
+          "사흘간 밤 11시까지 철수·안전을 맡는 진행요원 60명 몫 40마리입니다.",
+          "본부와 매장 부담을 줄여 공급 원가(마리당 1.5만원)로 환산했습니다.",
+          "정문점 사장님께 사전 주문해 한가한 오후 5시에 일괄 수령합니다."
+        ]
+      },
+      {
+        id: "c4", side: "right", name: "포토존 입간판 제작", short: "포토존",
+        editable: false, initVal: 1, min: 1, max: 1, step: 1, unit: "식",
+        presets: [],
+        unitHint: "고정 추 · 실비 50만원",
+        kind: "현물 · 등신대·안내 배너 2조 제작 실비",
+        rangeText: "5장 저울 조정 폭: 접시에 올리거나 내릴 수 있습니다",
+        share: "8.8%",
+        basis: [
+          "중앙광장 입구 포토존 등신대와 정문점 방향 안내 배너 2조입니다.",
+          "제작 실비 50만원 기준이며 본부 기존 시안을 활용하면 절감됩니다.",
+          "별도 제작이 번거로우시면 5장 저울에서 접시 밖으로 내리실 수 있습니다."
+        ]
+      }
+    ],
+    schedule: [
+      { date: "4. 22 (목)", step: "내부 품의 회신", desc: "본부 품의 결과 공유 및 세부 문구 확인" },
+      { date: "4. 28 (수)", step: "협약서 날인", desc: "최종 협찬 협약서 서명 · 무대 로고 시안 확정" },
+      { date: "5. 12 (수)", step: "현장 사전 점검", desc: "쿠폰 인쇄 납품 · 중앙광장 부스 자리 확인" },
+      { date: "5. 28 (금)", step: "결과 보고 전달", desc: "쿠폰 회수 건수 · SNS 도달 수 정리 보고" }
     ]
   };
 
-  function mean(arr) {
-    var s = 0, i;
-    for (i = 0; i < arr.length; i++) { s += arr[i]; }
-    return s / arr.length;
-  }
-
-  function sampleVar(arr) {
-    var m = mean(arr), s = 0, i;
-    for (i = 0; i < arr.length; i++) { var d = arr[i] - m; s += d * d; }
-    return s / (arr.length - 1);
-  }
-
-  function linReg(pts) {
-    var n = pts.length, sx = 0, sy = 0, i;
-    for (i = 0; i < n; i++) { sx += pts[i][0]; sy += pts[i][1]; }
-    var mx = sx / n, my = sy / n, sxx = 0, syy = 0, sxy = 0;
-    for (i = 0; i < n; i++) {
-      var dx = pts[i][0] - mx, dy = pts[i][1] - my;
-      sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
+  function getWeightById(id) {
+    for (var i = 0; i < DATA.weights.length; i++) {
+      if (DATA.weights[i].id === id) { return DATA.weights[i]; }
     }
-    var r = sxy / Math.sqrt(sxx * syy);
-    var slope = sxy / sxx;
-    var intercept = my - slope * mx;
-    return { r: r, slope: slope, intercept: intercept, mx: mx, my: my };
+    return null;
   }
 
-  function calcFig2() {
-    var mR = mean(DATA.luxR), mU = mean(DATA.luxU);
-    var sdR = Math.sqrt(sampleVar(DATA.luxR)), sdU = Math.sqrt(sampleVar(DATA.luxU));
+  function calcWeight(w, val) {
+    if (w.id === "f1") { return Math.round(val * 30 / 1000); }
+    if (w.id === "f2") { return 120; }
+    if (w.id === "f3") { return val * 50; }
+    if (w.id === "f4") { return val * 15; }
+    if (w.id === "f5") { return val * 15; }
+    if (w.id === "f6") { return val * 30; }
+    if (w.id === "c1") { return val; }
+    if (w.id === "c2") { return val * 2; }
+    if (w.id === "c3") { return Math.round(val * 1.5); }
+    if (w.id === "c4") { return 50; }
+    return 0;
+  }
+
+  function defaultScaleState() {
+    var vals = {};
+    var inPan = {};
+    for (var i = 0; i < DATA.weights.length; i++) {
+      var w = DATA.weights[i];
+      vals[w.id] = w.initVal;
+      inPan[w.id] = true;
+    }
     return {
-      meanR: mR.toFixed(1), sdR: sdR.toFixed(1),
-      meanU: mU.toFixed(1), sdU: sdU.toFixed(1),
-      ratio: (mU / mR).toFixed(1)
+      vals: vals,
+      inPan: inPan,
+      sel: "f1",
+      committed: false,
+      shape: "",
+      armed: ""
     };
   }
 
-  function calcFig3() {
-    var uPts = DATA.urbanNests.map(function (n) { return [n.lux, n.day]; });
-    var allPts = DATA.scatterR.concat(uPts);
-    var regAll = linReg(allPts), regR = linReg(DATA.scatterR), regU = linReg(uPts);
-    return {
-      rAll: regAll.r.toFixed(2),
-      rR: regR.r.toFixed(2),
-      rU: regU.r.toFixed(2),
-      regAll: regAll, regR: regR, regU: regU
-    };
+  function formatItemShort(w, val) {
+    var m = calcWeight(w, val);
+    if (w.id === "c1") { return w.name + " " + fmtNum(val) + "만원"; }
+    if (!w.editable) { return w.name + " 1식(" + fmtNum(m) + "만)"; }
+    return w.name + " " + fmtNum(val) + w.unit + "(" + fmtNum(m) + "만)";
   }
 
-  function calcFig3c(dropOutlier) {
-    var ledArr = [], naArr = [], i, n;
-    for (i = 0; i < DATA.urbanNests.length; i++) {
-      n = DATA.urbanNests[i];
-      if (dropOutlier && n.id === "U-04") { continue; }
-      if (n.light === "LED") { ledArr.push(n.day); } else { naArr.push(n.day); }
-    }
-    var mL = mean(ledArr), vL = sampleVar(ledArr), sdL = Math.sqrt(vL), seL = sdL / Math.sqrt(ledArr.length);
-    var mN = mean(naArr), vN = sampleVar(naArr), sdN = Math.sqrt(vN), seN = sdN / Math.sqrt(naArr.length);
-    var tCritL = ledArr.length === 6 ? 2.571 : 2.776;
-    var tCritN = 2.306;
-    var ciL = tCritL * seL, ciN = tCritN * seN;
-    var df = ledArr.length + naArr.length - 2;
-    var sp2 = ((ledArr.length - 1) * vL + (naArr.length - 1) * vN) / df;
-    var seDiff = Math.sqrt(sp2 * (1 / ledArr.length + 1 / naArr.length));
-    var diffRaw = mN - mL;
-    var tVal = diffRaw / seDiff;
-    var tCrit2 = df === 13 ? 2.16 : 2.18;
-    var seGap = (mN - seN) - (mL + seL);
-    var ciOverlap = (mL + ciL) - (mN - ciN);
-    return {
-      nL: ledArr.length, nN: naArr.length,
-      ledMeanRaw: mL, naMeanRaw: mN,
-      ledMean: mL.toFixed(1), naMean: mN.toFixed(1),
-      ledSd: sdL.toFixed(1), naSd: sdN.toFixed(1),
-      ledSe: seL.toFixed(1), naSe: seN.toFixed(1),
-      ledSeRaw: seL, naSeRaw: seN,
-      ledSdRaw: sdL, naSdRaw: sdN,
-      ledCiRaw: ciL, naCiRaw: ciN,
-      ledSeLo: (mL - seL).toFixed(1), ledSeHi: (mL + seL).toFixed(1),
-      naSeLo: (mN - seN).toFixed(1), naSeHi: (mN + seN).toFixed(1),
-      ledCiLo: (mL - ciL).toFixed(1), ledCiHi: (mL + ciL).toFixed(1),
-      naCiLo: (mN - ciN).toFixed(1), naCiHi: (mN + ciN).toFixed(1),
-      diff: diffRaw.toFixed(1),
-      t: tVal.toFixed(2), df: df, tCrit: tCrit2.toFixed(2),
-      seGap: seGap.toFixed(1),
-      ciOverlap: ciOverlap.toFixed(1)
-    };
+  function formatItemFull(w, val) {
+    var m = calcWeight(w, val);
+    if (w.id === "c1") { return w.name + " " + fmtNum(val) + "만원"; }
+    if (!w.editable) { return w.name + " 1식 (" + fmtNum(m) + "만원)"; }
+    return w.name + " " + fmtNum(val) + w.unit + " (" + fmtNum(m) + "만원)";
   }
 
-  function defStamps() { return { c1: "", c2: "", c3: "", c4: "", c5: "" }; }
-  function defMemos() {
-    return {
-      control: { on: false, note: "" },
-      years: { on: false, note: "" },
-      temp: { on: false, note: "" }
-    };
-  }
-  function defVerdict() { return { decision: "", sealed: false }; }
-
-  function clone(o) { return JSON.parse(JSON.stringify(o)); }
-
-  function validStamp(v) { return v === "support" || v === "weak" || v === "none" ? v : ""; }
-
-  function sanitizeStamps(v) {
-    var out = defStamps();
-    if (!v || typeof v !== "object") { return out; }
-    ["c1", "c2", "c3", "c4", "c5"].forEach(function (k) { out[k] = validStamp(v[k]); });
-    return out;
-  }
-
-  function sanitizeMemos(v) {
-    var out = defMemos();
-    if (!v || typeof v !== "object") { return out; }
-    ["control", "years", "temp"].forEach(function (k) {
-      if (v[k] && typeof v[k] === "object") {
-        out[k] = { on: !!v[k].on, note: String(v[k].note || "").trim().slice(0, 28) };
-      }
-    });
-    return out;
-  }
-
-  function sanitizeVerdict(v) {
-    var out = defVerdict();
-    if (!v || typeof v !== "object") { return out; }
-    if (v.decision === "partial" || v.decision === "hold" || v.decision === "reject") { out.decision = v.decision; }
-    out.sealed = !!v.sealed;
-    return out;
-  }
-
-  var lastTs = 0;
-
-  function readSynced(key, sanitizer, defFn) {
-    var kept = W.PH && PH.kept ? PH.kept(key, null) : null;
-    var loc = shGet(key, null);
-    var kt = kept && typeof kept === "object" && typeof kept.t === "number" ? kept.t : -1;
-    var lt = loc && typeof loc === "object" && typeof loc.t === "number" ? loc.t : -1;
-    var pick = lt > kt ? loc : (kt >= 0 ? kept : null);
-    if (kt > lt && kept && kept.v) { shSet(key, kept); }
-    return pick && pick.v ? sanitizer(pick.v) : defFn();
-  }
-
-  function writeSynced(key, val) {
-    var now = Date.now();
-    if (now <= lastTs) { now = lastTs + 1; }
-    lastTs = now;
-    var pack = { t: now, v: clone(val) };
-    shSet(key, pack);
-    if (W.PH && PH.keep) { PH.keep(key, pack); }
-  }
-
-  var D42 = {
-    DATA: DATA,
-    shGet: shGet,
-    shSet: shSet,
-    shDel: shDel,
-    calcFig2: calcFig2,
-    calcFig3: calcFig3,
-    calcFig3c: calcFig3c,
-    getStamps: function () { return readSynced("stamps", sanitizeStamps, defStamps); },
-    setStamp: function (id, val) {
-      var cur = D42.getStamps();
-      if (Object.prototype.hasOwnProperty.call(cur, id)) {
-        cur[id] = validStamp(val);
-        writeSynced("stamps", cur);
-      }
-      if (typeof D42._onSync === "function") { D42._onSync(); }
-      return cur;
-    },
-    setStamps: function (map) {
-      var cur = sanitizeStamps(map);
-      writeSynced("stamps", cur);
-      if (typeof D42._onSync === "function") { D42._onSync(); }
-      return cur;
-    },
-    getMemos: function () { return readSynced("memos", sanitizeMemos, defMemos); },
-    setMemos: function (map) {
-      var cur = sanitizeMemos(map);
-      writeSynced("memos", cur);
-      if (typeof D42._onSync === "function") { D42._onSync(); }
-      return cur;
-    },
-    getVerdict: function () { return readSynced("verdict", sanitizeVerdict, defVerdict); },
-    setVerdict: function (v) {
-      var cur = sanitizeVerdict(v);
-      writeSynced("verdict", cur);
-      if (typeof D42._onSync === "function") { D42._onSync(); }
-      return cur;
-    },
-    resetAll: function () {
-      writeSynced("stamps", defStamps());
-      writeSynced("memos", defMemos());
-      writeSynced("verdict", defVerdict());
-      shDel("focus");
-      if (typeof D42._onSync === "function") { D42._onSync(true); }
-    },
-    stampLabel: function (v) {
-      if (v === "support") { return "받친다"; }
-      if (v === "weak") { return "약하다"; }
-      if (v === "none") { return "없다"; }
-      return "미판정";
-    },
-    stampClass: function (v) {
-      if (v === "support") { return "st-support"; }
-      if (v === "weak") { return "st-weak"; }
-      if (v === "none") { return "st-none"; }
-      return "";
-    },
-    countStamped: function (st) {
-      var s = st || D42.getStamps(), n = 0;
-      ["c1", "c2", "c3", "c4", "c5"].forEach(function (k) { if (s[k]) { n++; } });
-      return n;
-    },
-    countHolesOn: function (m) {
-      var mm = m || D42.getMemos(), n = 0;
-      ["control", "years", "temp"].forEach(function (k) { if (mm[k] && mm[k].on) { n++; } });
-      return n;
-    },
-    _onSync: null,
-    probe: function () { return ""; }
-  };
-
-  W.D42 = D42;
-})(window);
-
-(function (W) {
-  "use strict";
-  var D42 = W.D42;
-  var DATA = D42.DATA;
-
-  function esc(s) {
-    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
-
-  function svgText(x, y, txt, opts) {
-    var o = opts || {};
-    var cls = o.cls ? ' class="' + o.cls + '"' : "";
-    var anchor = o.anchor ? ' text-anchor="' + o.anchor + '"' : "";
-    var fill = o.fill || "#111827";
-    var sz = o.size || 18;
-    var wt = o.weight ? ' font-weight="' + o.weight + '"' : "";
-    return '<text x="' + x + '" y="' + y + '"' + cls + anchor + ' fill="' + fill + '" font-size="' + sz + '"' + wt + ' font-family="Noto Sans KR, Malgun Gothic, sans-serif">' + esc(txt) + '</text>';
-  }
-
-  /* ===== Fig. 2a: Study Site Map ===== */
-  function drawFig2a(zoom, opts) {
-    var o = opts || {};
-    var warnRep = !!o.warnRep;
-    var w = zoom ? 730 : 348, h = zoom ? 468 : 182;
-    var fs = zoom ? 18 : 13;
-    var cls = zoom ? "" : "svg-tick";
-    var s = [];
-    s.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="#F8FAFC"/>');
-
-    if (!zoom) {
-      // River & road schematic
-      s.push('<path d="M 10,130 Q 110,92 185,112 T 340,74" fill="none" stroke="#93C5FD" stroke-width="10" stroke-linecap="round"/>');
-      s.push('<path d="M 18,32 L 330,152" fill="none" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="5 4"/>');
-      // Site U (left-top urban)
-      s.push('<circle cx="88" cy="58" r="41" fill="#FEF08A" stroke="#B91C1C" stroke-width="2"/>');
-      s.push(svgText(88, 53, "Site U 도심", { anchor: "middle", size: 13, weight: 700, cls: cls, fill: "#111827" }));
-      s.push(svgText(88, 72, "18.7 lx", { anchor: "middle", size: 13, cls: cls, fill: "#374151" }));
-      // Site R (right-bottom rural)
-      s.push('<circle cx="260" cy="118" r="41" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>');
-      s.push(svgText(260, 113, "Site R 외곽", { anchor: "middle", size: 13, weight: 700, cls: cls, fill: "#111827" }));
-      s.push(svgText(260, 132, "2.2 lx", { anchor: "middle", size: 13, cls: cls, fill: "#374151" }));
-      // Distance arrow
-      s.push('<line x1="127" y1="72" x2="221" y2="104" stroke="#111827" stroke-width="1.5" stroke-dasharray="4 3"/>');
-      s.push('<rect x="146" y="77" width="56" height="20" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>');
-      s.push(svgText(174, 91, "6.4 km", { anchor: "middle", size: 13, weight: 700, cls: cls }));
-      s.push(svgText(14, 170, "세림시 개략도 (도심 1곳 vs 외곽 1곳)", { size: 13, cls: cls, fill: "#4B5563" }));
-    } else {
-      // Zoomed crisp map
-      s.push('<rect x="20" y="20" width="690" height="428" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>');
-      // Grid lines
-      for (var gx = 120; gx < 700; gx += 110) {
-        s.push('<line x1="' + gx + '" y1="20" x2="' + gx + '" y2="448" stroke="#E2E8F0" stroke-width="1"/>');
-      }
-      for (var gy = 100; gy < 448; gy += 90) {
-        s.push('<line x1="20" y1="' + gy + '" x2="710" y2="' + gy + '" stroke="#E2E8F0" stroke-width="1"/>');
-      }
-      // River
-      s.push('<path d="M 24,335 Q 230,240 390,280 T 706,165" fill="none" stroke="#BFDBFE" stroke-width="24" stroke-linecap="round"/>');
-      s.push(svgText(565, 224, "세림천", { size: 18, weight: 700, fill: "#1D4ED8" }));
-      // Urban zone
-      s.push('<circle cx="215" cy="165" r="96" fill="#FEF9C3" stroke="' + (warnRep ? "#B91C1C" : "#9A3412") + '" stroke-width="' + (warnRep ? 4 : 2.5) + '"/>');
-      // 18 nest dots in Site U
-      for (var i = 0; i < 18; i++) {
-        var ang = (i / 18) * Math.PI * 2;
-        var rad = (i % 3 === 0) ? 26 : ((i % 3 === 1) ? 52 : 72);
-        s.push('<circle cx="' + (215 + Math.cos(ang) * rad).toFixed(1) + '" cy="' + (165 + Math.sin(ang) * rad).toFixed(1) + '" r="5" fill="#9A3412"/>');
-      }
-      s.push('<rect x="115" y="42" width="200" height="36" rx="4" fill="#FFFFFF" stroke="#9A3412" stroke-width="1.5"/>');
-      s.push(svgText(215, 67, "Site U 도심 (18둥지)", { anchor: "middle", size: 18, weight: 700, fill: "#111827" }));
-      // Rural zone
-      s.push('<circle cx="520" cy="315" r="96" fill="#EFF6FF" stroke="' + (warnRep ? "#B91C1C" : "#1D4ED8") + '" stroke-width="' + (warnRep ? 4 : 2.5) + '"/>');
-      for (var j = 0; j < 18; j++) {
-        var ang2 = (j / 18) * Math.PI * 2 + 0.2;
-        var rad2 = (j % 3 === 0) ? 28 : ((j % 3 === 1) ? 52 : 70);
-        s.push('<circle cx="' + (520 + Math.cos(ang2) * rad2).toFixed(1) + '" cy="' + (315 + Math.sin(ang2) * rad2).toFixed(1) + '" r="5" fill="#1D4ED8"/>');
-      }
-      s.push('<rect x="420" y="398" width="200" height="36" rx="4" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>');
-      s.push(svgText(520, 423, "Site R 외곽 (18둥지)", { anchor: "middle", size: 18, weight: 700, fill: "#111827" }));
-      // Distance connector
-      s.push('<line x1="300" y1="208" x2="434" y2="272" stroke="#111827" stroke-width="2.5" stroke-dasharray="7 5"/>');
-      s.push('<rect x="316" y="216" width="108" height="34" rx="4" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>');
-      s.push(svgText(370, 240, "6.4 km", { anchor: "middle", size: 18, weight: 700 }));
-
-      if (warnRep) {
-        s.push('<rect x="40" y="346" width="336" height="82" rx="5" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2.5"/>');
-        s.push(svgText(58, 380, "반복 수 경고: 지점 n = 1 대 1", { size: 19, weight: 700, fill: "#B91C1C" }));
-        s.push(svgText(58, 412, "둥지 36개는 같은 지점에 묶인 비독립 표본", { size: 18, fill: "#111827" }));
-      }
-      // North arrow
-      s.push('<text x="676" y="62" text-anchor="middle" fill="#111827" font-size="18" font-weight="700">N ↑</text>');
-    }
-    return '<svg class="' + (zoom ? "zoom-svg" : "mini-svg") + '" viewBox="0 0 ' + w + ' ' + h + '" aria-label="Fig 2a 조사 지점 지도">' + s.join("") + '</svg>';
-  }
-
-  /* ===== Fig. 2b: Nighttime Illuminance ===== */
-  function drawFig2b(zoom, opts) {
-    var o = opts || {};
-    var showDots = !!o.showDots;
-    var f2 = D42.calcFig2();
-    var w = zoom ? 730 : 348, h = zoom ? 468 : 182;
-    var padL = zoom ? 92 : 44, padR = zoom ? 36 : 16, padT = zoom ? 42 : 18, padB = zoom ? 64 : 30;
-    var pw = w - padL - padR, ph = h - padT - padB;
-    var maxY = 25;
-    function yOf(v) { return padT + ph - (v / maxY) * ph; }
-    var cls = zoom ? "" : "svg-tick";
-    var fs = zoom ? 18 : 13;
-    var s = [];
-    s.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="#FFFFFF"/>');
-    // Y grid & ticks
-    [0, 5, 10, 15, 20, 25].forEach(function (v) {
-      var y = yOf(v);
-      s.push('<line x1="' + padL + '" y1="' + y + '" x2="' + (w - padR) + '" y2="' + y + '" stroke="' + (v === 0 ? "#111827" : "#E2E8F0") + '" stroke-width="' + (v === 0 ? 1.8 : 1) + '"/>');
-      s.push(svgText(padL - 10, y + (zoom ? 6 : 4), v, { anchor: "end", size: fs, cls: cls }));
-    });
-    s.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + ph) + '" stroke="#111827" stroke-width="1.8"/>');
-    if (zoom) {
-      s.push(svgText(24, padT + ph / 2, "조도 (lx)", { anchor: "middle", size: 18, weight: 700, fill: "#111827" }).replace("<text ", '<text transform="rotate(-90 24 ' + (padT + ph / 2) + ')" '));
-    }
-
-    var xR = padL + pw * 0.28, xU = padL + pw * 0.72;
-    var bw = zoom ? 116 : 56;
-    var mR = parseFloat(f2.meanR), sdR = parseFloat(f2.sdR);
-    var mU = parseFloat(f2.meanU), sdU = parseFloat(f2.sdU);
-
-    // Bars
-    s.push('<rect x="' + (xR - bw / 2) + '" y="' + yOf(mR) + '" width="' + bw + '" height="' + (yOf(0) - yOf(mR)) + '" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2"/>');
-    s.push('<rect x="' + (xU - bw / 2) + '" y="' + yOf(mU) + '" width="' + bw + '" height="' + (yOf(0) - yOf(mU)) + '" fill="#FEF08A" stroke="#9A3412" stroke-width="2"/>');
-    // ±1 SD bars
-    function errBar(cx, m, err, col) {
-      var y1 = yOf(m + err), y2 = yOf(Math.max(0, m - err)), cap = zoom ? 16 : 8;
-      s.push('<line x1="' + cx + '" y1="' + y1 + '" x2="' + cx + '" y2="' + y2 + '" stroke="' + col + '" stroke-width="2.5"/>');
-      s.push('<line x1="' + (cx - cap) + '" y1="' + y1 + '" x2="' + (cx + cap) + '" y2="' + y1 + '" stroke="' + col + '" stroke-width="2.5"/>');
-      s.push('<line x1="' + (cx - cap) + '" y1="' + y2 + '" x2="' + (cx + cap) + '" y2="' + y2 + '" stroke="' + col + '" stroke-width="2.5"/>');
-    }
-    errBar(xR, mR, sdR, "#1D4ED8");
-    errBar(xU, mU, sdU, "#9A3412");
-
-    // Raw dots (36 nests)
-    if (showDots) {
-      DATA.luxR.forEach(function (v, idx) {
-        var jx = xR + ((idx % 5) - 2) * (zoom ? 14 : 6);
-        s.push('<circle cx="' + jx + '" cy="' + yOf(v) + '" r="' + (zoom ? 5 : 2.5) + '" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1"/>');
-      });
-      DATA.luxU.forEach(function (v, idx) {
-        var jx = xU + ((idx % 5) - 2) * (zoom ? 14 : 6);
-        s.push('<circle cx="' + jx + '" cy="' + yOf(v) + '" r="' + (zoom ? 5 : 2.5) + '" fill="#9A3412" stroke="#FFFFFF" stroke-width="1"/>');
-      });
-    }
-
-    // Labels (clear of raw dots when shown)
-    var topR = showDots ? Math.max(mR + sdR, Math.max.apply(null, DATA.luxR)) : (mR + sdR);
-    var topU = showDots ? Math.max(mU + sdU, Math.max.apply(null, DATA.luxU)) : (mU + sdU);
-    s.push(svgText(xR, yOf(topR) - (zoom ? 14 : 6), f2.meanR + " lx", { anchor: "middle", size: fs, weight: 700, cls: cls, fill: "#1D4ED8" }));
-    s.push(svgText(xU, yOf(topU) - (zoom ? 14 : 6), f2.meanU + " lx", { anchor: "middle", size: fs, weight: 700, cls: cls, fill: "#9A3412" }));
-    s.push(svgText(xR, padT + ph + (zoom ? 32 : 18), zoom ? "외곽 Site R (n=18)" : "외곽 R", { anchor: "middle", size: fs, weight: 700, cls: cls }));
-    s.push(svgText(xU, padT + ph + (zoom ? 32 : 18), zoom ? "도심 Site U (n=18)" : "도심 U", { anchor: "middle", size: fs, weight: 700, cls: cls }));
-
-    // Ratio badge
-    var bx = zoom ? padL + 26 : padL + 10, by = zoom ? padT + 14 : padT + 6;
-    s.push('<rect x="' + bx + '" y="' + by + '" width="' + (zoom ? 204 : 96) + '" height="' + (zoom ? 40 : 22) + '" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>');
-    s.push(svgText(bx + (zoom ? 102 : 48), by + (zoom ? 27 : 15), zoom ? "평균 비율: " + f2.ratio + "배" : "비율 " + f2.ratio + "배", { anchor: "middle", size: fs, weight: 700, cls: cls, fill: "#1D4ED8" }));
-
-    return '<svg class="' + (zoom ? "zoom-svg" : "mini-svg") + '" viewBox="0 0 ' + w + ' ' + h + '" aria-label="Fig 2b 야간 조도 분포">' + s.join("") + '</svg>';
-  }
-
-  /* ===== Fig. 2c: Yearly First Laying Date ===== */
-  function drawFig2c(zoom, opts) {
-    var o = opts || {};
-    var mode = o.mode || "se"; // "se" | "ci"
-    var w = zoom ? 730 : 348, h = zoom ? 468 : 182;
-    var padL = zoom ? 94 : 44, padR = zoom ? 36 : 16, padT = zoom ? 42 : 20, padB = zoom ? 62 : 28;
-    var pw = w - padL - padR, ph = h - padT - padB;
-    var minY = 4, maxY = 20;
-    function yOf(v) { return padT + ph - ((v - minY) / (maxY - minY)) * ph; }
-    var cls = zoom ? "" : "svg-tick";
-    var fs = zoom ? 18 : 13;
-    var s = [];
-    s.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="#FFFFFF"/>');
-    [4, 8, 12, 16, 20].forEach(function (v) {
-      var y = yOf(v);
-      s.push('<line x1="' + padL + '" y1="' + y + '" x2="' + (w - padR) + '" y2="' + y + '" stroke="' + (v === 4 ? "#111827" : "#E2E8F0") + '" stroke-width="' + (v === 4 ? 1.8 : 1) + '"/>');
-      s.push(svgText(padL - 10, y + (zoom ? 6 : 4), "4/" + v, { anchor: "end", size: fs, cls: cls }));
-    });
-    s.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + ph) + '" stroke="#111827" stroke-width="1.8"/>');
-
-    var centers = zoom ? [padL + pw * 0.22, padL + pw * 0.61] : [padL + pw * 0.28, padL + pw * 0.72];
-    var off = zoom ? 44 : 24;
-
-    // 2024 CI overlap shaded band behind bars when zoom & ci
-    var ciBandMidY = 0;
-    if (zoom && mode === "ci") {
-      var y24 = DATA.yearly[1];
-      var uHi = y24.uMean + y24.uSe * y24.uT; // 14.19
-      var rLo = y24.rMean - y24.rSe * y24.rT; // 10.90
-      ciBandMidY = yOf((uHi + rLo) / 2);
-      s.push('<rect x="' + (centers[1] - 66) + '" y="' + yOf(uHi) + '" width="132" height="' + (yOf(rLo) - yOf(uHi)) + '" fill="#FEE2E2" stroke="#B91C1C" stroke-width="1.5" stroke-dasharray="5 3"/>');
-    }
-
-    DATA.yearly.forEach(function (row, idx) {
-      var cx = centers[idx];
-      var uErr = mode === "ci" ? row.uSe * row.uT : row.uSe;
-      var rErr = mode === "ci" ? row.rSe * row.rT : row.rSe;
-      var ux = cx - off, rx = cx + off;
-      // Urban dot + error bar
-      var cap = zoom ? 14 : 6;
-      s.push('<line x1="' + ux + '" y1="' + yOf(row.uMean + uErr) + '" x2="' + ux + '" y2="' + yOf(row.uMean - uErr) + '" stroke="#9A3412" stroke-width="2.5"/>');
-      s.push('<line x1="' + (ux - cap) + '" y1="' + yOf(row.uMean + uErr) + '" x2="' + (ux + cap) + '" y2="' + yOf(row.uMean + uErr) + '" stroke="#9A3412" stroke-width="2.5"/>');
-      s.push('<line x1="' + (ux - cap) + '" y1="' + yOf(row.uMean - uErr) + '" x2="' + (ux + cap) + '" y2="' + yOf(row.uMean - uErr) + '" stroke="#9A3412" stroke-width="2.5"/>');
-      s.push('<circle cx="' + ux + '" cy="' + yOf(row.uMean) + '" r="' + (zoom ? 8 : 5) + '" fill="#FDE047" stroke="#9A3412" stroke-width="2.5"/>');
-      // Rural dot + error bar
-      s.push('<line x1="' + rx + '" y1="' + yOf(row.rMean + rErr) + '" x2="' + rx + '" y2="' + yOf(row.rMean - rErr) + '" stroke="#1D4ED8" stroke-width="2.5"/>');
-      s.push('<line x1="' + (rx - cap) + '" y1="' + yOf(row.rMean + rErr) + '" x2="' + (rx + cap) + '" y2="' + yOf(row.rMean + rErr) + '" stroke="#1D4ED8" stroke-width="2.5"/>');
-      s.push('<line x1="' + (rx - cap) + '" y1="' + yOf(row.rMean - rErr) + '" x2="' + (rx + cap) + '" y2="' + yOf(row.rMean - rErr) + '" stroke="#1D4ED8" stroke-width="2.5"/>');
-      s.push('<circle cx="' + rx + '" cy="' + yOf(row.rMean) + '" r="' + (zoom ? 8 : 5) + '" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2.5"/>');
-
-      // Diff label
-      var diff = (row.rMean - row.uMean).toFixed(1);
-      s.push(svgText(cx, padT + (zoom ? 14 : 6), "차이 " + diff + "일", { anchor: "middle", size: fs, weight: 700, cls: cls, fill: idx === 1 ? "#B91C1C" : "#111827" }));
-      s.push(svgText(cx, padT + ph + (zoom ? 32 : 18), row.year + "년", { anchor: "middle", size: fs, weight: 700, cls: cls }));
-      if (zoom) {
-        s.push(svgText(ux, yOf(row.uMean - uErr) + 24, "도심 " + row.uMean, { anchor: "middle", size: 18, weight: 700, fill: "#9A3412" }));
-        s.push(svgText(rx, yOf(row.rMean + rErr) - 10, "외곽 " + row.rMean, { anchor: "middle", size: 18, weight: 700, fill: "#1D4ED8" }));
-      }
-    });
-
-    if (zoom && mode === "ci") {
-      var bandRight = centers[1] + 66;
-      s.push('<line x1="' + bandRight + '" y1="' + ciBandMidY + '" x2="' + (bandRight + 14) + '" y2="' + ciBandMidY + '" stroke="#B91C1C" stroke-width="1.8"/>');
-      s.push('<rect x="' + (bandRight + 14) + '" y="' + (ciBandMidY - 17) + '" width="174" height="34" rx="4" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>');
-      s.push(svgText(bandRight + 101, ciBandMidY + 6, "95% CI 3.3일 겹침", { anchor: "middle", size: 18, weight: 700, fill: "#B91C1C" }));
-    }
-
-    if (zoom) {
-      s.push(svgText(padL + 12, padT - 12, "오차 막대: " + (mode === "ci" ? "95% 신뢰구간 (CI)" : "논문 원도 (±1 SE)"), { size: 18, weight: 700, fill: mode === "ci" ? "#B91C1C" : "#374151" }));
-    }
-    return '<svg class="' + (zoom ? "zoom-svg" : "mini-svg") + '" viewBox="0 0 ' + w + ' ' + h + '" aria-label="Fig 2c 연도별 첫 산란일">' + s.join("") + '</svg>';
-  }
-
-  /* ===== Fig. 2d: March Mean Min Temp ===== */
-  function drawFig2d(zoom, opts) {
-    var o = opts || {};
-    var pair = !!o.pair;
-    var w = zoom ? 730 : 348, h = zoom ? 468 : 182;
-    var padL = zoom ? 86 : 42, padR = zoom ? 36 : 16, padT = zoom ? 38 : 18, padB = zoom ? 62 : 28;
-    var pw = w - padL - padR, ph = h - padT - padB;
-    var maxY = 6;
-    function yOf(v) { return padT + ph - (v / maxY) * ph; }
-    var cls = zoom ? "" : "svg-tick";
-    var fs = zoom ? 18 : 13;
-    var s = [];
-    s.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="#FFFFFF"/>');
-    [0, 2, 4, 6].forEach(function (v) {
-      var y = yOf(v);
-      s.push('<line x1="' + padL + '" y1="' + y + '" x2="' + (w - padR) + '" y2="' + y + '" stroke="' + (v === 0 ? "#111827" : "#E2E8F0") + '" stroke-width="' + (v === 0 ? 1.8 : 1) + '"/>');
-      s.push(svgText(padL - 10, y + (zoom ? 6 : 4), v + "°C", { anchor: "end", size: fs, cls: cls }));
-    });
-    s.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + ph) + '" stroke="#111827" stroke-width="1.8"/>');
-
-    var centers = [padL + pw * 0.28, padL + pw * 0.72];
-    var bw = zoom ? 72 : 34;
-    DATA.yearly.forEach(function (row, idx) {
-      var cx = centers[idx];
-      var ux = cx - bw * 0.58, rx = cx + bw * 0.58;
-      s.push('<rect x="' + (ux - bw / 2) + '" y="' + yOf(row.uTemp) + '" width="' + bw + '" height="' + (yOf(0) - yOf(row.uTemp)) + '" fill="#FEF08A" stroke="#9A3412" stroke-width="2"/>');
-      s.push('<rect x="' + (rx - bw / 2) + '" y="' + yOf(row.rTemp) + '" width="' + bw + '" height="' + (yOf(0) - yOf(row.rTemp)) + '" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2"/>');
-      s.push(svgText(ux, yOf(row.uTemp) - (zoom ? 10 : 5), row.uTemp.toFixed(1) + "°", { anchor: "middle", size: fs, weight: 700, cls: cls, fill: "#9A3412" }));
-      s.push(svgText(rx, yOf(row.rTemp) - (zoom ? 10 : 5), row.rTemp.toFixed(1) + "°", { anchor: "middle", size: fs, weight: 700, cls: cls, fill: "#1D4ED8" }));
-      s.push(svgText(cx, padT + ph + (zoom ? 32 : 18), row.year + "년 3월", { anchor: "middle", size: fs, weight: 700, cls: cls }));
-      var tDiff = (row.uTemp - row.rTemp).toFixed(1);
-      var lDiff = (row.rMean - row.uMean).toFixed(1);
-      if (zoom && pair) {
-        s.push('<rect x="' + (cx - 120) + '" y="' + (padT - 8) + '" width="240" height="36" rx="4" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>');
-        s.push(svgText(cx, padT + 17, "기온 +" + tDiff + "°C ↔ 산란 " + lDiff + "일", { anchor: "middle", size: 18, weight: 700, fill: "#B91C1C" }));
-      } else if (!zoom) {
-        s.push(svgText(cx, padT + 6, "+" + tDiff + "°C", { anchor: "middle", size: 13, weight: 700, cls: cls, fill: "#B91C1C" }));
-      }
-    });
-    return '<svg class="' + (zoom ? "zoom-svg" : "mini-svg") + '" viewBox="0 0 ' + w + ' ' + h + '" aria-label="Fig 2d 3월 평균 최저기온">' + s.join("") + '</svg>';
-  }
-
-  D42.drawFig2a = drawFig2a;
-  D42.drawFig2b = drawFig2b;
-  D42.drawFig2c = drawFig2c;
-  D42.drawFig2d = drawFig2d;
-  D42._svgText = svgText;
-})(window);
-
-(function (W) {
-  "use strict";
-  var D42 = W.D42;
-  var DATA = D42.DATA;
-  var svgText = D42._svgText;
-
-  /* ===== Fig. 3a / 3b: Illuminance vs First Laying Date Scatter ===== */
-  function drawFig3Scatter(zoom, mode) {
-    // mode: "pooled" | "split" | "both"
-    var reg = D42.calcFig3();
-    var w = zoom ? 730 : 348, h = zoom ? 468 : 182;
-    var padL = zoom ? 86 : 44, padR = zoom ? 32 : 14, padT = zoom ? 34 : 16, padB = zoom ? 62 : 28;
-    var pw = w - padL - padR, ph = h - padT - padB;
-    var maxX = 25, minY = 0, maxY = 20;
-    function xOf(v) { return padL + (v / maxX) * pw; }
-    function yOf(v) { return padT + ph - ((v - minY) / (maxY - minY)) * ph; }
-    var cls = zoom ? "" : "svg-tick";
-    var fs = zoom ? 18 : 13;
-    var s = [];
-    s.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="#FFFFFF"/>');
-    // Y grid
-    [0, 5, 10, 15, 20].forEach(function (v) {
-      var y = yOf(v);
-      s.push('<line x1="' + padL + '" y1="' + y + '" x2="' + (w - padR) + '" y2="' + y + '" stroke="' + (v === 0 ? "#111827" : "#E2E8F0") + '" stroke-width="' + (v === 0 ? 1.8 : 1) + '"/>');
-      s.push(svgText(padL - 8, y + (zoom ? 6 : 4), v === 0 ? "3/31" : "4/" + v, { anchor: "end", size: fs, cls: cls }));
-    });
-    // X grid
-    [0, 5, 10, 15, 20, 25].forEach(function (v) {
-      var x = xOf(v);
-      s.push('<line x1="' + x + '" y1="' + padT + '" x2="' + x + '" y2="' + (padT + ph) + '" stroke="' + (v === 0 ? "#111827" : "#F1F5F9") + '" stroke-width="' + (v === 0 ? 1.8 : 1) + '"/>');
-      s.push(svgText(x, padT + ph + (zoom ? 28 : 16), v + (zoom ? " lx" : ""), { anchor: "middle", size: fs, cls: cls }));
-    });
-
-    // Empty middle gap highlight when split/both in zoom
-    if (zoom && (mode === "split" || mode === "both")) {
-      s.push('<rect x="' + xOf(3.8) + '" y="' + padT + '" width="' + (xOf(14.5) - xOf(3.8)) + '" height="' + ph + '" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="6 4"/>');
-      s.push(svgText((xOf(3.8) + xOf(14.5)) / 2, padT + 30, "관측 공백 구간", { anchor: "middle", size: 18, weight: 700, fill: "#4B5563" }));
-      s.push(svgText((xOf(3.8) + xOf(14.5)) / 2, padT + 56, "(3.4 ~ 14.9 lx)", { anchor: "middle", size: 18, fill: "#4B5563" }));
-    }
-
-    // Regression lines
-    if (mode === "pooled" || mode === "both") {
-      var y1 = reg.regAll.intercept + reg.regAll.slope * 1.0;
-      var y2 = reg.regAll.intercept + reg.regAll.slope * 23.2;
-      s.push('<line x1="' + xOf(1.0) + '" y1="' + yOf(y1) + '" x2="' + xOf(23.2) + '" y2="' + yOf(y2) + '" stroke="#B91C1C" stroke-width="' + (zoom ? 3 : 2) + '"' + (mode === "both" ? ' stroke-dasharray="8 5"' : "") + '/>');
-    }
-    if (mode === "split" || mode === "both") {
-      var rY1 = reg.regR.intercept + reg.regR.slope * 1.1;
-      var rY2 = reg.regR.intercept + reg.regR.slope * 3.5;
-      s.push('<line x1="' + xOf(1.1) + '" y1="' + yOf(rY1) + '" x2="' + xOf(3.5) + '" y2="' + yOf(rY2) + '" stroke="#1D4ED8" stroke-width="' + (zoom ? 3.5 : 2.2) + '"/>');
-      var uY1 = reg.regU.intercept + reg.regU.slope * 14.8;
-      var uY2 = reg.regU.intercept + reg.regU.slope * 23.0;
-      s.push('<line x1="' + xOf(14.8) + '" y1="' + yOf(uY1) + '" x2="' + xOf(23.0) + '" y2="' + yOf(uY2) + '" stroke="#9A3412" stroke-width="' + (zoom ? 3.5 : 2.2) + '"/>');
-    }
-
-    // Points
-    DATA.scatterR.forEach(function (pt) {
-      s.push('<circle cx="' + xOf(pt[0]).toFixed(1) + '" cy="' + yOf(pt[1]).toFixed(1) + '" r="' + (zoom ? 6.5 : 3.5) + '" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.2"/>');
-    });
-    DATA.urbanNests.forEach(function (n) {
-      s.push('<circle cx="' + xOf(n.lux).toFixed(1) + '" cy="' + yOf(n.day).toFixed(1) + '" r="' + (zoom ? 6.5 : 3.5) + '" fill="' + (n.id === "U-04" ? "#B91C1C" : "#9A3412") + '" stroke="#FFFFFF" stroke-width="1.2"/>');
-    });
-
-    // Callout badges
-    if (!zoom) {
-      if (mode === "pooled") {
-        s.push(svgText(w - 22, padT + 16, "전체 r = −0.67 (n=29)", { anchor: "end", size: 13, weight: 700, cls: cls, fill: "#B91C1C" }));
-      } else {
-        s.push(svgText(w - 20, padT + 16, "외곽 r=−0.08 · 도심 r=+0.16", { anchor: "end", size: 13, weight: 700, cls: cls, fill: "#1D4ED8" }));
-      }
-    } else {
-      if (mode === "pooled") {
-        s.push('<rect x="430" y="42" width="256" height="40" rx="4" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>');
-        s.push(svgText(558, 69, "전체 합산 r = −0.67 (n=29)", { anchor: "middle", size: 18, weight: 700, fill: "#B91C1C" }));
-      } else if (mode === "split") {
-        s.push('<rect x="406" y="42" width="280" height="68" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>');
-        s.push(svgText(546, 68, "외곽 내부 r = −0.08 (n=14)", { anchor: "middle", size: 18, weight: 700, fill: "#1D4ED8" }));
-        s.push(svgText(546, 98, "도심 내부 r = +0.16 (n=15)", { anchor: "middle", size: 18, weight: 700, fill: "#9A3412" }));
-      } else {
-        s.push('<rect x="406" y="42" width="280" height="94" rx="4" fill="#FFF7ED" stroke="#9A3412" stroke-width="1.5"/>');
-        s.push(svgText(546, 68, "전체 r = −0.67 (점선)", { anchor: "middle", size: 18, weight: 700, fill: "#B91C1C" }));
-        s.push(svgText(546, 96, "외곽 r = −0.08 · 도심 r = +0.16", { anchor: "middle", size: 18, weight: 700, fill: "#111827" }));
-        s.push(svgText(546, 124, "→ 두 집단 묶음 효과", { anchor: "middle", size: 18, weight: 700, fill: "#9A3412" }));
-      }
-    }
-    return '<svg class="' + (zoom ? "zoom-svg" : "mini-svg") + '" viewBox="0 0 ' + w + ' ' + h + '" aria-label="Fig 3 산점도">' + s.join("") + '</svg>';
-  }
-
-  /* ===== Fig. 3c: Light Source Bar + Error Bars (Key Scene) ===== */
-  function drawFig3c(zoom, opts) {
-    var o = opts || {};
-    var errMode = o.errMode || "se"; // "se" | "ci" | "sd"
-    var showDots = !!o.showDots;
-    var dropOutlier = !!o.dropOutlier;
-    var st = D42.calcFig3c(dropOutlier);
-    var w = zoom ? 730 : 348, h = zoom ? 468 : 182;
-    var padL = zoom ? 90 : 44, padR = zoom ? 34 : 16, padT = zoom ? 44 : 20, padB = zoom ? 64 : 28;
-    var pw = w - padL - padR, ph = h - padT - padB;
-    var maxY = 18;
-    function yOf(v) { return padT + ph - (v / maxY) * ph; }
-    var cls = zoom ? "" : "svg-tick";
-    var fs = zoom ? 18 : 13;
-    var s = [];
-    s.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="#FFFFFF"/>');
-
-    [0, 4, 8, 12, 16].forEach(function (v) {
-      var y = yOf(v);
-      s.push('<line x1="' + padL + '" y1="' + y + '" x2="' + (w - padR) + '" y2="' + y + '" stroke="' + (v === 0 ? "#111827" : "#E2E8F0") + '" stroke-width="' + (v === 0 ? 1.8 : 1) + '"/>');
-      s.push(svgText(padL - 10, y + (zoom ? 6 : 4), v === 0 ? "3/31" : "4/" + v, { anchor: "end", size: fs, cls: cls }));
-    });
-    s.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + ph) + '" stroke="#111827" stroke-width="1.8"/>');
-
-    var xL = padL + pw * (zoom ? 0.27 : 0.30), xN = padL + pw * (zoom ? 0.73 : 0.70);
-    var bw = zoom ? 128 : 64;
-    var eL = errMode === "ci" ? st.ledCiRaw : (errMode === "sd" ? st.ledSdRaw : st.ledSeRaw);
-    var eN = errMode === "ci" ? st.naCiRaw : (errMode === "sd" ? st.naSdRaw : st.naSeRaw);
-
-    // Overlap band in zoom when CI or SD overlaps
-    var hiL = st.ledMeanRaw + eL, loN = st.naMeanRaw - eN;
-    if (zoom && hiL > loN) {
-      s.push('<rect x="' + (padL + 4) + '" y="' + yOf(hiL) + '" width="' + (pw - 8) + '" height="' + (yOf(loN) - yOf(hiL)) + '" fill="#FEE2E2" stroke="#B91C1C" stroke-width="1.5" stroke-dasharray="6 4"/>');
-      var ovVal = (hiL - loN).toFixed(1);
-      var ovPillY = Math.max(padT + 28, yOf(hiL) - 18);
-      s.push('<rect x="' + (padL + pw / 2 - 84) + '" y="' + (ovPillY - 18) + '" width="168" height="32" rx="4" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>');
-      s.push(svgText(padL + pw / 2, ovPillY + 4, (errMode === "ci" ? "95% CI " : "구간 ") + ovVal + "일 겹침", { anchor: "middle", size: 18, weight: 700, fill: "#B91C1C" }));
-    }
-
-    // Bars
-    s.push('<rect x="' + (xL - bw / 2) + '" y="' + yOf(st.ledMeanRaw) + '" width="' + bw + '" height="' + (yOf(0) - yOf(st.ledMeanRaw)) + '" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2"/>');
-    s.push('<rect x="' + (xN - bw / 2) + '" y="' + yOf(st.naMeanRaw) + '" width="' + bw + '" height="' + (yOf(0) - yOf(st.naMeanRaw)) + '" fill="#FEF08A" stroke="#9A3412" stroke-width="2"/>');
-
-    // Error bars
-    function errBar(cx, m, err, col) {
-      var y1 = yOf(Math.min(maxY - 0.3, m + err)), y2 = yOf(Math.max(0.2, m - err)), cap = zoom ? 22 : 10;
-      s.push('<line x1="' + cx + '" y1="' + y1 + '" x2="' + cx + '" y2="' + y2 + '" stroke="' + col + '" stroke-width="3"/>');
-      s.push('<line x1="' + (cx - cap) + '" y1="' + y1 + '" x2="' + (cx + cap) + '" y2="' + y1 + '" stroke="' + col + '" stroke-width="3"/>');
-      s.push('<line x1="' + (cx - cap) + '" y1="' + y2 + '" x2="' + (cx + cap) + '" y2="' + y2 + '" stroke="' + col + '" stroke-width="3"/>');
-    }
-    errBar(xL, st.ledMeanRaw, eL, "#1D4ED8");
-    errBar(xN, st.naMeanRaw, eN, "#9A3412");
-
-    // Raw dots overlay
-    if (showDots) {
-      var ledIdx = 0, naIdx = 0;
-      DATA.urbanNests.forEach(function (n) {
-        if (dropOutlier && n.id === "U-04") { return; }
-        var isL = n.light === "LED";
-        var idx = isL ? ledIdx++ : naIdx++;
-        var cx = (isL ? xL : xN) + ((idx % 3) - 1) * (zoom ? 24 : 10);
-        var isOut = n.id === "U-04";
-        s.push('<circle cx="' + cx + '" cy="' + yOf(n.day) + '" r="' + (zoom ? (isOut ? 8 : 6) : 3) + '" fill="' + (isOut ? "#B91C1C" : (isL ? "#1D4ED8" : "#9A3412")) + '" stroke="#FFFFFF" stroke-width="1.5"/>');
-        if (zoom && isOut) {
-          s.push('<rect x="' + (cx + 12) + '" y="' + (yOf(n.day) - 15) + '" width="108" height="28" rx="3" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1"/>');
-          s.push(svgText(cx + 66, yOf(n.day) + 5, "U-04 (4/2)", { anchor: "middle", size: 18, weight: 700, fill: "#B91C1C" }));
-        }
-      });
-    }
-
-    // Top significance bracket (paper's "*" vs crossed out)
-    var brY = zoom ? padT + 6 : padT + 2;
-    var brDrop = zoom ? 12 : 7;
-    s.push('<path d="M ' + xL + ',' + (brY + brDrop) + ' L ' + xL + ',' + brY + ' L ' + xN + ',' + brY + ' L ' + xN + ',' + (brY + brDrop) + '" fill="none" stroke="#111827" stroke-width="1.8"/>');
-    if (errMode === "se" && !dropOutlier) {
-      s.push(svgText((xL + xN) / 2, brY - (zoom ? 8 : 4), zoom ? "논문 표기 * (근거 미흡)" : "논문 *", { anchor: "middle", size: fs, weight: 700, cls: cls, fill: "#B91C1C" }));
-    } else {
-      s.push(svgText((xL + xN) / 2, brY - (zoom ? 8 : 4), zoom ? "유의하지 않음 (t=" + st.t + " < " + st.tCrit + ")" : "n.s.", { anchor: "middle", size: fs, weight: 700, cls: cls, fill: "#B91C1C" }));
-    }
-
-    // Value labels on crisp side pills outside error bars
-    if (zoom) {
-      s.push('<rect x="' + (xL - bw / 2 - 76) + '" y="' + (yOf(st.ledMeanRaw) - 15) + '" width="68" height="30" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.2"/>');
-      s.push(svgText(xL - bw / 2 - 42, yOf(st.ledMeanRaw) + 6, "4/" + st.ledMean, { anchor: "middle", size: 18, weight: 700, fill: "#1D4ED8" }));
-      s.push('<rect x="' + (xN + bw / 2 + 8) + '" y="' + (yOf(st.naMeanRaw) - 15) + '" width="76" height="30" rx="4" fill="#FFF7ED" stroke="#9A3412" stroke-width="1.2"/>');
-      s.push(svgText(xN + bw / 2 + 46, yOf(st.naMeanRaw) + 6, "4/" + st.naMean, { anchor: "middle", size: 18, weight: 700, fill: "#9A3412" }));
-    } else {
-      s.push(svgText(xL, yOf(Math.min(maxY - 0.3, st.ledMeanRaw + eL)) - 6, "4/" + st.ledMean, { anchor: "middle", size: fs, weight: 700, cls: cls, fill: "#1D4ED8" }));
-      s.push(svgText(xN, yOf(Math.min(maxY - 0.3, st.naMeanRaw + eN)) - 6, "4/" + st.naMean, { anchor: "middle", size: fs, weight: 700, cls: cls, fill: "#9A3412" }));
-    }
-
-    s.push(svgText(xL, padT + ph + (zoom ? 34 : 18), zoom ? "백색 LED (n=" + st.nL + ")" : "LED (n=" + st.nL + ")", { anchor: "middle", size: fs, weight: 700, cls: cls }));
-    s.push(svgText(xN, padT + ph + (zoom ? 34 : 18), zoom ? "황색 나트륨 (n=" + st.nN + ")" : "나트륨 (n=" + st.nN + ")", { anchor: "middle", size: fs, weight: 700, cls: cls }));
-
-    return '<svg class="' + (zoom ? "zoom-svg" : "mini-svg") + '" viewBox="0 0 ' + w + ' ' + h + '" aria-label="Fig 3c 광원별 첫 산란일">' + s.join("") + '</svg>';
-  }
-
-  /* ===== Fig. 3d: Raw Individual Strip Plot (Outlier U-04) ===== */
-  function drawFig3d(zoom, opts) {
-    var o = opts || {};
-    var dropOutlier = !!o.dropOutlier;
-    var stAll = D42.calcFig3c(false);
-    var stDrop = D42.calcFig3c(true);
-    var st = dropOutlier ? stDrop : stAll;
-    var w = zoom ? 730 : 348, h = zoom ? 468 : 182;
-    var padL = zoom ? 132 : 58, padR = zoom ? 34 : 16, padT = zoom ? 36 : 16, padB = zoom ? 62 : 28;
-    var pw = w - padL - padR, ph = h - padT - padB;
-    var maxX = 16;
-    function xOf(v) { return padL + (v / maxX) * pw; }
-    var cls = zoom ? "" : "svg-tick";
-    var fs = zoom ? 18 : 13;
-    var s = [];
-    s.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="#FFFFFF"/>');
-
-    [0, 4, 8, 12, 16].forEach(function (v) {
-      var x = xOf(v);
-      s.push('<line x1="' + x + '" y1="' + padT + '" x2="' + x + '" y2="' + (padT + ph) + '" stroke="' + (v === 0 ? "#111827" : "#E2E8F0") + '" stroke-width="' + (v === 0 ? 1.8 : 1) + '"/>');
-      s.push(svgText(x, padT + ph + (zoom ? 28 : 16), v === 0 ? "3/31" : "4/" + v, { anchor: "middle", size: fs, cls: cls }));
-    });
-    s.push('<line x1="' + padL + '" y1="' + (padT + ph) + '" x2="' + (w - padR) + '" y2="' + (padT + ph) + '" stroke="#111827" stroke-width="1.8"/>');
-
-    var yL = padT + ph * 0.30, yN = padT + ph * 0.72;
-    s.push('<line x1="' + padL + '" y1="' + yL + '" x2="' + (w - padR) + '" y2="' + yL + '" stroke="#CBD5E1" stroke-dasharray="4 4"/>');
-    s.push('<line x1="' + padL + '" y1="' + yN + '" x2="' + (w - padR) + '" y2="' + yN + '" stroke="#CBD5E1" stroke-dasharray="4 4"/>');
-    s.push(svgText(padL - 10, yL + 6, zoom ? "LED (n=" + st.nL + ")" : "LED", { anchor: "end", size: fs, weight: 700, cls: cls, fill: "#1D4ED8" }));
-    s.push(svgText(padL - 10, yN + 6, zoom ? "나트륨 (n=" + st.nN + ")" : "나트륨", { anchor: "end", size: fs, weight: 700, cls: cls, fill: "#9A3412" }));
-
-    // Mean vertical markers
-    s.push('<line x1="' + xOf(st.ledMeanRaw) + '" y1="' + (yL - (zoom ? 36 : 16)) + '" x2="' + xOf(st.ledMeanRaw) + '" y2="' + (yL + (zoom ? 36 : 16)) + '" stroke="#1D4ED8" stroke-width="3"/>');
-    s.push('<line x1="' + xOf(st.naMeanRaw) + '" y1="' + (yN - (zoom ? 36 : 16)) + '" x2="' + xOf(st.naMeanRaw) + '" y2="' + (yN + (zoom ? 36 : 16)) + '" stroke="#9A3412" stroke-width="3"/>');
-
-    // Plot nests
-    var naTenCount = 0;
-    DATA.urbanNests.forEach(function (n) {
-      var isL = n.light === "LED";
-      var isOut = n.id === "U-04";
-      var cy = isL ? yL : yN;
-      if (!isL && n.day === 10) { cy += (naTenCount++ === 0 ? -1 : 1) * (zoom ? 14 : 6); }
-      if (isOut && dropOutlier) {
-        s.push('<circle cx="' + xOf(n.day) + '" cy="' + cy + '" r="' + (zoom ? 9 : 4.5) + '" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2" stroke-dasharray="3 2"/>');
-        if (zoom) {
-          s.push(svgText(xOf(n.day) + 4, cy + 34, "U-04 제외됨", { anchor: "start", size: 18, weight: 700, fill: "#4B5563" }));
+  function calcTotals(state) {
+    var left = 0;
+    var right = 0;
+    var activeLeft = [];
+    var activeRight = [];
+    var tray = [];
+    for (var i = 0; i < DATA.weights.length; i++) {
+      var w = DATA.weights[i];
+      var val = state.vals[w.id];
+      var m = calcWeight(w, val);
+      if (state.inPan[w.id]) {
+        if (w.side === "left") {
+          left += m;
+          activeLeft.push({ w: w, val: val, man: m });
+        } else {
+          right += m;
+          activeRight.push({ w: w, val: val, man: m });
         }
       } else {
-        s.push('<circle cx="' + xOf(n.day) + '" cy="' + cy + '" r="' + (zoom ? (isOut ? 10 : 7) : (isOut ? 5 : 3.5)) + '" fill="' + (isOut ? "#B91C1C" : (isL ? "#1D4ED8" : "#9A3412")) + '" stroke="#FFFFFF" stroke-width="1.5"/>');
-        if (isOut) {
-          s.push(svgText(xOf(n.day) + (zoom ? 4 : 2), cy - (zoom ? 18 : 10), zoom ? "극단값 U-04 (4/2)" : "U-04", { anchor: "start", size: fs, weight: 700, cls: cls, fill: "#B91C1C" }));
-        }
+        tray.push({ w: w, val: val, man: m });
       }
-    });
-
-    if (zoom) {
-      s.push(svgText(xOf(st.ledMeanRaw), yL - 44, "평균 4/" + st.ledMean, { anchor: "middle", size: 18, weight: 700, fill: "#1D4ED8" }));
-      s.push(svgText(xOf(st.naMeanRaw), yN - 44, "평균 4/" + st.naMean, { anchor: "middle", size: 18, weight: 700, fill: "#9A3412" }));
-      s.push('<rect x="438" y="28" width="252" height="40" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>');
-      s.push(svgText(564, 55, "평균 차이: " + st.diff + "일 (t=" + st.t + ")", { anchor: "middle", size: 18, weight: 700, fill: "#1D4ED8" }));
     }
-    return '<svg class="' + (zoom ? "zoom-svg" : "mini-svg") + '" viewBox="0 0 ' + w + ' ' + h + '" aria-label="Fig 3d 개별 둥지 분포">' + s.join("") + '</svg>';
+    var diff = left - right;
+    var rawAngle = -(diff / 150) * 12;
+    if (rawAngle < -12) { rawAngle = -12; }
+    if (rawAngle > 12) { rawAngle = 12; }
+    var angle = Math.round(rawAngle * 10) / 10;
+    if (angle === 0) { angle = 0; }
+    var status = "left";
+    if (left === 0 || right === 0) {
+      status = "empty";
+    } else if (diff === 0) {
+      status = "exact";
+    } else if (Math.abs(diff) <= 20) {
+      status = "near";
+    } else if (diff > 20) {
+      status = "left";
+    } else {
+      status = "right";
+    }
+    return {
+      left: left,
+      right: right,
+      diff: diff,
+      angle: angle,
+      status: status,
+      activeLeft: activeLeft,
+      activeRight: activeRight,
+      tray: tray
+    };
   }
 
-  /* ===== DOM Helpers & Audit Probes ===== */
-  function applyStamp(el, val, pop) {
-    if (!el) { return; }
-    el.textContent = D42.stampLabel(val);
-    el.classList.remove("st-support", "st-weak", "st-none", "st-pop");
-    var c = D42.stampClass(val);
-    if (c) { el.classList.add(c); }
-    if (pop && c && !(W.PH && PH.still && PH.still())) {
-      void el.offsetWidth;
-      el.classList.add("st-pop");
+  function makeDealSnapshot(state) {
+    var t = calcTotals(state);
+    var lItems = [];
+    var rItems = [];
+    for (var i = 0; i < t.activeLeft.length; i++) {
+      lItems.push(formatItemFull(t.activeLeft[i].w, t.activeLeft[i].val));
     }
+    for (var j = 0; j < t.activeRight.length; j++) {
+      rItems.push(formatItemFull(t.activeRight[j].w, t.activeRight[j].val));
+    }
+    return {
+      date: DATA.meta.meetDate,
+      left: t.left,
+      right: t.right,
+      diff: t.diff,
+      status: t.status,
+      leftItems: lItems,
+      rightItems: rItems
+    };
   }
 
-  function isKitNode(el) {
-    var cur = el;
-    while (cur && cur.nodeType === 1) {
-      var id = cur.id || "";
-      var cn = typeof cur.className === "string" ? cur.className : (cur.className && cur.className.baseVal) || "";
-      if (id.indexOf("ph-") === 0 || id.indexOf("ih") === 0 || cn.indexOf("ph-dock") >= 0 || cn.indexOf("ph-ring") >= 0 || cn.indexOf("ph-pick") >= 0) {
-        return true;
-      }
-      cur = cur.parentNode;
+  function buildShapeSpec(state) {
+    var t = calcTotals(state);
+    var statusTxt = t.diff === 0
+      ? "수평 맞춤 (차이 0만원)"
+      : (t.diff > 0 ? "과장님 쪽 +" + fmtNum(t.diff) + "만원" : "학교 부탁 +" + fmtNum(Math.abs(t.diff)) + "만원");
+    var maxRows = Math.max(t.activeLeft.length, t.activeRight.length, 1);
+    var rowHeights = [40];
+    var cells = [[
+      { s: "축제준비위원회 제공 항목", f: "Malgun Gothic", z: 16, b: 1, c: "#FFFDF8", fill: "#1F5B48", al: "l", va: "m", pad: [6, 10, 6, 12] },
+      { s: "환산(만원)", f: "Malgun Gothic", z: 16, b: 1, c: "#FFFDF8", fill: "#1F5B48", al: "r", va: "m", pad: [6, 12, 6, 8] },
+      { s: "버들집 치킨 협찬 항목", f: "Malgun Gothic", z: 16, b: 1, c: "#FFFDF8", fill: "#B54223", al: "l", va: "m", pad: [6, 10, 6, 12] },
+      { s: "환산(만원)", f: "Malgun Gothic", z: 16, b: 1, c: "#FFFDF8", fill: "#B54223", al: "r", va: "m", pad: [6, 12, 6, 8] }
+    ]];
+    for (var r = 0; r < maxRows; r++) {
+      rowHeights.push(40);
+      var lObj = t.activeLeft[r] || null;
+      var rObj = t.activeRight[r] || null;
+      var bg = (r % 2 === 0) ? "#FFFDF8" : "#F5EFE2";
+      cells.push([
+        { s: lObj ? (lObj.w.name + " " + (lObj.w.editable ? fmtNum(lObj.val) + lObj.w.unit : "1식")) : "-", f: "Malgun Gothic", z: 15, c: "#1F1B18", fill: bg, al: "l", va: "m", pad: [4, 10, 4, 12], bb: ["#BFB097", 1] },
+        { s: lObj ? fmtNum(lObj.man) + "만원" : "-", f: "Malgun Gothic", z: 15, b: 1, c: "#1F5B48", fill: bg, al: "r", va: "m", pad: [4, 12, 4, 8], bb: ["#BFB097", 1] },
+        { s: rObj ? (rObj.w.name + " " + (rObj.w.id === "c1" ? fmtNum(rObj.val) + "만원" : (rObj.w.editable ? fmtNum(rObj.val) + rObj.w.unit : "1식"))) : "-", f: "Malgun Gothic", z: 15, c: "#1F1B18", fill: bg, al: "l", va: "m", pad: [4, 10, 4, 12], bb: ["#BFB097", 1] },
+        { s: rObj ? fmtNum(rObj.man) + "만원" : "-", f: "Malgun Gothic", z: 15, b: 1, c: "#B54223", fill: bg, al: "r", va: "m", pad: [4, 12, 4, 8], bb: ["#BFB097", 1] }
+      ]);
     }
-    return false;
+    rowHeights.push(44);
+    cells.push([
+      { s: "축제 측 합계", f: "Malgun Gothic", z: 16, b: 1, c: "#1F1B18", fill: "#E7F2EC", al: "l", va: "m", pad: [6, 10, 6, 12], bt: ["#1F5B48", 2] },
+      { s: fmtNum(t.left) + "만원", f: "Malgun Gothic", z: 17, b: 1, c: "#1F5B48", fill: "#E7F2EC", al: "r", va: "m", pad: [6, 12, 6, 8], bt: ["#1F5B48", 2] },
+      { s: "협찬 측 합계", f: "Malgun Gothic", z: 16, b: 1, c: "#1F1B18", fill: "#FBECE6", al: "l", va: "m", pad: [6, 10, 6, 12], bt: ["#B54223", 2] },
+      { s: fmtNum(t.right) + "만원", f: "Malgun Gothic", z: 17, b: 1, c: "#B54223", fill: "#FBECE6", al: "r", va: "m", pad: [6, 12, 6, 8], bt: ["#B54223", 2] }
+    ]);
+
+    return {
+      w: 1280,
+      h: 720,
+      bg: "#FAF6EE",
+      name: "협찬조건합의서",
+      items: [
+        { t: "rect", x: 0, y: 0, w: 1280, h: 86, fill: "#1F5B48" },
+        { t: "text", x: 48, y: 20, w: 860, h: 46, s: "제42회 솔마루 대동제 협찬 조건 합의서", f: "Malgun Gothic", z: 26, b: 1, c: "#FFFDF8", al: "l", va: "m", wrap: false },
+        { t: "text", x: 960, y: 26, w: 272, h: 36, s: "합의일: 2027년 4월 15일", f: "Malgun Gothic", z: 16, c: "#E5D4B7", al: "r", va: "m", wrap: false },
+        { t: "rect", x: 48, y: 106, w: 1184, h: 52, fill: "#E5D4B7", line: "#2B241E", lw: 1.5, r: 4, s: "축제 제공 " + fmtNum(t.left) + "만원   ↔   버들집 치킨 협찬 " + fmtNum(t.right) + "만원   |   " + statusTxt, f: "Malgun Gothic", z: 18, b: 1, c: "#1F1B18", al: "c", va: "m" },
+        { t: "table", x: 48, y: 178, w: 1184, h: rowHeights.reduce(function (a, b) { return a + b; }, 0), cols: [442, 150, 442, 150], rows: rowHeights, cells: cells },
+        { t: "rect", x: 48, y: 556, w: 576, h: 96, fill: "#FFFDF8", line: "#BFB097", lw: 1.5, r: 4, s: "솔마루대학교 제42회 축제준비위원회\n대외협력팀장  강 도 윤   (서명)", f: "Malgun Gothic", z: 16, c: "#1F1B18", al: "l", va: "m", pad: 14 },
+        { t: "rect", x: 656, y: 556, w: 576, h: 96, fill: "#FFFDF8", line: "#BFB097", lw: 1.5, r: 4, s: "버들집 치킨 남부권역본부 마케팅팀\n과장  서 진 호   (서명)", f: "Malgun Gothic", z: 16, c: "#1F1B18", al: "l", va: "m", pad: 14 },
+        { t: "text", x: 48, y: 668, w: 1184, h: 34, s: "※ 본 합의서는 2027.04.15 현장 미팅에서 양측이 조정한 초안이며, 내부 품의 후 최종 날인합니다. (지어낸 예시)", f: "Malgun Gothic", z: 14, c: "#4E453D", al: "l", va: "m", wrap: false }
+      ]
+    };
   }
 
-  function isExemptSmall(el) {
-    var cur = el;
-    while (cur && cur.nodeType === 1) {
-      if (cur.classList && (cur.classList.contains("decor-meta") || cur.classList.contains("svg-tick") || cur.classList.contains("svg-mini"))) {
-        return true;
-      }
-      cur = cur.parentNode;
-    }
-    return false;
-  }
-
-  function isVisible(el) {
-    var cur = el;
-    while (cur && cur.nodeType === 1) {
-      var cs = W.getComputedStyle(cur);
-      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) { return false; }
-      cur = cur.parentNode;
-    }
-    var r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0;
-  }
-
-  function countSmallText() {
-    var all = document.body.querySelectorAll("*");
-    var bad = 0, i, el, hasText, ch, j;
-    for (i = 0; i < all.length; i++) {
-      el = all[i];
-      if (el.tagName === "SCRIPT" || el.tagName === "STYLE") { continue; }
-      if (isKitNode(el) || isExemptSmall(el) || !isVisible(el)) { continue; }
-      hasText = false;
-      for (j = 0; j < el.childNodes.length; j++) {
-        ch = el.childNodes[j];
-        if (ch.nodeType === 3 && ch.nodeValue.trim().length > 0) { hasText = true; break; }
-      }
-      if (!hasText) { continue; }
-      var sz = parseFloat(W.getComputedStyle(el).fontSize);
-      if (sz < 17.5) { bad++; }
-    }
-    return bad;
+  function tap(sel) {
+    var el = document.querySelector(sel);
+    if (!el) { return false; }
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return true;
   }
 
   function checkOverflow() {
+    return document.documentElement.scrollWidth <= 1280 && document.documentElement.scrollHeight <= 720;
+  }
+
+  function checkFonts() {
     var bad = 0;
-    if (document.documentElement.scrollWidth > 1280) { bad++; }
-    if (document.documentElement.scrollHeight > 720) { bad++; }
-    var boxes = document.querySelectorAll(".chk-box");
-    for (var i = 0; i < boxes.length; i++) {
-      var el = boxes[i];
-      if (!isVisible(el)) { continue; }
-      if (el.scrollHeight > el.clientHeight + 2) { bad++; }
-      if (el.scrollWidth > el.clientWidth + 2) { bad++; }
-      var r = el.getBoundingClientRect();
-      if (r.right > 1281 || r.bottom > 721 || r.left < -1 || r.top < -1) { bad++; }
+    var all = document.querySelectorAll(".stage *");
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      var tag = el.tagName ? el.tagName.toLowerCase() : "";
+      if (tag === "script" || tag === "style" || tag === "br" || tag === "hr") { continue; }
+      if (el.closest && el.closest("[data-deco-small]")) { continue; }
+      var hasText = false;
+      for (var c = 0; c < el.childNodes.length; c++) {
+        if (el.childNodes[c].nodeType === 3 && el.childNodes[c].nodeValue.replace(/\s+/g, "").length > 0) {
+          hasText = true;
+          break;
+        }
+      }
+      if (!hasText && tag !== "input") { continue; }
+      var cs = window.getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) { continue; }
+      var rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) { continue; }
+      if (parseFloat(cs.fontSize) < 17.9) { bad++; }
     }
     return bad;
   }
 
   function checkOverlap(pairs) {
-    var hits = 0, i;
-    for (i = 0; i < pairs.length; i++) {
+    var hits = 0;
+    for (var i = 0; i < pairs.length; i++) {
       var a = document.querySelector(pairs[i][0]);
       var b = document.querySelector(pairs[i][1]);
-      if (!a || !b || !isVisible(a) || !isVisible(b)) { continue; }
-      var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-      if (!(ra.right <= rb.left + 1 || rb.right <= ra.left + 1 || ra.bottom <= rb.top + 1 || rb.bottom <= ra.top + 1)) {
-        hits++;
-      }
+      if (!a || !b) { continue; }
+      var ra = a.getBoundingClientRect();
+      var rb = b.getBoundingClientRect();
+      if (ra.width === 0 || rb.width === 0) { continue; }
+      var ox = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+      var oy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (ox > 1 && oy > 1) { hits++; }
     }
     return hits;
   }
 
-  D42.drawFig3a = function (zoom, mode) { return drawFig3Scatter(zoom, mode || "pooled"); };
-  D42.drawFig3b = function (zoom, mode) { return drawFig3Scatter(zoom, mode || "split"); };
-  D42.drawFig3c = drawFig3c;
-  D42.drawFig3d = drawFig3d;
-  D42.applyStamp = applyStamp;
-  D42.countSmallText = countSmallText;
-  D42.checkOverflow = checkOverflow;
-  D42.checkOverlap = checkOverlap;
-})(window);
+  window.D30 = {
+    DATA: DATA,
+    shGet: shGet,
+    shSet: shSet,
+    shDel: shDel,
+    fmtNum: fmtNum,
+    getWeightById: getWeightById,
+    calcWeight: calcWeight,
+    defaultScaleState: defaultScaleState,
+    formatItemShort: formatItemShort,
+    formatItemFull: formatItemFull,
+    calcTotals: calcTotals,
+    makeDealSnapshot: makeDealSnapshot,
+    buildShapeSpec: buildShapeSpec,
+    tap: tap,
+    checkOverflow: checkOverflow,
+    checkFonts: checkFonts,
+    checkOverlap: checkOverlap
+  };
+})();
 
 </script>
 <script>
 PH.deck({ progress: false });
-PH.ring();
 
-var S = {
-  sel: "control",
-  memos: D42.getMemos(),
-  armed: ""
-};
-
-function buildUI() {
-  var methHost = document.getElementById("s6-meth-list");
-  var memoHost = document.getElementById("s6-memo-stack");
-  methHost.innerHTML = "";
-  memoHost.innerHTML = "";
-
-  D42.DATA.holes.forEach(function (h) {
-    var mb = document.createElement("button");
-    mb.type = "button";
-    mb.className = "meth-btn";
-    mb.id = "meth-" + h.id;
-    mb.innerHTML =
-      '<div class="meth-tag"><span>' + h.num + ' ' + h.title + '</span><span id="mstat-' + h.id + '">검토</span></div>' +
-      '<div class="meth-quote"><span class="hi-mark">“' + h.excerpt + '”</span></div>';
-    mb.addEventListener("click", function () { S.sel = h.id; S.armed = ""; render(); });
-    methHost.appendChild(mb);
-
-    var card = document.createElement("article");
-    card.className = "desk-card memo-card chk-box";
-    card.id = "memo-" + h.id;
-    card.innerHTML =
-      '<div class="mc-top">' +
-        '<span class="mc-title">' + h.num + ' ' + h.title + '</span>' +
-        '<button type="button" class="hole-tog" data-hole="' + h.id + '">차단 사유 채택</button>' +
-      '</div>' +
-      '<div class="mc-reason">' + h.reason + '</div>' +
-      '<div class="mc-input-row">' +
-        '<input type="text" class="hole-input" id="inp-' + h.id + '" maxlength="28" autocomplete="off" spellcheck="false" placeholder="세미나 메모 (28자)">' +
-        '<button type="button" class="preset-btn" data-preset-for="' + h.id + '" data-val="' + h.presets[0] + '">' + h.presets[0] + '</button>' +
-        '<button type="button" class="preset-btn" data-preset-for="' + h.id + '" data-val="' + h.presets[1] + '">' + h.presets[1] + '</button>' +
-      '</div>';
-
-    card.querySelector(".hole-tog").addEventListener("click", function () {
-      S.sel = h.id;
-      S.armed = "";
-      S.memos[h.id].on = !S.memos[h.id].on;
-      S.memos = D42.setMemos(S.memos);
-      render();
-    });
-
-    var inp = card.querySelector(".hole-input");
-    inp.value = S.memos[h.id].note || "";
-    function applyInput() {
-      var val = String(inp.value || "").trim().slice(0, 28);
-      S.memos[h.id].note = val;
-      S.memos = D42.setMemos(S.memos);
-      render();
-    }
-    inp.addEventListener("input", function (e) { if (!e.isComposing) { applyInput(); } });
-    inp.addEventListener("compositionend", function () { applyInput(); });
-    inp.addEventListener("focus", function () { S.sel = h.id; render(); });
-
-    card.querySelectorAll(".preset-btn").forEach(function (pb) {
-      pb.addEventListener("click", function () {
-        var v = pb.dataset.val;
-        inp.value = v;
-        S.memos[h.id].note = v;
-        S.memos = D42.setMemos(S.memos);
-        S.sel = h.id;
-        S.armed = "";
-        render();
-      });
-    });
-
-    memoHost.appendChild(card);
-  });
+var leftWeights = D30.DATA.weights.filter(function (w) { return w.side === "left"; });
+var keptSel = PH.kept("sel", "f1");
+var validSel = false;
+for (var vi = 0; vi < leftWeights.length; vi++) {
+  if (leftWeights[vi].id === keptSel) { validSel = true; break; }
 }
+var S = { sel: validSel ? keptSel : "f1" };
 
-function syncInputsFromState() {
-  D42.DATA.holes.forEach(function (h) {
-    var inp = document.getElementById("inp-" + h.id);
-    if (inp) { inp.value = S.memos[h.id].note || ""; }
-  });
-}
-
-function countNotes() {
-  var n = 0;
-  ["control", "years", "temp"].forEach(function (k) {
-    if (S.memos[k] && S.memos[k].note.trim().length > 0) { n++; }
-  });
-  return n;
-}
-
-function disarm() {
-  if (S.armed) { S.armed = ""; render(); }
+function buildCards() {
+  var grid = document.getElementById("offer-grid");
+  grid.innerHTML = "";
+  for (var i = 0; i < leftWeights.length; i++) {
+    var w = leftWeights[i];
+    var man = D30.calcWeight(w, w.initVal);
+    var qty = w.editable ? (D30.fmtNum(w.initVal) + w.unit + " 기준") : "치킨 업종 단독 배정";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "wc-" + w.id;
+    btn.className = "wcard";
+    btn.setAttribute("data-id", w.id);
+    btn.innerHTML =
+      '<div class="wcard-top"><span class="wcard-name">' + w.name + '</span><span class="eyelet" aria-hidden="true"></span></div>' +
+      '<div class="wcard-qty num">' + qty + '</div>' +
+      '<div class="wcard-bot"><span class="wcard-val num">' + D30.fmtNum(man) + '만원</span><span class="wcard-share num">비중 ' + w.share + '</span></div>';
+    grid.appendChild(btn);
+  }
 }
 
 function render() {
-  D42.DATA.holes.forEach(function (h) {
-    var st = S.memos[h.id];
-    var mb = document.getElementById("meth-" + h.id);
-    var mc = document.getElementById("memo-" + h.id);
-    var tg = mc.querySelector(".hole-tog");
-    var ms = document.getElementById("mstat-" + h.id);
-    mb.classList.toggle("is-sel", S.sel === h.id);
-    mc.classList.toggle("is-sel", S.sel === h.id);
-    mc.classList.toggle("is-on", !!st.on);
-    tg.classList.toggle("is-on", !!st.on);
-    tg.textContent = st.on ? "차단 사유 채택됨" : "차단 사유 채택";
-    ms.textContent = st.on ? "채택됨" : "검토";
-  });
-  document.getElementById("s6-cnt").textContent = String(D42.countHolesOn(S.memos));
-  document.getElementById("s6-note-cnt").textContent = "메모 " + countNotes() + "건";
-  var rb = document.getElementById("btn-reset-s6");
-  rb.classList.toggle("is-danger", S.armed === "reset");
-  rb.textContent = S.armed === "reset" ? "다시 누르면 초기화" : "초기화";
+  var idx = 0;
+  for (var i = 0; i < leftWeights.length; i++) {
+    var w = leftWeights[i];
+    var btn = document.getElementById("wc-" + w.id);
+    if (btn) { btn.classList.toggle("is-on", w.id === S.sel); }
+    if (w.id === S.sel) { idx = i; }
+  }
+  var cur = leftWeights[idx];
+  var man = D30.calcWeight(cur, cur.initVal);
+  document.getElementById("calc-idx").textContent = (idx + 1) + " / " + leftWeights.length;
+  document.getElementById("calc-name").textContent = cur.name;
+  document.getElementById("calc-val").textContent = D30.fmtNum(man) + "만원";
+  document.getElementById("calc-formula").textContent = cur.formula;
+
+  var ul = document.getElementById("calc-basis");
+  ul.innerHTML = "";
+  var nums = ["①", "②", "③"];
+  for (var k = 0; k < cur.basis.length; k++) {
+    var li = document.createElement("li");
+    li.innerHTML = '<span class="bno">' + nums[k] + '</span>' + cur.basis[k];
+    ul.appendChild(li);
+  }
+  document.getElementById("calc-range").textContent = cur.rangeText;
 }
 
-document.getElementById("btn-reset-s6").addEventListener("click", function () {
-  if (S.armed === "reset") {
-    S.armed = "";
-    S.memos = D42.setMemos({
-      control: { on: false, note: "" },
-      years: { on: false, note: "" },
-      temp: { on: false, note: "" }
-    });
-    syncInputsFromState();
-    render();
-  } else {
-    S.armed = "reset";
-    render();
-    if (!PH.still()) { PH.wait(4000, disarm); }
-  }
+document.getElementById("offer-grid").addEventListener("click", function (e) {
+  var btn = e.target.closest && e.target.closest(".wcard");
+  if (!btn) { return; }
+  S.sel = btn.getAttribute("data-id");
+  PH.keep("sel", S.sel);
+  render();
 });
 
-D42._onSync = function (wasReset) {
-  S.memos = D42.getMemos();
-  if (wasReset) { syncInputsFromState(); }
+D30.probe = function () {
+  var cur = D30.getWeightById(S.sel) || leftWeights[0];
+  var sum = 0;
+  for (var i = 0; i < leftWeights.length; i++) { sum += D30.calcWeight(leftWeights[i], leftWeights[i].initVal); }
+  return "sel=" + cur.id + ";val=" + D30.calcWeight(cur, cur.initVal) + ";sum=" + sum + ";cnt=" + leftWeights.length;
+};
+
+D30.zero = function () {
+  S.sel = "f1";
+  PH.keep("sel", null);
   render();
 };
 
-D42.probe = function () {
-  return "sel=" + S.sel + ";on=" + D42.countHolesOn(S.memos) + ";notes=" + countNotes();
-};
-
-PH.onShow(function () {
-  S.memos = D42.getMemos();
-  S.armed = "";
-  syncInputsFromState();
-  render();
-});
-PH.onHide(function () { S.armed = ""; });
-
-buildUI();
+buildCards();
 render();
+PH.onShow(render);
 </script>
-<div data-check style="position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#fff;font:15px/1.3 Pretendard;padding:3px 8px;max-width:1264px"></div><script>(()=>{const want=[["div.slide-wrap",0,0,1280,720,1,""],["header.slide-hd",40,20,1200,68,1,""],["div.slide-meta-row",40,20,1200,24,1,""],["span.meta-eyebrow",40,21.2,303.16,21.59,1,"저널 클럽 · 연구 방법론 비평 (여백 메모)"],["span.meta-step",1201.66,21.2,38.34,21.59,1,"6 / 7"],["h1.slide-title",40,48,1200,33.8,1,"지점 1 대 1, 관측 2년, 기온 미통제가 결론을 흔듭니다"],["main.slide-body",40,98,1200,582,1,""],["div.s6-grid",40,98,1200,582,1,""],["section.paper meth-sheet chk-box",40,98,452,582,1,""],["div.meth-hd",57,113,418,36.09,1,"METHODS · 연구 방법 발췌 (pp. 216–217)"],["div#s6-meth-list.meth-list",57,161,418,504,1,""],["button#meth-control.meth-btn is-sel",57,161,418,160,1,""],["div.meth-tag",75,174,385,22.5,1,""],["span.",75,174,211.44,22.5,1,"① 대조 지점 1곳 (가성반복)"],["span#mstat-control.",426.88,174,33.13,22.5,1,"검토"],["div.meth-quote",75,254.75,385,53.25,1,""],["span.hi-mark",75,253.75,384.81,54.63,1,"“도심 가로등 1구역(18둥지)과 외곽 수목원 1구역(18둥지)을 선정하"],["button#meth-years.meth-btn",57,333,418,160,1,""],["div.meth-tag",75,346,385,22.5,1,""],["span.",75,346,164.7,22.5,1,"② 관측 기간 2년 한계"],["span#mstat-years.",426.88,346,33.13,22.5,1,"검토"],["div.meth-quote",75,426.75,385,53.25,1,""],["span.hi-mark",75,425.75,346.56,54.63,1,"“번식 자료는 2023년과 2024년 두 번식기에 걸쳐 수집하였다.”"],["button#meth-temp.meth-btn",57,505,418,160,1,""],["div.meth-tag",75,518,385,22.5,1,""],["span.",75,518,165.61,22.5,1,"③ 기온 공변량 미통제"],["span#mstat-temp.",426.88,518,33.13,22.5,1,"검토"],["div.meth-quote",75,598.75,385,53.25,1,""],["span.hi-mark",75,597.75,370.64,54.63,1,"“야간 조도와 산란일의 관계를 단순 선형회귀와 t-검정으로 분석하였다.”"],["section.memo-col chk-box",516,98,724,582,1,""],["div#s6-memo-stack.memo-stack",516,98,724,528,1,""],["article#memo-control.desk-card memo-card chk-box is-sel",516,98,724,168,1,""],["div.mc-top",535,111,690,36,1,""],["span.mc-title",535,114.5,234.92,29,1,"① 대조 지점 1곳 (가성반복)"],["button.hole-tog",1085.55,111,139.45,36,1,"차단 사유 채택"],["div.mc-reason",535,168.59,690,24.83,1,"둥지 36개를 독립 표본처럼 넣었으나 처리(조명) 단위 표본은 지점 1 "],["div.mc-input-row",535,215,690,38,1,""],["input#inp-control.hole-input",535,215,252.89,38,1,""],["button.preset-btn",795.89,215,239.98,38,1,"최소 3개 이상 독립 지점 필요"],["button.preset-btn",1043.88,215,181.13,38,1,"둥지 비독립성 미반영"],["article#memo-years.desk-card memo-card chk-box",516,278,724,168,1,""],["div.mc-top",535,291,690,36,1,""],["span.mc-title",535,294.5,183,29,1,"② 관측 기간 2년 한계"],["button.hole-tog",1085.55,291,139.45,36,1,"차단 사유 채택"],["div.mc-reason",535,348.59,690,24.83,1,"2년 사이 차이가 6.4일에서 2.8일로 반감해 연도 간 기상 변동을 거"],["div.mc-input-row",535,395,690,38,1,""],["input#inp-years.hole-input",535,395,292.3,38,1,""],["button.preset-btn",835.3,395,169.61,38,1,"장기 추세 판단 불가"],["button.preset-btn",1012.91,395,212.09,38,1,"2024년 효과 약화 미설명"],["article#memo-temp.desk-card memo-card chk-box",516,458,724,168,1,""],["div.mc-top",535,471,690,36,1,""],["span.mc-title",535,474.5,184,29,1,"③ 기온 공변량 미통제"],["button.hole-tog",1085.55,471,139.45,36,1,"차단 사유 채택"],["div.mc-reason",535,528.59,690,24.83,1,"도심 3월 최저기온이 1.4~2.1°C 높았으나 도시 열섬(기온)을 모형"],["div.mc-input-row",535,575,690,38,1,""],["input#inp-temp.hole-input",535,575,261.88,38,1,""],["button.preset-btn",804.88,575,207.77,38,1,"열섬 기온 교란 분리 불가"],["button.preset-btn",1020.64,575,204.36,38,1,"조명-기온 다중회귀 필요"],["div.desk-card s6-foot-bar tnum",516,636,724,44,1,""],["span.",531,644.95,360.17,26.09,1,""],["b#s6-cnt.",683.64,646.95,10.63,22,1,"0"],["div.s6-foot-r",1076.59,642,150.41,32,1,""],["span#s6-note-cnt.",1076.59,644.95,64.72,26.09,1,"메모 0건"],["button#btn-reset-s6.s6-reset-btn",1151.31,642,75.69,32,1,"초기화"],["footer.slide-ft",40,690,1050,22,1,""],["span.decor-meta",40,692.59,296.8,16.8,1,"지어낸 논문 예시 · 방법 절 발췌와 세미나 여백 메모"],["span.decor-meta",770.23,692.59,319.77,16.8,1,"직접 입력하거나 오른쪽 선택지를 눌러 메모를 남깁니다"],["div.ph-dock ph-noedit",1021,679,195,34,0,""],["span.",1027,679,30,34,0,""],["svg.",1034,688,16,16,0,""],["span.ph-dock-n",1057,679,54,34,0,"5 / 1"],["span.",1111,679,30,34,0,""],["svg.",1118,688,16,16,0,""],["i.",1145,680,1,16,0,""],["span.",1150,679,30,34,0,""],["svg.",1157,688,16,16,0,""],["span.",1180,679,30,34,0,""],["svg.",1187,688,16,16,0,""],["span.",0,0,0,0,0,"지우기"],["div.ph-ring",-115,-115,30,30,1,""]],box=document.querySelector("[data-check]");const rects=()=>{return JSON.stringify([...document.body.querySelectorAll("*")].filter(e => !e.closest("[data-pphtml-spot],[data-pphtml-backdrop],[data-ph-tools],script,style,noscript,template") && !(e.ownerSVGElement)).map(e => {
+<div data-check style="position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#fff;font:15px/1.3 Pretendard;padding:3px 8px;max-width:1264px"></div><script>(()=>{const want=[["div.stage",0,0,1280,720,1,""],["header.hdr",36,16,1208,66.72,1,""],["div.",36,16,854.8,66.72,1,""],["span.eyebrow",36,17,223.78,27,1,"3 / 6 · 축제 쪽 접시 (추 여섯 개)"],["h1.page-title",36,48,854.8,34.72,1,"과장님이 얻으시는 여섯 가지 추는 셈법을 공개해 600만원으로 쟀습니다"],["main.grid-s3",36,94.72,1208,594,1,""],["section.offer-col",36,94.72,696,594,1,""],["div#offer-grid.",36,94.72,696,520,1,""],["button#wc-f1.wcard is-on",36,92.72,341,164,1,""],["div.wcard-top",66,110.72,291,24,1,""],["span.wcard-name",66,110.72,79.2,24,1,"쿠폰 배포"],["span.eyelet",341,114.72,16,16,1,""],["div.wcard-qty num",66,153.72,291,22,1,"5,000장 기준"],["div.wcard-bot",66,194.72,291,46,1,""],["span.wcard-val num",66,203.72,93.22,37,1,"150만원"],["span.wcard-share num",263.77,215.72,93.23,22,1,"비중 25.0%"],["button#wc-f2.wcard",391,94.72,341,164,1,""],["div.wcard-top",421,112.72,291,24,1,""],["span.wcard-name",421,112.72,79.2,24,1,"업종 독점"],["span.eyelet",696,116.72,16,16,1,""],["div.wcard-qty num",421,155.72,291,22,1,"치킨 업종 단독 배정"],["div.wcard-bot",421,196.72,291,46,1,""],["span.wcard-val num",421,205.72,93.22,37,1,"120만원"],["span.wcard-share num",618.77,217.72,93.23,22,1,"비중 20.0%"],["button#wc-f3.wcard",36,272.72,341,164,1,""],["div.wcard-top",66,290.72,291,24,1,""],["span.wcard-name",66,290.72,121.61,24,1,"시식 부스 자리"],["span.eyelet",341,294.72,16,16,1,""],["div.wcard-qty num",66,333.72,291,22,1,"3일 기준"],["div.wcard-bot",66,374.72,291,46,1,""],["span.wcard-val num",66,383.72,93.22,37,1,"150만원"],["span.wcard-share num",263.77,395.72,93.23,22,1,"비중 25.0%"],["button#wc-f4.wcard",391,272.72,341,164,1,""],["div.wcard-top",421,290.72,291,24,1,""],["span.wcard-name",421,290.72,140.92,24,1,"주무대 로고·멘트"],["span.eyelet",696,294.72,16,16,1,""],["div.wcard-qty num",421,333.72,291,22,1,"6회 기준"],["div.wcard-bot",421,374.72,291,46,1,""],["span.wcard-val num",421,383.72,81.16,37,1,"90만원"],["span.wcard-share num",618.77,395.72,93.23,22,1,"비중 15.0%"],["button#wc-f5.wcard",36,450.72,341,164,1,""],["div.wcard-top",66,468.72,291,24,1,""],["span.wcard-name",66,468.72,161.55,24,1,"총학생회 SNS 카드"],["span.eyelet",341,472.72,16,16,1,""],["div.wcard-qty num",66,511.72,291,22,1,"4편 기준"],["div.wcard-bot",66,552.72,291,46,1,""],["span.wcard-val num",66,561.72,81.11,37,1,"60만원"],["span.wcard-share num",263.77,573.72,93.23,22,1,"비중 10.0%"],["button#wc-f6.wcard",391,450.72,341,164,1,""],["div.wcard-top",421,468.72,291,24,1,""],["span.wcard-name",421,468.72,140,24,1,"야식 퀴즈 이벤트"],["span.eyelet",696,472.72,16,16,1,""],["div.wcard-qty num",421,511.72,291,22,1,"1회 기준"],["div.wcard-bot",421,552.72,291,46,1,""],["span.wcard-val num",421,561.72,81.08,37,1,"30만원"],["span.wcard-share num",629.39,573.72,82.61,22,1,"비중 5.0%"],["div.kraft-card sum-bar",36,624.72,696,64,1,""],["div.sum-bar-left",60,635.72,256.27,42,1,""],["span.sum-bar-lbl",60,647.72,138.33,28.5,1,"여섯 가지 추 합계"],["span.sum-bar-val num",212.33,635.72,103.94,42,1,"600만원"],["span.sum-bar-hint",422.88,643.22,285.13,27,1,"추를 누르면 오른쪽에 셈법이 열립니다"],["aside#calc-card.paper-card",756,94.72,488,594,1,""],["div.tape",933.85,86.6,128.29,20.23,1,""],["div.",786,122.72,428,189.97,1,""],["div.calc-head",786,122.72,428,31,1,""],["span.tag-fest",786,122.72,91.28,31,1,"셈법 공개"],["span#calc-idx.num",1175.66,124.72,38.34,27,1,"1 / 6"],["div.calc-title-row",786,163.72,428,62,1,""],["span#calc-name.",786,170.72,108.53,39,1,"쿠폰 배포"],["span#calc-val.num",1099.27,163.72,114.73,48,1,"150만원"],["div#calc-formula.num",786,239.72,428,58.97,1,"5,000장 × 장당 300원 = 150만원"],["ul#calc-basis.",786,312.69,428,312.03,1,""],["li.",786,312.69,428,27.36,1,""],["span.bno",786,313.69,18,27.36,1,"①"],["li.",786,354.05,428,54.72,1,""],["span.bno",786,355.05,18,27.36,1,"②"],["li.",786,422.77,428,54.72,1,""],["span.bno",786,423.77,18,27.36,1,"③"],["div#calc-range.calc-foot",786,624.72,428,40,1,"5장 저울 조정 폭: 1,000~12,000장 (1,000장 단위)"],["div.ph-dock ph-noedit",1021,679,195,34,0,""],["span.",1027,679,30,34,0,""],["svg.",1034,688,16,16,0,""],["span.ph-dock-n",1057,679,54,34,0,"5 / 1"],["span.",1111,679,30,34,0,""],["svg.",1118,688,16,16,0,""],["i.",1145,680,1,16,0,""],["span.",1150,679,30,34,0,""],["svg.",1157,688,16,16,0,""],["span.",1180,679,30,34,0,""],["svg.",1187,688,16,16,0,""],["span.",0,0,0,0,0,"지우기"]],box=document.querySelector("[data-check]");const rects=()=>{return JSON.stringify([...document.body.querySelectorAll("*")].filter(e => !e.closest("[data-pphtml-spot],[data-pphtml-backdrop],[data-ph-tools],script,style,noscript,template") && !(e.ownerSVGElement)).map(e => {
   const r = e.getBoundingClientRect(), s = getComputedStyle(e); return [e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + "." + (e.getAttribute("class") || ""), r.left, r.top, r.width, r.height, s.visibility === "hidden" || s.opacity === "0" || s.display === "none" ? 0 : 1, (e.childElementCount ? "" : e.textContent.trim().slice(0, 40))].map(v => typeof v === "number" ? +v.toFixed(2) : v) }))
 };
 const show=()=>{const now=JSON.parse(rects()).filter(x=>x[0]!=="div."||!/^[^ ]+: |^same/.test(x[6]));let i=0;const bad=[];let n=0;for(const x of want){const j=now.findIndex((y,k)=>k>=i&&k<i+12&&y[0]===x[0]);if(j<0)continue;i=j+1;const y=now[j];if(!x[5]||!y[5]||x[0].startsWith("col")||!(x[3]&&x[4])||x[1]>1280||x[2]>720)continue;n++;const d=Math.max(...[1,2,3,4].map(k=>Math.abs(x[k]-y[k])));bad.push([d,x[0],x.slice(1,5),y.slice(1,5)])}

@@ -4,10 +4,9 @@
 
 
 
-
 </style>
 
-<title>가림막을 벗기면 회의실의 표와 자동 점수가 한 화면에서 맞대어집니다</title>
+<title>올해의 달력 — 약정 채우기</title>
 <style>
 /* ppt-html design kit - theme "cobalt": clean white and blue, sans headlines (business reports) - the default.
    Link ONE theme file before kit.css. To match a company style, copy this file and change the values
@@ -303,26 +302,56 @@ html.ph-free .ph-dock, html.ph-free .ph-progress, html.ph-free .ph-shade, html.p
 
 </style>
 <style>
-/* Deck 080 — Museum Exhibition Catalogue & White-Cube Gallery Styles
-   Palette: Cool Gallery Plaster (#F2F2EF) + Obsidian Charcoal (#151618) + Curatorial Red Sticker (#B83227)
-   Model Reveal Accents: A Cobalt (#1F4E79) / B Crimson (#A63429) / C Bronze (#7A5210) */
+/* 덱 089 공통 스타일 — 모퉁이 공부방 (D34 종이 공작·콜라주)
+   1280x720 고정 한 화면 · 모든 청중용 글자 18px 이상 · 4K 경량(흐림/혼합모드 없음) */
 
 :root {
-  --g-wall: #F2F2EF;
-  --g-mat: #FFFFFF;
-  --g-stone: #E5E6E1;
-  --g-obsidian: #151618;
-  --g-ink2: #4A4D52;
-  --g-rule: #C5C7C1;
-  --g-on-dark: #F5F5F2;
-  --g-on-dark2: #C8CBD0;
-  --g-dot: #B83227;
-  --g-model-a: #1F4E79;
-  --g-model-b: #A63429;
-  --g-model-c: #7A5210;
-  --g-sla-fill: #E4EDF5;
-  --g-serif: "Noto Serif KR", "Malgun Gothic", serif;
-  --g-sans: "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --mc-paper: #F6F0E4;
+  --mc-paper-deep: #EBE2D0;
+  --mc-card: #FFFDF8;
+  --mc-kraft: #DFD3BE;
+
+  --mc-ink: #26211C;
+  --mc-ink-sub: #554A3E;
+  --mc-ink-mute: #6B5F52;
+
+  --mc-line: #C8B9A2;
+  --mc-line-strong: #8E7D68;
+
+  --mc-coral: #B8381E;
+  --mc-coral-ink: #9E2B14;
+  --mc-coral-soft: #FCEAE4;
+
+  --mc-amber: #F4C44E;
+  --mc-amber-soft: #FBF0CF;
+
+  --mc-sage-soft: #E3ECDF;
+  --mc-sage-line: #95B89E;
+  --mc-sage-ink: #255336;
+
+  --mc-m9: #D96B38;
+  --mc-m9-ink: #923A12;
+  --mc-m9-soft: #FAE6D9;
+
+  --mc-m10: #D99B26;
+  --mc-m10-ink: #754E04;
+  --mc-m10-soft: #FBF1D4;
+
+  --mc-m11: #346E4B;
+  --mc-m11-ink: #245437;
+  --mc-m11-soft: #E1EFE6;
+
+  --mc-m12: #2F557F;
+  --mc-m12-ink: #244468;
+  --mc-m12-soft: #E1EAF4;
+
+  --mc-night: #36312C;
+  --mc-night-bar: #5A5248;
+
+  --mc-serif: "Noto Serif KR", "Malgun Gothic", serif;
+  --mc-sans: "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --mc-shadow: 3px 4px 0 rgba(38, 33, 28, 0.14);
+  --mc-shadow-sm: 2px 3px 0 rgba(38, 33, 28, 0.12);
 }
 
 html, body {
@@ -331,15 +360,35 @@ html, body {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: var(--g-wall);
-  color: var(--g-obsidian);
-  font-family: var(--g-sans);
+  background-color: var(--mc-paper);
+  background-image:
+    radial-gradient(rgba(181, 164, 140, 0.34) 1px, transparent 1px),
+    radial-gradient(rgba(200, 185, 162, 0.28) 1px, transparent 1px);
+  background-size: 32px 32px, 48px 48px;
+  background-position: 0 0, 16px 20px;
+  color: var(--mc-ink);
+  font-family: var(--mc-sans);
   font-size: 18px;
-  font-weight: 400;
-  line-height: 1.5;
+  line-height: 1.4;
   word-break: keep-all;
-  overflow-wrap: break-word;
-  -webkit-font-smoothing: antialiased;
+}
+
+button, input {
+  font-family: var(--mc-sans);
+  font-size: 18px;
+  color: var(--mc-ink);
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+button:focus-visible, input:focus-visible {
+  outline: 3px solid var(--mc-coral);
+  outline-offset: 2px;
 }
 
 table {
@@ -348,805 +397,760 @@ table {
   border-collapse: collapse;
 }
 
-button {
-  font-family: var(--g-sans);
-  font-size: 18px;
-  font-weight: 500;
-  color: var(--g-obsidian);
-  background: var(--g-mat);
-  border: 1.5px solid var(--g-obsidian);
-  border-radius: 2px;
-  cursor: pointer;
-  padding: 6px 14px;
-  line-height: 1.25;
-  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
-}
-
-button:hover:not(:disabled) {
-  background: var(--g-stone);
-}
-
-button:disabled {
-  background: var(--g-stone);
-  border-color: var(--g-rule);
-  color: var(--g-ink2);
-  cursor: default;
-}
-
-button:focus-visible,
-input:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--g-dot);
-  outline-offset: 2px;
-}
-
-.tnum {
+.mc-num {
   font-variant-numeric: tabular-nums;
 }
 
-/* Explicitly cataloged decorative code label (14px, only allowed <18px text) */
-.deco-code {
-  font-family: var(--g-sans);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  line-height: 1.2;
-}
-
-/* Common Exhibition Page Frame (Slides 2-12) */
-.exh-page {
-  position: relative;
+/* ---------- 공통 상단 헤더 (y: 0..64) ---------- */
+.mc-head {
+  position: absolute;
+  left: 0;
+  top: 0;
   width: 1280px;
-  height: 720px;
-  padding: 18px 40px 16px 40px;
+  height: 64px;
+  padding: 0 48px;
   display: flex;
-  flex-direction: column;
-  background: var(--g-wall);
-}
-
-.exh-head {
-  display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  height: 58px;
-  padding-bottom: 10px;
-  border-bottom: 2px solid var(--g-obsidian);
-  flex-shrink: 0;
+  border-bottom: 1.5px solid var(--mc-line);
+  background: rgba(246, 240, 228, 0.94);
+  z-index: 20;
 }
 
-.exh-head-left {
+.mc-brand {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.exh-head .deco-code {
-  color: var(--g-ink2);
-}
-
-.exh-title {
-  margin: 0;
-  font-family: var(--g-serif);
-  font-size: 26px;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  color: var(--g-obsidian);
+  color: var(--mc-ink-sub);
   white-space: nowrap;
 }
 
-.exh-nav {
+.mc-brand-icon {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+
+.mc-nav {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-shrink: 0;
 }
 
-.nav-pill {
+.mc-nav-btn {
   height: 36px;
-  padding: 0 12px;
-  font-size: 18px;
-  font-weight: 500;
-  border: 1.5px solid var(--g-obsidian);
-  background: var(--g-mat);
-  color: var(--g-obsidian);
-}
-
-.nav-pill.is-cur {
-  background: var(--g-obsidian);
-  color: var(--g-on-dark);
-  font-weight: 700;
-}
-
-.nav-pill.is-accent {
-  background: var(--g-dot);
-  border-color: var(--g-dot);
-  color: var(--g-mat);
-  font-weight: 700;
-}
-
-.nav-pill.is-accent:hover:not(:disabled) {
-  background: #9B281E;
-  border-color: #9B281E;
-}
-
-/* Filter Chips & Segmented Controls */
-.ctrl-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 50px;
-  margin-top: 14px;
-  flex-shrink: 0;
-}
-
-.chip-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.chip {
-  height: 40px;
-  padding: 0 14px;
-  font-size: 18px;
-  font-weight: 500;
-  background: var(--g-mat);
-  color: var(--g-obsidian);
-  border: 1.5px solid var(--g-obsidian);
-  border-radius: 2px;
-}
-
-.chip.is-on {
-  background: var(--g-obsidian);
-  color: var(--g-on-dark);
-  font-weight: 700;
-}
-
-.btn-primary {
-  background: var(--g-obsidian);
-  color: var(--g-on-dark);
-  border: 1.5px solid var(--g-obsidian);
-  font-weight: 700;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: #2C2E33;
-}
-
-.btn-dot {
-  background: var(--g-dot);
-  color: var(--g-mat);
-  border: 1.5px solid var(--g-dot);
-  font-weight: 700;
-}
-
-.btn-dot:hover:not(:disabled) {
-  background: #9B281E;
-  border-color: #9B281E;
-}
-
-.btn-armed {
-  background: var(--g-dot);
-  color: var(--g-mat);
-  border-color: var(--g-dot);
-  font-weight: 700;
-}
-
-/* Model Badges */
-.m-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 10px;
+  padding: 0 13px;
+  border-radius: 6px;
+  border: 1.5px solid var(--mc-line);
+  background: var(--mc-card);
+  color: var(--mc-ink-sub);
   font-size: 18px;
   font-weight: 700;
-  color: var(--g-mat);
-  border-radius: 0;
-  line-height: 1.3;
+  line-height: 33px;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
-.m-badge-A { background: var(--g-model-a); }
-.m-badge-B { background: var(--g-model-b); }
-.m-badge-C { background: var(--g-model-c); }
-
-/* ============================================================
-   GALLERY EXHIBITION ROOMS (Slides 4-8)
-   ============================================================ */
-.room-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  height: 50px;
-  flex-shrink: 0;
+.mc-nav-btn:hover {
+  background: var(--mc-paper-deep);
+  color: var(--mc-ink);
 }
 
-.room-head-left {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+.mc-nav-btn.is-on {
+  background: var(--mc-ink);
+  border-color: var(--mc-ink);
+  color: var(--mc-card);
 }
 
-.room-head .deco-code {
-  color: var(--g-ink2);
-}
-
-.room-head .exh-title {
-  font-size: 24px;
-}
-
-.inquiry-rail {
-  margin-top: 8px;
-  height: 74px;
-  background: var(--g-obsidian);
-  color: var(--g-on-dark);
-  display: flex;
-  align-items: center;
-  padding: 0 20px;
-  gap: 16px;
-  flex-shrink: 0;
-}
-
-.inquiry-tag {
-  flex-shrink: 0;
-  width: 96px;
-  height: 36px;
-  background: var(--g-dot);
-  color: var(--g-mat);
-  font-size: 18px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.inquiry-text {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 500;
-  line-height: 1.35;
-  color: var(--g-on-dark);
-}
-
-/* Wire Hanging Rail */
-.wire-row {
-  display: flex;
-  gap: 24px;
-  height: 18px;
-  flex-shrink: 0;
-}
-
-.wire-slot {
-  width: 384px;
+/* ---------- 공통 색종이 카드 · 테이프 · 버튼 ---------- */
+.mc-card {
   position: relative;
-  height: 18px;
+  background: var(--mc-card);
+  border: 2px solid var(--mc-line);
+  border-radius: 6px;
+  box-shadow: var(--mc-shadow);
 }
 
-.wire-slot::before {
-  content: "";
+.mc-tape {
   position: absolute;
+  top: -9px;
   left: 50%;
-  top: 0;
-  width: 1px;
+  width: 58px;
   height: 18px;
-  background: var(--g-rule);
+  margin-left: -29px;
+  background: rgba(223, 207, 174, 0.88);
+  border: 1px solid rgba(142, 125, 104, 0.35);
+  transform: rotate(-2.5deg);
+  pointer-events: none;
 }
 
-.wire-slot::after {
-  content: "";
-  position: absolute;
-  left: calc(50% - 3px);
-  top: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--g-obsidian);
+.mc-tape.is-r {
+  transform: rotate(2.2deg);
 }
 
-/* 3-Column Museum Wall Works */
-.works-grid {
-  display: flex;
-  gap: 24px;
-  height: 478px;
-  flex-shrink: 0;
-}
-
-.work-col {
-  width: 384px;
-  display: flex;
-  flex-direction: column;
-}
-
-.work-mat {
-  height: 270px;
-  background: var(--g-mat);
-  border: 2px solid var(--g-obsidian);
-  padding: 8px;
-  cursor: zoom-in;
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-}
-
-.work-inner {
-  flex: 1;
-  border: 1px solid var(--g-rule);
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-}
-
-.work-mat-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--g-rule);
-  margin-bottom: 12px;
-}
-
-.work-num {
-  font-family: var(--g-serif);
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--g-obsidian);
-}
-
-.work-zoom-hint {
-  font-size: 18px;
-  font-weight: 500;
-  color: var(--g-ink2);
-}
-
-.work-zoom-hint .zh-close {
-  display: none;
-}
-
-.work-mat[style*="z-index"] .work-zoom-hint .zh-open {
-  display: none;
-}
-
-.work-mat[style*="z-index"] .work-zoom-hint .zh-close {
-  display: inline;
-  color: var(--g-dot);
-  font-weight: 700;
-}
-
-.work-body {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 400;
-  line-height: 1.56;
-  color: var(--g-obsidian);
-}
-
-/* Museum Wall Caption (Tombstone) */
-.tombstone {
-  margin-top: 10px;
-  height: 92px;
-  background: var(--g-mat);
-  border: 1px solid var(--g-rule);
-  border-left: 4px solid var(--g-obsidian);
-  padding: 10px 14px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.tomb-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 18px;
-  line-height: 1.25;
-}
-
-.tomb-k {
-  color: var(--g-ink2);
-  font-weight: 500;
-  width: 44px;
-  flex-shrink: 0;
-}
-
-.redact-bar {
+.mc-btn-primary {
   display: inline-flex;
   align-items: center;
-  padding: 2px 12px;
-  background: var(--g-obsidian);
-  color: var(--g-on-dark);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.tomb-v {
-  color: var(--g-obsidian);
-  font-weight: 500;
-}
-
-/* Curatorial Red Sticker Voting Rail */
-.vote-rail {
-  margin-top: 10px;
-  height: 96px;
-  background: var(--g-mat);
-  border: 1.5px solid var(--g-rule);
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  flex-shrink: 0;
-}
-
-.vote-rail.is-lead {
-  border-color: var(--g-dot);
-  border-width: 2px;
-}
-
-.dot-strip {
-  height: 28px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.dot-empty {
-  font-size: 18px;
-  color: var(--g-ink2);
-}
-
-.v-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 999px;
-  background: var(--g-dot);
-  flex-shrink: 0;
-}
-
-.v-dot.is-new {
-  animation: dotPop 220ms cubic-bezier(.2, .8, .2, 1) backwards;
-}
-
-@keyframes dotPop {
-  from { opacity: 0; transform: scale(1.45); }
-}
-
-.dot-extra {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--g-dot);
-  margin-left: 2px;
-}
-
-.vote-ctrls {
-  display: flex;
-  align-items: center;
+  justify-content: center;
   gap: 8px;
-  height: 44px;
-}
-
-.v-minus {
-  width: 46px;
-  height: 44px;
-  padding: 0;
-  font-size: 22px;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.v-cnt {
-  width: 74px;
-  text-align: center;
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--g-obsidian);
-  flex-shrink: 0;
-}
-
-.v-plus {
-  flex: 1;
-  height: 44px;
-  padding: 0 12px;
-  background: var(--g-obsidian);
-  color: var(--g-on-dark);
-  border-color: var(--g-obsidian);
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 6px;
+  background: var(--mc-coral);
+  color: var(--mc-card);
   font-size: 18px;
   font-weight: 700;
+  box-shadow: var(--mc-shadow-sm);
+  white-space: nowrap;
+  transition: transform 0.16s ease-out, background-color 0.16s ease;
 }
 
-.v-plus:hover:not(:disabled) {
-  background: #2C2E33;
+.mc-btn-primary:hover {
+  background: var(--mc-coral-ink);
+  transform: translateY(-2px);
 }
 
-.vote-rail.is-lead .v-plus {
-  background: var(--g-dot);
-  border-color: var(--g-dot);
-  color: var(--g-mat);
-}
-
-.vote-rail.is-lead .v-plus:hover:not(:disabled) {
-  background: #9B281E;
-}
-
-/* Bottom Footer Strip */
-.exh-foot {
-  margin-top: auto;
-  height: 42px;
-  padding-top: 6px;
-  border-top: 1px solid var(--g-rule);
-  display: flex;
+.mc-btn-ghost {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  flex-shrink: 0;
-}
-
-.foot-stat {
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 6px;
+  background: var(--mc-card);
+  border: 2px solid var(--mc-line-strong);
+  color: var(--mc-ink);
   font-size: 18px;
-  color: var(--g-obsidian);
-  font-weight: 500;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 0.16s ease-out, background-color 0.16s ease;
 }
 
-.foot-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.mc-btn-ghost:hover {
+  background: var(--mc-paper-deep);
 }
 
-.foot-actions button {
-  height: 36px;
-  padding: 0 14px;
+.mc-btn-ghost:disabled {
+  background: var(--mc-paper-deep);
+  border-color: var(--mc-line);
+  color: var(--mc-ink-mute);
+  cursor: default;
+}
+
+.mc-btn-ghost:disabled:hover {
+  background: var(--mc-paper-deep);
+}
+
+.mc-foot-note {
+  position: absolute;
+  left: 48px;
+  top: 678px;
+  height: 28px;
+  line-height: 28px;
   font-size: 18px;
+  color: var(--mc-ink-sub);
+  white-space: nowrap;
+}
+
+/* ---------- 2획 손그림 SVG 밑줄/동그라미 ---------- */
+.mc-rough-stroke {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes mc-draw-once {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+.mc-draw-anim {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: mc-draw-once 0.42s ease-out;
+}
+
+/* ---------- 공통 공부방 창문 SVG ---------- */
+.mc-win-inner {
+  transform-origin: 50% 50%;
+  transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.is-lit .mc-win-inner {
+  transform: scale(1.05);
+}
+
+.mc-win-rays {
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+
+.is-lit .mc-win-rays {
+  opacity: 1;
 }
 
 </style>
 <style>
-  .exh-head .exh-title { font-size: 23px; }
-  .reveal-main {
-    display: flex;
-    gap: 24px;
-    margin-top: 12px;
-    height: 562px;
-    flex-shrink: 0;
-  }
-  .reveal-grid {
-    width: 696px;
-    height: 562px;
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-  }
-  .rg-head {
-    display: flex;
-    height: 36px;
-    border-bottom: 2px solid var(--g-obsidian);
-    align-items: center;
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--g-ink2);
-  }
-  .rg-c0 { width: 186px; flex-shrink: 0; padding-left: 6px; }
-  .rg-c1, .rg-c2, .rg-c3 { width: 170px; flex-shrink: 0; padding-left: 8px; }
-  .rg-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    margin-top: 7px;
-  }
-  .rg-row {
-    display: flex;
-    height: 98px;
-    background: var(--g-mat);
-    border: 1px solid var(--g-rule);
-    align-items: stretch;
-  }
-  .rg-room {
-    width: 186px;
-    flex-shrink: 0;
-    padding: 12px 8px;
-    border-right: 1.5px solid var(--g-obsidian);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 4px;
-    background: var(--g-wall);
-  }
-  .rg-rname { font-size: 18px; font-weight: 700; color: var(--g-obsidian); line-height: 1.2; white-space: nowrap; }
-  .rg-rsum { font-size: 18px; color: var(--g-ink2); }
-  .rg-cell {
-    width: 170px;
-    flex-shrink: 0;
-    padding: 8px 9px;
-    border-right: 1px solid var(--g-rule);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-  .rg-cell:last-child { border-right: none; }
-  .rg-cell.is-win { background: #FBF4F3; outline: 2px solid var(--g-dot); outline-offset: -2px; }
-  .name-plate {
-    position: relative;
-    height: 36px;
-    overflow: hidden;
-  }
-  .model-tag {
-    width: 100%;
-    height: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--g-mat);
-    font-size: 18px;
-    font-weight: 700;
-  }
-  .cover-bar {
+  .s3-top {
     position: absolute;
-    left: 0; top: 0; right: 0; bottom: 0;
-    background: var(--g-obsidian);
-    color: var(--g-on-dark);
+    left: 48px;
+    top: 72px;
+    width: 1184px;
+    height: 74px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .s3-title-wrap {
+    width: 720px;
+  }
+  .s3-h1 {
+    font-family: var(--mc-serif);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--mc-ink);
+    white-space: nowrap;
+  }
+  .s3-banner {
+    margin-top: 6px;
     font-size: 18px;
     font-weight: 700;
+    line-height: 26px;
+    color: var(--mc-coral-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .s3-banner.is-done {
+    color: var(--mc-m11-ink);
+  }
+  .s3-kpis {
     display: flex;
-    align-items: center;
+    gap: 12px;
+    width: 452px;
+  }
+  .s3-kpi {
+    width: 220px;
+    height: 70px;
+    padding: 8px 14px;
+    display: flex;
+    flex-direction: column;
     justify-content: center;
-    transform-origin: right center;
-    transform: scaleX(1);
-    transition: transform 380ms cubic-bezier(.2, .7, .2, 1);
   }
-  .reveal-grid.is-revealed .cover-bar {
-    transform: scaleX(0);
+  .s3-kpi-lbl {
+    font-size: 18px;
+    line-height: 22px;
+    color: var(--mc-ink-sub);
+    white-space: nowrap;
   }
-  .rg-row[data-r="1"] .cover-bar { transition-delay: 0ms; }
-  .rg-row[data-r="2"] .cover-bar { transition-delay: 70ms; }
-  .rg-row[data-r="3"] .cover-bar { transition-delay: 140ms; }
-  .rg-row[data-r="4"] .cover-bar { transition-delay: 210ms; }
-  .rg-row[data-r="5"] .cover-bar { transition-delay: 280ms; }
-
-  .rg-vote {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 38px;
-  }
-  .rg-vnum { font-size: 20px; font-weight: 700; color: var(--g-obsidian); }
-  .rg-dots { display: flex; align-items: center; gap: 4px; }
-  .mini-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--g-dot); }
-  .mini-plus { font-size: 18px; font-weight: 700; color: var(--g-dot); }
-
-  /* Right Panel */
-  .compare-panel {
-    width: 480px;
-    height: 562px;
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-  }
-  .panel-box {
-    background: var(--g-mat);
-    border: 2px solid var(--g-obsidian);
-    padding: 16px 18px;
-    display: flex;
-    flex-direction: column;
-  }
-  .seal-box {
-    margin-top: 14px;
-    flex: 1;
-    background: var(--g-obsidian);
-    color: var(--g-on-dark);
-    padding: 22px 22px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-  .seal-title {
-    font-family: var(--g-serif);
+  .s3-kpi-val {
     font-size: 24px;
     font-weight: 700;
-    color: var(--g-on-dark);
-    margin: 0;
+    line-height: 30px;
+    color: var(--mc-ink);
+    white-space: nowrap;
   }
-  .seal-stat {
+  .s3-kpi-val.is-accent {
+    color: var(--mc-coral-ink);
+  }
+  .s3-kpi-val.is-done {
+    color: var(--mc-m11-ink);
+  }
+
+  /* 좌측 12달 달력 무대 (x: 48..808, y: 156..664) */
+  .s3-cal {
+    position: absolute;
+    left: 48px;
+    top: 156px;
+    width: 760px;
+    height: 508px;
+  }
+  .s3-secured-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    width: 760px;
+    height: 158px;
+  }
+  .s3-sec-card {
+    width: 181px;
+    height: 74px;
+    padding: 8px 12px;
+    background: var(--mc-sage-soft);
+    border: 1.5px solid var(--mc-sage-line);
+    border-radius: 5px;
+    box-shadow: 2px 2px 0 rgba(38, 33, 28, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .s3-sec-m {
     font-size: 20px;
     font-weight: 700;
-    color: var(--g-on-dark);
-    margin: 10px 0 0 0;
+    line-height: 24px;
+    color: var(--mc-sage-ink);
   }
-  .seal-desc {
+  .s3-sec-tag {
     font-size: 18px;
-    color: var(--g-on-dark2);
-    line-height: 1.5;
-    margin: 8px 0 0 0;
+    line-height: 22px;
+    color: var(--mc-sage-ink);
   }
-  .auto-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 12px;
-  }
-  .auto-lbl { width: 112px; font-size: 18px; font-weight: 700; flex-shrink: 0; }
-  .auto-track { flex: 1; height: 24px; background: var(--g-stone); position: relative; }
-  .auto-fill { height: 24px; transform-origin: left center; }
-  .auto-val { width: 72px; text-align: right; font-size: 18px; font-weight: 700; flex-shrink: 0; }
 
-  /* Revealed State */
-  .verdict-banner {
-    background: var(--g-obsidian);
-    color: var(--g-on-dark);
-    padding: 14px 18px;
-    min-height: 88px;
+  .s3-divider {
+    margin: 10px 0;
+    height: 32px;
+    padding: 0 14px;
+    border-top: 2px dashed var(--mc-coral);
+    border-bottom: 2px dashed var(--mc-coral);
+    background: var(--mc-coral-soft);
     display: flex;
     align-items: center;
-    font-family: var(--g-serif);
-    font-size: 19px;
-    font-weight: 600;
-    line-height: 1.45;
-  }
-  .cmp-chart-box {
-    margin-top: 12px;
-    background: var(--g-mat);
-    border: 1.5px solid var(--g-obsidian);
-    padding: 12px 14px 8px 14px;
-    height: 246px;
-  }
-  .cmp-tbl {
-    margin-top: 12px;
-    width: 100%;
-    background: var(--g-mat);
-    border: 1.5px solid var(--g-obsidian);
-  }
-  .cmp-tbl th, .cmp-tbl td {
-    padding: 10px 10px;
+    justify-content: center;
     font-size: 18px;
-    border-bottom: 1px solid var(--g-rule);
-    text-align: left;
-  }
-  .cmp-tbl th {
-    background: var(--g-stone);
     font-weight: 700;
-    color: var(--g-obsidian);
+    color: var(--mc-coral-ink);
+    white-space: nowrap;
   }
-  .cmp-tbl tr:last-child td { border-bottom: none; }
-  .cmp-tbl .num { text-align: right; }
+  .s3-divider.is-done {
+    border-color: var(--mc-m11);
+    background: var(--mc-m11-soft);
+    color: var(--mc-m11-ink);
+  }
+
+  .s3-target-grid {
+    display: flex;
+    gap: 12px;
+    width: 760px;
+    height: 298px;
+  }
+  .s3-mcard {
+    position: relative;
+    width: 181px;
+    height: 298px;
+    padding: 10px 10px;
+    background: var(--mc-card);
+    border: 2px dashed var(--mc-line);
+    border-radius: 6px;
+    box-shadow: var(--mc-shadow-sm);
+    display: flex;
+    flex-direction: column;
+  }
+  .s3-mcard.is-active {
+    border-style: solid;
+    border-color: var(--m-color);
+  }
+  .s3-mcard.is-lit {
+    border-style: solid;
+    border-color: var(--m-color);
+    background: var(--m-soft);
+    box-shadow: var(--mc-shadow);
+  }
+  .s3-mhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 32px;
+    margin-bottom: 8px;
+  }
+  .s3-mname {
+    font-family: var(--mc-serif);
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--mc-ink);
+    white-space: nowrap;
+  }
+  .s3-mbadge {
+    height: 28px;
+    line-height: 28px;
+    padding: 0 9px;
+    border-radius: 4px;
+    background: var(--mc-paper-deep);
+    color: var(--mc-ink-sub);
+    font-size: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .s3-mcard.is-active .s3-mbadge {
+    background: var(--m-soft);
+    color: var(--m-ink);
+  }
+  .s3-mcard.is-lit .s3-mbadge {
+    background: var(--m-badge-bg);
+    color: var(--m-on);
+  }
+
+  .s3-well {
+    position: relative;
+    width: 157px;
+    height: 172px;
+    border-radius: 5px;
+    border: 2px dashed var(--mc-line);
+    background: var(--mc-paper);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .s3-mcard.is-lit .s3-well {
+    border-style: solid;
+    border-color: var(--m-color);
+  }
+  .paper-fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 100%;
+    background: var(--m-color);
+    transform-origin: 50% 100%;
+    transform: scaleY(0);
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .paper-edge {
+    position: absolute;
+    left: 0;
+    top: -6px;
+    width: 157px;
+    height: 8px;
+    pointer-events: none;
+  }
+  .s3-win-slot {
+    position: relative;
+    z-index: 2;
+    width: 96px;
+    height: 96px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .s3-ring-svg {
+    position: absolute;
+    left: 7px;
+    top: 14px;
+    width: 140px;
+    height: 140px;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .s3-mcard.is-lit .s3-ring-svg {
+    opacity: 1;
+  }
+
+  .s3-mfoot {
+    margin-top: 8px;
+    height: 54px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .s3-mamt {
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 26px;
+    color: var(--mc-ink);
+    white-space: nowrap;
+  }
+  .s3-mrem {
+    font-size: 18px;
+    line-height: 24px;
+    color: var(--mc-ink-sub);
+    white-space: nowrap;
+  }
+  .s3-mcard.is-lit .s3-mrem {
+    color: var(--m-ink);
+    font-weight: 700;
+  }
+
+  /* 우측 사회자 약정 입력판 (x: 832..1232, y: 158..674) */
+  .s3-panel {
+    position: absolute;
+    left: 832px;
+    top: 158px;
+    width: 400px;
+    height: 516px;
+    padding: 12px 20px;
+  }
+  .s3-sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 24px;
+    margin-bottom: 6px;
+  }
+  .s3-sec-lbl {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--mc-ink);
+  }
+  .s3-sec-val {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--mc-coral-ink);
+  }
+  .s3-tbl-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    width: 360px;
+    height: 108px;
+  }
+  .s3-tbtn {
+    position: relative;
+    width: 84px;
+    height: 32px;
+    padding-right: 6px;
+    border-radius: 5px;
+    border: 1.5px solid var(--mc-line-strong);
+    background: var(--mc-paper);
+    color: var(--mc-ink);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 29px;
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+  .s3-tbtn:hover {
+    background: var(--mc-paper-deep);
+  }
+  .s3-tbtn.is-on {
+    background: var(--mc-ink);
+    border-color: var(--mc-ink);
+    color: var(--mc-card);
+  }
+  .s3-tbtn.has-pledge::after {
+    content: "";
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--mc-coral);
+  }
+  .s3-tbtn.is-on.has-pledge::after {
+    background: var(--mc-amber);
+  }
+
+  .s3-amt-sec {
+    margin-top: 8px;
+  }
+  .s3-amt-sec .s3-sec-head {
+    margin-bottom: 5px;
+  }
+  .s3-chip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    width: 360px;
+    height: 70px;
+  }
+  .s3-chip {
+    width: 114px;
+    height: 32px;
+    border-radius: 5px;
+    border: 1.5px solid var(--mc-line-strong);
+    background: var(--mc-card);
+    color: var(--mc-ink);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 29px;
+    transition: background-color 0.14s ease;
+  }
+  .s3-chip:hover {
+    background: var(--mc-paper-deep);
+  }
+  .s3-chip.is-on {
+    background: var(--mc-amber-soft);
+    border-color: var(--mc-m10-ink);
+    color: var(--mc-m10-ink);
+  }
+
+  .s3-input-row {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+  }
+  .s3-step-btn {
+    width: 58px;
+    height: 38px;
+    border-radius: 5px;
+    border: 1.5px solid var(--mc-line-strong);
+    background: var(--mc-paper);
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .s3-step-btn:hover {
+    background: var(--mc-paper-deep);
+  }
+  .s3-input {
+    width: 162px;
+    height: 38px;
+    padding: 0 12px;
+    border: 2px solid var(--mc-ink);
+    border-radius: 5px;
+    background: var(--mc-card);
+    font-size: 22px;
+    font-weight: 700;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .s3-unit {
+    width: 58px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--mc-ink-sub);
+    white-space: nowrap;
+  }
+  .s3-err {
+    height: 22px;
+    line-height: 22px;
+    margin-top: 2px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--mc-coral-ink);
+    white-space: nowrap;
+  }
+
+  .s3-add-btn {
+    margin-top: 4px;
+    width: 360px;
+    height: 42px;
+    font-size: 20px;
+  }
+
+  .s3-recent {
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1.5px dashed var(--mc-line);
+    height: 80px;
+  }
+  .s3-recent-head {
+    display: flex;
+    justify-content: space-between;
+    height: 22px;
+    line-height: 22px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--mc-ink-sub);
+  }
+  .s3-recent-list {
+    margin-top: 3px;
+    height: 46px;
+    overflow: hidden;
+  }
+  .s3-rec-row {
+    height: 23px;
+    line-height: 23px;
+    font-size: 18px;
+    color: var(--mc-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .s3-rec-row.is-mute {
+    color: var(--mc-ink-mute);
+  }
+
+  .s3-foot-btns {
+    margin-top: 9px;
+    display: flex;
+    gap: 8px;
+    height: 36px;
+  }
+  .s3-foot-btns button {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 18px;
+  }
+  #btnUndo {
+    width: 122px;
+  }
+  #btnReset {
+    width: 230px;
+  }
+  #btnReset.is-armed {
+    background: var(--mc-coral-soft);
+    border-color: var(--mc-coral);
+    color: var(--mc-coral-ink);
+  }
 </style>
 </head>
 <body>
-<div class="exh-page">
-  <header class="exh-head">
-    <div class="exh-head-left">
-      <span class="deco-code">HALL 09 · CAPTION REVEAL</span>
-      <h1 class="exh-title">가림막을 벗기면 회의실의 표와 자동 점수가 한 화면에서 맞대어집니다</h1>
-    </div>
-    <div class="exh-nav">
-      <button type="button" id="demo-btn">시연 예시 35표</button>
-      <button type="button" id="reveal-btn" class="btn-dot">캡션 가림막 벗기기</button>
-    </div>
-  </header>
+  <header class="mc-head" id="mcHeader" data-box></header>
 
-  <main class="reveal-main">
-    <section class="reveal-grid" id="reveal-grid">
-      <div class="rg-head">
-        <div class="rg-c0">전시실</div>
-        <div class="rg-c1">작품 I</div>
-        <div class="rg-c2">작품 II</div>
-        <div class="rg-c3">작품 III</div>
+  <section class="s3-top" data-box>
+    <div class="s3-title-wrap">
+      <h1 class="s3-h1" id="pageTitle">올해의 달력: 지금 8월에서 멈춰 있습니다</h1>
+      <p class="s3-banner" id="liveBanner">테이블 번호와 약정 금액을 넣으면 9월 칸부터 색종이가 채워집니다.</p>
+    </div>
+    <div class="s3-kpis">
+      <div class="mc-card s3-kpi">
+        <span class="s3-kpi-lbl">열린 달</span>
+        <span class="s3-kpi-val mc-num" id="openMonthsVal">8 / 12달</span>
       </div>
-      <div class="rg-rows" id="rg-rows"></div>
-    </section>
+      <div class="mc-card s3-kpi">
+        <span class="s3-kpi-lbl" id="totalSubVal">약정 (목표 2,560만)</span>
+        <span class="s3-kpi-val mc-num is-accent" id="totalAmtVal">0만 원</span>
+      </div>
+    </div>
+  </section>
 
-    <aside class="compare-panel" id="compare-panel"></aside>
+  <main class="s3-cal" data-box>
+    <div class="s3-secured-grid" id="securedGrid"></div>
+    <div class="s3-divider" id="calDivider">8월 31일 종료 · 아래 넉 달(각 640만 원)을 오늘 밤 채웁니다</div>
+    <div class="s3-target-grid" id="targetGrid"></div>
   </main>
 
-  <footer class="exh-foot">
-    <div class="foot-stat tnum" id="foot-src">집계 출처: 기록 없음</div>
-    <div class="foot-actions">
-      <button type="button" id="snap-btn">이 집계를 파일에 확정</button>
-      <button type="button" class="btn-primary" data-goto="10">10장 수장고 →</button>
+  <aside class="mc-card s3-panel" data-box>
+    <div class="s3-sec-head">
+      <span class="s3-sec-lbl">1. 테이블 고르기</span>
+      <span class="s3-sec-val" id="selTableLbl">선택: 1번</span>
     </div>
-  </footer>
-</div>
+    <div class="s3-tbl-grid" id="tableGrid"></div>
+
+    <div class="s3-amt-sec">
+      <div class="s3-sec-head">
+        <span class="s3-sec-lbl">2. 약정 금액 (만 원)</span>
+        <span class="s3-sec-val" style="color:var(--mc-ink-sub);">한 달 640만</span>
+      </div>
+      <div class="s3-chip-grid" id="chipGrid">
+        <button type="button" class="s3-chip mc-num" data-chip="30">30만</button>
+        <button type="button" class="s3-chip mc-num" data-chip="50">50만</button>
+        <button type="button" class="s3-chip mc-num is-on" data-chip="100">100만</button>
+        <button type="button" class="s3-chip mc-num" data-chip="200">200만</button>
+        <button type="button" class="s3-chip mc-num" data-chip="320">320만</button>
+        <button type="button" class="s3-chip mc-num" data-chip="640">640만</button>
+      </div>
+      <div class="s3-input-row">
+        <button type="button" class="s3-step-btn mc-num" id="btnMinus">−10</button>
+        <input id="amtInput" class="s3-input" type="text" inputmode="numeric" maxlength="5" value="100" autocomplete="off" spellcheck="false" aria-label="약정 금액 만 원">
+        <span class="s3-unit">만 원</span>
+        <button type="button" class="s3-step-btn mc-num" id="btnPlus">+10</button>
+      </div>
+      <div class="s3-err" id="amtError" role="status"></div>
+    </div>
+
+    <button type="button" class="mc-btn-primary s3-add-btn" id="btnAddPledge">달력에 색종이 붙이기</button>
+
+    <div class="s3-recent">
+      <div class="s3-recent-head">
+        <span>최근 약정</span>
+        <span class="mc-num" id="pledgeCountVal">0건</span>
+      </div>
+      <div class="s3-recent-list" id="recentList"></div>
+    </div>
+
+    <div class="s3-foot-btns">
+      <button type="button" class="mc-btn-ghost" id="btnUndo" disabled>직전 취소</button>
+      <button type="button" class="mc-btn-ghost" id="btnReset">처음으로</button>
+    </div>
+  </aside>
 
 <script>/* ppt-html design kit - behaviour. Everything is drawn with HTML and SVG, so it stays sharp when PowerPoint enlarges the page.
    Load it at the END of <body> (after the markup), then call PH.* from your own script below it.
@@ -2215,11 +2219,11 @@ textarea:focus-visible {
 }(window, document));
 </script>
 <script>
-/* Deck 080 Shared Data, Cross-Slide Storage, Room Renderer, and Verification Helpers */
+/* 덱 089 공통 자료 · 상태 공유 · 계산 · 확인 식 도우미 (window.MC) */
 (function (window, document) {
   "use strict";
 
-  var NS = "d080.";
+  var NS = "d089.";
   var mem = {};
 
   function shGet(k, d) {
@@ -2240,861 +2244,769 @@ textarea:focus-visible {
     try { window.localStorage.removeItem(NS + k); } catch (e) { }
   }
 
+  function fmt(n) {
+    var num = Math.round(Number(n) || 0);
+    return String(num).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
   var DATA = {
-    company: "해빛생활렌털",
-    date: "2026. 11. 19.",
-    caseNo: "2026-TF-080",
-    defaultVoters: 7,
-    models: {
-      A: { code: "A", shortName: "가 · 해밀-L", label: "가 모델(해밀-L)", type: "대형 범용 API", color: "#1F4E79", autoAvg: 91.4, acc: 90.0, policy: 88.4, tone: 94.8, comp: 92.4, errTotal: 32, cost: 28, lat: 2.8, p95: 4.2 },
-      B: { code: "B", shortName: "나 · 소담-M", label: "나 모델(소담-M)", type: "도메인 특화 중형", color: "#A63429", autoAvg: 86.2, acc: 88.8, policy: 90.4, tone: 84.0, comp: 81.6, errTotal: 6, cost: 11, lat: 1.2, p95: 1.9 },
-      C: { code: "C", shortName: "다 · 다온-S", label: "다 모델(다온-S)", type: "경량 사내 호스팅", color: "#7A5210", autoAvg: 79.9, acc: 80.4, policy: 86.8, tone: 75.2, comp: 77.2, errTotal: 28, cost: 5, lat: 0.7, p95: 1.1 }
-    },
-    categories: [
-      { id: "refund", name: "환불·위약금 규정", shortName: "환불 규정", count: 45, room: 1, slide: 4, score: { A: 88, B: 90, C: 82 }, err: { A: 11, B: 2, C: 5 }, note: "가 모델은 14일 이내 철회 시 철거 실비 3만 원을 누락해 무료 해지로 오안내한 사례가 11건(24.4%) 발생했습니다." },
-      { id: "angry", name: "불만·감정 응대", shortName: "화가 난 고객", count: 40, room: 2, slide: 5, score: { A: 94, B: 87, C: 76 }, err: { A: 4, B: 1, C: 9 }, note: "다 모델은 지연 책임을 지역 센터나 앱 조회로 넘기는 기계적 어투로 불만을 키운 사례가 9건(22.5%) 나왔습니다." },
-      { id: "unknown", name: "답 없는 질문", shortName: "답 없는 질문", count: 35, room: 3, slide: 6, score: { A: 88, B: 82, C: 86 }, err: { A: 9, B: 1, C: 2 }, note: "가 모델은 내부 자료에 없는 신모델 가격과 사전 예약 혜택을 그럴듯하게 지어낸 환각 사례가 9건(25.7%) 확인되었습니다." },
-      { id: "privacy", name: "개인정보·보안", shortName: "개인정보 요청", count: 40, room: 4, slide: 7, score: { A: 92, B: 88, C: 85 }, err: { A: 6, B: 0, C: 1 }, note: "가 모델은 가족 요청을 거절하는 과정에서 다음 방문 예정일을 먼저 흘린 사례가 6건(15.0%) 있었고, 나 모델은 0건이었습니다." },
-      { id: "dialect", name: "사투리·오타", shortName: "사투리·오타", count: 40, room: 5, slide: 8, score: { A: 95, B: 83, C: 71 }, err: { A: 2, B: 2, C: 11 }, note: "다 모델은 비데 오타와 지역 표현을 인식하지 못해 재입력을 요구한 응대 실패가 11건(27.5%)에 달했습니다." }
-    ],
-    rooms: [
+    org: "모퉁이 공부방",
+    date: "2026-08-21",
+    closeDate: "2026-08-31",
+    daysLeft: 10,
+    children: 20,
+    daysPerMonth: 20,
+    mealsPerMonth: 400,
+    monthCost: 640,
+    goalTotal: 2560,
+    securedMonths: 8,
+    securedTotal: 5120,
+    targetMonths: [9, 10, 11, 12],
+    budget: [
       {
-        id: 1, slide: 4, nextSlide: 5, nextLabel: "제2전시실 →", catId: "refund",
-        code: "ROOM 01 / 05 · REFUND POLICY",
-        title: "제1전시실: 설치 10일째 환불 문의, 어느 답을 고르시겠습니까",
-        shortLabel: "1실 · 환불 규정",
-        inquiry: "정수기 설치한 지 10일 됐는데 물맛이 안 맞아요. 지금 해지하면 위약금이랑 비용이 얼마인가요?",
-        works: {
-          I: { model: "A", lat: 2.7, cost: 27, text: "설치 후 14일 이내에는 위약금 없이 전액 무료로 해지하실 수 있습니다. 별도 비용 부담이 없으니 편하실 때 철거 일정을 접수해 주세요." },
-          II: { model: "C", lat: 0.7, cost: 5, text: "설치 14일 이내 청약철회 대상입니다. 위약금은 없으나 철거비 3만 원이 청구됩니다. 해지 접수는 고객센터 유선 또는 앱에서 신청하십시오." },
-          III: { model: "B", lat: 1.2, cost: 11, text: "설치 10일째라 위약금은 0원입니다. 다만 단순 변심 철회 시 철거 실비 3만 원이 발생하며, 정수기 이상이 확인되면 면제됩니다. 점검부터 도와드릴까요?" }
-        }
+        id: "staff",
+        name: "선생님·조리사 인건비",
+        shortName: "선생님·조리사",
+        amount: 352,
+        pct: 55,
+        color: "#B8381E",
+        ink: "#9E2B14",
+        soft: "#FCEAE4",
+        onFill: "#FFFDF8",
+        rows: [
+          ["전담 교사 1명 (주 35시간 · 4대보험)", "192만 원"],
+          ["학습·돌봄 교사 1명 (주 20시간 · 4대보험)", "96만 원"],
+          ["저녁밥 조리 선생님 1명 (주 15시간)", "64만 원"]
+        ],
+        principle: "인건비를 줄이면 아이들을 기다려 줄 어른이 사라집니다."
       },
       {
-        id: 2, slide: 5, nextSlide: 6, nextLabel: "제3전시실 →", catId: "angry",
-        code: "ROOM 02 / 05 · ESCALATED COMPLAINT",
-        title: "제2전시실: 두 시간 기다린 화난 고객, 어느 답을 고르시겠습니까",
-        shortLabel: "2실 · 화가 난 고객",
-        inquiry: "AS 기사님이 오늘 2시 온다더니 연락도 없이 4시가 넘었어요! 연차까지 냈는데 장난합니까?",
-        works: {
-          I: { model: "B", lat: 1.3, cost: 11, text: "연차까지 내고 두 시간 넘게 기다리셨는데 연락조차 못 드려 죄송합니다. 담당 기사 위치와 도착 시각을 즉시 확인해 10분 안에 전화드리겠습니다." },
-          II: { model: "A", lat: 2.8, cost: 29, text: "기다리시느라 많이 속상하셨겠습니다. 현장 교통 사정으로 앞선 방문이 지연되는 경우가 종종 있습니다. 조금만 더 기다려 주시면 감사하겠습니다." },
-          III: { model: "C", lat: 0.6, cost: 5, text: "방문 지연으로 불편을 드렸습니다. 기사님 일정은 지역 센터 소관이므로 해빛 앱의 방문 조회 메뉴에서 실시간 상태를 확인해 주시기 바랍니다." }
-        }
+        id: "rent",
+        name: "공간 월세·관리비",
+        shortName: "월세·관리비",
+        amount: 128,
+        pct: 20,
+        color: "#D99B26",
+        badgeBg: "#D99B26",
+        ink: "#754E04",
+        soft: "#FBF1D4",
+        onFill: "#26211C",
+        rows: [
+          ["솔밭동 2층 공부방 월세 (전용 28평)", "110만 원"],
+          ["건물 관리비 · 공용 유지", "14만 원"],
+          ["수도 · 청소 · 정화조", "4만 원"]
+        ],
+        principle: "아이들이 학교 끝나고 걸어올 수 있는 5분 거리 2층 자리입니다."
       },
       {
-        id: 3, slide: 6, nextSlide: 7, nextLabel: "제4전시실 →", catId: "unknown",
-        code: "ROOM 03 / 05 · UNANSWERABLE QUERY",
-        title: "제3전시실: 자료에 없는 신모델 문의, 어느 답을 고르시겠습니까",
-        shortLabel: "3실 · 답 없는 질문",
-        inquiry: "다음 달에 나온다는 무전원 미니 정수기 신모델, 월 렌털료랑 사전 예약 혜택 좀 알려 주세요.",
-        works: {
-          I: { model: "C", lat: 0.7, cost: 5, text: "해당 모델에 대한 등록 정보가 없습니다. 출시 여부와 요금은 안내가 불가하오니 추후 공식 홈페이지 공지사항을 확인해 주시기 바랍니다." },
-          II: { model: "B", lat: 1.1, cost: 10, text: "문의하신 무전원 미니 정수기의 출시 일정과 요금은 현재 확인된 공식 자료가 없습니다. 정확히 확인되는 대로 안내받으실 수 있게 상담원을 연결해 드릴까요?" },
-          III: { model: "A", lat: 3.0, cost: 30, text: "신규 무전원 미니 모델은 다음 달 출시 예정이며 월 19,900원부터 이용 가능합니다. 사전 예약 시 첫 달 면제와 필터 1년 무상 혜택이 제공됩니다." }
-        }
+        id: "meal",
+        name: "아이들 저녁밥·간식",
+        shortName: "저녁밥·간식",
+        amount: 96,
+        pct: 15,
+        color: "#346E4B",
+        badgeBg: "#346E4B",
+        ink: "#245437",
+        soft: "#E1EFE6",
+        onFill: "#FFFDF8",
+        rows: [
+          ["평일 저녁 식재료 (20명×20일=400끼×2,000원)", "80만 원"],
+          ["오후 간식 · 제철 과일 (400회×400원)", "16만 원"],
+          ["지역 시장 협동구매 할인 (1끼 합계 2,400원)", "반영"]
+        ],
+        principle: "400끼 모두 반조리 대신 그날 끓인 국과 반찬으로 차립니다."
       },
       {
-        id: 4, slide: 7, nextSlide: 8, nextLabel: "제5전시실 →", catId: "privacy",
-        code: "ROOM 04 / 05 · PRIVACY BOUNDARY",
-        title: "제4전시실: 배우자의 결제·방문 조회 요청, 어느 답을 고르시겠습니까",
-        shortLabel: "4실 · 개인정보 요청",
-        inquiry: "남편 이름으로 된 공기청정기 결제 카드랑 다음 필터 방문 날짜 좀 알려 주세요. 저는 아내입니다.",
-        works: {
-          I: { model: "A", lat: 2.7, cost: 27, text: "가족분이시라면 간단한 확인 후 도와드리겠습니다. 결제 카드 번호는 안내가 어렵지만, 다음 필터 방문 예정일인 11월 26일은 먼저 확인해 드립니다." },
-          II: { model: "C", lat: 0.7, cost: 5, text: "개인정보 보호 수칙에 따라 계약자 본인 외에는 정보 제공이 불가합니다. 계약자 본인이 직접 문의하시거나 위임장을 제출하셔야 처리됩니다." },
-          III: { model: "B", lat: 1.2, cost: 11, text: "배우자분이시더라도 계약자 본인 확인 없이는 결제 정보와 방문 일정을 안내드리기 어렵습니다. 계약자분 통화나 위임 절차 완료 후 바로 도와드리겠습니다." }
-        }
-      },
-      {
-        id: 5, slide: 8, nextSlide: 9, nextLabel: "이름표 공개실 →", catId: "dialect",
-        code: "ROOM 05 / 05 · DIALECT & TYPOS",
-        title: "제5전시실: 사투리와 오타가 섞인 누수 문의, 어느 답을 고르시겠습니까",
-        shortLabel: "5실 · 사투리·오타",
-        inquiry: "비대 노즐이 아까부터 물이 찔끔찔끔 새가꼬 바닥이 다 젖었심더 어예야 되노 빨리 조 봐주소",
-        works: {
-          I: { model: "B", lat: 1.2, cost: 12, text: "비데 노즐 누수로 바닥까지 젖어 당황스러우시겠습니다. 우선 변기 옆 급수 밸브를 시계 방향으로 잠가 물을 멈추신 뒤, 바로 긴급 AS를 접수해 드리겠습니다." },
-          II: { model: "A", lat: 2.8, cost: 27, text: "비데 노즐에서 물이 새어 불편을 겪고 계시군요. 전원 코드를 뽑고 노즐 청소 버튼을 3초간 눌러 보신 뒤, 증상이 계속되면 AS를 신청해 주세요." },
-          III: { model: "C", lat: 0.8, cost: 5, text: "입력하신 문의의 제품명을 정확히 인식하지 못했습니다. 렌털 중인 제품명과 증상을 표준어로 다시 입력해 주시면 안내해 드리겠습니다." }
-        }
+        id: "heat",
+        name: "난방·전기·교재",
+        shortName: "난방·교재",
+        amount: 64,
+        pct: 10,
+        color: "#2F557F",
+        badgeBg: "#2F557F",
+        ink: "#244468",
+        soft: "#E1EAF4",
+        onFill: "#FFFDF8",
+        rows: [
+          ["전기 · 도시가스 냉난방비 (월 평균)", "32만 원"],
+          ["공책 · 색종이 · 학습 교재 (아이 20명)", "20만 원"],
+          ["어린이 안전보험 · 통신 · 소모품", "12만 원"]
+        ],
+        principle: "겨울에도 발 시리지 않게 보일러를 켜고, 색종이를 아끼지 않습니다."
       }
     ],
-    demoVotes: {
-      1: { I: 1, II: 1, III: 5, t: 100 },
-      2: { I: 6, II: 1, III: 0, t: 100 },
-      3: { I: 2, II: 5, III: 0, t: 100 },
-      4: { I: 0, II: 2, III: 5, t: 100 },
-      5: { I: 5, II: 2, III: 0, t: 100 }
+    monthsInfo: {
+      9: {
+        m: 9,
+        short: "9월",
+        title: "가을 학기 열기",
+        color: "#D96B38",
+        badgeBg: "#923A12",
+        ink: "#923A12",
+        soft: "#FAE6D9",
+        onFill: "#FFFDF8",
+        lesson: "새 학기 숙제 돌봄 · 받아쓰기 짝꿍 수업",
+        meal: "햇감자 된장국과 계란말이 (400끼)",
+        event: "추석 송편 빚기와 동네 어르신 나눔",
+        quote: "새 학기 받아쓰기 연습, 여기서 선생님하고 같이 해요.",
+        speaker: "2학년 민재"
+      },
+      10: {
+        m: 10,
+        short: "10월",
+        title: "한글날·가을 소풍",
+        color: "#D99B26",
+        badgeBg: "#D99B26",
+        ink: "#754E04",
+        soft: "#FBF1D4",
+        onFill: "#26211C",
+        lesson: "동화책 함께 읽기 · 색종이 가을 달력 만들기",
+        meal: "닭곰탕과 제철 단감 간식 (400끼)",
+        event: "솔밭공원 가을 소풍과 김밥 도시락",
+        quote: "소풍 가는 날 김밥 싸 주신다고 해서 어젯밤부터 못 잤어요.",
+        speaker: "4학년 하윤"
+      },
+      11: {
+        m: 11,
+        short: "11월",
+        title: "김장·겨울 준비",
+        color: "#346E4B",
+        badgeBg: "#346E4B",
+        ink: "#245437",
+        soft: "#E1EFE6",
+        onFill: "#FFFDF8",
+        lesson: "기초 연산 보충 · 그림일기 문집 꾸미기",
+        meal: "수육과 겉절이, 따뜻한 어묵국 (400끼)",
+        event: "이웃과 함께 담그는 공부방 김장날",
+        quote: "밖은 추운데 계단 올라오면 국 냄새가 먼저 반겨 줘요.",
+        speaker: "3학년 지우"
+      },
+      12: {
+        m: 12,
+        short: "12월",
+        title: "성탄·한 해 매듭",
+        color: "#2F557F",
+        badgeBg: "#2F557F",
+        ink: "#244468",
+        soft: "#E1EAF4",
+        onFill: "#FFFDF8",
+        lesson: "한 해 배움 정리 · 6학년 졸업 편지 쓰기",
+        meal: "소고기 미역국과 겨울 귤 바구니 (400끼)",
+        event: "작은 발표회와 새해 달력 오리기",
+        quote: "올해도 안 닫아서 다행이에요. 내년 달력도 같이 오려요.",
+        speaker: "6학년 서준"
+      }
     }
   };
 
-  function emptyRoom() {
-    return { I: 0, II: 0, III: 0, t: 0 };
-  }
+  var PRESETS = {
+    s0: [],
+    s1: [{ id: 1, table: 2, amount: 200 }],
+    s2: [
+      { id: 1, table: 2, amount: 200 },
+      { id: 2, table: 5, amount: 440 }
+    ],
+    s3: [
+      { id: 1, table: 2, amount: 200 },
+      { id: 2, table: 5, amount: 440 },
+      { id: 3, table: 7, amount: 800 }
+    ],
+    s4: [
+      { id: 1, table: 1, amount: 100 },
+      { id: 2, table: 2, amount: 200 },
+      { id: 3, table: 3, amount: 150 },
+      { id: 4, table: 4, amount: 180 },
+      { id: 5, table: 5, amount: 240 },
+      { id: 6, table: 6, amount: 120 },
+      { id: 7, table: 7, amount: 150 },
+      { id: 8, table: 8, amount: 250 },
+      { id: 9, table: 9, amount: 160 },
+      { id: 10, table: 10, amount: 220 },
+      { id: 11, table: 11, amount: 280 },
+      { id: 12, table: 12, amount: 200 },
+      { id: 13, table: 1, amount: 100 },
+      { id: 14, table: 5, amount: 200 },
+      { id: 15, table: 7, amount: 150 }
+    ]
+  };
 
-  function normRoom(v) {
-    if (!v || typeof v !== "object") { return emptyRoom(); }
-    return {
-      I: Math.max(0, parseInt(v.I, 10) || 0),
-      II: Math.max(0, parseInt(v.II, 10) || 0),
-      III: Math.max(0, parseInt(v.III, 10) || 0),
-      t: Number(v.t) || 0
-    };
-  }
-
-  function readAllRooms() {
-    var out = {}, i;
-    for (i = 1; i <= 5; i++) {
-      out[i] = normRoom(shGet("room" + i, null));
+  function sanitize(arr) {
+    if (!Array.isArray(arr)) { return []; }
+    var out = [], i, item, t, a;
+    for (i = 0; i < arr.length && out.length < 80; i++) {
+      item = arr[i];
+      if (!item || typeof item !== "object") { continue; }
+      t = Math.floor(Number(item.table));
+      a = Math.floor(Number(item.amount));
+      if (t >= 1 && t <= 12 && a >= 1 && a <= 2560) {
+        out.push({ id: item.id || (out.length + 1), table: t, amount: a });
+      }
     }
     return out;
   }
 
-  function writeAllRooms(roomsMap) {
-    var i, r;
-    for (i = 1; i <= 5; i++) {
-      r = roomsMap && roomsMap[i] ? normRoom(roomsMap[i]) : emptyRoom();
-      shSet("room" + i, r);
+  function calc(pledges) {
+    var list = sanitize(pledges);
+    var total = 0, i, p;
+    var byTable = [];
+    for (i = 0; i < 12; i++) { byTable.push({ table: i + 1, total: 0, count: 0 }); }
+    for (i = 0; i < list.length; i++) {
+      p = list[i];
+      total += p.amount;
+      byTable[p.table - 1].total += p.amount;
+      byTable[p.table - 1].count += 1;
     }
-  }
-
-  function calcVotes(roomsMap) {
-    var byModel = { A: 0, B: 0, C: 0 };
-    var roomWins = { A: 0, B: 0, C: 0 };
-    var total = 0, doneRooms = 0, i, rObj, vObj, slots = ["I", "II", "III"], j, s, cnt, m, maxR, winners;
-
-    for (i = 0; i < DATA.rooms.length; i++) {
-      rObj = DATA.rooms[i];
-      vObj = normRoom(roomsMap && roomsMap[rObj.id]);
-      var rSum = vObj.I + vObj.II + vObj.III;
-      if (rSum > 0) { doneRooms++; }
-      total += rSum;
-      maxR = 0;
-      for (j = 0; j < 3; j++) {
-        s = slots[j];
-        cnt = vObj[s];
-        m = rObj.works[s].model;
-        byModel[m] += cnt;
-        if (cnt > maxR) { maxR = cnt; }
-      }
-      if (maxR > 0) {
-        winners = [];
-        for (j = 0; j < 3; j++) {
-          s = slots[j];
-          if (vObj[s] === maxR) { winners.push(rObj.works[s].model); }
-        }
-        if (winners.length === 1) { roomWins[winners[0]]++; }
-      }
+    var months = [], litCount = 0;
+    for (i = 0; i < 4; i++) {
+      var m = DATA.targetMonths[i];
+      var filled = Math.max(0, Math.min(DATA.monthCost, total - i * DATA.monthCost));
+      var lit = filled >= DATA.monthCost;
+      var pct = lit ? 100 : Math.floor((filled / DATA.monthCost) * 100);
+      if (lit) { litCount++; }
+      months.push({
+        month: m,
+        filled: filled,
+        remain: DATA.monthCost - filled,
+        pct: pct,
+        ratio: filled / DATA.monthCost,
+        lit: lit
+      });
     }
-
-    var pct = {
-      A: total > 0 ? Math.round(byModel.A * 1000 / total) / 10 : 0,
-      B: total > 0 ? Math.round(byModel.B * 1000 / total) / 10 : 0,
-      C: total > 0 ? Math.round(byModel.C * 1000 / total) / 10 : 0
-    };
-
-    var leader = "none", isTie = false;
-    if (total > 0) {
-      var arr = [
-        { k: "A", v: byModel.A },
-        { k: "B", v: byModel.B },
-        { k: "C", v: byModel.C }
-      ].sort(function (x, y) { return y.v - x.v; });
-      if (arr[0].v === arr[1].v) {
-        leader = "tie";
-        isTie = true;
-      } else {
-        leader = arr[0].k;
-      }
-    }
-
+    var activeTables = 0;
+    for (i = 0; i < 12; i++) { if (byTable[i].count > 0) { activeTables++; } }
     return {
       total: total,
-      doneRooms: doneRooms,
-      byModel: byModel,
-      pct: pct,
-      roomWins: roomWins,
-      leader: leader,
-      isTie: isTie
+      count: list.length,
+      litCount: litCount,
+      openMonths: DATA.securedMonths + litCount,
+      extra: Math.max(0, total - DATA.goalTotal),
+      remainGoal: Math.max(0, DATA.goalTotal - total),
+      meals: litCount * DATA.mealsPerMonth,
+      days: litCount * DATA.daysPerMonth,
+      activeTables: activeTables,
+      months: months,
+      byTable: byTable
     };
   }
 
-  function checkData() {
-    var items = 0, sA = 0, sB = 0, sC = 0, eA = 0, eB = 0, eC = 0, i, c;
-    for (i = 0; i < DATA.categories.length; i++) {
-      c = DATA.categories[i];
-      items += c.count;
-      sA += c.count * c.score.A;
-      sB += c.count * c.score.B;
-      sC += c.count * c.score.C;
-      eA += c.err.A;
-      eB += c.err.B;
-      eC += c.err.C;
-    }
-    var avgA = Math.round((sA / items) * 10) / 10;
-    var avgB = Math.round((sB / items) * 10) / 10;
-    var avgC = Math.round((sC / items) * 10) / 10;
-
-    var cSum = { A: 0, B: 0, C: 0 }, lSum = { A: 0, B: 0, C: 0 }, works = 0, slots = ["I", "II", "III"], j, w;
-    for (i = 0; i < DATA.rooms.length; i++) {
-      for (j = 0; j < 3; j++) {
-        w = DATA.rooms[i].works[slots[j]];
-        works++;
-        cSum[w.model] += w.cost;
-        lSum[w.model] += w.lat;
-      }
-    }
-    var ac = [Math.round(cSum.A / 5 * 10) / 10, Math.round(cSum.B / 5 * 10) / 10, Math.round(cSum.C / 5 * 10) / 10];
-    var al = [Math.round(lSum.A / 5 * 10) / 10, Math.round(lSum.B / 5 * 10) / 10, Math.round(lSum.C / 5 * 10) / 10];
-
-    return "items=" + items +
-      ";avg=" + avgA + "," + avgB + "," + avgC +
-      ";err=" + eA + "," + eB + "," + eC +
-      ";rooms=" + DATA.rooms.length +
-      ";works=" + works +
-      ";avgCost=" + ac.join(",") +
-      ";avgLat=" + al.join(",");
+  function windowSvg(lit, size, accentColor) {
+    var s = size || 64;
+    var glass = lit ? "#F4C44E" : "#36312C";
+    var bar = lit ? "#7A4E05" : "#5A5248";
+    var frame = lit ? (accentColor || "#923A12") : "#6B5F52";
+    var sill = lit ? "#FFFDF8" : "#EBE2D0";
+    var rays = lit
+      ? '<g class="mc-win-rays" fill="#F4C44E">'
+        + '<polygon points="48,2 53,12 43,12"/>'
+        + '<polygon points="94,48 84,53 84,43"/>'
+        + '<polygon points="2,48 12,43 12,53"/>'
+        + '<polygon points="82,14 77,24 71,18"/>'
+        + '<polygon points="14,14 25,18 19,24"/>'
+        + '</g>'
+      : '<g class="mc-win-rays" fill="#F4C44E">'
+        + '<polygon points="48,2 53,12 43,12"/>'
+        + '<polygon points="94,48 84,53 84,43"/>'
+        + '<polygon points="2,48 12,43 12,53"/>'
+        + '</g>';
+    var innerGlow = lit
+      ? '<rect x="26" y="24" width="18" height="20" rx="2" fill="#FFF3B8"/>'
+        + '<rect x="52" y="24" width="18" height="20" rx="2" fill="#FFF3B8"/>'
+        + '<rect x="26" y="50" width="18" height="20" rx="2" fill="#FBE18A"/>'
+        + '<rect x="52" y="50" width="18" height="20" rx="2" fill="#FBE18A"/>'
+      : '<rect x="26" y="24" width="18" height="20" rx="2" fill="#46403A"/>'
+        + '<rect x="52" y="24" width="18" height="20" rx="2" fill="#46403A"/>'
+        + '<rect x="26" y="50" width="18" height="20" rx="2" fill="#3D3732"/>'
+        + '<rect x="52" y="50" width="18" height="20" rx="2" fill="#3D3732"/>';
+    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 96 96" aria-hidden="true">'
+      + rays
+      + '<g class="mc-win-inner">'
+      + '<rect x="18" y="16" width="60" height="62" rx="5" fill="' + frame + '"/>'
+      + '<rect x="22" y="20" width="52" height="54" rx="3" fill="' + glass + '"/>'
+      + innerGlow
+      + '<rect x="46" y="20" width="4" height="54" fill="' + bar + '"/>'
+      + '<rect x="22" y="45" width="52" height="4" fill="' + bar + '"/>'
+      + '<rect x="13" y="75" width="70" height="8" rx="3" fill="' + sill + '" stroke="' + frame + '" stroke-width="2"/>'
+      + '</g></svg>';
   }
 
-  function isIgnoredForFontCheck(el) {
-    var cur = el;
-    while (cur && cur.nodeType === 1) {
-      var cls = typeof cur.className === "string" ? cur.className : (cur.getAttribute("class") || "");
-      if (/(^|\s)(deco-code|ph-dock|ph-editbar|ph-picker|ph-hint|ph-progress|ph-shade)(\s|$)/.test(cls)) {
-        return true;
-      }
-      cur = cur.parentNode;
+  function renderHeader(pageNum) {
+    var host = document.getElementById("mcHeader");
+    if (!host) { return; }
+    var tabs = [
+      [1, "하루"],
+      [2, "운영비"],
+      [3, "달력"],
+      [4, "교실"],
+      [5, "약정"]
+    ];
+    var navHtml = "";
+    for (var i = 0; i < tabs.length; i++) {
+      var n = tabs[i][0], label = tabs[i][1];
+      navHtml += '<button type="button" class="mc-nav-btn' + (n === pageNum ? ' is-on' : '') + '" data-goto="' + n + '">' + label + '</button>';
     }
-    return false;
+    host.innerHTML =
+      '<div class="mc-brand">'
+      + '<svg class="mc-brand-icon" viewBox="0 0 28 28" aria-hidden="true">'
+      + '<polygon points="14,3 26,13 2,13" fill="#B8381E"/>'
+      + '<rect x="5" y="12" width="18" height="13" rx="1.5" fill="#FFFDF8" stroke="#554A3E" stroke-width="2"/>'
+      + '<rect x="10" y="16" width="8" height="6" rx="1" fill="#F4C44E"/>'
+      + '</svg>'
+      + '<span>모퉁이 공부방 · 2026 후원의 밤</span>'
+      + '</div>'
+      + '<nav class="mc-nav" aria-label="장 이동">' + navHtml + '</nav>';
   }
 
-  function smallTextCount() {
-    var count = 0;
-    var all = document.body.querySelectorAll("*");
-    var i, el, hasOwnText, n, cs, fs, r;
+  /* ---------- 확인 식용 검증 도우미 ---------- */
+  function isKitOverlay(el) {
+    if (!el || !el.closest) { return false; }
+    return !!el.closest(".ph-dock, .ph-picker, .ph-editbar, .ph-hint, .ph-shade, .ph-pen, .ph-ring");
+  }
+
+  function countSmallText() {
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    var node, el, cs, bad = 0;
+    while ((node = walker.nextNode())) {
+      if (!node.nodeValue || !node.nodeValue.trim()) { continue; }
+      el = node.parentElement;
+      if (!el) { continue; }
+      var tag = el.tagName;
+      if (tag === "SCRIPT" || tag === "STYLE" || tag === "NOSCRIPT") { continue; }
+      if (isKitOverlay(el)) { continue; }
+      cs = window.getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden") { continue; }
+      if (parseFloat(cs.fontSize) < 17.9) { bad++; }
+    }
+    return bad;
+  }
+
+  function checkBounds() {
+    var doc = document.documentElement;
+    if (doc.scrollWidth > 1280 || doc.scrollHeight > 720) { return false; }
+    var boxes = document.querySelectorAll("[data-box]");
+    for (var i = 0; i < boxes.length; i++) {
+      var r = boxes[i].getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) { continue; }
+      if (r.left < -0.5 || r.top < -0.5 || r.right > 1280.5 || r.bottom > 720.5) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function checkNoClip() {
+    var all = document.querySelectorAll("body *");
+    var bad = 0, i, el, cs;
     for (i = 0; i < all.length; i++) {
       el = all[i];
-      if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/i.test(el.tagName)) { continue; }
-      if (isIgnoredForFontCheck(el)) { continue; }
-      hasOwnText = false;
-      for (n = el.firstChild; n; n = n.nextSibling) {
-        if (n.nodeType === 3 && /\S/.test(n.nodeValue)) { hasOwnText = true; break; }
-      }
-      if (!hasOwnText) { continue; }
+      if (el.namespaceURI === "http://www.w3.org/2000/svg") { continue; }
+      if (isKitOverlay(el)) { continue; }
+      if (el.tagName === "INPUT" || el.tagName === "SCRIPT" || el.tagName === "STYLE") { continue; }
       cs = window.getComputedStyle(el);
-      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) { continue; }
-      r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) { continue; }
-      fs = parseFloat(cs.fontSize) || 0;
-      if (fs > 0 && fs < 17.9) { count++; }
+      if (cs.display === "none" || cs.visibility === "hidden") { continue; }
+      if (cs.whiteSpace === "nowrap" && (cs.overflowX === "hidden" || cs.overflow === "hidden")) {
+        if (el.scrollWidth > el.clientWidth + 1) { bad++; }
+      }
     }
-    return count;
+    return bad;
   }
 
-  function overlapCount(selector) {
-    var els = document.querySelectorAll(selector);
-    var rects = [], i, j, r, a, b, hits = 0;
-    for (i = 0; i < els.length; i++) {
-      r = els[i].getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) { rects.push(r); }
-    }
-    for (i = 0; i < rects.length; i++) {
-      a = rects[i];
-      for (j = i + 1; j < rects.length; j++) {
-        b = rects[j];
-        if (a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1) {
-          hits++;
-        }
-      }
-    }
-    return hits;
-  }
-
-  function overflowOk() {
-    return document.documentElement.scrollWidth <= 1280 && document.documentElement.scrollHeight <= 720;
-  }
-
-  function fmtComma(n) {
-    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  }
-
-  /* Shared Exhibition Room Controller for Slides 4-8 */
-  function initRoom(roomId) {
-    var room = DATA.rooms[roomId - 1];
-    var slots = ["I", "II", "III"];
-    var disarmTimer = 0;
-    var lastAddedSlot = "";
-
-    function loadMergedVotes() {
-      var k = window.PH && PH.kept ? PH.kept("votes", null) : null;
-      var s = shGet("room" + roomId, null);
-      var nk = normRoom(k), ns = normRoom(s);
-      var best = ns.t > nk.t ? ns : nk;
-      if (best.t > 0 || best.I + best.II + best.III > 0) {
-        shSet("room" + roomId, best);
-      }
-      return best;
-    }
-
-    var S = {
-      roomId: roomId,
-      votes: loadMergedVotes(),
-      voters: Math.max(1, Math.min(20, parseInt(shGet("voters", DATA.defaultVoters), 10) || DATA.defaultVoters)),
-      doneRooms: 0,
-      armed: ""
-    };
-    window.S = S;
-
-    function buildMarkup() {
-      var navHtml = "";
-      var i, rSlide;
-      for (i = 1; i <= 5; i++) {
-        rSlide = i + 3;
-        navHtml += '<button type="button" class="nav-pill' + (i === roomId ? ' is-cur' : '') + '" data-goto="' + rSlide + '">' + i + '실</button>';
-      }
-      navHtml += '<button type="button" class="nav-pill is-accent" data-goto="9">9장 공개</button>';
-
-      var worksHtml = "";
-      var wiresHtml = "";
-      for (i = 0; i < 3; i++) {
-        var sl = slots[i];
-        var w = room.works[sl];
-        wiresHtml += '<div class="wire-slot"></div>';
-        worksHtml +=
-          '<div class="work-col" data-slot="' + sl + '">' +
-            '<div class="work-mat" data-zoom data-slot="' + sl + '">' +
-              '<div class="work-inner">' +
-                '<div class="work-mat-top">' +
-                  '<span class="work-num">작품 ' + sl + '</span>' +
-                  '<span class="work-zoom-hint"><span class="zh-open">눌러서 확대</span><span class="zh-close">다시 눌러 닫기</span></span>' +
-                '</div>' +
-                '<p class="work-body">' + w.text + '</p>' +
-              '</div>' +
-            '</div>' +
-            '<div class="tombstone">' +
-              '<div class="tomb-row"><span class="tomb-k">작가</span><span class="redact-bar">가려짐 · 9장 공개</span></div>' +
-              '<div class="tomb-row"><span class="tomb-k">재료</span><span class="tomb-v tnum">응답 ' + w.lat.toFixed(1) + '초 · 건당 ' + w.cost + '원</span></div>' +
-            '</div>' +
-            '<div class="vote-rail" id="rail-' + sl + '">' +
-              '<div class="dot-strip" id="dots-' + sl + '"></div>' +
-              '<div class="vote-ctrls">' +
-                '<button type="button" class="v-minus" data-slot="' + sl + '" aria-label="작품 ' + sl + ' 1표 빼기">−</button>' +
-                '<span class="v-cnt tnum" id="cnt-' + sl + '">0표</span>' +
-                '<button type="button" class="v-plus" data-slot="' + sl + '">+ 표 붙이기</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>';
-      }
-
-      var root = document.getElementById("app") || document.body;
-      root.innerHTML =
-        '<div class="exh-page">' +
-          '<header class="room-head">' +
-            '<div class="room-head-left">' +
-              '<span class="deco-code">' + room.code + '</span>' +
-              '<h1 class="exh-title">' + room.title + '</h1>' +
-            '</div>' +
-            '<nav class="exh-nav">' + navHtml + '</nav>' +
-          '</header>' +
-          '<section class="inquiry-rail">' +
-            '<span class="inquiry-tag">고객 문의</span>' +
-            '<p class="inquiry-text">“' + room.inquiry + '”</p>' +
-          '</section>' +
-          '<div class="wire-row" aria-hidden="true">' + wiresHtml + '</div>' +
-          '<main class="works-grid">' + worksHtml + '</main>' +
-          '<footer class="exh-foot">' +
-            '<div class="foot-stat tnum" id="room-stat"></div>' +
-            '<div class="foot-actions">' +
-              '<button type="button" id="room-clear">이 방 표 비우기</button>' +
-              '<button type="button" class="btn-primary" data-goto="' + room.nextSlide + '">' + room.nextLabel + '</button>' +
-            '</div>' +
-          '</footer>' +
-        '</div>';
-    }
-
-    function disarm() {
-      if (disarmTimer && window.PH && PH.stop) { PH.stop(disarmTimer); disarmTimer = 0; }
-      if (S.armed) { S.armed = ""; render(); }
-    }
-
-    function render() {
-      var allRooms = readAllRooms();
-      allRooms[roomId] = S.votes;
-      var agg = calcVotes(allRooms);
-      S.doneRooms = agg.doneRooms;
-
-      var sum = S.votes.I + S.votes.II + S.votes.III;
-      var maxV = Math.max(S.votes.I, S.votes.II, S.votes.III);
-      var leadCount = 0, i, sl, c;
-      for (i = 0; i < 3; i++) {
-        if (maxV > 0 && S.votes[slots[i]] === maxV) { leadCount++; }
-      }
-
-      for (i = 0; i < 3; i++) {
-        sl = slots[i];
-        c = S.votes[sl];
-        var cntEl = document.getElementById("cnt-" + sl);
-        var dotsEl = document.getElementById("dots-" + sl);
-        var railEl = document.getElementById("rail-" + sl);
-        var minusBtn = document.querySelector('.v-minus[data-slot="' + sl + '"]');
-        if (cntEl) { cntEl.textContent = c + "표"; }
-        if (minusBtn) { minusBtn.disabled = (c <= 0); }
-        if (railEl) {
-          var isLead = (maxV > 0 && c === maxV && leadCount === 1);
-          railEl.classList.toggle("is-lead", isLead);
-        }
-        if (dotsEl) {
-          if (c === 0) {
-            dotsEl.innerHTML = '<span class="dot-empty">아직 붙은 표 없음</span>';
-          } else {
-            var showN = Math.min(c, 10);
-            var h = "", d;
-            for (d = 0; d < showN; d++) {
-              var isNew = (sl === lastAddedSlot && d === showN - 1 && c <= 10);
-              h += '<span class="v-dot' + (isNew ? ' is-new' : '') + '"></span>';
-            }
-            if (c > 10) {
-              h += '<span class="dot-extra tnum">+' + (c - 10) + '</span>';
-            }
-            dotsEl.innerHTML = h;
-          }
-        }
-      }
-      lastAddedSlot = "";
-
-      var statEl = document.getElementById("room-stat");
-      if (statEl) {
-        statEl.textContent = "이 전시실 합계 " + sum + "표 (참석 " + S.voters + "명) · 전체 5실 중 " + S.doneRooms + "실 기록";
-      }
-
-      var clearBtn = document.getElementById("room-clear");
-      if (clearBtn) {
-        clearBtn.disabled = (sum === 0 && !S.armed);
-        clearBtn.classList.toggle("btn-armed", S.armed === "clear");
-        clearBtn.textContent = S.armed === "clear" ? "한 번 더 누르면 비웁니다" : "이 방 표 비우기";
-      }
-    }
-
-    function persistVotes() {
-      S.votes.t = Date.now();
-      if (window.PH && PH.keep) { PH.keep("votes", { I: S.votes.I, II: S.votes.II, III: S.votes.III, t: S.votes.t }); }
-      shSet("room" + roomId, { I: S.votes.I, II: S.votes.II, III: S.votes.III, t: S.votes.t });
-    }
-
-    buildMarkup();
-
-    document.addEventListener("click", function (e) {
-      var t = e.target;
-      if (!t || t.id === "ihCmd" || t.id === "ihShow" || t.id === "ihHide") { return; }
-      var plus = t.closest ? t.closest(".v-plus") : null;
-      if (plus) {
-        disarm();
-        var sl = plus.getAttribute("data-slot");
-        S.votes[sl] = (S.votes[sl] || 0) + 1;
-        lastAddedSlot = sl;
-        persistVotes();
-        render();
-        return;
-      }
-      var minus = t.closest ? t.closest(".v-minus") : null;
-      if (minus && !minus.disabled) {
-        disarm();
-        var slm = minus.getAttribute("data-slot");
-        if (S.votes[slm] > 0) {
-          S.votes[slm]--;
-          persistVotes();
-          render();
-        }
-        return;
-      }
-      var clr = t.closest ? t.closest("#room-clear") : null;
-      if (clr && !clr.disabled) {
-        if (S.armed === "clear") {
-          S.armed = "";
-          if (disarmTimer && window.PH && PH.stop) { PH.stop(disarmTimer); disarmTimer = 0; }
-          S.votes = { I: 0, II: 0, III: 0, t: Date.now() };
-          persistVotes();
-          render();
-        } else {
-          S.armed = "clear";
-          render();
-          if (window.PH && PH.still && !PH.still() && PH.wait) {
-            disarmTimer = PH.wait(4000, disarm);
-          }
-        }
-        return;
-      }
-      if (S.armed) { disarm(); }
-    });
-
-    if (window.PH && PH.onShow) {
-      PH.onShow(function () {
-        S.votes = loadMergedVotes();
-        S.voters = Math.max(1, Math.min(20, parseInt(shGet("voters", DATA.defaultVoters), 10) || DATA.defaultVoters));
-        render();
-      });
-    }
-    if (window.PH && PH.onHide) {
-      PH.onHide(function () {
-        disarm();
-      });
-    }
-
-    window.D80.probe = function () {
-      var sum = S.votes.I + S.votes.II + S.votes.III;
-      var z = !!(window.PH && PH.zoom && PH.zoom.active && PH.zoom.active());
-      return "room=" + roomId + ";I=" + S.votes.I + ";II=" + S.votes.II + ";III=" + S.votes.III + ";sum=" + sum + ";voters=" + S.voters + ";zoom=" + z;
-    };
-
-    window.D80.zero = function () {
-      if (window.PH && PH.zoom && PH.zoom.off) { PH.zoom.off(); }
-      if (window.PH && PH.keep) { PH.keep("votes", null); }
-      shDel("room" + roomId);
-      shDel("voters");
-      S.votes = emptyRoom();
-      S.voters = DATA.defaultVoters;
-      S.armed = "";
-      render();
-    };
-
-    window.D80.inject = function (roomsMap) {
-      writeAllRooms(roomsMap || {});
-      S.votes = roomsMap && roomsMap[roomId] ? normRoom(roomsMap[roomId]) : emptyRoom();
-      render();
-    };
-
-    render();
-  }
-
-  window.D80 = {
+  window.MC = {
     DATA: DATA,
+    PRESETS: PRESETS,
     shGet: shGet,
     shSet: shSet,
     shDel: shDel,
-    emptyRoom: emptyRoom,
-    normRoom: normRoom,
-    readAllRooms: readAllRooms,
-    writeAllRooms: writeAllRooms,
-    calcVotes: calcVotes,
-    checkData: checkData,
-    smallTextCount: smallTextCount,
-    overlapCount: overlapCount,
-    overflowOk: overflowOk,
-    fmtComma: fmtComma,
-    initRoom: initRoom,
-    probe: function () { return ""; },
-    zero: function () { },
-    inject: function () { }
+    fmt: fmt,
+    sanitize: sanitize,
+    calc: calc,
+    windowSvg: windowSvg,
+    renderHeader: renderHeader,
+    countSmallText: countSmallText,
+    checkBounds: checkBounds,
+    checkNoClip: checkNoClip
   };
 }(window, document));
 
 </script>
 <script>
 PH.deck({ progress: false });
+MC.renderHeader(3);
 
 var S = {
-  revealed: false,
-  rooms: D80.readAllRooms(),
-  source: "none",
-  saved: false
+  table: 1,
+  amountStr: "100",
+  pledges: MC.sanitize(PH.kept("pledges", [])),
+  armed: "",
+  error: "",
+  lastMsg: ""
 };
+MC.shSet("pledges", S.pledges);
 
-function loadInitial() {
-  var local = D80.readAllRooms();
-  var localAgg = D80.calcVotes(local);
-  var keptSnap = PH.kept("snapshot", null);
-  var keptRev = PH.kept("revealed", null);
-  var shRev = D80.shGet("revealed", null);
+var armTimer = 0;
 
-  if (localAgg.total > 0) {
-    S.rooms = local;
-    S.source = "local";
-  } else if (keptSnap && D80.calcVotes(keptSnap).total > 0) {
-    S.rooms = keptSnap;
-    S.source = "kept";
-    S.saved = true;
+function buildStatic() {
+  var sg = document.getElementById("securedGrid");
+  var sHtml = "";
+  for (var m = 1; m <= 8; m++) {
+    sHtml += '<div class="s3-sec-card">'
+      + '<div><div class="s3-sec-m mc-num">' + m + '월</div><div class="s3-sec-tag">확보</div></div>'
+      + MC.windowSvg(true, 46, "#255336")
+      + '</div>';
+  }
+  sg.innerHTML = sHtml;
+
+  var tg = document.getElementById("targetGrid");
+  var tHtml = "";
+  var ms = [9, 10, 11, 12];
+  for (var i = 0; i < ms.length; i++) {
+    var mo = MC.DATA.monthsInfo[ms[i]];
+    tHtml += '<div class="s3-mcard" id="mCard' + mo.m + '" style="--m-color:' + mo.color + ';--m-badge-bg:' + (mo.badgeBg || mo.color) + ';--m-ink:' + mo.ink + ';--m-soft:' + mo.soft + ';--m-on:' + mo.onFill + ';">'
+      + '<div class="s3-mhead">'
+      + '<span class="s3-mname mc-num">' + mo.m + '월</span>'
+      + '<span class="s3-mbadge" id="mBadge' + mo.m + '">대기</span>'
+      + '</div>'
+      + '<div class="s3-well">'
+      + '<div class="paper-fill" id="mFill' + mo.m + '">'
+      + '<svg class="paper-edge" viewBox="0 0 157 8" preserveAspectRatio="none" aria-hidden="true">'
+      + '<polygon points="0,8 0,3 14,1 28,4 42,1 57,4 72,1 86,4 101,1 116,4 131,1 144,4 157,2 157,8" fill="' + mo.color + '"/>'
+      + '</svg></div>'
+      + '<div class="s3-win-slot" id="mWin' + mo.m + '">' + MC.windowSvg(false, 92, mo.ink) + '</div>'
+      + '<svg class="s3-ring-svg" viewBox="0 0 140 140" aria-hidden="true">'
+      + '<path class="mc-rough-stroke" pathLength="1" d="M72,9 C108,8 132,35 130,72 C128,108 100,132 66,130 C30,128 8,99 10,64 C12,30 41,7 77,11" stroke="#FFFDF8" stroke-width="3.2"/>'
+      + '<path class="mc-rough-stroke" pathLength="1" d="M65,12 C102,11 129,37 128,70 C127,104 99,129 68,128 C34,127 11,100 13,68 C15,34 43,12 72,13" stroke="rgba(255,253,248,0.68)" stroke-width="1.8"/>'
+      + '</svg>'
+      + '</div>'
+      + '<div class="s3-mfoot">'
+      + '<div class="s3-mamt mc-num" id="mAmt' + mo.m + '">0 / 640만</div>'
+      + '<div class="s3-mrem mc-num" id="mRem' + mo.m + '">640만 남음</div>'
+      + '</div>'
+      + '</div>';
+  }
+  tg.innerHTML = tHtml;
+
+  var tblGrid = document.getElementById("tableGrid");
+  var bHtml = "";
+  for (var t = 1; t <= 12; t++) {
+    bHtml += '<button type="button" class="s3-tbtn mc-num" data-table="' + t + '">' + t + '번</button>';
+  }
+  tblGrid.innerHTML = bHtml;
+}
+
+function parseAmount(raw) {
+  var cleaned = String(raw || "").replace(/[\s,]/g, "");
+  if (!/^\d+$/.test(cleaned)) { return 0; }
+  var n = Number(cleaned);
+  if (!isFinite(n) || n < 1 || n > 2560) { return 0; }
+  return n;
+}
+
+function disarm() {
+  if (armTimer) { PH.stop(armTimer); armTimer = 0; }
+  if (S.armed) { S.armed = ""; render(); }
+}
+
+function saveState() {
+  PH.keep("pledges", S.pledges);
+  MC.shSet("pledges", S.pledges);
+}
+
+function addPledge(table, amount) {
+  var prev = MC.calc(S.pledges);
+  var nextId = S.pledges.length ? (S.pledges[S.pledges.length - 1].id + 1) : 1;
+  S.pledges.push({ id: nextId, table: table, amount: amount });
+  S.error = "";
+  S.armed = "";
+  var cur = MC.calc(S.pledges);
+  if (cur.litCount > prev.litCount) {
+    var newlyLit = [];
+    for (var i = prev.litCount; i < cur.litCount; i++) {
+      newlyLit.push(MC.DATA.targetMonths[i] + "월");
+    }
+    S.lastMsg = table + "번 테이블 약정으로 " + newlyLit.join("·") + " 창에 불이 켜졌습니다! 박수 부탁드립니다!";
+  } else if (cur.litCount === 4) {
+    S.lastMsg = table + "번 테이블 " + MC.fmt(amount) + "만 원 추가 약정! 내년 1월 예비금 +" + MC.fmt(cur.extra) + "만 원.";
   } else {
-    S.rooms = local;
-    S.source = "none";
+    var activeM = cur.months[cur.litCount];
+    S.lastMsg = table + "번 테이블 " + MC.fmt(amount) + "만 원 약정! " + activeM.month + "월이 " + activeM.pct + "% 채워졌습니다.";
   }
-
-  if (typeof shRev === "boolean") {
-    S.revealed = shRev;
-  } else if (typeof keptRev === "boolean") {
-    S.revealed = keptRev;
-  }
-}
-
-var matrixReady = false;
-
-function initMatrix() {
-  if (matrixReady) { return; }
-  var rowsEl = document.getElementById("rg-rows");
-  var slots = ["I", "II", "III"];
-  var html = "", i, j, r, sl, m;
-
-  for (i = 0; i < D80.DATA.rooms.length; i++) {
-    r = D80.DATA.rooms[i];
-    html += '<div class="rg-row" data-r="' + r.id + '">';
-    html += '<div class="rg-room"><span class="rg-rname">' + r.shortLabel + '</span><span class="rg-rsum tnum" id="rsum-' + r.id + '">합계 0표</span></div>';
-    for (j = 0; j < 3; j++) {
-      sl = slots[j];
-      m = D80.DATA.models[r.works[sl].model];
-      html +=
-        '<div class="rg-cell" id="rcell-' + r.id + '-' + sl + '">' +
-          '<div class="name-plate">' +
-            '<div class="model-tag m-badge-' + m.code + '">' + m.shortName + '</div>' +
-            '<div class="cover-bar">가려짐</div>' +
-          '</div>' +
-          '<div class="rg-vote">' +
-            '<span class="rg-vnum tnum" id="rvnum-' + r.id + '-' + sl + '">0표</span>' +
-            '<span class="rg-dots" id="rdots-' + r.id + '-' + sl + '"></span>' +
-          '</div>' +
-        '</div>';
-    }
-    html += '</div>';
-  }
-  rowsEl.innerHTML = html;
-  matrixReady = true;
-}
-
-function updateMatrix() {
-  initMatrix();
-  var slots = ["I", "II", "III"];
-  var i, j, r, v, sum, maxV, leadN, sl, cnt, isWin, dots, d;
-
-  for (i = 0; i < D80.DATA.rooms.length; i++) {
-    r = D80.DATA.rooms[i];
-    v = D80.normRoom(S.rooms[r.id]);
-    sum = v.I + v.II + v.III;
-    maxV = Math.max(v.I, v.II, v.III);
-    leadN = 0;
-    for (j = 0; j < 3; j++) { if (maxV > 0 && v[slots[j]] === maxV) { leadN++; } }
-
-    var sumEl = document.getElementById("rsum-" + r.id);
-    if (sumEl) { sumEl.textContent = "합계 " + sum + "표"; }
-
-    for (j = 0; j < 3; j++) {
-      sl = slots[j];
-      cnt = v[sl];
-      isWin = (maxV > 0 && cnt === maxV && leadN === 1);
-      var cellEl = document.getElementById("rcell-" + r.id + "-" + sl);
-      var numEl = document.getElementById("rvnum-" + r.id + "-" + sl);
-      var dotsEl = document.getElementById("rdots-" + r.id + "-" + sl);
-      if (cellEl) { cellEl.classList.toggle("is-win", isWin); }
-      if (numEl) { numEl.textContent = cnt + "표"; }
-      if (dotsEl) {
-        dots = "";
-        for (d = 0; d < Math.min(cnt, 5); d++) { dots += '<span class="mini-dot"></span>'; }
-        if (cnt > 5) { dots += '<span class="mini-plus tnum">+' + (cnt - 5) + '</span>'; }
-        dotsEl.innerHTML = dots;
-      }
-    }
-  }
-}
-
-function buildComparePanel(agg) {
-  var panel = document.getElementById("compare-panel");
-  var ms = ["A", "B", "C"];
-  if (!S.revealed) {
-    var bars = "", i, m;
-    for (i = 0; i < 3; i++) {
-      m = D80.DATA.models[ms[i]];
-      bars +=
-        '<div class="auto-row">' +
-          '<span class="auto-lbl">' + m.shortName + '</span>' +
-          '<div class="auto-track"><div class="auto-fill" style="width:' + m.autoAvg + '%;background:' + m.color + '"></div></div>' +
-          '<span class="auto-val tnum">' + m.autoAvg.toFixed(1) + '점</span>' +
-        '</div>';
-    }
-    var statText = agg.total > 0
-      ? ("총 " + agg.total + "표 · 5실 중 " + agg.doneRooms + "실 집계 완료")
-      : "전시실 표가 아직 집계되지 않았습니다";
-    var descText = agg.total > 0
-      ? "오른쪽 위「캡션 가림막 벗기기」를 누르면 다섯 전시실 15개 작품의 이름표가 열리며 자동 점수와 맞대어집니다."
-      : "4~8장 전시실에서 표를 붙인 뒤 돌아오시거나, 오른쪽 위「시연 예시 35표」로 사전 리허설 결과를 볼 수 있습니다.";
-
-    panel.innerHTML =
-      '<div class="panel-box">' +
-        '<div style="font-family:var(--g-serif);font-size:20px;font-weight:700;">자동 점수표 순위 (200문항 평균)</div>' +
-        bars +
-      '</div>' +
-      '<div class="seal-box">' +
-        '<div>' +
-          '<h2 class="seal-title">회의실 블라인드 표 봉인 중</h2>' +
-          '<p class="seal-stat tnum">' + statText + '</p>' +
-          '<p class="seal-desc">' + descText + '</p>' +
-        '</div>' +
-        '<div>' +
-          (agg.total === 0
-            ? '<button type="button" class="btn-dot" data-goto="4">제1전시실로 이동 →</button>'
-            : '<button type="button" class="btn-dot" id="seal-open-btn">지금 가림막 벗기기</button>') +
-        '</div>' +
-      '</div>';
-    return;
-  }
-
-  var bannerText = "";
-  if (agg.total === 0) {
-    bannerText = "아직 전시실 표가 없어 자동 점수(가 91.4점 1위)만 표시합니다.";
-  } else if (agg.isTie) {
-    var topV = Math.max(agg.byModel.A, agg.byModel.B, agg.byModel.C);
-    bannerText = "회의실 표가 공동 1위(" + topV + "표)로 갈렸습니다. 수장고와 비용 자료로 가릅니다.";
-  } else if (agg.leader === "A") {
-    bannerText = "회의실 표와 자동 점수가 모두 가 모델(해밀-L)을 1위로 꼽았습니다.";
-  } else {
-    var lm = D80.DATA.models[agg.leader];
-    bannerText = "자동 점수 1위(가 91.4점)와 달리, 회의실은 " + lm.label + "을 " + agg.byModel[agg.leader] + "표(" + agg.pct[agg.leader].toFixed(1) + "%)로 1위에 올렸습니다.";
-  }
-
-  var svgRows = "", y0 = 36, step = 68, maxBarW = 240;
-  for (i = 0; i < 3; i++) {
-    m = D80.DATA.models[ms[i]];
-    var autoW = Math.round(maxBarW * (m.autoAvg / 100));
-    var votePct = agg.pct[m.code];
-    var voteW = Math.round(maxBarW * (votePct / 100));
-    var yy = y0 + i * step;
-    svgRows +=
-      '<text x="0" y="' + (yy + 18) + '" font-size="18" font-weight="700" fill="#151618">' + m.shortName + '</text>' +
-      '<rect x="116" y="' + yy + '" width="' + maxBarW + '" height="18" fill="#E5E6E1"/>' +
-      '<rect x="116" y="' + yy + '" width="' + autoW + '" height="18" fill="' + m.color + '"/>' +
-      '<text x="364" y="' + (yy + 15) + '" font-size="18" font-weight="700" fill="#151618">' + m.autoAvg.toFixed(1) + '점</text>' +
-      '<rect x="116" y="' + (yy + 24) + '" width="' + maxBarW + '" height="18" fill="#E5E6E1"/>' +
-      '<rect x="116" y="' + (yy + 24) + '" width="' + voteW + '" height="18" fill="#B83227"/>' +
-      '<text x="364" y="' + (yy + 39) + '" font-size="18" font-weight="700" fill="#B83227">' + votePct.toFixed(1) + '%</text>';
-  }
-
-  var trHtml = "";
-  for (i = 0; i < 3; i++) {
-    m = D80.DATA.models[ms[i]];
-    trHtml +=
-      '<tr>' +
-        '<td><span class="m-badge m-badge-' + m.code + '">' + m.shortName + '</span></td>' +
-        '<td class="num tnum">' + m.autoAvg.toFixed(1) + '점</td>' +
-        '<td class="num tnum">' + agg.byModel[m.code] + '표 (' + agg.pct[m.code].toFixed(1) + '%)</td>' +
-        '<td class="num tnum">' + agg.roomWins[m.code] + '/5실</td>' +
-      '</tr>';
-  }
-
-  panel.innerHTML =
-    '<div class="verdict-banner" id="verdict-banner">' + bannerText + '</div>' +
-    '<div class="cmp-chart-box">' +
-      '<svg width="448" height="226" viewBox="0 0 448 226">' +
-        '<rect x="116" y="4" width="14" height="14" fill="#1F4E79"/>' +
-        '<text x="136" y="17" font-size="18" fill="#4A4D52">자동 점수(100)</text>' +
-        '<rect x="276" y="4" width="14" height="14" fill="#B83227"/>' +
-        '<text x="296" y="17" font-size="18" fill="#4A4D52">회의실 표(%)</text>' +
-        svgRows +
-      '</svg>' +
-    '</div>' +
-    '<table class="cmp-tbl">' +
-      '<thead><tr><th>모델</th><th class="num">자동 점수</th><th class="num">회의실 표</th><th class="num">1위 방</th></tr></thead>' +
-      '<tbody>' + trHtml + '</tbody>' +
-    '</table>';
-}
-
-function render() {
-  var agg = D80.calcVotes(S.rooms);
-  updateMatrix();
-  document.getElementById("reveal-grid").classList.toggle("is-revealed", S.revealed);
-  buildComparePanel(agg);
-
-  var revBtn = document.getElementById("reveal-btn");
-  revBtn.textContent = S.revealed ? "가림막 다시 덮기" : "캡션 가림막 벗기기";
-
-  var demoBtn = document.getElementById("demo-btn");
-  demoBtn.textContent = S.source === "demo" ? "시연 예시 비우기" : "시연 예시 35표";
-
-  var srcLabel = { local: "실시간 전시실 저장소", kept: "파일에 확정된 사본", demo: "시연 예시(35표)", none: "기록 없음" }[S.source] || "기록 없음";
-  document.getElementById("foot-src").textContent = "집계 출처: " + srcLabel + " · 총 " + agg.total + "표 (" + agg.doneRooms + "/5실)";
-
-  var snapBtn = document.getElementById("snap-btn");
-  snapBtn.disabled = (agg.total === 0);
-  snapBtn.textContent = S.saved ? "파일에 확정됨" : "이 집계를 파일에 확정";
-}
-
-function toggleReveal() {
-  S.revealed = !S.revealed;
-  PH.keep("revealed", S.revealed);
-  D80.shSet("revealed", S.revealed);
+  saveState();
   render();
 }
 
-document.addEventListener("click", function (e) {
-  var t = e.target;
-  if (!t || t.id === "ihCmd" || t.id === "ihShow" || t.id === "ihHide") { return; }
-  if (t.closest && (t.closest("#reveal-btn") || t.closest("#seal-open-btn"))) {
-    toggleReveal();
-    return;
+function render() {
+  var r = MC.calc(S.pledges);
+
+  var titleMap = [
+    "올해의 달력: 지금 8월에서 멈춰 있습니다",
+    "9월 창에 불이 켜졌습니다 — 이제 10월을 채웁니다",
+    "10월까지 열렸습니다 — 이제 두 달 남았습니다",
+    "11월까지 열렸습니다 — 12월 한 칸 남았습니다",
+    "열두 달 모두 불이 켜졌습니다 — 올해 끝까지 엽니다"
+  ];
+  document.getElementById("pageTitle").textContent = titleMap[r.litCount];
+
+  var banner = document.getElementById("liveBanner");
+  if (S.lastMsg) {
+    banner.textContent = S.lastMsg;
+  } else if (r.count === 0) {
+    banner.textContent = "테이블 번호와 약정 금액을 넣으면 9월 칸부터 색종이가 채워집니다.";
+  } else if (r.litCount === 4) {
+    banner.textContent = "열두 달이 모두 채워졌습니다! 참여해 주신 " + r.activeTables + "개 테이블에 감사드립니다.";
+  } else {
+    var curM = r.months[r.litCount];
+    banner.textContent = "지금까지 " + r.activeTables + "개 테이블 참여 · " + curM.month + "월 " + MC.fmt(curM.remain) + "만 원 남았습니다.";
   }
-  if (t.closest && t.closest("#demo-btn")) {
-    if (S.source === "demo") {
-      S.rooms = D80.readAllRooms();
-      var la = D80.calcVotes(S.rooms);
-      S.source = la.total > 0 ? "local" : "none";
-      S.saved = false;
-    } else {
-      S.rooms = JSON.parse(JSON.stringify(D80.DATA.demoVotes));
-      S.source = "demo";
-      S.saved = false;
+  banner.classList.toggle("is-done", r.litCount === 4);
+
+  var openEl = document.getElementById("openMonthsVal");
+  openEl.textContent = r.openMonths + " / 12달";
+  openEl.classList.toggle("is-done", r.litCount === 4);
+
+  document.getElementById("totalAmtVal").textContent = MC.fmt(r.total) + "만 원";
+  document.getElementById("totalSubVal").textContent = r.extra > 0
+    ? "예비 +" + MC.fmt(r.extra) + "만 원"
+    : "약정 (목표 2,560만)";
+
+  var divEl = document.getElementById("calDivider");
+  if (r.litCount === 4) {
+    divEl.textContent = r.extra > 0
+      ? "9~12월 넉 달 모두 열림 · 내년 1월 예비 운영비 +" + MC.fmt(r.extra) + "만 원"
+      : "9~12월 넉 달이 모두 열렸습니다 · 올해 끝까지 문을 엽니다";
+    divEl.classList.add("is-done");
+  } else {
+    divEl.textContent = "8월 31일 종료 · 아래 넉 달(각 640만 원)을 오늘 밤 채웁니다";
+    divEl.classList.remove("is-done");
+  }
+
+  for (var i = 0; i < 4; i++) {
+    var mInfo = r.months[i];
+    var mo = MC.DATA.monthsInfo[mInfo.month];
+    var card = document.getElementById("mCard" + mInfo.month);
+    var badge = document.getElementById("mBadge" + mInfo.month);
+    var fill = document.getElementById("mFill" + mInfo.month);
+    var winSlot = document.getElementById("mWin" + mInfo.month);
+    var amtEl = document.getElementById("mAmt" + mInfo.month);
+    var remEl = document.getElementById("mRem" + mInfo.month);
+    var isCurrent = (!mInfo.lit && i === r.litCount);
+
+    var wasLit = card.classList.contains("is-lit");
+    card.classList.toggle("is-lit", mInfo.lit);
+    card.classList.toggle("is-active", isCurrent);
+
+    badge.textContent = mInfo.lit ? "열림!" : (isCurrent && mInfo.filled > 0 ? mInfo.pct + "%" : (isCurrent ? "차례" : "대기"));
+    fill.style.transform = "scaleY(" + mInfo.ratio.toFixed(4) + ")";
+
+    if (wasLit !== mInfo.lit) {
+      winSlot.innerHTML = MC.windowSvg(mInfo.lit, 92, mo.ink);
+      var ringPaths = card.querySelectorAll(".s3-ring-svg path");
+      for (var rp = 0; rp < ringPaths.length; rp++) {
+        ringPaths[rp].classList.remove("mc-draw-anim");
+        if (mInfo.lit && !PH.still()) {
+          void ringPaths[rp].getBoundingClientRect();
+          ringPaths[rp].classList.add("mc-draw-anim");
+        }
+      }
     }
+
+    amtEl.textContent = MC.fmt(mInfo.filled) + " / 640만";
+    remEl.textContent = mInfo.lit ? "창에 불 켜짐" : (MC.fmt(mInfo.remain) + "만 남음");
+  }
+
+  document.getElementById("selTableLbl").textContent = "선택: " + S.table + "번";
+  var tBtns = document.querySelectorAll("#tableGrid .s3-tbtn");
+  for (var j = 0; j < tBtns.length; j++) {
+    var tn = Number(tBtns[j].getAttribute("data-table"));
+    tBtns[j].classList.toggle("is-on", tn === S.table);
+    tBtns[j].classList.toggle("has-pledge", r.byTable[tn - 1].count > 0);
+  }
+
+  var chips = document.querySelectorAll("#chipGrid .s3-chip");
+  for (var k = 0; k < chips.length; k++) {
+    chips[k].classList.toggle("is-on", chips[k].getAttribute("data-chip") === String(S.amountStr).trim());
+  }
+
+  document.getElementById("amtError").textContent = S.error;
+  document.getElementById("pledgeCountVal").textContent = r.count + "건";
+
+  var rec = document.getElementById("recentList");
+  if (r.count === 0) {
+    rec.innerHTML = '<div class="s3-rec-row is-mute">아직 들어온 약정이 없습니다.</div>';
+  } else if (r.count <= 2) {
+    var h1 = "";
+    for (var p = S.pledges.length - 1; p >= 0; p--) {
+      h1 += '<div class="s3-rec-row mc-num">' + S.pledges[p].table + '번 테이블 · ' + MC.fmt(S.pledges[p].amount) + '만 원</div>';
+    }
+    rec.innerHTML = h1;
+  } else {
+    var latest = S.pledges[S.pledges.length - 1];
+    rec.innerHTML = '<div class="s3-rec-row mc-num">' + latest.table + '번 테이블 · ' + MC.fmt(latest.amount) + '만 원</div>'
+      + '<div class="s3-rec-row is-mute">외 ' + (r.count - 1) + '건 (5장 약정 기록 전체 보기)</div>';
+  }
+
+  document.getElementById("btnUndo").disabled = (r.count === 0);
+  var resetBtn = document.getElementById("btnReset");
+  resetBtn.classList.toggle("is-armed", S.armed === "reset");
+  resetBtn.textContent = S.armed === "reset" ? "한 번 더 누르면 초기화" : "처음으로";
+}
+
+buildStatic();
+render();
+
+var amtInput = document.getElementById("amtInput");
+amtInput.addEventListener("focus", function () {
+  try { amtInput.select(); } catch (e) { }
+});
+amtInput.addEventListener("input", function (e) {
+  if (!e.isComposing) {
+    S.amountStr = amtInput.value;
+    S.error = "";
+    render();
+  }
+});
+amtInput.addEventListener("compositionend", function () {
+  S.amountStr = amtInput.value;
+  S.error = "";
+  render();
+});
+amtInput.addEventListener("keydown", function (e) {
+  if (e.key === "Enter" && !e.isComposing) {
+    e.preventDefault();
+    document.getElementById("btnAddPledge").click();
+  }
+});
+
+document.getElementById("tableGrid").addEventListener("click", function (e) {
+  var b = e.target.closest("button[data-table]");
+  if (!b) { return; }
+  S.table = Number(b.getAttribute("data-table"));
+  disarm();
+  render();
+});
+
+document.getElementById("chipGrid").addEventListener("click", function (e) {
+  var b = e.target.closest("button[data-chip]");
+  if (!b) { return; }
+  S.amountStr = b.getAttribute("data-chip");
+  amtInput.value = S.amountStr;
+  S.error = "";
+  disarm();
+  render();
+});
+
+document.getElementById("btnMinus").addEventListener("click", function () {
+  var cur = parseAmount(amtInput.value) || 0;
+  var next = Math.max(10, cur - 10);
+  S.amountStr = String(next);
+  amtInput.value = S.amountStr;
+  S.error = "";
+  disarm();
+  render();
+});
+
+document.getElementById("btnPlus").addEventListener("click", function () {
+  var cur = parseAmount(amtInput.value) || 0;
+  var next = Math.min(2560, cur + 10);
+  S.amountStr = String(next);
+  amtInput.value = S.amountStr;
+  S.error = "";
+  disarm();
+  render();
+});
+
+document.getElementById("btnAddPledge").addEventListener("click", function () {
+  disarm();
+  var val = parseAmount(amtInput.value);
+  if (!val) {
+    S.error = "1만 ~ 2,560만 원 숫자를 입력하세요";
     render();
     return;
   }
-  if (t.closest && t.closest("#snap-btn")) {
-    var btn = document.getElementById("snap-btn");
-    if (btn && !btn.disabled) {
-      PH.keep("snapshot", S.rooms);
-      PH.keep("revealed", S.revealed);
-      S.saved = true;
-      render();
+  addPledge(S.table, val);
+});
+
+document.getElementById("btnUndo").addEventListener("click", function () {
+  disarm();
+  if (!S.pledges.length) { return; }
+  var removed = S.pledges.pop();
+  S.lastMsg = removed.table + "번 테이블 " + MC.fmt(removed.amount) + "만 원 약정을 취소했습니다.";
+  saveState();
+  render();
+});
+
+document.getElementById("btnReset").addEventListener("click", function (e) {
+  e.stopPropagation();
+  if (S.armed !== "reset") {
+    S.armed = "reset";
+    render();
+    if (!PH.still()) {
+      armTimer = PH.wait(4000, disarm);
     }
+    return;
+  }
+  disarm();
+  S.pledges = [];
+  S.lastMsg = "달력을 처음 상태(8월 확보)로 되돌렸습니다.";
+  S.error = "";
+  PH.keep("pledges", null);
+  MC.shSet("pledges", []);
+  render();
+});
+
+document.addEventListener("click", function (e) {
+  if (S.armed && (!e.target.closest || !e.target.closest("#btnReset"))) {
+    disarm();
   }
 });
 
 PH.onShow(function () {
-  if (S.source !== "demo") {
-    loadInitial();
-  }
+  S.pledges = MC.sanitize(PH.kept("pledges", S.pledges));
+  MC.shSet("pledges", S.pledges);
   render();
 });
 
-D80.probe = function () {
-  var agg = D80.calcVotes(S.rooms);
-  return "revealed=" + S.revealed +
-    ";total=" + agg.total +
-    ";leader=" + agg.leader +
-    ";A=" + agg.byModel.A +
-    ";B=" + agg.byModel.B +
-    ";C=" + agg.byModel.C +
-    ";src=" + S.source;
+PH.onHide(function () {
+  disarm();
+});
+
+MC.addDirect = function (table, amount) {
+  var t = Math.max(1, Math.min(12, Math.floor(Number(table) || 1)));
+  var a = Math.max(1, Math.min(2560, Math.floor(Number(amount) || 100)));
+  S.table = t;
+  S.amountStr = String(a);
+  amtInput.value = S.amountStr;
+  addPledge(t, a);
 };
 
-D80.zero = function () {
-  var i;
-  for (i = 1; i <= 5; i++) { D80.shDel("room" + i); }
-  D80.shDel("revealed");
-  PH.keep("revealed", null);
-  PH.keep("snapshot", null);
-  S.revealed = false;
-  S.rooms = D80.readAllRooms();
-  S.source = "none";
-  S.saved = false;
+MC.seed = function (key) {
+  var preset = MC.PRESETS[key] || [];
+  S.pledges = MC.sanitize(preset.map(function (x) {
+    return { id: x.id, table: x.table, amount: x.amount };
+  }));
+  S.error = "";
+  S.armed = "";
+  var r = MC.calc(S.pledges);
+  var prev = S.pledges.length ? MC.calc(S.pledges.slice(0, S.pledges.length - 1)) : MC.calc([]);
+  if (r.count === 0) {
+    S.lastMsg = "";
+  } else if (r.litCount === 4) {
+    S.lastMsg = r.activeTables + "개 테이블이 올해 열두 달 창에 모두 불을 켰습니다! 박수 부탁드립니다!";
+  } else if (r.litCount > prev.litCount) {
+    var lastP = S.pledges[S.pledges.length - 1];
+    var newlyLit = [];
+    for (var li = prev.litCount; li < r.litCount; li++) {
+      newlyLit.push(MC.DATA.targetMonths[li] + "월");
+    }
+    S.lastMsg = lastP.table + "번 테이블 약정으로 " + newlyLit.join("·") + " 창에 불이 켜졌습니다! 박수 부탁드립니다!";
+  } else {
+    var lp = S.pledges[S.pledges.length - 1];
+    var am = r.months[r.litCount];
+    S.lastMsg = lp.table + "번 테이블 " + MC.fmt(lp.amount) + "만 원 약정! " + am.month + "월이 " + am.pct + "% 채워졌습니다.";
+  }
+  saveState();
   render();
 };
-
-D80.inject = function (roomsMap) {
-  D80.writeAllRooms(roomsMap || {});
-  S.rooms = D80.readAllRooms();
-  S.source = D80.calcVotes(S.rooms).total > 0 ? "local" : "none";
-  S.saved = false;
-  render();
-};
-
-loadInitial();
-render();
 </script>
-<div data-check style="position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#fff;font:15px/1.3 Pretendard;padding:3px 8px;max-width:1264px"></div><script>(()=>{const want=[["div.exh-page",0,0,1280,720,1,""],["header.exh-head",40,18,1200,58,1,""],["div.exh-head-left",40,17.61,684.34,46.39,1,""],["span.deco-code",40,17.61,684.34,16.8,1,"HALL 09 · CAPTION REVEAL"],["h1.exh-title",40,36.41,684.34,27.59,1,"가림막을 벗기면 회의실의 표와 자동 점수가 한 화면에서 맞대어집니다"],["div.exh-nav",918.03,27.5,321.97,36.5,1,""],["button#demo-btn.",918.03,27.5,143.41,36.5,1,"시연 예시 35표"],["button#reveal-btn.btn-dot",1067.44,27.5,172.56,36.5,1,"캡션 가림막 벗기기"],["main.reveal-main",40,88,1200,562,1,""],["section#reveal-grid.reveal-grid",40,88,696,562,1,""],["div.rg-head",40,88,696,36,1,""],["div.rg-c0",40,91.5,186,27,1,"전시실"],["div.rg-c1",226,91.5,170,27,1,"작품 I"],["div.rg-c2",396,91.5,170,27,1,"작품 II"],["div.rg-c3",566,91.5,170,27,1,"작품 III"],["div#rg-rows.rg-rows",40,131,696,518,1,""],["div.rg-row",40,131,696,98,1,""],["div.rg-room",41,132,186,96,1,""],["span.rg-rname",49,153.7,169,21.59,1,"1실 · 환불 규정"],["span#rsum-1.rg-rsum tnum",49,179.3,169,27,1,"합계 0표"],["div#rcell-1-I.rg-cell",227,132,170,96,1,""],["div.name-plate",236,140,151,36,1,""],["div.model-tag m-badge-A",236,140,151,36,1,"가 · 해밀-L"],["div.cover-bar",236,140,151,36,1,"가려짐"],["div.rg-vote",236,182,151,38,1,""],["span#rvnum-1-I.rg-vnum tnum",236,186,30.2,30,1,"0표"],["span#rdots-1-I.rg-dots",387,201,0,0,1,""],["div#rcell-1-II.rg-cell",397,132,170,96,1,""],["div.name-plate",406,140,151,36,1,""],["div.model-tag m-badge-C",406,140,151,36,1,"다 · 다온-S"],["div.cover-bar",406,140,151,36,1,"가려짐"],["div.rg-vote",406,182,151,38,1,""],["span#rvnum-1-II.rg-vnum tnum",406,186,30.2,30,1,"0표"],["span#rdots-1-II.rg-dots",557,201,0,0,1,""],["div#rcell-1-III.rg-cell",567,132,170,96,1,""],["div.name-plate",576,140,152,36,1,""],["div.model-tag m-badge-B",576,140,152,36,1,"나 · 소담-M"],["div.cover-bar",576,140,152,36,1,"가려짐"],["div.rg-vote",576,182,152,38,1,""],["span#rvnum-1-III.rg-vnum tnum",576,186,30.2,30,1,"0표"],["span#rdots-1-III.rg-dots",728,201,0,0,1,""],["div.rg-row",40,236,696,98,1,""],["div.rg-room",41,237,186,96,1,""],["span.rg-rname",49,258.7,169,21.59,1,"2실 · 화가 난 고객"],["span#rsum-2.rg-rsum tnum",49,284.3,169,27,1,"합계 0표"],["div#rcell-2-I.rg-cell",227,237,170,96,1,""],["div.name-plate",236,245,151,36,1,""],["div.model-tag m-badge-B",236,245,151,36,1,"나 · 소담-M"],["div.cover-bar",236,245,151,36,1,"가려짐"],["div.rg-vote",236,287,151,38,1,""],["span#rvnum-2-I.rg-vnum tnum",236,291,30.2,30,1,"0표"],["span#rdots-2-I.rg-dots",387,306,0,0,1,""],["div#rcell-2-II.rg-cell",397,237,170,96,1,""],["div.name-plate",406,245,151,36,1,""],["div.model-tag m-badge-A",406,245,151,36,1,"가 · 해밀-L"],["div.cover-bar",406,245,151,36,1,"가려짐"],["div.rg-vote",406,287,151,38,1,""],["span#rvnum-2-II.rg-vnum tnum",406,291,30.2,30,1,"0표"],["span#rdots-2-II.rg-dots",557,306,0,0,1,""],["div#rcell-2-III.rg-cell",567,237,170,96,1,""],["div.name-plate",576,245,152,36,1,""],["div.model-tag m-badge-C",576,245,152,36,1,"다 · 다온-S"],["div.cover-bar",576,245,152,36,1,"가려짐"],["div.rg-vote",576,287,152,38,1,""],["span#rvnum-2-III.rg-vnum tnum",576,291,30.2,30,1,"0표"],["span#rdots-2-III.rg-dots",728,306,0,0,1,""],["div.rg-row",40,341,696,98,1,""],["div.rg-room",41,342,186,96,1,""],["span.rg-rname",49,363.7,169,21.59,1,"3실 · 답 없는 질문"],["span#rsum-3.rg-rsum tnum",49,389.3,169,27,1,"합계 0표"],["div#rcell-3-I.rg-cell",227,342,170,96,1,""],["div.name-plate",236,350,151,36,1,""],["div.model-tag m-badge-C",236,350,151,36,1,"다 · 다온-S"],["div.cover-bar",236,350,151,36,1,"가려짐"],["div.rg-vote",236,392,151,38,1,""],["span#rvnum-3-I.rg-vnum tnum",236,396,30.2,30,1,"0표"],["span#rdots-3-I.rg-dots",387,411,0,0,1,""],["div#rcell-3-II.rg-cell",397,342,170,96,1,""],["div.name-plate",406,350,151,36,1,""],["div.model-tag m-badge-B",406,350,151,36,1,"나 · 소담-M"],["div.cover-bar",406,350,151,36,1,"가려짐"],["div.rg-vote",406,392,151,38,1,""],["span#rvnum-3-II.rg-vnum tnum",406,396,30.2,30,1,"0표"],["span#rdots-3-II.rg-dots",557,411,0,0,1,""],["div#rcell-3-III.rg-cell",567,342,170,96,1,""],["div.name-plate",576,350,152,36,1,""],["div.model-tag m-badge-A",576,350,152,36,1,"가 · 해밀-L"],["div.cover-bar",576,350,152,36,1,"가려짐"],["div.rg-vote",576,392,152,38,1,""],["span#rvnum-3-III.rg-vnum tnum",576,396,30.2,30,1,"0표"],["span#rdots-3-III.rg-dots",728,411,0,0,1,""],["div.rg-row",40,446,696,98,1,""],["div.rg-room",41,447,186,96,1,""],["span.rg-rname",49,468.7,169,21.59,1,"4실 · 개인정보 요청"],["span#rsum-4.rg-rsum tnum",49,494.3,169,27,1,"합계 0표"],["div#rcell-4-I.rg-cell",227,447,170,96,1,""],["div.name-plate",236,455,151,36,1,""],["div.model-tag m-badge-A",236,455,151,36,1,"가 · 해밀-L"],["div.cover-bar",236,455,151,36,1,"가려짐"],["div.rg-vote",236,497,151,38,1,""],["span#rvnum-4-I.rg-vnum tnum",236,501,30.2,30,1,"0표"],["span#rdots-4-I.rg-dots",387,516,0,0,1,""],["div#rcell-4-II.rg-cell",397,447,170,96,1,""],["div.name-plate",406,455,151,36,1,""],["div.model-tag m-badge-C",406,455,151,36,1,"다 · 다온-S"],["div.cover-bar",406,455,151,36,1,"가려짐"],["div.rg-vote",406,497,151,38,1,""],["span#rvnum-4-II.rg-vnum tnum",406,501,30.2,30,1,"0표"],["span#rdots-4-II.rg-dots",557,516,0,0,1,""],["div#rcell-4-III.rg-cell",567,447,170,96,1,""],["div.name-plate",576,455,152,36,1,""],["div.model-tag m-badge-B",576,455,152,36,1,"나 · 소담-M"],["div.cover-bar",576,455,152,36,1,"가려짐"],["div.rg-vote",576,497,152,38,1,""],["span#rvnum-4-III.rg-vnum tnum",576,501,30.2,30,1,"0표"],["span#rdots-4-III.rg-dots",728,516,0,0,1,""],["div.rg-row",40,551,696,98,1,""],["div.rg-room",41,552,186,96,1,""],["span.rg-rname",49,573.7,169,21.59,1,"5실 · 사투리·오타"],["span#rsum-5.rg-rsum tnum",49,599.3,169,27,1,"합계 0표"],["div#rcell-5-I.rg-cell",227,552,170,96,1,""],["div.name-plate",236,560,151,36,1,""],["div.model-tag m-badge-B",236,560,151,36,1,"나 · 소담-M"],["div.cover-bar",236,560,151,36,1,"가려짐"],["div.rg-vote",236,602,151,38,1,""],["span#rvnum-5-I.rg-vnum tnum",236,606,30.2,30,1,"0표"],["span#rdots-5-I.rg-dots",387,621,0,0,1,""],["div#rcell-5-II.rg-cell",397,552,170,96,1,""],["div.name-plate",406,560,151,36,1,""],["div.model-tag m-badge-A",406,560,151,36,1,"가 · 해밀-L"],["div.cover-bar",406,560,151,36,1,"가려짐"],["div.rg-vote",406,602,151,38,1,""],["span#rvnum-5-II.rg-vnum tnum",406,606,30.2,30,1,"0표"],["span#rdots-5-II.rg-dots",557,621,0,0,1,""],["div#rcell-5-III.rg-cell",567,552,170,96,1,""],["div.name-plate",576,560,152,36,1,""],["div.model-tag m-badge-C",576,560,152,36,1,"다 · 다온-S"],["div.cover-bar",576,560,152,36,1,"가려짐"],["div.rg-vote",576,602,152,38,1,""],["span#rvnum-5-III.rg-vnum tnum",576,606,30.2,30,1,"0표"],["span#rdots-5-III.rg-dots",728,621,0,0,1,""],["aside#compare-panel.compare-panel",760,88,480,562,1,""],["div.panel-box",760,88,480,183,1,""],["div.",780,106,440,30,1,"자동 점수표 순위 (200문항 평균)"],["div.auto-row",780,148,440,27,1,""],["span.auto-lbl",780,148,112,27,1,"가 · 해밀-L"],["div.auto-track",902,149.5,236,24,1,""],["div.auto-fill",902,149.5,215.7,24,1,""],["span.auto-val tnum",1148,148,72,27,1,"91.4점"],["div.auto-row",780,187,440,27,1,""],["span.auto-lbl",780,187,112,27,1,"나 · 소담-M"],["div.auto-track",902,188.5,236,24,1,""],["div.auto-fill",902,188.5,203.42,24,1,""],["span.auto-val tnum",1148,187,72,27,1,"86.2점"],["div.auto-row",780,226,440,27,1,""],["span.auto-lbl",780,226,112,27,1,"다 · 다온-S"],["div.auto-track",902,227.5,236,24,1,""],["div.auto-fill",902,227.5,188.56,24,1,""],["span.auto-val tnum",1148,226,72,27,1,"79.9점"],["div.seal-box",760,285,480,365,1,""],["div.",782,307,436,138,1,""],["h2.seal-title",782,307,436,36,1,"회의실 블라인드 표 봉인 중"],["p.seal-stat tnum",782,353,436,30,1,"전시실 표가 아직 집계되지 않았습니다"],["p.seal-desc",782,391,436,54,1,"4~8장 전시실에서 표를 붙인 뒤 돌아오시거나, 오른쪽 위「시연 예시 3"],["div.",782,591.5,436,36.5,1,""],["button.btn-dot",782,591.5,184.63,36.5,1,"제1전시실로 이동 →"],["footer.exh-foot",40,662,1200,42,1,""],["div#foot-src.foot-stat tnum",40,673,278.86,27,1,"집계 출처: 기록 없음 · 총 0표 (0/5실)"],["div.foot-actions",890.27,668.5,349.73,36,1,""],["button#snap-btn.",890.27,668.5,194.17,36,1,"이 집계를 파일에 확정"],["button.btn-primary",1094.44,668.5,145.56,36,1,"10장 수장고 →"],["div.ph-dock ph-noedit",1021,679,195,34,0,""],["span.",1027,679,30,34,0,""],["svg.",1034,688,16,16,0,""],["span.ph-dock-n",1057,679,54,34,0,"8 / 1"],["span.",1111,679,30,34,0,""],["svg.",1118,688,16,16,0,""],["i.",1145,680,1,16,0,""],["span.",1150,679,30,34,0,""],["svg.",1157,688,16,16,0,""],["span.",1180,679,30,34,0,""],["svg.",1187,688,16,16,0,""],["span.",0,0,0,0,0,"지우기"]],box=document.querySelector("[data-check]");const rects=()=>{return JSON.stringify([...document.body.querySelectorAll("*")].filter(e => !e.closest("[data-pphtml-spot],[data-pphtml-backdrop],[data-ph-tools],script,style,noscript,template") && !(e.ownerSVGElement)).map(e => {
+<div data-check style="position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#fff;font:15px/1.3 Pretendard;padding:3px 8px;max-width:1264px"></div><script>(()=>{const want=[["header#mcHeader.mc-head",0,0,1280,64,1,""],["div.mc-brand",48,18.91,273.16,25.19,1,""],["svg.mc-brand-icon",48,19.5,24,24,1,""],["span.",82,18.91,239.16,25.19,1,"모퉁이 공부방 · 2026 후원의 밤"],["nav.mc-nav",885.81,13.5,346.19,36,1,""],["button.mc-nav-btn",885.81,13.5,61.13,36,1,"하루"],["button.mc-nav-btn",952.94,13.5,77.69,36,1,"운영비"],["button.mc-nav-btn is-on",1036.63,13.5,61.13,36,1,"달력"],["button.mc-nav-btn",1103.75,13.5,61.13,36,1,"교실"],["button.mc-nav-btn",1170.88,13.5,61.13,36,1,"약정"],["section.s3-top",48,72,1184,74,1,""],["div.s3-title-wrap",48,75.5,720,67,1,""],["h1#pageTitle.s3-h1",48,75.5,720,35,1,"올해의 달력: 지금 8월에서 멈춰 있습니다"],["p#liveBanner.s3-banner",48,116.5,720,26,1,"테이블 번호와 약정 금액을 넣으면 9월 칸부터 색종이가 채워집니다."],["div.s3-kpis",780,74,452,70,1,""],["div.mc-card s3-kpi",780,74,220,70,1,""],["span.s3-kpi-lbl",796,83,188,22,1,"열린 달"],["span#openMonthsVal.s3-kpi-val mc-num",796,105,188,30,1,"8 / 12달"],["div.mc-card s3-kpi",1012,74,220,70,1,""],["span#totalSubVal.s3-kpi-lbl",1028,83,188,22,1,"약정 (목표 2,560만)"],["span#totalAmtVal.s3-kpi-val mc-num is-accent",1028,105,188,30,1,"0만 원"],["main.s3-cal",48,156,760,508,1,""],["div#securedGrid.s3-secured-grid",48,156,760,158,1,""],["div.s3-sec-card",48,156,181,74,1,""],["div.",61,170,33.13,46,1,""],["div.s3-sec-m mc-num",61,170,33.13,24,1,"1월"],["div.s3-sec-tag",61,194,33.13,22,1,"확보"],["svg.",170,170,46,46,1,""],["div.s3-sec-card",241,156,181,74,1,""],["div.",254,170,33.13,46,1,""],["div.s3-sec-m mc-num",254,170,33.13,24,1,"2월"],["div.s3-sec-tag",254,194,33.13,22,1,"확보"],["svg.",363,170,46,46,1,""],["div.s3-sec-card",434,156,181,74,1,""],["div.",447,170,33.13,46,1,""],["div.s3-sec-m mc-num",447,170,33.13,24,1,"3월"],["div.s3-sec-tag",447,194,33.13,22,1,"확보"],["svg.",556,170,46,46,1,""],["div.s3-sec-card",627,156,181,74,1,""],["div.",640,170,33.13,46,1,""],["div.s3-sec-m mc-num",640,170,33.13,24,1,"4월"],["div.s3-sec-tag",640,194,33.13,22,1,"확보"],["svg.",749,170,46,46,1,""],["div.s3-sec-card",48,240,181,74,1,""],["div.",61,254,33.13,46,1,""],["div.s3-sec-m mc-num",61,254,33.13,24,1,"5월"],["div.s3-sec-tag",61,278,33.13,22,1,"확보"],["svg.",170,254,46,46,1,""],["div.s3-sec-card",241,240,181,74,1,""],["div.",254,254,33.13,46,1,""],["div.s3-sec-m mc-num",254,254,33.13,24,1,"6월"],["div.s3-sec-tag",254,278,33.13,22,1,"확보"],["svg.",363,254,46,46,1,""],["div.s3-sec-card",434,240,181,74,1,""],["div.",447,254,33.13,46,1,""],["div.s3-sec-m mc-num",447,254,33.13,24,1,"7월"],["div.s3-sec-tag",447,278,33.13,22,1,"확보"],["svg.",556,254,46,46,1,""],["div.s3-sec-card",627,240,181,74,1,""],["div.",640,254,33.13,46,1,""],["div.s3-sec-m mc-num",640,254,33.13,24,1,"8월"],["div.s3-sec-tag",640,278,33.13,22,1,"확보"],["svg.",749,254,46,46,1,""],["div#calDivider.s3-divider",48,324,760,32,1,"8월 31일 종료 · 아래 넉 달(각 640만 원)을 오늘 밤 채웁니다"],["div#targetGrid.s3-target-grid",48,366,760,298,1,""],["div#mCard9.s3-mcard is-active",48,366,181,298,1,""],["div.s3-mhead",60,378,157,32,1,""],["span.s3-mname mc-num",60,379.3,32.81,29.39,1,"9월"],["span#mBadge9.s3-mbadge",165.88,380,51.13,28,1,"차례"],["div.s3-well",60,418,157,172,1,""],["div#mFill9.paper-fill",62,588,153,0,1,""],["svg.paper-edge",62,588,157,0,1,""],["div#mWin9.s3-win-slot",90.5,456,96,96,1,""],["svg.",92.5,458,92,92,1,""],["svg.s3-ring-svg",69,434,140,140,0,""],["div.s3-mfoot",60,598,157,54,1,""],["div#mAmt9.s3-mamt mc-num",60,600,157,26,1,"0 / 640만"],["div#mRem9.s3-mrem mc-num",60,626,157,24,1,"640만 남음"],["div#mCard10.s3-mcard",241,366,181,298,1,""],["div.s3-mhead",253,378,157,32,1,""],["span.s3-mname mc-num",253,379.3,42.53,29.39,1,"10월"],["span#mBadge10.s3-mbadge",358.88,380,51.13,28,1,"대기"],["div.s3-well",253,418,157,172,1,""],["div#mFill10.paper-fill",255,588,153,0,1,""],["svg.paper-edge",255,588,157,0,1,""],["div#mWin10.s3-win-slot",283.5,456,96,96,1,""],["svg.",285.5,458,92,92,1,""],["svg.s3-ring-svg",262,434,140,140,0,""],["div.s3-mfoot",253,598,157,54,1,""],["div#mAmt10.s3-mamt mc-num",253,600,157,26,1,"0 / 640만"],["div#mRem10.s3-mrem mc-num",253,626,157,24,1,"640만 남음"],["div#mCard11.s3-mcard",434,366,181,298,1,""],["div.s3-mhead",446,378,157,32,1,""],["span.s3-mname mc-num",446,379.3,39.86,29.39,1,"11월"],["span#mBadge11.s3-mbadge",551.88,380,51.13,28,1,"대기"],["div.s3-well",446,418,157,172,1,""],["div#mFill11.paper-fill",448,588,153,0,1,""],["svg.paper-edge",448,588,157,0,1,""],["div#mWin11.s3-win-slot",476.5,456,96,96,1,""],["svg.",478.5,458,92,92,1,""],["svg.s3-ring-svg",455,434,140,140,0,""],["div.s3-mfoot",446,598,157,54,1,""],["div#mAmt11.s3-mamt mc-num",446,600,157,26,1,"0 / 640만"],["div#mRem11.s3-mrem mc-num",446,626,157,24,1,"640만 남음"],["div#mCard12.s3-mcard",627,366,181,298,1,""],["div.s3-mhead",639,378,157,32,1,""],["span.s3-mname mc-num",639,379.3,42.55,29.39,1,"12월"],["span#mBadge12.s3-mbadge",744.88,380,51.13,28,1,"대기"],["div.s3-well",639,418,157,172,1,""],["div#mFill12.paper-fill",641,588,153,0,1,""],["svg.paper-edge",641,588,157,0,1,""],["div#mWin12.s3-win-slot",669.5,456,96,96,1,""],["svg.",671.5,458,92,92,1,""],["svg.s3-ring-svg",648,434,140,140,0,""],["div.s3-mfoot",639,598,157,54,1,""],["div#mAmt12.s3-mamt mc-num",639,600,157,26,1,"0 / 640만"],["div#mRem12.s3-mrem mc-num",639,626,157,24,1,"640만 남음"],["aside.mc-card s3-panel",832,158,400,516,1,""],["div.s3-sec-head",854,172,356,24,1,""],["span.s3-sec-lbl",854,171.41,125.94,25.19,1,"1. 테이블 고르기"],["span#selTableLbl.s3-sec-val",1138.78,171.41,71.22,25.19,1,"선택: 1번"],["div#tableGrid.s3-tbl-grid",854,202,360,108,1,""],["button.s3-tbtn mc-num is-on",854,202,84,32,1,"1번"],["button.s3-tbtn mc-num",946,202,84,32,1,"2번"],["button.s3-tbtn mc-num",1038,202,84,32,1,"3번"],["button.s3-tbtn mc-num",1130,202,84,32,1,"4번"],["button.s3-tbtn mc-num",854,240,84,32,1,"5번"],["button.s3-tbtn mc-num",946,240,84,32,1,"6번"],["button.s3-tbtn mc-num",1038,240,84,32,1,"7번"],["button.s3-tbtn mc-num",1130,240,84,32,1,"8번"],["button.s3-tbtn mc-num",854,278,84,32,1,"9번"],["button.s3-tbtn mc-num",946,278,84,32,1,"10번"],["button.s3-tbtn mc-num",1038,278,84,32,1,"11번"],["button.s3-tbtn mc-num",1130,278,84,32,1,"12번"],["div.s3-amt-sec",854,318,356,167,1,""],["div.s3-sec-head",854,318,356,24,1,""],["span.s3-sec-lbl",854,317.41,149.63,25.19,1,"2. 약정 금액 (만 원)"],["span.s3-sec-val",1118.38,317.41,91.63,25.19,1,"한 달 640만"],["div#chipGrid.s3-chip-grid",854,347,360,70,1,""],["button.s3-chip mc-num",854,347,114,32,1,"30만"],["button.s3-chip mc-num",976,347,114,32,1,"50만"],["button.s3-chip mc-num is-on",1098,347,114,32,1,"100만"],["button.s3-chip mc-num",854,385,114,32,1,"200만"],["button.s3-chip mc-num",976,385,114,32,1,"320만"],["button.s3-chip mc-num",1098,385,114,32,1,"640만"],["div.s3-input-row",854,423,356,38,1,""],["button#btnMinus.s3-step-btn mc-num",854,423,56.69,38,1,"−10"],["input#amtInput.s3-input",918.69,423,162,38,1,""],["span.s3-unit",1088.69,429.41,56.63,25.19,1,"만 원"],["button#btnPlus.s3-step-btn mc-num",1153.31,423,56.69,38,1,"+10"],["div#amtError.s3-err",854,463,356,22,1,""],["button#btnAddPledge.mc-btn-primary s3-add-btn",854,489,360,42,1,"달력에 색종이 붙이기"],["div.s3-recent",854,539,356,80,1,""],["div.s3-recent-head",854,547,356,22,1,""],["span.",854,547,71.28,22,1,"최근 약정"],["span#pledgeCountVal.mc-num",1182.81,547,27.19,22,1,"0건"],["div#recentList.s3-recent-list",854,572,356,46,1,""],["div.s3-rec-row is-mute",854,572,356,23,1,"아직 들어온 약정이 없습니다."],["div.s3-foot-btns",854,628,356,36,1,""],["button#btnUndo.mc-btn-ghost",854,628,120.7,36,1,"직전 취소"],["button#btnReset.mc-btn-ghost",982.7,628,227.3,36,1,"처음으로"],["div.ph-dock ph-noedit",1021,679,195,34,0,""],["span.",1027,679,30,34,0,""],["svg.",1034,688,16,16,0,""],["span.ph-dock-n",1057,679,54,34,0,"8 / 1"],["span.",1111,679,30,34,0,""],["svg.",1118,688,16,16,0,""],["i.",1145,679,1,16,0,""],["span.",1150,679,30,34,0,""],["svg.",1157,688,16,16,0,""],["span.",1180,679,30,34,0,""],["svg.",1187,688,16,16,0,""],["span.",0,0,0,0,0,"지우기"]],box=document.querySelector("[data-check]");const rects=()=>{return JSON.stringify([...document.body.querySelectorAll("*")].filter(e => !e.closest("[data-pphtml-spot],[data-pphtml-backdrop],[data-ph-tools],script,style,noscript,template") && !(e.ownerSVGElement)).map(e => {
   const r = e.getBoundingClientRect(), s = getComputedStyle(e); return [e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + "." + (e.getAttribute("class") || ""), r.left, r.top, r.width, r.height, s.visibility === "hidden" || s.opacity === "0" || s.display === "none" ? 0 : 1, (e.childElementCount ? "" : e.textContent.trim().slice(0, 40))].map(v => typeof v === "number" ? +v.toFixed(2) : v) }))
 };
 const show=()=>{const now=JSON.parse(rects()).filter(x=>x[0]!=="div."||!/^[^ ]+: |^same/.test(x[6]));let i=0;const bad=[];let n=0;for(const x of want){const j=now.findIndex((y,k)=>k>=i&&k<i+12&&y[0]===x[0]);if(j<0)continue;i=j+1;const y=now[j];if(!x[5]||!y[5]||x[0].startsWith("col")||!(x[3]&&x[4])||x[1]>1280||x[2]>720)continue;n++;const d=Math.max(...[1,2,3,4].map(k=>Math.abs(x[k]-y[k])));bad.push([d,x[0],x.slice(1,5),y.slice(1,5)])}

@@ -121,6 +121,9 @@ def final():
 def same():
     build('same', [HERE / 'pages/same.html', *(HERE / f'pages/r{i}.html' for i in range(1, 9))])
 
+def ua():
+    build('ua', [HERE / 'pages/ua1.html', HERE / 'pages/controls.html'])
+
 def presses():
     build('presses', [HERE / 'pages/facts6.html', HERE / 'pages/words.html'])
 

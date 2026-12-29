@@ -209,8 +209,10 @@
   // <div><b>x</b></div>, is only as high as what is in it: an empty letter with an edge (block.py) gives it the height of its
   // box again. A height in % in a box without a height counts from the next one that has one: such a box gets the height it
   // has anyway in other words than "auto". Where that is not enough, the height becomes one in pixels: for pictures, and up to
-  // macOS 15 in a box that a row stretches. The margin that a heading or a paragraph has by itself is none at the edge of
-  // <body> or a cell, unless it is written down; and the height of a cell counts without its padding.
+  // macOS 15 in a box that a row stretches. The height of a cell counts without its padding, and a column forgets the
+  // width in pixels that one of its cells has, such as its head, when another one is longer: all of them get it. (In any mode
+  // WebKit leaves out flex-basis when it asks how wide a row is that is as wide as its contents, or how high the rows of a grid
+  // may become: it becomes the width, or the height.)
   const rim = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"], side = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"], sum = (style, names) => names.reduce((n, k) => n + (parseFloat(style[k]) || 0), 0);
   const undo = new Map(), kin = new Map(), tall = box => box.offsetHeight - sum(getComputedStyle(box), rim);
   const grown = new ResizeObserver(list => mend(list.map(x => x.target).filter(box => tall(box) !== kin.get(box)[0]).flatMap(box => [...kin.get(box)[1]].filter(e => e.isConnected))));
@@ -225,11 +227,6 @@
     const inline = (e, name, value) => { const was = e.style.getPropertyValue(name); e.style.setProperty(name, value); return () => e.style.getPropertyValue(name) === value && e.style.setProperty(name, was); };
     const letter = (_, text) => { const was = text.data; text.data = "\uFEFF"; return () => text.data === "\uFEFF" && (text.data = was); };
     const mark = (e, name, value) => { e.setAttribute(name, value); return () => e.removeAttribute(name); };
-    const flows = n => { const c = css(n); return c.display !== "none" && c.float === "none" && !off.test(c.position); };
-    const outer = (e, beside) => {
-      for (let x = e; x && !/^(BODY|T[DH])$/.test(x.nodeName); x = x.parentElement) for (let n = x[beside]; n; n = n[beside]) if (flows(n)) return false;
-      return true;
-    };
     const lines = text => { range.selectNodeContents(text); return [...range.getClientRects()].map(b => Math.round(b.width)).join(); };
     // what the cells of a column that have a width in pixels say, as the width of the whole cell
     const flesh = (s, names) => s.boxSizing === "border-box" ? 0 : sum(s, names.slice(0, 2)) + sum(s, names.slice(2)) / (s.borderCollapse === "collapse" ? 2 : 1);
@@ -250,25 +247,25 @@
     for (const e of list) {
       const s = css(e);
       if (s.wordBreak === "keep-all" && !/^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(e.nodeName) && !e.isContentEditable) texts.push(...[...e.childNodes].filter(n => n.nodeType === 3 && n.data.search(signs) >= 0));
-      if (/^(H[1-6]|P|PRE|[UO]L|DL|MENU|BLOCKQUOTE)$/.test(e.nodeName)) for (const [k, beside] of [["margin-top", "previousElementSibling"], ["margin-bottom", "nextElementSibling"]]) {
-        const m = parseFloat(s.getPropertyValue(k));
-        if (m && outer(e, beside)) plan.push([e, inline, k.replace("margin", "--pphtml"), m / parseFloat(s.fontSize) + "em"]);
-      }
+      if (e.nodeName === "SUMMARY" && (s.display !== "list-item" || /^(none|"")$/.test(s.listStyleType))) plan.push([e, mark, "data-pphtml-bare", ""]);       // up to macOS 15 its triangle is there all the same
       if (e.firstElementChild && e instanceof HTMLElement && /^(inline|block|inline-block|list-item|table-cell|table-caption|flow-root)$/.test(s.display)) {
-        const runs = [[]], free = at => /^(none|normal)$/.test(css(e, "::" + at).content), line = (run, n) => n && n.nodeType === 1 && run.some(n => n.nodeType === 3 || n.offsetWidth !== 0);
+        const runs = [[]], at = [], free = at => /^(none|normal)$/.test(css(e, "::" + at).content), text = n => n && n.nodeType === 3 && n, pre = /^(pre|break)/.test(s.whiteSpace);
         for (const n of e.childNodes) {
           const c = n.nodeType === 1 && css(n);
-          if (c ? c.display === "none" || c.float !== "none" || off.test(c.position) : n.nodeType !== 3 || !/[^ \t\n\f\r]/.test(n.data)) continue;
+          if (c ? c.display === "none" || c.float !== "none" || off.test(c.position) : n.nodeType !== 3 || !pre && !/[^ \t\n\f\r]/.test(n.data)) continue;
           if (c && !/^(inline|ruby)/.test(c.display)) runs.push([]); else runs[runs.length - 1].push(n);
         }
-        const last = runs[runs.length - 1], at = [line(runs[0], runs[0][0]) && free("before") && "before"];
-        if (line(last, last[last.length - 1]) && !(at[0] && runs.length === 1) && free("after")) at.push("after");
-        if (at.some(Boolean)) plan.push([e, mark, "data-pphtml-line", at.filter(Boolean).join(" ")]);
-        const room = e.clientWidth && e.clientWidth - sum(s, side.slice(0, 2));
-        for (const run of runs.slice(1, -1)) if (line(run, run[0]) && !(room && run.some(n => n.offsetWidth > room))) {       // between two blocks: the blank beside it becomes the letter
-          const blank = [run[run.length - 1].nextSibling, run[0].previousSibling].find(n => n && n.nodeType === 3);
-          if (blank) plan.push([e, letter, blank]);
-        }
+        const room = parseFloat(s.width) - (s.boxSizing === "border-box" ? sum(s, side) : 0) + .1;
+        runs.forEach((run, i) => {
+          const a = run[0], z = run[run.length - 1];
+          if (!run.some(n => text(n) || n.offsetWidth !== 0)) return;
+          if (!i && !text(a) && free("before")) return at.push("before");
+          const blank = s.display !== "inline" && (!text(z) && text(z.nextSibling) || !text(a) && text(a.previousSibling));
+          // behind another line the blank beside it becomes the letter: an ::after that follows a blank may get a line of its own, and so does the letter beside a box that is too wide
+          if (blank) run.some(n => !text(n) && n.getBoundingClientRect().width > room) || plan.push([e, letter, blank]);
+          else if (!text(z) && i === runs.length - 1 && free("after")) at.push("after");
+        });
+        if (at.length) plan.push([e, mark, "data-pphtml-line", at.join(" ")]);
       }
       const says = !off.test(s.position) && e.computedStyleMap && e.computedStyleMap(), keys = ["height", "min-height", "max-height"].filter(k => says && /%/.test(says.get(k)));
       if (says && /^T[DH]$/.test(e.nodeName)) {
@@ -276,7 +273,10 @@
         const w = e.colSpan === 1 && e.offsetWidth && String(says.get("width")) === "auto" && column(e);
         if (w) plan.push([e, inline, "width", w - flesh(s, side) + "px"]);
       }
-      if (says && /px$/.test(s.flexBasis) && s.flexBasis === s.width && String(says.get("width")) === "auto") plan.push([e, inline, "width", s.width]);
+      if (says && /px$/.test(s.flexBasis)) {
+        const k = /^column/.test(css(up(e)).flexDirection) ? "height" : "width";
+        if (s.flexBasis === s[k] && String(says.get(k)) === "auto") plan.push([e, inline, k, s[k]]);
+      }
       if (e === doc.body && rootless) keys.forEach(k => plan.push([e, inline, k, k === "max-height" ? "none" : "fit-content"]));
       if (!keys.length || e === doc.body) continue;
       let box = up(e);

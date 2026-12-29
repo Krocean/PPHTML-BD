@@ -34,7 +34,7 @@
 `scripts/pptm.py` → `pages.py`(장마다, 여덟 장씩 함께) → `deck.py`.
 
 1. **읽기** (`page_prep.py`): 페이지가 부르는 그림·글꼴·CSS·스크립트·모듈·데이터를 페이지 안에 넣는다. 인터넷 주소는 이때 한 번 받는다. 실행 중에 부르는 파일은 `files.js` 가, 모듈은 import map 이나 `modules.js` 가 내준다.
-2. **글꼴** (`fonts.py`): 페이지가 쓰는 글꼴을 묶음(`assets/fonts`)이나 이 컴퓨터에서 찾아 쓰인 글자만 남겨 넣는다. 자르기는 숨은 브라우저 안의 HarfBuzz(`assets/tools/fonttool.js`)가 한다.
+2. **글꼴** (`fonts.py`): 페이지가 쓰는 글꼴을 묶음(`assets/fonts`)이나 이 컴퓨터에서 찾아 쓰인 글자만 남겨 넣는다. 자르기는 숨은 브라우저 안의 HarfBuzz(`assets/tools/fonttool.js`)가 하고, 이때 글꼴의 표를 고쳐 Chromium 과 WebKit 이 같은 폭으로 놓게 한다(빈칸, 가운뎃점, `tabular-nums`).
 3. **보기** (`browser.py`): 숨은 Chrome·Edge 하나에 장마다 탭 하나. 페이지가 잠잠해질 때까지 기다려(최대 `settleMs`) 첫 모습과 다 나타난 모습을 찍고, 오류·빠진 파일·넘침·무거운 작성법을 적는다.
 4. **쓰기** (`deck.py`, `block.py`): 새 덱은 `assets/template.pptx` 에서, 기존 덱은 받은 파일의 부분들을 그대로 두고 필요한 것만 더한다. 초안을 다 쓴 뒤 한 번에 바꿔 넣는다.
 

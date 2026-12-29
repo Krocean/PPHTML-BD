@@ -19,20 +19,26 @@ NAMES = re.compile(r'''\/\*[\s\S]*?\*\/|(?<!:)\/\/[^\n]{0,300}'''
                    r'''|(?:(?<=[=(,:;!&|?{}[+>\n])|(?<=[=(,:;!&|?{}[+>] )|(?<=return)|(?<=return ))\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^\/\\\[\n])+\/'''
                    r'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(request|cancel)AnimationFrame(?![\w$])'''
                    r'''|(?<![\w$.])((?:(?:window|self|document|top|parent|globalThis)\.)*)location(?=\.href\s*=(?![=>])|\.(?:assign|reload|replace)\(|(\s*=(?![=>])))''')
-# The rules in the layer are weaker than every rule of the page: what PowerPoint's document (quirks mode) has other than a page's own
+# The rules in the layer are weaker than every rule of the page. They say what an element is by itself in Chrome and Edge, where the
+# old mode of PowerPoint's document (quirks: tables, forms, the margins at the edge of a cell or of <body>) or WebKit has it otherwise.
 STAGE = ('<style>/* ppt-html fit stage */' + re.sub(r'\s*\n\s*', '', '''
 html{width:%Wpx!important;height:%Hpx!important;min-width:0!important;max-width:none!important;min-height:0!important;
 max-height:none!important;margin:0!important;overflow:hidden!important;transform-origin:0 0!important}
-@layer{table{font:inherit;white-space:inherit;text-align:inherit;color:inherit}
+@layer{table{font:inherit;white-space:inherit;text-align:inherit;color:inherit;border-color:currentcolor}
 body{height:fit-content}
 form{margin-block-end:0}
+h1{font-size:2em;margin-block:.67em}h2{margin-block:.83em}h3,p,pre,blockquote,ul,ol,dl,menu,dir{margin-block:1em}h4{margin-block:1.33em}h5{margin-block:1.67em}h6{margin-block:2.33em}
+:is(ul,ol,dl,menu,dir) :is(ul,ol,dl,menu,dir){margin-block:0}
 li{list-style-position:inherit}
+details>summary{display:list-item;list-style:inside disclosure-closed}
+details[open]>summary{list-style-type:disclosure-open}
+[data-pphtml-bare]::-webkit-details-marker{display:none}
 button,input,select,textarea{font:13.3333px Arial}
-textarea{font-family:monospace}
+textarea,input:is([type=date],[type=time],[type=datetime-local],[type=month],[type=week]){font-family:monospace}
+button,input:is([type=button],[type=submit],[type=reset]){align-items:normal}
+::placeholder{color:#757575;opacity:1}
 textarea,input:not([type=search],[type=color],[type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=image]){box-sizing:content-box}
 [data-pphtml-auto]{height:var(--pphtml-tall)}
-[style*="--pphtml-top"]{margin-top:var(--pphtml-top)}
-[style*="--pphtml-bottom"]{margin-bottom:var(--pphtml-bottom)}
 dialog[data-pphtml-modal]{position:fixed;inset-block:0;max-width:calc(100% - 6px - 2em);max-height:calc(100% - 6px - 2em);overflow:auto}
 [data-pphtml-backdrop]{background:rgba(0,0,0,.1)}}
 html[data-pphtml-scroll] body{height:calc(%Hpx - var(--pphtml-mv,0px))!important;min-height:0!important;max-height:none!important;box-sizing:border-box!important;

@@ -4,10 +4,9 @@
 
 
 
-
 </style>
 
-<title>최악의 경우 대응안</title>
+<title>되돌아가지 않는 엔진은 상태를 묶어 입력 길이에 비례해 끝냅니다</title>
 <style>
 /* ppt-html design kit - theme "cobalt": clean white and blue, sans headlines (business reports) - the default.
    Link ONE theme file before kit.css. To match a company style, copy this file and change the values
@@ -303,530 +302,585 @@ html.ph-free .ph-dock, html.ph-free .ph-progress, html.ph-free .ph-shade, html.p
 
 </style>
 <style>
-/* 덱 095 공통 스타일 — 한국 공문·품의서 양식 (D09) */
+/* Deck 071: D05 Dark Code Editor & Terminal Design System */
 :root {
-  --d-bg: #F8F6F0;
-  --d-bg2: #ECE8DE;
-  --d-paper: #FFFFFF;
-  --d-ink: #1B2028;
-  --d-ink2: #49505C;
-  --d-muted: #5A6270;
-  --d-rule: #B8B0A0;
-  --d-stamp: #B82925;
-  --d-stamp-soft: #FCECEC;
-  --d-stamp-ink: #9E1F1C;
-  --d-navy: #1E3A5F;
-  --d-navy-soft: #E8EEF5;
-  --d-ok: #1E6045;
-  --d-ok-soft: #E6F2EC;
-  --d-ok-ink: #185039;
-  --d-hold: #854D0E;
-  --d-hold-soft: #FDF3E3;
-  --d-hold-ink: #74410B;
-  --d-serif: "Noto Serif KR", "Malgun Gothic", serif;
-  --d-sans: "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --ed-bg: #0D1117;
+  --ed-panel: #161B22;
+  --ed-elev: #1E2530;
+  --ed-gutter: #11161E;
+  --ed-border: #303A4A;
+  --ed-border-hi: #4B5A70;
+  --ed-ink: #F0F4F8;
+  --ed-ink2: #B6C2D2;
+  --ed-ink-muted: #8B9BB0;
+  --ed-amber: #F5A623;
+  --ed-amber-bg: #2B2212;
+  --ed-red: #FF6B6B;
+  --ed-red-bg: #2C1619;
+  --ed-green: #4ADE80;
+  --ed-green-bg: #12291D;
+  --ed-cyan: #56C2FF;
+  --ed-cyan-bg: #122433;
+  --ed-purple: #C792EA;
+  --ed-sans: "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --ed-mono: "Consolas", "Noto Sans KR", "Malgun Gothic", monospace;
 }
 
 html, body {
   width: 1280px;
   height: 720px;
-  overflow: hidden;
   margin: 0;
   padding: 0;
-  background: var(--d-bg);
-  color: var(--d-ink);
-  font-family: var(--d-sans);
+  overflow: hidden;
+  background: var(--ed-bg);
+  color: var(--ed-ink);
+  font-family: var(--ed-sans);
   font-size: 18px;
-  line-height: 1.4;
+  line-height: 1.45;
   word-break: keep-all;
   overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
 }
 
-table { font: inherit; color: inherit; border-collapse: collapse; }
-button { font-family: var(--d-sans); font-size: 18px; color: var(--d-ink); cursor: pointer; }
-input { font-family: var(--d-sans); font-size: 18px; color: var(--d-ink); }
-.num { font-variant-numeric: tabular-nums; }
-
-/* 공문 이중 테두리 틀 */
-.doc-sheet {
-  position: fixed;
-  left: 20px;
-  top: 10px;
-  width: 1240px;
-  height: 700px;
-  background: var(--d-bg);
-  border: 2px solid var(--d-ink);
-  box-shadow: inset 0 0 0 3px var(--d-bg), inset 0 0 0 4px var(--d-rule);
-  padding: 12px 16px 8px 16px;
+.slide-root {
+  position: relative;
+  width: 1280px;
+  height: 720px;
+  overflow: hidden;
+  background: var(--ed-bg);
   display: flex;
   flex-direction: column;
 }
 
-/* 상단 두문 띠 */
-.doc-head {
-  height: 64px;
-  border-bottom: 2px solid var(--d-ink);
+/* Top IDE Chrome (15px allowed exception) */
+.ed-chrome {
+  height: 42px;
+  flex: 0 0 42px;
+  background: var(--ed-gutter);
+  border-bottom: 1px solid var(--ed-border);
+  padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 6px;
-  flex: 0 0 64px;
+  font-family: var(--ed-mono);
+  font-size: 15px;
+  color: var(--ed-ink2);
 }
 
-.doc-head-left {
+.ed-chrome-left {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
+  align-items: center;
+  gap: 14px;
 }
 
-.doc-meta {
-  font-size: 18px;
-  line-height: 1.2;
-  color: var(--d-ink2);
-  font-weight: 500;
+.ed-dots {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
 }
 
-.doc-title {
-  margin: 2px 0 0 0;
-  font-family: var(--d-serif);
-  font-size: 26px;
+.ed-dots i {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--ed-border-hi);
+}
+
+.ed-dots i:first-child { background: #6E363B; }
+.ed-dots i:nth-child(2) { background: #6A5226; }
+.ed-dots i:nth-child(3) { background: #26593C; }
+
+.ed-tab {
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 16px;
+  background: var(--ed-bg);
+  border-left: 1px solid var(--ed-border);
+  border-right: 1px solid var(--ed-border);
+  border-top: 2px solid var(--ed-amber);
+  color: var(--ed-ink);
+  font-size: 15px;
+  font-family: var(--ed-mono);
+}
+
+.ed-chrome-right {
+  font-family: var(--ed-mono);
+  font-size: 15px;
+  color: var(--ed-ink2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Header / Conclusion H1 */
+.ed-head {
+  flex: 0 0 68px;
+  padding: 14px 48px 0 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ed-title {
+  margin: 0;
+  font-family: var(--ed-sans);
+  font-size: 28px;
   font-weight: 700;
-  line-height: 1.2;
-  color: var(--d-ink);
+  line-height: 1.25;
+  color: var(--ed-ink);
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
-.doc-actions {
+.ed-title em {
+  font-style: normal;
+  color: var(--ed-amber);
+}
+
+/* Main Stage */
+.ed-stage {
+  flex: 1 1 auto;
+  padding: 12px 48px 14px 48px;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+  flex-direction: column;
+  gap: 16px;
+  overflow: hidden;
+  min-height: 0;
 }
 
-/* 본문 안전 구역: 1208 x 576 */
-.doc-main {
-  width: 1208px;
-  height: 576px;
-  margin-top: 6px;
-  flex: 0 0 576px;
-  position: relative;
-}
-
-/* 하단 결문 띠 */
-.doc-foot {
-  height: 26px;
-  margin-top: 4px;
-  border-top: 1px solid var(--d-rule);
+/* Bottom IDE Status Bar (15px allowed exception) */
+.ed-status {
+  height: 34px;
+  flex: 0 0 34px;
+  background: var(--ed-gutter);
+  border-top: 1px solid var(--ed-border);
+  padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 2px;
-  flex: 0 0 26px;
+  font-family: var(--ed-mono);
+  font-size: 15px;
+  color: var(--ed-ink2);
 }
 
-.doc-foot-note {
-  font-size: 18px;
-  line-height: 1.2;
-  color: var(--d-ink2);
+.ed-status-left, .ed-status-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 15px;
 }
 
-.doc-decor {
-  font-size: 13px;
-  line-height: 1;
-  color: var(--d-muted);
-  letter-spacing: 0.02em;
+/* Panels & Surfaces */
+.panel {
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-border);
+  border-radius: 6px;
+}
+
+.panel-hi {
+  background: var(--ed-panel);
+  border: 1.5px solid var(--ed-border-hi);
+  border-radius: 6px;
+}
+
+/* Typography utilities */
+.mono {
+  font-family: var(--ed-mono);
   font-variant-numeric: tabular-nums;
 }
 
-/* 공통 단추 */
+.num {
+  font-family: var(--ed-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.c-amber { color: var(--ed-amber); }
+.c-red { color: var(--ed-red); }
+.c-green { color: var(--ed-green); }
+.c-cyan { color: var(--ed-cyan); }
+.c-purple { color: var(--ed-purple); }
+.c-ink2 { color: var(--ed-ink2); }
+.c-muted { color: var(--ed-ink-muted); }
+
+/* Buttons (no opacity for disabled; use explicit colors with >= 4.5:1 contrast) */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 38px;
-  padding: 0 14px;
-  border: 1.5px solid var(--d-ink);
-  border-radius: 3px;
-  background: var(--d-paper);
-  color: var(--d-ink);
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 5px;
+  border: 1px solid var(--ed-border-hi);
+  background: var(--ed-elev);
+  color: var(--ed-ink);
+  font-family: var(--ed-sans);
   font-size: 18px;
-  font-weight: 500;
-  line-height: 1;
+  font-weight: 600;
+  cursor: pointer;
   white-space: nowrap;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, transform 120ms ease-out;
 }
 
-.btn:hover { background: var(--d-bg2); }
-.btn:focus-visible { outline: 2px solid var(--d-navy); outline-offset: 2px; }
+.btn:hover:not(:disabled) {
+  background: #283241;
+  border-color: var(--ed-amber);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
 
 .btn-primary {
-  background: var(--d-stamp);
-  border-color: var(--d-stamp);
-  color: #FFFFFF;
+  background: var(--ed-amber);
+  border-color: var(--ed-amber);
+  color: #0D1117;
   font-weight: 700;
 }
-.btn-primary:hover { background: #9E1F1C; border-color: #9E1F1C; }
 
-.btn-navy {
-  background: var(--d-navy);
-  border-color: var(--d-navy);
-  color: #FFFFFF;
-  font-weight: 700;
+.btn-primary:hover:not(:disabled) {
+  background: #FFB843;
+  border-color: #FFB843;
+  color: #0D1117;
 }
-.btn-navy:hover { background: #162C49; }
 
-.btn-soft {
-  background: var(--d-bg2);
-  border-color: var(--d-rule);
-  color: var(--d-ink);
+.btn-danger {
+  background: var(--ed-red-bg);
+  border-color: var(--ed-red);
+  color: var(--ed-red);
 }
-.btn-soft:hover { background: #E2DDD0; }
 
-.btn-armed {
-  background: var(--d-stamp-soft);
-  border-color: var(--d-stamp);
-  color: var(--d-stamp-ink);
-  font-weight: 700;
+.btn-danger:hover:not(:disabled) {
+  background: #3E1D21;
+  border-color: var(--ed-red);
+}
+
+.btn-ok {
+  background: var(--ed-green-bg);
+  border-color: var(--ed-green);
+  color: var(--ed-green);
+}
+
+.btn-on {
+  background: var(--ed-amber-bg);
+  border-color: var(--ed-amber);
+  color: var(--ed-amber);
+}
+
+.btn-sm {
+  height: 36px;
+  padding: 0 13px;
+  font-size: 18px;
 }
 
 .btn:disabled {
-  background: var(--d-bg2);
-  border: 1.5px dashed var(--d-rule);
-  color: var(--d-muted);
+  background: #131820;
+  border-color: #252E3B;
+  color: var(--ed-ink-muted);
   cursor: default;
 }
 
-/* 공문 서식 카드/상자 */
-.box {
-  background: var(--d-paper);
-  border: 1.5px solid var(--d-ink);
-  border-radius: 2px;
-}
-
-.box-soft {
-  background: var(--d-paper);
-  border: 1px solid var(--d-rule);
-  border-radius: 2px;
-}
-
-.tag {
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 2px;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.tag-stamp { background: var(--d-stamp-soft); color: var(--d-stamp-ink); border: 1px solid var(--d-stamp); }
-.tag-navy { background: var(--d-navy-soft); color: var(--d-navy); border: 1px solid var(--d-navy); }
-.tag-ok { background: var(--d-ok-soft); color: var(--d-ok-ink); border: 1px solid var(--d-ok); }
-.tag-hold { background: var(--d-hold-soft); color: var(--d-hold-ink); border: 1px solid var(--d-hold); }
-.tag-muted { background: var(--d-bg2); color: var(--d-muted); border: 1px solid var(--d-rule); }
-
-/* 수치 조절기 */
-.stepper {
+/* Badges */
+.badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-.step-dn, .step-up {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1.5px solid var(--d-ink);
-  border-radius: 2px;
-  background: var(--d-paper);
-  color: var(--d-ink);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.step-dn:hover, .step-up:hover { background: var(--d-bg2); }
-.step-dn:disabled, .step-up:disabled {
-  background: var(--d-bg2);
-  border: 1.5px dashed var(--d-rule);
-  color: var(--d-muted);
-  cursor: default;
-}
-
-.step-val {
-  min-width: 74px;
-  text-align: center;
+  padding: 4px 12px;
+  border-radius: 4px;
   font-size: 18px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--d-ink);
+  border: 1px solid var(--ed-border-hi);
+  background: var(--ed-elev);
+  color: var(--ed-ink);
+  white-space: nowrap;
+}
+
+.badge-red {
+  background: var(--ed-red-bg);
+  border-color: var(--ed-red);
+  color: var(--ed-red);
+}
+
+.badge-green {
+  background: var(--ed-green-bg);
+  border-color: var(--ed-green);
+  color: var(--ed-green);
+}
+
+.badge-amber {
+  background: var(--ed-amber-bg);
+  border-color: var(--ed-amber);
+  color: var(--ed-amber);
+}
+
+.badge-cyan {
+  background: var(--ed-cyan-bg);
+  border-color: var(--ed-cyan);
+  color: var(--ed-cyan);
+}
+
+/* Code editor gutter line numbers (15px allowed exception) */
+.ed-lineno {
+  display: inline-block;
+  width: 36px;
+  text-align: right;
+  padding-right: 12px;
+  color: var(--ed-ink-muted);
+  font-family: var(--ed-mono);
+  font-size: 15px;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+/* Inputs */
+.ed-input {
+  height: 44px;
+  padding: 0 14px;
+  background: var(--ed-bg);
+  border: 1.5px solid var(--ed-border-hi);
+  border-radius: 5px;
+  color: var(--ed-ink);
+  font-family: var(--ed-mono);
+  font-size: 20px;
+  outline: none;
+}
+
+.ed-input:focus {
+  border-color: var(--ed-amber);
+}
+
+/* Table reset for Mac quirks safety */
+table {
+  font: inherit;
+  color: inherit;
+  border-collapse: collapse;
+}
+
+/* Blinking cursor (small element only, pauses in ph-lite) */
+@keyframes ed-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.ed-cursor {
+  display: inline-block;
+  width: 11px;
+  height: 22px;
+  background: var(--ed-amber);
+  vertical-align: -3px;
+  margin-left: 6px;
+  animation: ed-blink 800ms steps(2, end) infinite;
+}
+
+html.ph-lite .ed-cursor {
+  animation: none;
+  opacity: 1;
 }
 
 </style>
 <style>
-.s6-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: 1208px;
-  height: 576px;
-}
-
-.sc-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 392px);
-  gap: 16px;
-  height: 118px;
-}
-
-.sc-tab {
-  width: 392px;
-  height: 118px;
-  background: var(--d-paper);
-  border: 1.5px solid var(--d-ink);
-  border-radius: 2px;
-  padding: 12px 16px;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.sc-tab:hover { background: var(--d-bg2); }
-
-.sc-tab.is-active {
-  background: var(--d-navy-soft);
-  border: 2.5px solid var(--d-navy);
-}
-
-.sc-tab-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-
-.sc-tab-title {
-  font-family: var(--d-serif);
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--d-ink);
-}
-
-.sc-tab-sub {
-  font-size: 18px;
-  color: var(--d-ink2);
-}
-
-/* 상세 대응 패널 */
-.sc-panel {
-  height: 382px;
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.th-bar {
-  height: 68px;
-  background: var(--d-bg);
-  border: 1.5px solid var(--d-ink);
-  border-radius: 2px;
-  padding: 0 16px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: nowrap;
-}
-
-.th-label {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--d-ink);
-  white-space: nowrap;
-}
-
-.th-chips {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.th-chip {
-  height: 38px;
-  padding: 0 14px;
-  border: 1.5px solid var(--d-ink);
-  border-radius: 2px;
-  background: var(--d-paper);
-  color: var(--d-ink);
-  font-size: 18px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.th-chip:hover { background: var(--d-bg2); }
-.th-chip.is-on {
-  background: var(--d-stamp);
-  border-color: var(--d-stamp);
-  color: #FFFFFF;
-}
-
-.rule-cols {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  height: 268px;
-}
-
-.rule-card {
-  background: var(--d-bg);
-  border: 1px solid var(--d-rule);
-  border-radius: 2px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.rule-head {
-  font-family: var(--d-serif);
-  font-size: 20px;
-  font-weight: 700;
-  padding-bottom: 8px;
-  border-bottom: 1.5px solid var(--d-ink);
-}
-
-.rule-card.rc-1 .rule-head { color: var(--d-stamp-ink); border-bottom-color: var(--d-stamp); }
-.rule-card.rc-2 .rule-head { color: var(--d-navy); border-bottom-color: var(--d-navy); }
-.rule-card.rc-3 .rule-head { color: var(--d-ok-ink); border-bottom-color: var(--d-ok); }
-
-.rule-body {
-  font-size: 18px;
-  line-height: 1.55;
-  color: var(--d-ink);
-}
-
-/* 하단 검토 바 */
-.s6-foot {
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.s6-foot-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-#sc-progress {
-  font-family: var(--d-serif);
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--d-ink);
-}
-
-#sc-progress.is-done { color: var(--d-ok-ink); }
-
-.s6-foot-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+  .len-bar {
+    flex: 0 0 64px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .len-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .eng-grid {
+    flex: 0 0 282px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .eng-card {
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .eng-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .eng-name {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ed-ink);
+  }
+  .eng-sub {
+    font-size: 18px;
+    color: var(--ed-ink2);
+  }
+  .eng-num-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .eng-big-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .eng-big {
+    font-family: var(--ed-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 52px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .eng-unit {
+    font-size: 20px;
+    color: var(--ed-ink2);
+    font-weight: 600;
+  }
+  .state-chip {
+    padding: 10px 14px;
+    border-radius: 5px;
+    background: var(--ed-bg);
+    border: 1px solid var(--ed-border);
+    font-family: var(--ed-mono);
+    font-size: 18px;
+    color: var(--ed-cyan);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .trade-grid {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    min-height: 0;
+  }
+  .trade-card {
+    padding: 18px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+  }
+  .trade-card.is-gain { border-color: var(--ed-green); background: #102018; }
+  .trade-card.is-give { border-color: var(--ed-amber); background: #1D1810; }
+  .trade-title {
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .trade-list {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 18px;
+    color: var(--ed-ink);
+  }
 </style>
 </head>
 <body>
-<div class="doc-sheet">
-  <header class="doc-head">
-    <div class="doc-head-left">
-      <div class="doc-meta num">가정-2026-제095호 · 6 / 8면 · 비상 상황 대응 매뉴얼</div>
-      <h1 class="doc-title">성적·질병·여행 세 가지 비상 상황의 행동 기준을 미리 잠급니다</h1>
+<div class="slide-root">
+  <div class="ed-chrome">
+    <div class="ed-chrome-left">
+      <span class="ed-dots"><i></i><i></i><i></i></span>
+      <span class="ed-tab">11-thompson-nfa.engine</span>
     </div>
-    <div class="doc-actions">
-      <button type="button" class="btn btn-soft" data-goto="5">← 5장 당번표</button>
-      <button type="button" class="btn btn-primary" data-goto="7">7장 각서·서명 →</button>
+    <span class="ed-chrome-right">DEVCON 2026 · 11 / 14</span>
+  </div>
+
+  <div class="ed-head">
+    <h1 class="ed-title">되돌아가지 않는 엔진은 <em>상태를 묶어</em> 입력 길이에 비례해 끝냅니다</h1>
+    <button type="button" class="btn btn-sm" id="btn-reset">처음으로</button>
+  </div>
+
+  <div class="ed-stage">
+    <div class="panel len-bar">
+      <span class="c-ink2">사고 정규식 그대로 입력 길이만 늘려 비교:</span>
+      <div class="len-btns" id="len-btns">
+        <button type="button" class="btn btn-sm len-btn" data-n="5">a 5개</button>
+        <button type="button" class="btn btn-sm len-btn" data-n="10">a 10개</button>
+        <button type="button" class="btn btn-sm len-btn" data-n="13">a 13개</button>
+        <button type="button" class="btn btn-sm len-btn" data-n="15">a 15개</button>
+        <button type="button" class="btn btn-sm len-btn" data-n="25">a 25개</button>
+      </div>
     </div>
-  </header>
 
-  <main class="doc-main">
-    <div class="s6-wrap">
-      <div id="sc-tabs" class="sc-tabs">
-        <button type="button" class="sc-tab is-active" data-sc="0">
-          <div class="sc-tab-top">
-            <span class="sc-tab-title">비상 1 · 성적 저하</span>
-            <span id="badge-0" class="tag tag-muted">미검토</span>
+    <div class="eng-grid">
+      <div class="panel eng-card" style="border-color:var(--ed-red);">
+        <div class="eng-head">
+          <span class="eng-name">되돌아가는 엔진 (Backtracking)</span>
+          <span class="badge badge-red mono">최악 O(2^n)</span>
+        </div>
+        <div class="eng-sub">한 갈래씩 파고들다 실패하면 스택에서 꺼내 되감음</div>
+        <div class="eng-num-row">
+          <div class="eng-big-wrap">
+            <span class="eng-big c-red" id="t-bt-steps">4,094</span>
+            <span class="eng-unit">단계</span>
           </div>
-          <span id="sub-0" class="sc-tab-sub num">기준: 주요 과목 평균 80점 미만</span>
-        </button>
-
-        <button type="button" class="sc-tab" data-sc="1">
-          <div class="sc-tab-top">
-            <span class="sc-tab-title">비상 2 · 큰 질병·사고</span>
-            <span id="badge-1" class="tag tag-muted">미검토</span>
-          </div>
-          <span id="sub-1" class="sc-tab-sub num">기준: 진료비 30만 원 초과·입원</span>
-        </button>
-
-        <button type="button" class="sc-tab" data-sc="2">
-          <div class="sc-tab-top">
-            <span class="sc-tab-title">비상 3 · 가족 여행·명절</span>
-            <span id="badge-2" class="tag tag-muted">미검토</span>
-          </div>
-          <span id="sub-2" class="sc-tab-sub num">기준: 출발 14일 전 계획 확정</span>
-        </button>
+          <span class="mono c-ink2" id="t-bt-bt">되돌아가기 3,069회</span>
+        </div>
+        <div class="state-chip" style="color:var(--ed-red);">
+          <span>입력: "a"×<span id="t-len-l">10</span> + "!"</span>
+          <span id="t-bt-note">폭발 구간</span>
+        </div>
       </div>
 
-      <section id="sc-panel" class="box sc-panel">
-        <div class="th-bar">
-          <span id="th-prefix" class="th-label">발동 기준: 정기고사 주요 과목 평균</span>
-          <div id="th-chips" class="th-chips"></div>
-          <span id="th-suffix" class="th-label">미만 시</span>
+      <div class="panel eng-card" style="border-color:var(--ed-green);">
+        <div class="eng-head">
+          <span class="eng-name">상태 집합 엔진 (Thompson NFA)</span>
+          <span class="badge badge-green mono">항상 O(n×m)</span>
         </div>
-
-        <div class="rule-cols">
-          <div class="rule-card rc-1">
-            <div class="rule-head">1. 기안자(딸) 의무</div>
-            <p id="rc-duty" class="rule-body"></p>
+        <div class="eng-sub">글자마다 가능한 다음 상태를 집합 하나로 합쳐 중복 제거</div>
+        <div class="eng-num-row">
+          <div class="eng-big-wrap">
+            <span class="eng-big c-green" id="t-th-steps">31</span>
+            <span class="eng-unit">상태 검사</span>
           </div>
-          <div class="rule-card rc-2">
-            <div class="rule-head">2. 부모님 견제 권한</div>
-            <p id="rc-right" class="rule-body"></p>
-          </div>
-          <div class="rule-card rc-3">
-            <div class="rule-head">3. 보리 보호·예비책</div>
-            <p id="rc-protect" class="rule-body"></p>
-          </div>
+          <span class="mono c-green">되돌아가기 0회</span>
         </div>
-      </section>
-
-      <div class="s6-foot">
-        <div class="s6-foot-left">
-          <span id="sc-progress" class="num">비상 대응안 검토 0 / 3건</span>
-          <button type="button" id="btn-check-sc" class="btn btn-navy">이 대응안 검토 완료 도장 찍기</button>
-        </div>
-        <div class="s6-foot-right">
-          <button type="button" id="btn-reset" class="btn">처음으로</button>
-          <button type="button" class="btn btn-primary" data-goto="7">7장 최종 각서로 →</button>
+        <div class="state-chip">
+          <span id="t-th-set">활성 상태 최대 3개: {로컬, 점, @}</span>
+          <span class="c-green">선형 종료</span>
         </div>
       </div>
     </div>
-  </main>
 
-  <footer class="doc-foot">
-    <span class="doc-foot-note">성적 기준(제4조)과 여행 사전 보고 기한(제6조)은 7장 각서에 자동 연동됩니다.</span>
-    <span class="doc-decor">210㎜×297㎜(백상지 80g/㎡)</span>
-  </footer>
+    <div class="trade-grid">
+      <div class="panel trade-card is-gain">
+        <div class="trade-title c-green">얻는 것 — 예측 가능한 선형 시간</div>
+        <ul class="trade-list">
+          <li>어떤 정규식·입력 조합이 들어와도 입력 길이에 비례해 끝납니다.</li>
+          <li>RE2 계열 및 선형 시간 정규식 엔진이 채택한 원리입니다.</li>
+        </ul>
+      </div>
+
+      <div class="panel trade-card is-give">
+        <div class="trade-title c-amber">포기하는 것 — 일부 문법과 교체 비용</div>
+        <ul class="trade-list">
+          <li>역참조(\1)와 임의 전후방 탐색 같은 문법은 지원하지 않습니다.</li>
+          <li>언어 기본 엔진이 되돌아가기 방식이면 별도 라이브러리 도입이 필요합니다.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="ed-status">
+    <div class="ed-status-left">
+      <span>Backtracking NFA vs Thompson NFA</span>
+      <span>Live Dual Simulation</span>
+    </div>
+    <div class="ed-status-right">
+      <span>서도현 · 마루예약</span>
+    </div>
+  </div>
 </div>
 
 <script>/* ppt-html design kit - behaviour. Everything is drawn with HTML and SVG, so it stays sharp when PowerPoint enlarges the page.
@@ -1896,14 +1950,16 @@ input { font-family: var(--d-sans); font-size: 18px; color: var(--d-ink); }
 }(window, document));
 </script>
 <script>
-/* 덱 095 공통 자료·계산·장 사이 상태 공유·확인 도우미 */
-(function () {
-  var NS = "d095.";
+/* Deck 071 Shared Data, Real Backtracking NFA VM, Thompson NFA, Storage & Probe Helpers */
+(function (global) {
+  "use strict";
+
+  var NS = "d071.";
   var mem = {};
 
   function shGet(k, d) {
     try {
-      var v = localStorage.getItem(NS + k);
+      var v = global.localStorage.getItem(NS + k);
       if (v !== null) { return JSON.parse(v); }
     } catch (e) { }
     return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : d;
@@ -1911,668 +1967,853 @@ input { font-family: var(--d-sans); font-size: 18px; color: var(--d-ink); }
 
   function shSet(k, v) {
     mem[k] = v;
-    try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch (e) { }
+    try { global.localStorage.setItem(NS + k, JSON.stringify(v)); } catch (e) { }
   }
 
   function shDel(k) {
     delete mem[k];
-    try { localStorage.removeItem(NS + k); } catch (e) { }
+    try { global.localStorage.removeItem(NS + k); } catch (e) { }
   }
-
-  function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
   function fmt(n) {
-    var s = String(Math.round(Number(n) || 0));
-    return s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
 
-  function esc(s) {
-    return String(s == null ? "" : s)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
-
-  var DEFAULT_BUDGET = {
-    food: 45000,
-    hygiene: 25000,
-    prev: 10000,
-    med: 30000,
-    allowance: 30000,
-    savings: 360000
-  };
-
-  var DEFAULT_DUTY = [
-    "딸","딸","딸","딸","딸","딸","아빠",
-    "딸","딸","딸","딸","딸","딸","엄마",
-    "딸","딸","딸","딸","딸","엄마","아빠"
-  ];
-
-  var EXAM_DUTY = [
-    "딸","딸","딸","딸","딸","엄마","아빠",
-    "딸","딸","딸","딸","엄마","아빠","아빠",
-    "딸","딸","딸","딸","아빠","엄마","엄마"
-  ];
-
-  var ZERO_DAD_DUTY = [
-    "딸","딸","딸","딸","딸","딸","딸",
-    "딸","딸","딸","딸","딸","딸","엄마",
-    "딸","딸","딸","딸","딸","딸","엄마"
-  ];
-
-  var DEFAULT_WORST = {
-    minScore: 80,
-    sickLimit: 30,
-    travelNotice: 14,
-    checked: [false, false, false]
-  };
-
-  var DEFAULT_PARAMS = {
-    walkDays: 6,
-    allowanceShare: 30000,
-    cleanPerWeek: 2,
-    minScore: 80,
-    medSave: 30000,
-    travelNotice: 14,
-    trainWeeks: 4,
-    soloMaxHours: 6,
-    checkCycle: 3
-  };
-
-  var DEFAULT_EDITED = {
-    walkDays: false,
-    allowanceShare: false,
-    medSave: false,
-    minScore: false,
-    travelNotice: false
-  };
-
-  var DATA = {
-    docNo: "가정-2026-제095호",
-    dateText: "2026년 12월 6일 (일)",
-    dateShort: "2026. 12. 06.",
-    org: "윤씨 가정생활위원회",
-    disclaimer: "이 덱의 가족·보호소·비용 어림은 설득 발표용으로 지어낸 예시입니다.",
-    paperSpec: "210㎜×297㎜(백상지 80g/㎡)",
-    family: {
-      daughter: "윤서연",
-      dad: "윤도현",
-      mom: "한지혜"
-    },
-    visits: [
-      {
-        id: 1, label: "1차 · 10.18 대면", date: "2026. 10. 18. (일) · 40분 대면",
-        note: "첫 10분간 조심스레 거리를 두었으나 간식 제시 후 손을 핥으며 착석함.",
-        bark: "0회", pad: "80%", stranger: "10분 후 친화", leash: "약간 당김"
-      },
-      {
-        id: 2, label: "2차 · 11.08 산책", date: "2026. 11. 08. (일) · 50분 동네 산책",
-        note: "보호소 인근 인도 산책 시 자전거·초인종 녹음 소리에 짖지 않고 멈춰 관찰함.",
-        bark: "0회", pad: "90%", stranger: "꼬리 흔듦", leash: "보폭 맞춤"
-      },
-      {
-        id: 3, label: "3차 · 11.29 실내", date: "2026. 11. 29. (일) · 60분 실내 휴식",
-        note: "실내 체험방에서 이름을 부르자 옆자리에 누워 휴식했고 발 닦기에 협조함.",
-        bark: "0회", pad: "95%", stranger: "즉시 접근", leash: "안정 동행"
+  /* =========================================================
+     1. Regex Parser & Bytecode Compiler (Supported subset)
+        ^ $ . [a-z] [^@] () (?:) | + * ? {m,n} \d \w \s \.
+     ========================================================= */
+  function makeCharClass(spec, neg) {
+    var ranges = [];
+    var chars = {};
+    var i = 0;
+    while (i < spec.length) {
+      var ch = spec[i];
+      if (ch === "\\" && i + 1 < spec.length) {
+        var nx = spec[i + 1];
+        if (nx === "d") { ranges.push([48, 57]); i += 2; continue; }
+        if (nx === "w") {
+          ranges.push([48, 57], [65, 90], [97, 122]);
+          chars["_"] = true;
+          i += 2;
+          continue;
+        }
+        if (nx === "s") { chars[" "] = true; chars["\t"] = true; i += 2; continue; }
+        ch = nx;
+        i += 2;
+      } else {
+        i += 1;
       }
-    ],
-    cards: [
-      {
-        id: "c1", num: "01", who: "아빠 예상", short: "산책, 결국 아빠 몫?",
-        punch: "평일 5일·토 1일 전담, 미이행 2천원 공제",
-        answer: "주 7일 중 월~토 6일을 기안자가 아침 20분·저녁 30분 전담합니다. 미이행 시 회당 2,000원을 용돈에서 공제해 적립합니다.",
-        goto: 5, gotoLabel: "5장 당번표", clauseTitle: "산책 의무",
-        paramKey: "walkDays", min: 4, max: 7, step: 1, unit: "일"
-      },
-      {
-        id: "c2", num: "02", who: "아빠 예상", short: "돈이 얼마나 드는데?",
-        punch: "첫해 168만원 중 43% 기안자 부담",
-        answer: "첫해 어림 비용은 총 168만 원(월평균 14만 원)입니다. 저축 36만 원과 매달 용돈 3만 원을 보태 첫해 43%를 기안자가 부담합니다.",
-        goto: 4, gotoLabel: "4장 예산표", clauseTitle: "비용 분담",
-        paramKey: "allowanceShare", min: 10000, max: 60000, step: 5000, unit: "원"
-      },
-      {
-        id: "c3", num: "03", who: "엄마 예상", short: "털과 냄새는 어떡해?",
-        punch: "매일 빗질·패드 교체, 주 2회 거실 청소",
-        answer: "보리는 3세 성견으로 패드 배변을 95% 익혔습니다. 기안자가 매일 빗질·패드 정리를 맡고 주 2회 거실 청소기를 직접 돌립니다.",
-        goto: 5, gotoLabel: "5장 당번표", clauseTitle: "위생 청소",
-        paramKey: "cleanPerWeek", min: 1, max: 7, step: 1, unit: "회"
-      },
-      {
-        id: "c4", num: "04", who: "엄마 예상", short: "중2인데 성적 떨어지면?",
-        punch: "평균 80점 미달 시 4주 여가 기기 반납",
-        answer: "시험 2주 전에는 저녁 산책을 15분으로 줄입니다. 주요 과목 평균이 80점 미만이면 시험 뒤 4주간 여가 기기 사용을 반납합니다.",
-        goto: 6, gotoLabel: "6장 대응안", clauseTitle: "학업 유지",
-        paramKey: "minScore", min: 70, max: 95, step: 5, unit: "점"
-      },
-      {
-        id: "c5", num: "05", who: "공통 예상", short: "아프면 병원비 폭탄?",
-        punch: "월 3만원 비상금 별도 적립·연 1회 검진",
-        answer: "초기 검진 10만 원과 별도로 매월 3만 원(연 36만 원)의 의료 비상금을 적립하고, 연 1회 정기 검진으로 큰 질환을 예방합니다.",
-        goto: 6, gotoLabel: "6장 대응안", clauseTitle: "의료 비상금",
-        paramKey: "medSave", min: 10000, max: 100000, step: 10000, unit: "원"
-      },
-      {
-        id: "c6", num: "06", who: "엄마 예상", short: "가족 여행 가면 누구한테?",
-        punch: "출발 14일 전 동반 숙소·위탁처 보고",
-        answer: "가족 여행 출발 14일 전까지 반려견 동반 숙소, 이모 댁 협의, 등록 위탁처(1박 4만 원 어림) 순으로 대안을 서면 보고합니다.",
-        goto: 6, gotoLabel: "6장 대응안", clauseTitle: "여행 돌봄",
-        paramKey: "travelNotice", min: 7, max: 28, step: 7, unit: "일"
-      },
-      {
-        id: "c7", num: "07", who: "아빠 예상", short: "아파트에서 짖어 민원 오면?",
-        punch: "3회 관찰 짖음 0회, 4주 현관 교육 실시",
-        answer: "보호소 3회 관찰에서 초인종·발소리에 짖음이 0회였습니다. 입양 후 4주간 매일 15분 현관 둔감화·노즈워크 교육을 진행합니다.",
-        goto: 2, gotoLabel: "2장 프로필", clauseTitle: "소음 예방",
-        paramKey: "trainWeeks", min: 2, max: 12, step: 2, unit: "주"
-      },
-      {
-        id: "c8", num: "08", who: "엄마 예상", short: "낮에 혼자 두면 분리불안?",
-        punch: "재택·하교 연계, 단독 최대 6시간 관리",
-        answer: "승인자 주 2회 재택과 기안자 16시 10분 하교로 단독 시간은 주 3일, 하루 최대 6시간입니다. 등교 전 산책으로 낮잠을 유도합니다.",
-        goto: 5, gotoLabel: "5장 당번표", clauseTitle: "단독 시간",
-        paramKey: "soloMaxHours", min: 4, max: 8, step: 1, unit: "시간"
-      },
-      {
-        id: "c9", num: "09", who: "아빠 예상", short: "대학 가면 결국 부모 몫?",
-        punch: "3개월마다 분담 점검, 성인기까지 책임",
-        answer: "보리는 현재 3세입니다. 고3 기간에도 아침 산책을 유지하며, 3개월마다 돌봄을 점검해 대학 진학 후에도 비용·돌봄 책임을 나눕니다.",
-        goto: 2, gotoLabel: "2장 프로필", clauseTitle: "장기 책임",
-        paramKey: "checkCycle", min: 1, max: 12, step: 1, unit: "개월"
+      if (i + 1 < spec.length && spec[i] === "-") {
+        var endCh = spec[i + 1];
+        if (endCh === "\\" && i + 2 < spec.length) {
+          endCh = spec[i + 2];
+          i += 3;
+        } else {
+          i += 2;
+        }
+        var c1 = ch.charCodeAt(0);
+        var c2 = endCh.charCodeAt(0);
+        if (c1 > c2) { throw new Error("문자 범위 순서가 잘못되었습니다: " + ch + "-" + endCh); }
+        ranges.push([c1, c2]);
+      } else {
+        chars[ch] = true;
       }
-    ],
-    extraPresets: [
-      { label: "알레르기?", shortLine: "알레르기 사전 체험", fullLine: "입양 전 가족 전원 보호소 2시간 동행 체험 확인." },
-      { label: "가구 파손?", shortLine: "파손 시 저축 부담", fullLine: "전선 커버 설치, 가구 파손 시 기안자 저축 부담." },
-      { label: "목욕·미용?", shortLine: "격주 목욕 기안자", fullLine: "격주 일요일 목욕 전담, 두 달마다 위생 미용 예약." },
-      { label: "질리면?", shortLine: "2주 임시보호 검증", fullLine: "2주 임시보호 실시, 약속 이행률 90% 미만 시 철회." }
-    ],
-    budgetMeta: [
-      { key: "food", label: "사료·간식", min: 30000, max: 90000, step: 5000, kind: "repeat" },
-      { key: "hygiene", label: "배변패드·위생·미용", min: 15000, max: 60000, step: 5000, kind: "repeat" },
-      { key: "prev", label: "예방약(사상충 등)", min: 10000, max: 30000, step: 5000, kind: "repeat" },
-      { key: "med", label: "의료 비상 적립금", min: 10000, max: 100000, step: 10000, kind: "repeat" },
-      { key: "allowance", label: "매월 용돈 분담 (6만 중)", min: 10000, max: 60000, step: 5000, kind: "daughter" },
-      { key: "savings", label: "명절·생일 저축 일시금", min: 0, max: 600000, step: 60000, kind: "daughter" }
-    ],
-    dutyRows: ["아침 산책 (07:30)", "저녁 산책 (17:00)", "밥·물·배변 정리"],
-    dutyDays: ["월", "화", "수", "목", "금", "토", "일"],
-    dutyPresets: {
-      "default": DEFAULT_DUTY,
-      "exam": EXAM_DUTY,
-      "zeroDad": ZERO_DAD_DUTY
-    },
-    scenarios: [
-      {
-        idx: 0, title: "비상 1 · 성적이 떨어지면", key: "minScore",
-        prefix: "발동 기준: 정기고사 주요 과목 평균", suffix: "미만 시",
-        choices: [75, 80, 85, 90], unit: "점",
-        duty: "시험 종료 다음 날부터 4주간 여가 스마트폰·게임 사용을 반납하고, 시험 2주 전에는 평일 저녁 산책을 15분으로 단축합니다.",
-        right: "다음 정기고사 성적이 회복될 때까지 용돈 인상을 보류하고 주말 자율 외출 시간을 제한할 수 있습니다.",
-        protect: "성적 저하를 이유로 한 파양이나 재위탁은 절대 금지하며, 시험 기간 중 부족한 돌봄 시간만 가족이 임시 분담합니다."
-      },
-      {
-        idx: 1, title: "비상 2 · 보리가 크게 아플 때", key: "sickLimit",
-        prefix: "발동 기준: 진료비", suffix: "초과 또는 입원 필요 시",
-        choices: [20, 30, 50], unit: "만 원",
-        duty: "적립한 월 3만 원 비상 의료금을 우선 집행하고 기안자 통장 잔액의 50%를 긴급 투입하며, 매일 투약 일지를 기록합니다.",
-        right: "해바라기 24시 동물의료원(차량 12분)으로 이송하여 최종 진료 및 입원 여부를 부모님이 결정합니다.",
-        protect: "연 1회 기본 혈액·치과 검진을 의무화하고, 매월 심장사상충 예방약 투여일을 거실 달력에 붉게 표시합니다."
-      },
-      {
-        idx: 2, title: "비상 3 · 가족 여행·명절 부재", key: "travelNotice",
-        prefix: "발동 기준: 외박 출발", suffix: "까지 돌봄처 미확정 시",
-        choices: [7, 14, 21], unit: "일 전",
-        duty: "1순위 반려견 동반 숙소, 2순위 이모 댁 사전 협의, 3순위 등록 애견호텔(1박 4만 원 어림, 절반 기안자 부담) 순으로 보고합니다.",
-        right: "기한 내 돌봄처가 확정되지 않으면 여행 기간 동안 기안자의 개별 일정 대신 보리 전담 보호를 지정할 수 있습니다.",
-        protect: "출발 3일 전까지 사료 소분 팩, 예방접종 수첩, 보호자 연락처가 적힌 이름표 목걸이를 점검표로 확인합니다."
-      }
-    ],
-    verdicts: {
-      approve: {
-        title: "승인", stamp: "승인", colorClass: "stamp-approve",
-        desc: "정식 입양을 허가하고 준비를 시작합니다.",
-        actions: [
-          "1. 12월 7일(월) 풀잎동물보호소에 보리 입양 상담 전화를 겁니다.",
-          "2. 12월 12일(토) 가족 전원 보호소를 방문해 보리와 4차 대면합니다.",
-          "3. 기안자 저축 36만 원으로 기본 용품을 주문하고 실내 안전을 점검합니다."
-        ]
-      },
-      conditional: {
-        title: "조건부 승인", stamp: "조건부", colorClass: "stamp-cond",
-        desc: "2주 체험 입양 후 약속 이행률로 확정합니다.",
-        actions: [
-          "1. 풀잎동물보호소에 2주 임시보호를 신청하고 거실 전선 커버를 설치합니다.",
-          "2. 2주간 아침·저녁 산책 기록표에 매일 검토자(아빠) 확인 서명을 받습니다.",
-          "3. 12월 20일(일) 저녁 2차 가족회의에서 이행률 90% 이상 시 정식 확정합니다."
-        ]
-      },
-      hold: {
-        title: "보류", stamp: "보류", colorClass: "stamp-hold",
-        desc: "부족한 조건을 보완한 뒤 다시 심의합니다.",
-        actions: [
-          "1. 미해결 반대 사유와 현장 추가 안건의 서면 보완서를 3일 내 제출합니다.",
-          "2. 풀잎동물보호소 주말 봉사에 2회 추가 참여하며 부모님이 1회 동행합니다.",
-          "3. 다음 정기고사 결과 확인 후 본 품의서를 동일 안건으로 재상정합니다."
-        ]
-      }
-    },
-    /* 간편 서명용 미리 정의된 필기체 벡터 획 (CSS 404x106 캔버스 기준) */
-    quickStrokes: {
-      daughter: [
-        [[86,44],[102,34],[116,44],[102,56],[86,46]],
-        [[80,66],[124,62]],
-        [[148,32],[138,58],[156,54],[164,34],[164,74]],
-        [[186,42],[204,34],[216,48],[198,60],[186,44]],
-        [[224,30],[224,74],[246,72],[266,68]]
-      ],
-      dad: [
-        [[88,42],[106,32],[118,46],[100,56],[88,44]],
-        [[82,66],[128,62]],
-        [[146,34],[178,34],[146,56],[180,58]],
-        [[162,58],[162,74]],
-        [[202,32],[232,32],[214,48],[228,60],[202,68],[248,70]]
-      ],
-      mom: [
-        [[84,32],[116,32],[98,46],[112,56],[86,62]],
-        [[126,28],[126,70],[140,68]],
-        [[154,36],[184,36],[168,54],[152,70],[186,70]],
-        [[208,32],[236,34],[218,52],[236,64],[208,68],[254,66]]
-      ]
     }
-  };
-
-  function calcBudget(b) {
-    var cur = Object.assign({}, DEFAULT_BUDGET, b || {});
-    var initTotal = 360000;
-    var monthlyTotal = cur.food + cur.hygiene + cur.prev + cur.med;
-    var yearRepeat = monthlyTotal * 12;
-    var grandTotal = initTotal + yearRepeat;
-    var monthlyAvg = Math.round(grandTotal / 12);
-    var daughterYear = cur.allowance * 12;
-    var daughterTotal = cur.savings + daughterYear;
-    var parentTotal = Math.max(0, grandTotal - daughterTotal);
-    var parentMonthly = Math.round(parentTotal / 12);
-    var daughterPct = Math.min(100, Math.round(daughterTotal / grandTotal * 100));
-    var parentPct = 100 - daughterPct;
-    return {
-      initTotal: initTotal,
-      monthlyTotal: monthlyTotal,
-      yearRepeat: yearRepeat,
-      grandTotal: grandTotal,
-      monthlyAvg: monthlyAvg,
-      daughterYear: daughterYear,
-      daughterTotal: daughterTotal,
-      parentTotal: parentTotal,
-      parentMonthly: parentMonthly,
-      daughterPct: daughterPct,
-      parentPct: parentPct
+    return function (c) {
+      var hit = !!chars[c];
+      if (!hit) {
+        var code = c.charCodeAt(0);
+        for (var r = 0; r < ranges.length; r++) {
+          if (code >= ranges[r][0] && code <= ranges[r][1]) { hit = true; break; }
+        }
+      }
+      return neg ? !hit : hit;
     };
   }
 
-  function calcDuty(arr) {
-    var list = (Array.isArray(arr) && arr.length === 21) ? arr : DEFAULT_DUTY;
-    var counts = { "딸": 0, "아빠": 0, "엄마": 0 };
-    var i, d, walkDays = 0;
-    for (i = 0; i < 21; i++) {
-      var who = list[i];
-      if (Object.prototype.hasOwnProperty.call(counts, who)) { counts[who]++; }
-      else { counts["딸"]++; }
+  function parseRegex(src) {
+    if (typeof src !== "string" || src.length === 0) {
+      throw new Error("정규식을 입력해 주세요.");
     }
-    for (d = 0; d < 7; d++) {
-      if (list[d] === "딸" || list[7 + d] === "딸") { walkDays++; }
-    }
-    var daughterPct = Math.round(counts["딸"] / 21 * 100);
-    return {
-      counts: counts,
-      daughterPct: daughterPct,
-      walkDays: walkDays,
-      ok: counts["딸"] >= 13
-    };
-  }
+    var i = 0;
+    var len = src.length;
 
-  function cardById(id) {
-    for (var i = 0; i < DATA.cards.length; i++) {
-      if (DATA.cards[i].id === id) { return DATA.cards[i]; }
-    }
-    return null;
-  }
-
-  function clause(id, params, extra) {
-    var p = Object.assign({}, DEFAULT_PARAMS, params || {});
-    if (id === "c10") {
-      var ex = extra || { text: "", preset: -1 };
-      if (ex.preset >= 0 && ex.preset < DATA.extraPresets.length) {
-        var pr = DATA.extraPresets[ex.preset];
-        return { title: "현장 추가", shortLine: pr.shortLine, fullLine: pr.fullLine, paramKey: null };
+    function parseAlt() {
+      var branches = [parseSeq()];
+      while (i < len && src[i] === "|") {
+        i++;
+        branches.push(parseSeq());
       }
-      var raw = String(ex.text || "").trim();
-      var cut = raw.slice(0, 14);
-      var full = ex.fullLine || ("현장 안건 '" + (cut || "추가 사항") + "' 3일 내 서면 대책 추가 제출.");
-      return { title: "현장 추가", shortLine: cut ? (cut.slice(0, 10) + " 보완") : "현장 추가 합의", fullLine: full, paramKey: null };
+      return branches.length === 1 ? branches[0] : { t: "alt", branches: branches };
     }
-    var c = cardById(id);
-    if (!c) { return { title: "", shortLine: "", fullLine: "", paramKey: null }; }
-    var v = p[c.paramKey];
-    var shortLine = "", fullLine = "";
-    switch (id) {
-      case "c1":
-        shortLine = "산책 주 " + v + "일 전담";
-        fullLine = "주 " + v + "일 아침·저녁 산책 전담, 결근 시 2천원 적립.";
-        break;
-      case "c2":
-        shortLine = "용돈 월 " + fmt(v) + "원";
-        fullLine = "매월 용돈 중 " + fmt(v) + "원 적립, 월말 가계부 보고.";
-        break;
-      case "c3":
-        shortLine = "거실 청소 주 " + v + "회";
-        fullLine = "매일 빗질·패드 정리, 거실 청소기 주 " + v + "회 담당.";
-        break;
-      case "c4":
-        shortLine = "평균 " + v + "점 이상 유지";
-        fullLine = "정기고사 평균 " + v + "점 유지, 미달 시 4주 여가 기기 반납.";
-        break;
-      case "c5":
-        shortLine = "의료비 월 " + fmt(v) + "원";
-        fullLine = "월 " + fmt(v) + "원 의료 비상금 적립 및 연 1회 검진.";
-        break;
-      case "c6":
-        shortLine = "여행 " + v + "일 전 보고";
-        fullLine = "외박 출발 " + v + "일 전까지 동반 숙소·위탁처 보고.";
-        break;
-      case "c7":
-        shortLine = "소음 교육 " + v + "주 실시";
-        fullLine = "입양 후 " + v + "주간 매일 15분 현관 둔감화 교육 실시.";
-        break;
-      case "c8":
-        shortLine = "단독 최대 " + v + "시간";
-        fullLine = "보리 단독 시간 하루 " + v + "시간 이내, 외출 전 산책 필수.";
-        break;
-      case "c9":
-        shortLine = v + "개월마다 점검";
-        fullLine = v + "개월마다 돌봄 점검, 입시·성인기 책임 회피 금지.";
-        break;
+
+    function parseSeq() {
+      var items = [];
+      while (i < len && src[i] !== ")" && src[i] !== "|") {
+        items.push(parseQuant());
+      }
+      return items.length === 1 ? items[0] : { t: "seq", items: items };
     }
-    return {
-      title: c.clauseTitle,
-      shortLine: shortLine,
-      fullLine: fullLine,
-      paramKey: c.paramKey,
-      val: v,
-      unit: c.unit,
-      min: c.min,
-      max: c.max,
-      step: c.step
-    };
+
+    function parseQuant() {
+      var atom = parseAtom();
+      if (i < len) {
+        var c = src[i];
+        if (c === "+" || c === "*" || c === "?") {
+          i++;
+          if (i < len && src[i] === "?") {
+            throw new Error("비탐욕 수량자(" + c + "?)는 지원 범위에 없습니다.");
+          }
+          if (atom.t === "bol" || atom.t === "eol") {
+            throw new Error("위치 앵커 뒤에는 수량자를 붙일 수 없습니다.");
+          }
+          return { t: "quant", op: c, body: atom };
+        }
+        if (c === "{") {
+          var close = src.indexOf("}", i + 1);
+          if (close === -1) { throw new Error("중괄호 { 가 닫히지 않았습니다."); }
+          var inner = src.slice(i + 1, close);
+          var m = /^(\d+)(,(\d*))?$/.exec(inner);
+          if (!m) { throw new Error("잘못된 반복 범위 {" + inner + "} 입니다."); }
+          var min = parseInt(m[1], 10);
+          var hasComma = !!m[2];
+          var max = hasComma ? (m[3] === "" ? Infinity : parseInt(m[3], 10)) : min;
+          if (max < min || min > 20 || (max !== Infinity && max > 25)) {
+            throw new Error("반복 횟수 범위를 확인해 주세요 (최대 25).");
+          }
+          i = close + 1;
+          return { t: "repeat", min: min, max: max, body: atom };
+        }
+      }
+      return atom;
+    }
+
+    function parseAtom() {
+      var c = src[i];
+      if (c === "^") { i++; return { t: "bol", label: "^" }; }
+      if (c === "$") { i++; return { t: "eol", label: "$" }; }
+      if (c === ".") { i++; return { t: "any", label: "." }; }
+      if (c === "+" || c === "*" || c === "?" || c === "{") {
+        throw new Error("수량자 '" + c + "' 앞에 대상 글자가 없습니다.");
+      }
+      if (c === "(") {
+        i++;
+        if (src[i] === "?") {
+          if (src[i + 1] === ":") {
+            i += 2;
+          } else {
+            throw new Error("전후방 탐색 (?" + (src[i + 1] || "") + ") 은 지원하지 않습니다.");
+          }
+        }
+        var inner = parseAlt();
+        if (i >= len || src[i] !== ")") {
+          throw new Error("괄호 ( 가 닫히지 않았습니다.");
+        }
+        i++;
+        return { t: "group", body: inner };
+      }
+      if (c === "[") {
+        var start = i;
+        i++;
+        var neg = false;
+        if (i < len && src[i] === "^") { neg = true; i++; }
+        var spec = "";
+        while (i < len && src[i] !== "]") {
+          if (src[i] === "\\" && i + 1 < len) {
+            spec += src[i] + src[i + 1];
+            i += 2;
+          } else {
+            spec += src[i];
+            i++;
+          }
+        }
+        if (i >= len || src[i] !== "]") {
+          throw new Error("문자 클래스 [ 가 닫히지 않았습니다.");
+        }
+        i++;
+        var raw = src.slice(start, i);
+        if (spec.length === 0) { throw new Error("빈 문자 클래스 [] 는 사용할 수 없습니다."); }
+        return { t: "class", fn: makeCharClass(spec, neg), label: raw };
+      }
+      if (c === "\\") {
+        if (i + 1 >= len) { throw new Error("끝에 단독 \\ 이 있습니다."); }
+        var nx = src[i + 1];
+        i += 2;
+        if (nx >= "1" && nx <= "9") {
+          throw new Error("역참조 \\" + nx + " 는 지원하지 않습니다.");
+        }
+        if (nx === "d") { return { t: "class", fn: makeCharClass("\\d", false), label: "\\d" }; }
+        if (nx === "w") { return { t: "class", fn: makeCharClass("\\w", false), label: "\\w" }; }
+        if (nx === "s") { return { t: "class", fn: makeCharClass("\\s", false), label: "\\s" }; }
+        return { t: "char", ch: nx, label: "\\" + nx };
+      }
+      i++;
+      return { t: "char", ch: c, label: "'" + c + "'" };
+    }
+
+    var ast = parseAlt();
+    if (i < len) {
+      throw new Error("짝이 맞지 않는 '" + src[i] + "' 가 있습니다.");
+    }
+    return ast;
   }
 
-  function syncedParams(localParams, localEdited) {
-    var p = Object.assign({}, DEFAULT_PARAMS, localParams || {});
-    var ed = Object.assign({}, DEFAULT_EDITED, localEdited || {});
-    var shB = shGet("budget", null);
-    var shD = shGet("duty", null);
-    var shW = shGet("worst", null);
-    if (shB) {
-      if (!ed.allowanceShare && typeof shB.allowance === "number") { p.allowanceShare = shB.allowance; }
-      if (!ed.medSave && typeof shB.med === "number") { p.medSave = shB.med; }
+  function compile(src) {
+    var ast = parseRegex(src);
+    var prog = [];
+
+    function emit(node, loopDepth) {
+      if (!node) { return; }
+      if (node.t === "bol") {
+        prog.push({ op: "BOL", label: "^" });
+      } else if (node.t === "eol") {
+        prog.push({ op: "EOL", label: "$" });
+      } else if (node.t === "any") {
+        prog.push({ op: "ANY", label: "." });
+      } else if (node.t === "char") {
+        prog.push({ op: "CHAR", ch: node.ch, label: node.label });
+      } else if (node.t === "class") {
+        prog.push({ op: "CLASS", fn: node.fn, label: node.label });
+      } else if (node.t === "group") {
+        emit(node.body, loopDepth);
+      } else if (node.t === "seq") {
+        for (var k = 0; k < node.items.length; k++) {
+          emit(node.items[k], loopDepth);
+        }
+      } else if (node.t === "alt") {
+        var jmps = [];
+        for (var b = 0; b < node.branches.length; b++) {
+          if (b < node.branches.length - 1) {
+            var spIdx = prog.length;
+            prog.push({ op: "SPLIT", a: spIdx + 1, b: -1, desc: "선택지 " + (b + 2) + " 대기" });
+            emit(node.branches[b], loopDepth);
+            var jIdx = prog.length;
+            prog.push({ op: "JMP", target: -1 });
+            jmps.push(jIdx);
+            prog[spIdx].b = prog.length;
+          } else {
+            emit(node.branches[b], loopDepth);
+          }
+        }
+        var endAlt = prog.length;
+        for (var j = 0; j < jmps.length; j++) {
+          prog[jmps[j]].target = endAlt;
+        }
+      } else if (node.t === "quant") {
+        if (node.op === "+") {
+          var l1 = prog.length;
+          emit(node.body, loopDepth + 1);
+          var descPlus = loopDepth === 0 ? "바깥 + 탈출 대기" : "안쪽 + 탈출 대기";
+          prog.push({ op: "SPLIT", a: l1, b: prog.length + 1, desc: descPlus });
+        } else if (node.op === "*") {
+          var sIdx = prog.length;
+          prog.push({ op: "SPLIT", a: sIdx + 1, b: -1, desc: "* 탈출 대기" });
+          emit(node.body, loopDepth + 1);
+          prog.push({ op: "JMP", target: sIdx });
+          prog[sIdx].b = prog.length;
+        } else if (node.op === "?") {
+          var qIdx = prog.length;
+          prog.push({ op: "SPLIT", a: qIdx + 1, b: -1, desc: "? 건너뛰기 대기" });
+          emit(node.body, loopDepth);
+          prog[qIdx].b = prog.length;
+        }
+      } else if (node.t === "repeat") {
+        for (var r = 0; r < node.min; r++) { emit(node.body, loopDepth); }
+        if (node.max === Infinity) {
+          emit({ t: "quant", op: "*", body: node.body }, loopDepth);
+        } else {
+          for (var opt = node.min; opt < node.max; opt++) {
+            emit({ t: "quant", op: "?", body: node.body }, loopDepth);
+          }
+        }
+      }
     }
-    if (shD) {
-      var dInfo = calcDuty(shD);
-      if (!ed.walkDays) { p.walkDays = Math.max(4, Math.min(7, dInfo.walkDays)); }
-    }
-    if (shW) {
-      if (!ed.minScore && typeof shW.minScore === "number") { p.minScore = shW.minScore; }
-      if (!ed.travelNotice && typeof shW.travelNotice === "number") { p.travelNotice = shW.travelNotice; }
-    }
-    return p;
+
+    emit(ast, 0);
+    prog.push({ op: "MATCH", label: "MATCH" });
+    return { src: src, prog: prog };
   }
 
-  function countSigs(sigs) {
-    if (!sigs) { return 0; }
-    var n = 0;
-    if (Array.isArray(sigs.daughter) && sigs.daughter.length > 0) { n++; }
-    if (Array.isArray(sigs.dad) && sigs.dad.length > 0) { n++; }
-    if (Array.isArray(sigs.mom) && sigs.mom.length > 0) { n++; }
-    return n;
-  }
+  /* =========================================================
+     2. Backtracking NFA VM (exact step & backtrack counts)
+     ========================================================= */
+  function runBacktrack(srcOrCompiled, input, opts) {
+    opts = opts || {};
+    var maxSteps = opts.maxSteps || 50000;
+    var wantTrace = !!opts.trace;
+    var traceLimit = opts.traceLimit || 400;
+    var compiled;
+    try {
+      compiled = typeof srcOrCompiled === "string" ? compile(srcOrCompiled) : srcOrCompiled;
+    } catch (e) {
+      return { ok: false, error: e.message || "정규식 오류", checks: 0, backtracks: 0, matched: false, aborted: false, trace: [] };
+    }
 
-  function checkLayout() {
-    var ox = document.documentElement.scrollWidth > 1280 ? 1 : 0;
-    var oy = document.documentElement.scrollHeight > 720 ? 1 : 0;
-    var small = 0;
-    var els = document.body.querySelectorAll("*");
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
-      if (el.tagName === "SCRIPT" || el.tagName === "STYLE") { continue; }
-      if (el.closest && (el.closest(".doc-decor") || el.closest("#ph-dock") || el.closest(".ph-dock") || el.closest(".ph-picker") || el.closest(".ph-editbar") || el.closest(".ph-penbar"))) { continue; }
-      if (el.getAttribute("aria-hidden") === "true") { continue; }
-      var hasText = false;
-      for (var c = 0; c < el.childNodes.length; c++) {
-        if (el.childNodes[c].nodeType === 3 && el.childNodes[c].nodeValue.trim().length > 0) {
-          hasText = true;
+    var prog = compiled.prog;
+    var len = input.length;
+    var pc = 0;
+    var pos = 0;
+    var stack = [];
+    var checks = 0;
+    var backtracks = 0;
+    var matched = false;
+    var aborted = false;
+    var trace = [];
+    var eolAtEndHits = 0;
+    var guardOps = 0;
+    var maxOps = maxSteps * 6;
+
+    function snapStack() {
+      var out = [];
+      var start = Math.max(0, stack.length - 6);
+      for (var k = stack.length - 1; k >= start; k--) {
+        out.push({ pc: stack[k].pc, pos: stack[k].pos, desc: stack[k].desc });
+      }
+      return out;
+    }
+
+    if (wantTrace) {
+      trace.push({
+        step: 0,
+        pos: 0,
+        pc: 0,
+        label: prog[0] ? prog[0].label : "",
+        ok: true,
+        kind: "start",
+        backtracks: 0,
+        stackLen: 0,
+        stack: [],
+        eolHits: 0,
+        msg: "시작: 0번 칸 " + (len > 0 ? "'" + input[0] + "'" : "(빈 입력)") + " 앞에서 매칭을 시작합니다."
+      });
+    }
+
+    while (true) {
+      guardOps++;
+      if (guardOps > maxOps || stack.length > 8000) {
+        aborted = true;
+        break;
+      }
+      var inst = prog[pc];
+      if (!inst) { break; }
+
+      if (inst.op === "MATCH") {
+        matched = true;
+        break;
+      }
+      if (inst.op === "JMP") {
+        pc = inst.target;
+        continue;
+      }
+      if (inst.op === "SPLIT") {
+        stack.push({ pc: inst.b, pos: pos, desc: inst.desc || "갈림길 대기" });
+        pc = inst.a;
+        continue;
+      }
+
+      if (checks >= maxSteps) {
+        aborted = true;
+        break;
+      }
+
+      checks++;
+      var curPos = pos;
+      var curPc = pc;
+      var passed = false;
+
+      if (inst.op === "BOL") {
+        passed = (pos === 0);
+      } else if (inst.op === "EOL") {
+        if (pos === len - 1 && input[len - 1] === "!") {
+          eolAtEndHits++;
+        }
+        passed = (pos === len);
+      } else if (inst.op === "ANY") {
+        passed = (pos < len);
+        if (passed) { pos++; }
+      } else if (inst.op === "CHAR") {
+        passed = (pos < len && input[pos] === inst.ch);
+        if (passed) { pos++; }
+      } else if (inst.op === "CLASS") {
+        passed = (pos < len && inst.fn(input[pos]));
+        if (passed) { pos++; }
+      }
+
+      if (passed) {
+        pc++;
+        var willMatch = (prog[pc] && prog[pc].op === "MATCH");
+        if (wantTrace && trace.length <= traceLimit) {
+          var chShown = curPos < len ? "'" + input[curPos] + "'" : "끝";
+          var okMsg = inst.op === "BOL"
+            ? "0번 위치 시작(^) 통과."
+            : inst.op === "EOL"
+              ? "문자열 끝($) 일치 — 매칭 성공."
+              : curPos + "번 칸 " + chShown + " 가 " + inst.label + " 에 일치 → " + pos + "번 칸으로 전진.";
+          trace.push({
+            step: checks,
+            pos: curPos,
+            nextPos: pos,
+            pc: curPc,
+            label: inst.label,
+            ok: true,
+            kind: willMatch ? "match" : "ok",
+            backtracks: backtracks,
+            stackLen: stack.length,
+            stack: snapStack(),
+            eolHits: eolAtEndHits,
+            msg: okMsg
+          });
+        }
+        if (willMatch) {
+          matched = true;
+          break;
+        }
+      } else {
+        if (stack.length > 0) {
+          var saved = stack.pop();
+          backtracks++;
+          var failCh = curPos < len ? "'" + input[curPos] + "'" : "끝";
+          if (wantTrace && trace.length <= traceLimit) {
+            trace.push({
+              step: checks,
+              pos: curPos,
+              nextPos: saved.pos,
+              pc: curPc,
+              label: inst.label,
+              ok: false,
+              kind: "fail-bt",
+              btPos: saved.pos,
+              btDesc: saved.desc,
+              backtracks: backtracks,
+              stackLen: stack.length,
+              stack: snapStack(),
+              eolHits: eolAtEndHits,
+              msg: curPos + "번 칸 " + failCh + " 에서 " + inst.label + " 실패 → 스택 꺼내 " + saved.pos + "번 칸(" + saved.desc + ")으로 되돌아감."
+            });
+          }
+          pc = saved.pc;
+          pos = saved.pos;
+        } else {
+          var endCh = curPos < len ? "'" + input[curPos] + "'" : "끝";
+          if (wantTrace && trace.length <= traceLimit) {
+            trace.push({
+              step: checks,
+              pos: curPos,
+              nextPos: curPos,
+              pc: curPc,
+              label: inst.label,
+              ok: false,
+              kind: "fail-end",
+              backtracks: backtracks,
+              stackLen: 0,
+              stack: [],
+              eolHits: eolAtEndHits,
+              msg: curPos + "번 칸 " + endCh + " 에서 " + inst.label + " 실패 — 스택이 비어 불일치로 종료."
+            });
+          }
           break;
         }
       }
-      if (!hasText) { continue; }
-      var cs = getComputedStyle(el);
-      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) { continue; }
-      var r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) { continue; }
-      if (parseFloat(cs.fontSize) < 17.9) { small++; }
     }
-    return "ox=" + ox + ";oy=" + oy + ";small=" + small;
+
+    return {
+      ok: true,
+      error: "",
+      checks: checks,
+      backtracks: backtracks,
+      matched: matched,
+      aborted: aborted,
+      trace: trace
+    };
   }
 
-  function checkFrame() {
-    var sheet = document.querySelector(".doc-sheet");
-    var foot = document.querySelector(".doc-foot");
-    if (!sheet || !foot) { return "footIn=1"; }
-    var sr = sheet.getBoundingClientRect();
-    var fr = foot.getBoundingClientRect();
-    var ok = (fr.bottom <= sr.bottom - 6) && (fr.top >= sr.top + 6);
-    return "footIn=" + (ok ? 1 : 0);
+  /* =========================================================
+     3. Thompson State-Set NFA (O(n * m), zero backtracking)
+     ========================================================= */
+  function runThompson(srcOrCompiled, input) {
+    var compiled;
+    try {
+      compiled = typeof srcOrCompiled === "string" ? compile(srcOrCompiled) : srcOrCompiled;
+    } catch (e) {
+      return { ok: false, error: e.message || "정규식 오류", stateOps: 0, maxStates: 0, matched: false };
+    }
+
+    var prog = compiled.prog;
+    var len = input.length;
+
+    function addClosure(list, visited, pc, pos) {
+      if (visited[pc]) { return; }
+      visited[pc] = true;
+      var inst = prog[pc];
+      if (!inst) { return; }
+      if (inst.op === "SPLIT") {
+        addClosure(list, visited, inst.a, pos);
+        addClosure(list, visited, inst.b, pos);
+      } else if (inst.op === "JMP") {
+        addClosure(list, visited, inst.target, pos);
+      } else if (inst.op === "BOL") {
+        if (pos === 0) { addClosure(list, visited, pc + 1, pos); }
+      } else if (inst.op === "EOL") {
+        if (pos === len) { addClosure(list, visited, pc + 1, pos); }
+      } else {
+        list.push(pc);
+      }
+    }
+
+    var curr = [];
+    addClosure(curr, {}, 0, 0);
+    var stateOps = 0;
+    var maxStates = curr.length;
+
+    for (var pos = 0; pos < len; pos++) {
+      var next = [];
+      var vis = {};
+      var ch = input[pos];
+      for (var k = 0; k < curr.length; k++) {
+        var pc = curr[k];
+        var inst = prog[pc];
+        if (!inst || inst.op === "MATCH") { continue; }
+        stateOps++;
+        var hit = false;
+        if (inst.op === "ANY") { hit = true; }
+        else if (inst.op === "CHAR") { hit = (ch === inst.ch); }
+        else if (inst.op === "CLASS") { hit = inst.fn(ch); }
+        if (hit) {
+          addClosure(next, vis, pc + 1, pos + 1);
+        }
+      }
+      curr = next;
+      if (curr.length > maxStates) { maxStates = curr.length; }
+      if (curr.length === 0) { break; }
+    }
+
+    var matched = false;
+    for (var m = 0; m < curr.length; m++) {
+      if (prog[curr[m]] && prog[curr[m]].op === "MATCH") { matched = true; break; }
+    }
+
+    return {
+      ok: true,
+      error: "",
+      stateOps: stateOps,
+      maxStates: maxStates,
+      backtracks: 0,
+      matched: matched
+    };
   }
 
-  function clearAllShared() {
-    shDel("flipped");
-    shDel("extra");
-    shDel("budget");
-    shDel("duty");
-    shDel("worst");
-    shDel("params");
-    shDel("edited");
-    shDel("sigs");
-    shDel("verdict");
+  function classifyResult(res) {
+    if (!res.ok) { return { label: "문법 확인", cls: "badge-red", tone: "red" }; }
+    if (res.aborted || res.backtracks >= 200) { return { label: "폭발 위험", cls: "badge-red", tone: "red" }; }
+    if (res.backtracks >= 30) { return { label: "주의 필요", cls: "badge-amber", tone: "amber" }; }
+    return { label: "선형 안전", cls: "badge-green", tone: "green" };
   }
 
-  window.D95 = {
-    DATA: DATA,
-    DEFAULT_BUDGET: DEFAULT_BUDGET,
-    DEFAULT_DUTY: DEFAULT_DUTY,
-    DEFAULT_WORST: DEFAULT_WORST,
-    DEFAULT_PARAMS: DEFAULT_PARAMS,
-    DEFAULT_EDITED: DEFAULT_EDITED,
-    clone: clone,
-    fmt: fmt,
-    esc: esc,
-    shGet: shGet,
-    shSet: shSet,
-    shDel: shDel,
-    clearAllShared: clearAllShared,
-    calcBudget: calcBudget,
-    calcDuty: calcDuty,
-    cardById: cardById,
-    clause: clause,
-    syncedParams: syncedParams,
-    countSigs: countSigs,
-    checkLayout: checkLayout,
-    checkFrame: checkFrame
+  /* =========================================================
+     4. Shared Domain Data (all fictional incident data)
+     ========================================================= */
+  var DATA = {
+    BAD_RE: "^([a-z0-9]+\\.?)+@[a-z]+\\.[a-z]+$",
+    GOOD_RE: "^[a-z0-9]+(\\.[a-z0-9]+)*@[a-z]+\\.[a-z]+$",
+    SIMPLE_RE: "^(a+)+$",
+    VALID_EMAIL: "minsu.kim@example.com",
+    INCIDENT_EVENTS: [
+      {
+        time: "03:17:04",
+        tag: "03:17 경보",
+        cpu: "100%",
+        cpuVal: 1.0,
+        req: "1건",
+        reqSub: "평소 초당 42건 · 새벽 트래픽 거의 없음",
+        dur: "00분",
+        durSub: "03:17 장애 시작",
+        log: "[ALERT] signup-api-01 cpu=100% healthcheck timeout (5000ms)",
+        note: "트래픽 급증이 아니었습니다. 새벽 3시 17분, 가입 API에 들어온 요청은 단 1건뿐이었습니다.",
+        ok: false
+      },
+      {
+        time: "03:24:10",
+        tag: "03:24 로그",
+        cpu: "100%",
+        cpuVal: 1.0,
+        req: "4건",
+        reqSub: "첫 1건 지연 → 클라이언트 재시도 3건 누적",
+        dur: "07분",
+        durSub: "당직자 서도현 호출 · 로그 확인",
+        log: "[WARN] POST /api/signup pending=412s body.email.len=28 (retry x3)",
+        note: "응답이 412초째 묶여 있던 요청의 이메일 입력란에는 @ 없이 28글자가 들어 있었습니다.",
+        ok: false
+      },
+      {
+        time: "03:38:45",
+        tag: "03:38 범인",
+        cpu: "100%",
+        cpuVal: 1.0,
+        req: "4건",
+        reqSub: "단일 이벤트 루프가 정규식 한 줄에서 정지",
+        dur: "21분",
+        durSub: "signup-validator.js 14번 줄 로컬 재현",
+        log: "[TRACE] blocked in signup-validator.js:14 isValidEmail() RegExp.test",
+        note: "DB도, 외부 API도 아니었습니다. 이메일 형식을 검사하는 정규식 한 줄이 CPU를 독점했습니다.",
+        ok: false
+      },
+      {
+        time: "03:49:12",
+        tag: "03:49 복구",
+        cpu: "6%",
+        cpuVal: 0.06,
+        req: "42/s",
+        reqSub: "정상 트래픽 즉시 회복",
+        dur: "32분",
+        durSub: "03:17 ~ 03:49 (핫픽스 #418 배포)",
+        log: "[OK] hotfix #418 deployed (regex fixed + maxLen=254) cpu=6%",
+        note: "수량자 겹침을 풀고 입력 길이 제한 254자를 추가하자 배포 직후 CPU가 6%로 내려왔습니다.",
+        ok: true
+      }
+    ],
+    PRESETS: [
+      { name: "이메일 사고식", pattern: "^([a-z0-9]+\\.?)+@[a-z]+\\.[a-z]+$", input: "aaaaaaaaaa!" },
+      { name: "중첩 반복", pattern: "^(a+)+$", input: "aaaaaaaaaa!" },
+      { name: "겹치는 선택지", pattern: "^(a|aa)+$", input: "aaaaaaaaaaaa!" },
+      { name: "URL 슬러그", pattern: "^/([a-z0-9]+-?)+/$", input: "/aaaaaaaaaa!" },
+      { name: "안전한 이메일", pattern: "^[a-z0-9]+(\\.[a-z0-9]+)*@[a-z]+\\.[a-z]+$", input: "aaaaaaaaaa!" }
+    ],
+    DANGER_PATTERNS: [
+      {
+        tab: "1 · 겹친 반복",
+        title: "반복 수량자(+) 안에 또 반복(+)이 들어 있는 모양",
+        pattern: "^(a+)+$",
+        highlight: "(a+)+",
+        goodInput: "aaaaaaaa",
+        badInput: "aaaaaaaa!",
+        lesson: "반복 안에 반복을 넣으면 같은 글자를 쪼개는 경우의 수가 2의 거듭제곱으로 뜁니다."
+      },
+      {
+        tab: "2 · 겹치는 선택지",
+        title: "선택지(|) 둘이 같은 글자를 겹쳐 먹는 모양",
+        pattern: "^(a|aa)+$",
+        highlight: "(a|aa)+",
+        goodInput: "aaaaaaaa",
+        badInput: "aaaaaaaa!",
+        lesson: "a 한 개로 먹을지 두 개로 먹을지 갈림길이 매 칸 생겨 피보나치 수열로 폭발합니다."
+      },
+      {
+        tab: "3 · 끝이 안 맞을 때",
+        title: "정상 입력에서는 빠르다가 끝 한 글자가 틀릴 때 터지는 모양",
+        pattern: "^([a-z0-9]+\\.?)+@[a-z]+\\.[a-z]+$",
+        highlight: "([a-z0-9]+\\.?)+",
+        goodInput: "aaaaaaaaaa@a.kr",
+        badInput: "aaaaaaaaaa!",
+        lesson: "성공하는 단위 테스트만 통과하면 배포 전까지 폭발이 완벽히 숨어 있습니다."
+      }
+    ],
+    DEFENSES: [
+      {
+        badge: "실행 전",
+        title: "1겹 · 입력 길이 제한",
+        short: "정규식 전에 254자 차단",
+        code: [
+          "export function isValidEmail(raw) {",
+          "  const email = raw.trim().toLowerCase();",
+          "  if (email.length === 0 || email.length > 254) {",
+          "    return false; // 정규식 진입 전에 즉시 차단",
+          "  }",
+          "  return EMAIL_RE.test(email);",
+          "}"
+        ],
+        impactTitle: "28글자 사고 입력이 들어오면?",
+        impactBody: "수만 자짜리 악의적 요청은 즉시 막아 줍니다. 하지만 28글자처럼 정상 이메일보다 짧은 입력은 통과하므로, 1겹만으로는 부족하고 정규식 수정과 2·3겹이 함께 있어야 합니다."
+      },
+      {
+        badge: "실행 중",
+        title: "2겹 · 시간·단계 상한",
+        short: "긴 검사도 밀리초 단위로 끊기",
+        code: [
+          "// 1) 선형 시간 엔진(RE2 계열)으로 교체하거나",
+          "// 2) 엔진이 지원하는 실행 시간 상한(timeout) 설정",
+          "const result = safeMatch(EMAIL_RE, email, {",
+          "  maxSteps: 50000,   // 단계 상한 초과 시 즉시 중단",
+          "  timeoutMs: 20      // 이벤트 루프 독점 방지",
+          "});"
+        ],
+        impactTitle: "28글자 사고 입력이 들어오면?",
+        impactBody: "설령 위험한 정규식이 코드에 남아 있더라도 20ms·50,000단계에서 강제 중단됩니다. 요청 1건이 서버 전체 CPU를 32분간 묶는 연쇄 장애를 원천 차단합니다."
+      },
+      {
+        badge: "배포 전",
+        title: "3겹 · 배포 전 정적·실패 검사",
+        short: "중첩 수량자 린트 + 실패 입력 테스트",
+        code: [
+          "// CI 단위 테스트에 '끝이 안 맞는 긴 입력'을 필수 추가",
+          "test('실패 입력도 5ms 안에 끝나야 한다', () => {",
+          "  const t0 = performance.now();",
+          "  expect(isValidEmail('a'.repeat(25) + '!')).toBe(false);",
+          "  expect(performance.now() - t0).toBeLessThan(5);",
+          "});"
+        ],
+        impactTitle: "28글자 사고 입력이 들어오면?",
+        impactBody: "배포 전 CI 단계에서 바로 실패로 잡힙니다. 정적 린트 규칙으로 중첩 수량자를 경고하고, 끝이 안 맞는 25자 실패 테스트를 함께 돌려 사고가 운영 서버에 닿지 않게 합니다."
+      }
+    ],
+    CHECKLIST: [
+      { title: "반복 안에 반복이 들어 있는가", bad: "([a-z]+)+", good: "[a-z]+" },
+      { title: "선택지 둘이 같은 글자를 먹는가", bad: "(a|aa)+", good: "a+" },
+      { title: "구분자가 선택(?)이라 덩어리가 붙는가", bad: "(\\w+\\.?)+", good: "\\w+(\\.\\w+)*" },
+      { title: "정규식 앞에 입력 길이 제한이 있는가", bad: "re.test(raw)", good: "raw.length <= 254 && re.test(raw)" },
+      { title: "테스트에 끝이 안 맞는 긴 입력이 있는가", bad: "정상 케이스만 테스트", good: "'a'.repeat(25) + '!' 5ms 이내 검증" }
+    ]
   };
-})();
+
+  /* =========================================================
+     5. Common Probe / Layout Verification Helpers
+     ========================================================= */
+  function checkOverflow() {
+    var de = document.documentElement;
+    return de.scrollWidth <= 1280 && de.scrollHeight <= 720;
+  }
+
+  function hasDirectText(el) {
+    for (var k = 0; k < el.childNodes.length; k++) {
+      var n = el.childNodes[k];
+      if (n.nodeType === 3 && n.nodeValue && n.nodeValue.trim().length > 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function smallFontCount() {
+    var root = document.querySelector(".slide-root") || document.body;
+    var els = root.querySelectorAll("*");
+    var bad = 0;
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.closest(".ed-chrome, .ed-lineno, .ed-status")) { continue; }
+      if (!hasDirectText(el)) { continue; }
+      var cs = global.getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden") { continue; }
+      var rect = el.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) { continue; }
+      var fs = parseFloat(cs.fontSize);
+      if (fs < 17.9) { bad++; }
+    }
+    return bad;
+  }
+
+  function overlapCount(selector) {
+    var nodes = document.querySelectorAll(selector);
+    var rects = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var cs = global.getComputedStyle(nodes[i]);
+      if (cs.display === "none" || cs.visibility === "hidden") { continue; }
+      var r = nodes[i].getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) { rects.push(r); }
+    }
+    var overlaps = 0;
+    for (var a = 0; a < rects.length; a++) {
+      for (var b = a + 1; b < rects.length; b++) {
+        var ox = Math.min(rects[a].right, rects[b].right) - Math.max(rects[a].left, rects[b].left);
+        var oy = Math.min(rects[a].bottom, rects[b].bottom) - Math.max(rects[a].top, rects[b].top);
+        if (ox > 2 && oy > 2) { overlaps++; }
+      }
+    }
+    return overlaps;
+  }
+
+  function buildSeedList() {
+    var out = [];
+    for (var i = 0; i < DATA.PRESETS.length; i++) {
+      var p = DATA.PRESETS[i];
+      var r = runBacktrack(p.pattern, p.input, { maxSteps: 50000 });
+      var c = classifyResult(r);
+      out.push({
+        id: "seed-" + i,
+        pattern: p.pattern,
+        input: p.input,
+        checks: r.checks,
+        backtracks: r.backtracks,
+        aborted: r.aborted,
+        matched: r.matched,
+        verdict: c.label,
+        tone: c.tone
+      });
+    }
+    return out;
+  }
+
+  global.shGet = shGet;
+  global.shSet = shSet;
+  global.shDel = shDel;
+  global.R71 = {
+    DATA: DATA,
+    fmt: fmt,
+    compile: compile,
+    runBacktrack: runBacktrack,
+    runThompson: runThompson,
+    classifyResult: classifyResult,
+    buildSeedList: buildSeedList,
+    checkOverflow: checkOverflow,
+    smallFontCount: smallFontCount,
+    overlapCount: overlapCount
+  };
+})(window);
 
 </script>
 <script>
 PH.deck({ progress: false });
 
-var S = {
-  active: 0,
-  worst: D95.clone(D95.DEFAULT_WORST),
-  armed: ""
-};
+var BAD_C = R71.compile(R71.DATA.BAD_RE);
+var ALLOWED = [5, 10, 13, 15, 25];
 
-var thPrefix = document.getElementById("th-prefix");
-var thChips = document.getElementById("th-chips");
-var thSuffix = document.getElementById("th-suffix");
-var rcDuty = document.getElementById("rc-duty");
-var rcRight = document.getElementById("rc-right");
-var rcProtect = document.getElementById("rc-protect");
-var scProgress = document.getElementById("sc-progress");
-var btnCheck = document.getElementById("btn-check-sc");
-var btnReset = document.getElementById("btn-reset");
-
-function loadState() {
-  var kept = PH.kept("worst", null);
-  var sh = D95.shGet("worst", null);
-  var raw = kept || sh || D95.DEFAULT_WORST;
-  S.worst = {
-    minScore: typeof raw.minScore === "number" ? raw.minScore : 80,
-    sickLimit: typeof raw.sickLimit === "number" ? raw.sickLimit : 30,
-    travelNotice: typeof raw.travelNotice === "number" ? raw.travelNotice : 14,
-    checked: Array.isArray(raw.checked) && raw.checked.length === 3 ? raw.checked.slice() : [false, false, false]
-  };
+function clampLen(v) {
+  var n = parseInt(v, 10);
+  return ALLOWED.indexOf(n) >= 0 ? n : 10;
 }
 
-function saveState() {
-  PH.keep("worst", S.worst);
-  D95.shSet("worst", S.worst);
-}
-
-function checkedCount() {
-  var n = 0;
-  for (var i = 0; i < 3; i++) { if (S.worst.checked[i]) { n++; } }
-  return n;
-}
+var S = { n: clampLen(PH.kept("n", 10)) };
 
 function render() {
-  var tabs = document.querySelectorAll(".sc-tab");
-  for (var i = 0; i < 3; i++) {
-    tabs[i].classList.toggle("is-active", S.active === i);
-    var b = document.getElementById("badge-" + i);
-    if (S.worst.checked[i]) {
-      b.textContent = "검토 완료 ✓";
-      b.className = "tag tag-ok";
-    } else {
-      b.textContent = "미검토";
-      b.className = "tag tag-muted";
-    }
+  var str = "";
+  for (var i = 0; i < S.n; i++) { str += "a"; }
+  str += "!";
+
+  var rBt = R71.runBacktrack(BAD_C, str, { maxSteps: 50000 });
+  var rTh = R71.runThompson(BAD_C, str);
+
+  document.getElementById("t-bt-steps").textContent = rBt.aborted ? "50,000+" : R71.fmt(rBt.checks);
+  document.getElementById("t-bt-bt").textContent = "되돌아가기 " + R71.fmt(rBt.backtracks) + (rBt.aborted ? "+회" : "회");
+  document.getElementById("t-len-l").textContent = String(S.n);
+  document.getElementById("t-bt-note").textContent = rBt.aborted ? "안전 상한 차단" : "지수 증가 중";
+
+  document.getElementById("t-th-steps").textContent = R71.fmt(rTh.stateOps);
+  document.getElementById("t-th-set").textContent = "활성 상태 최대 " + rTh.maxStates + "개 유지: {로컬, 점, @}";
+
+  var btns = document.querySelectorAll(".len-btn");
+  for (var b = 0; b < btns.length; b++) {
+    var bn = parseInt(btns[b].getAttribute("data-n"), 10);
+    btns[b].className = bn === S.n ? "btn btn-sm len-btn btn-on" : "btn btn-sm len-btn";
   }
-  document.getElementById("sub-0").textContent = "기준: 주요 과목 평균 " + S.worst.minScore + "점 미만";
-  document.getElementById("sub-1").textContent = "기준: 진료비 " + S.worst.sickLimit + "만 원 초과·입원";
-  document.getElementById("sub-2").textContent = "기준: 출발 " + S.worst.travelNotice + "일 전 계획 확정";
-
-  var sc = D95.DATA.scenarios[S.active];
-  thPrefix.textContent = sc.prefix;
-  thSuffix.textContent = sc.suffix;
-  var curVal = S.worst[sc.key];
-  var cHtml = "";
-  for (var j = 0; j < sc.choices.length; j++) {
-    var v = sc.choices[j];
-    var onCls = v === curVal ? " is-on" : "";
-    cHtml += '<button type="button" class="th-chip num' + onCls + '" data-val="' + v + '">' + v + sc.unit + '</button>';
-  }
-  thChips.innerHTML = cHtml;
-
-  rcDuty.textContent = sc.duty;
-  rcRight.textContent = sc.right;
-  rcProtect.textContent = sc.protect;
-
-  var cnt = checkedCount();
-  scProgress.textContent = cnt === 3 ? "비상 대응안 3 / 3건 전원 검토 완료" : ("비상 대응안 검토 " + cnt + " / 3건");
-  scProgress.classList.toggle("is-done", cnt === 3);
-
-  var isCurChecked = S.worst.checked[S.active];
-  btnCheck.textContent = isCurChecked ? "검토 완료됨 (취소)" : "이 대응안 검토 완료 도장 찍기";
-  btnCheck.className = isCurChecked ? "btn btn-soft" : "btn btn-navy";
-
-  btnReset.classList.toggle("btn-armed", S.armed === "reset");
-  btnReset.textContent = S.armed === "reset" ? "한 번 더 누르면 초기화" : "처음으로";
 }
 
-document.getElementById("sc-tabs").addEventListener("click", function (e) {
-  var t = e.target.closest(".sc-tab");
-  if (!t) { return; }
-  S.active = Number(t.getAttribute("data-sc"));
+document.getElementById("len-btns").addEventListener("click", function (e) {
+  var b = e.target.closest("button.len-btn");
+  if (!b) { return; }
+  S.n = clampLen(b.getAttribute("data-n"));
+  PH.keep("n", S.n);
   render();
 });
 
-thChips.addEventListener("click", function (e) {
-  var ch = e.target.closest(".th-chip");
-  if (!ch) { return; }
-  var sc = D95.DATA.scenarios[S.active];
-  S.worst[sc.key] = Number(ch.getAttribute("data-val"));
-  saveState();
+document.getElementById("btn-reset").addEventListener("click", function () {
+  S.n = 10;
+  PH.keep("n", null);
   render();
 });
 
-btnCheck.addEventListener("click", function () {
-  S.worst.checked[S.active] = !S.worst.checked[S.active];
-  saveState();
-  render();
-});
-
-function disarm() {
-  if (S.armed) { S.armed = ""; render(); }
-}
-
-btnReset.addEventListener("click", function (e) {
-  e.stopPropagation();
-  if (S.armed === "reset") {
-    S.worst = D95.clone(D95.DEFAULT_WORST);
-    S.armed = "";
-    PH.keep("worst", null);
-    D95.shSet("worst", S.worst);
-    render();
-  } else {
-    S.armed = "reset";
-    render();
-    if (!PH.still()) { PH.wait(4000, disarm); }
-  }
-});
-
-document.addEventListener("click", function (e) {
-  if (S.armed && (!e.target.closest || !e.target.closest("#btn-reset"))) {
-    disarm();
-  }
-});
-
-D95.probe = function () {
-  return "active=" + S.active + ";checked=" + checkedCount() + ";minScore=" + S.worst.minScore + ";travel=" + S.worst.travelNotice;
-};
-
-D95.zero = function () {
-  S.active = 0;
-  S.worst = D95.clone(D95.DEFAULT_WORST);
-  S.armed = "";
-  PH.keep("worst", null);
-  D95.clearAllShared();
-  render();
-};
-
-loadState();
+PH.onShow(render);
 render();
-
-PH.onShow(function () {
-  loadState();
-  render();
-});
-
-PH.onHide(function () {
-  if (S.armed) { S.armed = ""; render(); }
-});
 </script>
-<div data-check style="position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#fff;font:15px/1.3 Pretendard;padding:3px 8px;max-width:1264px"></div><script>(()=>{const want=[["div.doc-sheet",20,10,1240,700,1,""],["header.doc-head",38,24,1204,64,1,""],["div.doc-head-left",38,24.61,691.77,54.78,1,""],["div.doc-meta num",38,24.61,691.77,21.59,1,"가정-2026-제095호 · 6 / 8면 · 비상 상황 대응 매뉴얼"],["h1.doc-title",38,48.2,691.77,31.19,1,"성적·질병·여행 세 가지 비상 상황의 행동 기준을 미리 잠급니다"],["div.doc-actions",942.03,33,299.97,38,1,""],["button.btn btn-soft",942.03,33,134.59,38,1,"← 5장 당번표"],["button.btn btn-primary",1084.63,33,157.38,38,1,"7장 각서·서명 →"],["main.doc-main",38,94,1208,576,1,""],["div.s6-wrap",38,94,1208,576,1,""],["div#sc-tabs.sc-tabs",38,94,1208,118,1,""],["button.sc-tab is-active",38,94,392,118,1,""],["div.sc-tab-top",56,108,356,29,1,""],["span.sc-tab-title",56,108,156.81,29,1,"비상 1 · 성적 저하"],["span#badge-0.tag tag-muted",340.31,108.5,71.69,28,1,"미검토"],["span#sub-0.sc-tab-sub num",56,176,356,22,1,"기준: 주요 과목 평균 80점 미만"],["button.sc-tab",446,94,392,118,1,""],["div.sc-tab-top",463,107,358,29,1,""],["span.sc-tab-title",463,107,185.45,29,1,"비상 2 · 큰 질병·사고"],["span#badge-1.tag tag-muted",749.31,107.5,71.69,28,1,"미검토"],["span#sub-1.sc-tab-sub num",463,177,358,22,1,"기준: 진료비 30만 원 초과·입원"],["button.sc-tab",854,94,392,118,1,""],["div.sc-tab-top",871,107,358,29,1,""],["span.sc-tab-title",871,107,204.75,29,1,"비상 3 · 가족 여행·명절"],["span#badge-2.tag tag-muted",1157.31,107.5,71.69,28,1,"미검토"],["span#sub-2.sc-tab-sub num",871,177,358,22,1,"기준: 출발 14일 전 계획 확정"],["section#sc-panel.box sc-panel",38,226,1208,382,1,""],["div.th-bar",57,243,1170,68,1,""],["span#th-prefix.th-label",74,264.41,262.91,25.19,1,"발동 기준: 정기고사 주요 과목 평균"],["div#th-chips.th-chips",346.91,258,295.25,38,1,""],["button.th-chip num",346.91,258,67.81,38,1,"75점"],["button.th-chip num is-on",422.72,258,67.81,38,1,"80점"],["button.th-chip num",498.53,258,67.81,38,1,"85점"],["button.th-chip num",574.34,258,67.81,38,1,"90점"],["span#th-suffix.th-label",652.16,264.41,54.73,25.19,1,"미만 시"],["div.rule-cols",57,323,1170,268,1,""],["div.rule-card rc-1",57,323,380.66,268,1,""],["div.rule-head",74,340,346.66,37,1,"1. 기안자(딸) 의무"],["p#rc-duty.rule-body",74,389,346.66,83.67,1,"시험 종료 다음 날부터 4주간 여가 스마트폰·게임 사용을 반납하고, 시험"],["div.rule-card rc-2",451.66,323,380.67,268,1,""],["div.rule-head",468.66,340,346.67,37,1,"2. 부모님 견제 권한"],["p#rc-right.rule-body",468.66,389,346.67,83.67,1,"다음 정기고사 성적이 회복될 때까지 용돈 인상을 보류하고 주말 자율 외출"],["div.rule-card rc-3",846.33,323,380.66,268,1,""],["div.rule-head",863.33,340,346.66,37,1,"3. 보리 보호·예비책"],["p#rc-protect.rule-body",863.33,389,346.66,83.67,1,"성적 저하를 이유로 한 파양이나 재위탁은 절대 금지하며, 시험 기간 중 "],["div.s6-foot",38,622,1208,48,1,""],["div.s6-foot-left",38,627,483.61,38,1,""],["span#sc-progress.num",38,632,217.69,28,1,"비상 대응안 검토 0 / 3건"],["button#btn-check-sc.btn btn-navy",267.69,627,253.92,38,1,"이 대응안 검토 완료 도장 찍기"],["div.s6-foot-right",968.64,627,277.36,38,1,""],["button#btn-reset.btn",968.64,627,96.25,38,1,"처음으로"],["button.btn btn-primary",1072.89,627,173.11,38,1,"7장 최종 각서로 →"],["footer.doc-foot",38,674,1204,26,1,""],["span.doc-foot-note",38,677.7,584.94,21.59,1,"성적 기준(제4조)과 여행 사전 보고 기한(제6조)은 7장 각서에 자동 "],["span.doc-decor",1066.33,682,175.67,13,1,"210㎜×297㎜(백상지 80g/㎡)"],["div.ph-dock ph-noedit",1021,679,195,34,0,""],["span.",1027,679,30,34,0,""],["svg.",1034,688,16,16,0,""],["span.ph-dock-n",1057,679,54,34,0,"7 / 1"],["span.",1111,679,30,34,0,""],["svg.",1118,688,16,16,0,""],["i.",1145,679,1,16,0,""],["span.",1150,679,30,34,0,""],["svg.",1157,688,16,16,0,""],["span.",1180,679,30,34,0,""],["svg.",1187,688,16,16,0,""],["span.",0,0,0,0,0,"지우기"]],box=document.querySelector("[data-check]");const rects=()=>{return JSON.stringify([...document.body.querySelectorAll("*")].filter(e => !e.closest("[data-pphtml-spot],[data-pphtml-backdrop],[data-ph-tools],script,style,noscript,template") && !(e.ownerSVGElement)).map(e => {
+<div data-check style="position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#fff;font:15px/1.3 Pretendard;padding:3px 8px;max-width:1264px"></div><script>(()=>{const want=[["div.slide-root",0,0,1280,720,1,""],["div.ed-chrome",0,0,1280,42,1,""],["div.ed-chrome-left",24,-0.5,268.11,42,1,""],["span.ed-dots",24,15,47,11,1,""],["i.",24,15,11,11,1,""],["i.",42,15,11,11,1,""],["i.",60,15,11,11,1,""],["span.ed-tab",85,-0.5,207.11,42,1,"11-thompson-nfa.engine"],["span.ed-chrome-right",1099.7,9.63,156.3,21.75,1,"DEVCON 2026 · 11 / 14"],["div.ed-head",0,42,1280,68,1,""],["h1.ed-title",48,65.5,738.66,35,1,""],["em.",321.84,65.5,133.28,34,1,"상태를 묶어"],["button#btn-reset.btn btn-sm",1137.75,65,94.25,36,1,"처음으로"],["div.ed-stage",0,110,1280,576,1,""],["div.panel len-bar",48,122,1184,64,1,""],["span.c-ink2",69,140.95,316.78,26.09,1,"사고 정규식 그대로 입력 길이만 늘려 비교:"],["div#len-btns.len-btns",784.52,136,426.48,36,1,""],["button.btn btn-sm len-btn",784.52,136,70.55,36,1,"a 5개"],["button.btn btn-sm len-btn btn-on",863.06,136,80.98,36,1,"a 10개"],["button.btn btn-sm len-btn",952.05,136,80.98,36,1,"a 13개"],["button.btn btn-sm len-btn",1041.03,136,80.98,36,1,"a 15개"],["button.btn btn-sm len-btn",1130.02,136,80.98,36,1,"a 25개"],["div.eng-grid",48,202,1184,282,1,""],["div.panel eng-card",48,202,582,282,1,""],["div.eng-head",73,223,532,36.09,1,""],["span.eng-name",73,225.09,312.5,31.89,1,"되돌아가는 엔진 (Backtracking)"],["span.badge badge-red mono",480.59,223,124.41,36.09,1,"최악 O(2^n)"],["div.eng-sub",73,284.33,532,26.09,1,"한 갈래씩 파고들다 실패하면 스택에서 꺼내 되감음"],["div.eng-num-row",73,335.67,532,54,1,""],["div.eng-big-wrap",73,335.67,184.5,54,1,""],["span#t-bt-steps.eng-big c-red",73,335.67,139.69,52,1,"4,094"],["span.eng-unit",220.69,360.67,36.81,29,1,"단계"],["span#t-bt-bt.mono c-ink2",455.61,362.67,149.39,26.09,1,"되돌아가기 3,069회"],["div.state-chip",73,414.91,532,48.09,1,""],["span.",88,425.91,151.39,26.09,1,""],["span#t-len-l.",176.42,427.91,19.98,22,1,"10"],["span#t-bt-note.",497.11,425.91,92.89,26.09,1,"지수 증가 중"],["div.panel eng-card",650,202,582,282,1,""],["div.eng-head",675,223,532,36.09,1,""],["span.eng-name",675,225.09,320.61,31.89,1,"상태 집합 엔진 (Thompson NFA)"],["span.badge badge-green mono",1068.47,223,138.53,36.09,1,"항상 O(n×m)"],["div.eng-sub",675,284.33,532,26.09,1,"글자마다 가능한 다음 상태를 집합 하나로 합쳐 중복 제거"],["div.eng-num-row",675,335.67,532,54,1,""],["div.eng-big-wrap",675,335.67,148.58,54,1,""],["span#t-th-steps.eng-big c-green",675,335.67,61.38,52,1,"31"],["span.eng-unit",744.38,360.67,79.2,29,1,"상태 검사"],["span.mono c-green",1092.61,362.67,114.39,26.09,1,"되돌아가기 0회"],["div.state-chip",675,414.91,532,48.09,1,""],["span#t-th-set.",690,425.91,288.27,26.09,1,"활성 상태 최대 3개 유지: {로컬, 점, @}"],["span.c-green",1120.72,425.91,71.28,26.09,1,"선형 종료"],["div.trade-grid",48,500,1184,172,1,""],["div.panel trade-card is-gain",48,500,582,172,1,""],["div.trade-title c-green",71,537.41,536,29,1,"얻는 것 — 예측 가능한 선형 시간"],["ul.trade-list",71,576.41,536,58.19,1,""],["li.",91,576.41,516,26.09,1,"어떤 정규식·입력 조합이 들어와도 입력 길이에 비례해 끝납니다."],["li.",91,608.5,516,26.09,1,"RE2 계열 및 선형 시간 정규식 엔진이 채택한 원리입니다."],["div.panel trade-card is-give",650,500,582,172,1,""],["div.trade-title c-amber",673,524.36,536,29,1,"포기하는 것 — 일부 문법과 교체 비용"],["ul.trade-list",673,563.36,536,84.28,1,""],["li.",693,563.36,516,26.09,1,"역참조(\\1)와 임의 전후방 탐색 같은 문법은 지원하지 않습니다."],["li.",693,595.45,516,52.19,1,"언어 기본 엔진이 되돌아가기 방식이면 별도 라이브러리 도입이 필요합니다."],["div.ed-status",0,686,1280,34,1,""],["div.ed-status-left",24,692.63,414.67,21.75,1,""],["span.",24,692.63,253.33,21.75,1,"Backtracking NFA vs Thompson NFA"],["span.",293.33,692.63,145.34,21.75,1,"Live Dual Simulation"],["div.ed-status-right",1146.81,692.63,109.19,21.75,1,""],["span.",1146.81,692.63,109.19,21.75,1,"서도현 · 마루예약"],["div.ph-dock ph-noedit",1021,679,195,34,0,""],["span.",1027,679,30,34,0,""],["svg.",1034,688,16,16,0,""],["span.ph-dock-n",1057,679,54,34,0,"7 / 1"],["span.",1111,679,30,34,0,""],["svg.",1118,688,16,16,0,""],["i.",1145,680,1,16,0,""],["span.",1150,679,30,34,0,""],["svg.",1157,688,16,16,0,""],["span.",1180,679,30,34,0,""],["svg.",1187,688,16,16,0,""],["span.",0,0,0,0,0,"지우기"]],box=document.querySelector("[data-check]");const rects=()=>{return JSON.stringify([...document.body.querySelectorAll("*")].filter(e => !e.closest("[data-pphtml-spot],[data-pphtml-backdrop],[data-ph-tools],script,style,noscript,template") && !(e.ownerSVGElement)).map(e => {
   const r = e.getBoundingClientRect(), s = getComputedStyle(e); return [e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + "." + (e.getAttribute("class") || ""), r.left, r.top, r.width, r.height, s.visibility === "hidden" || s.opacity === "0" || s.display === "none" ? 0 : 1, (e.childElementCount ? "" : e.textContent.trim().slice(0, 40))].map(v => typeof v === "number" ? +v.toFixed(2) : v) }))
 };
 const show=()=>{const now=JSON.parse(rects()).filter(x=>x[0]!=="div."||!/^[^ ]+: |^same/.test(x[6]));let i=0;const bad=[];let n=0;for(const x of want){const j=now.findIndex((y,k)=>k>=i&&k<i+12&&y[0]===x[0]);if(j<0)continue;i=j+1;const y=now[j];if(!x[5]||!y[5]||x[0].startsWith("col")||!(x[3]&&x[4])||x[1]>1280||x[2]>720)continue;n++;const d=Math.max(...[1,2,3,4].map(k=>Math.abs(x[k]-y[k])));bad.push([d,x[0],x.slice(1,5),y.slice(1,5)])}

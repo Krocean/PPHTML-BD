@@ -6,7 +6,7 @@
 
 </style>
 
-<title>붙임 2: 실증 양식장 90일 연속 계측 기록</title>
+<title>붙임 3: 시제품 10대 부품 견적서 및 8개월 제작 일정</title>
 <style>
 /* ppt-html design kit - theme "cobalt": clean white and blue, sans headlines (business reports) - the default.
    Link ONE theme file before kit.css. To match a company style, copy this file and change the values
@@ -774,26 +774,39 @@ button:focus-visible {
 </style>
 <style>
   .doc-body { padding: 12px 20px; }
-  .p11-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    height: 42px; flex: 0 0 42px; margin-bottom: 10px;
+  .gantt-box {
+    height: 244px; flex: 0 0 244px; border: 2px solid var(--d-rule-bold); background: #FFFFFF;
+    padding: 8px 14px 10px; margin-bottom: 8px; display: flex; flex-direction: column; justify-content: space-between;
   }
-  .p11-tabs { display: flex; gap: 8px; }
-  .p11-tabs .d-btn { height: 40px; padding: 0 14px; }
-  .p11-stat {
-    display: flex; align-items: center; gap: 14px;
-    padding: 5px 14px; background: var(--d-tint); border: 1px solid var(--d-rule);
-    font-size: 18px; font-weight: 700;
+  .gantt-top {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;
   }
-  .p11-chart-box {
-    height: 230px; flex: 0 0 230px; border: 2px solid var(--d-rule-bold); background: #FFFFFF;
-    padding: 6px 14px 4px; margin-bottom: 10px; display: flex; flex-direction: column;
+  .gantt-grid {
+    display: grid; grid-template-columns: 268px repeat(8, 1fr); row-gap: 4px; align-items: center;
   }
-  .p11-leg {
-    display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: 700; margin-bottom: 2px;
+  .gm-head {
+    text-align: center; font-size: 18px; font-weight: 700; color: var(--d-navy);
+    background: var(--d-tint); border-bottom: 2px solid var(--d-rule-bold); padding: 1px 0; line-height: 26px;
+    grid-row: 1;
   }
-  .p11-tbl-wrap { flex: 1 1 auto; }
-  .p11-tbl-wrap .doc-table th, .p11-tbl-wrap .doc-table td { padding: 7px 8px; }
+  .gantt-bar {
+    height: 26px; display: flex; align-items: center; padding: 0 10px;
+    background: var(--d-navy); color: #FFFFFF; font-size: 18px; font-weight: 700;
+    border: 1px solid var(--d-rule-bold); white-space: nowrap;
+  }
+  .gantt-bar:hover { background: #142947; }
+  .gantt-bar.is-on { background: var(--d-seal); color: #FFFFFF; }
+  .gantt-lbl { grid-column: 1; font-size: 18px; font-weight: 700; color: var(--d-ink); padding-right: 8px; white-space: nowrap; }
+
+  .bom-top {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;
+  }
+  .bom-note {
+    font-size: 18px; font-weight: 700; color: var(--d-navy);
+    padding: 3px 12px; background: var(--d-tint); border: 1px solid var(--d-rule);
+  }
+  .bom-wrap { flex: 1 1 auto; }
+  .doc-table td, .doc-table th { padding: 4px 10px; }
 </style>
 </head>
 <body>
@@ -801,62 +814,51 @@ button:focus-visible {
   <div class="sheet">
     <header class="doc-head">
       <div class="doc-head-left">
-        <span class="doc-tag">붙임 2</span>
-        <h1 class="doc-title">실증 양식장 90일 연속 계측 기록 (2025.11.01 ~ 2026.01.29)</h1>
+        <span class="doc-tag">붙임 3</span>
+        <h1 class="doc-title">시제품 10대 부품 견적서 (1,320만 원) 및 8개월 제작 일정</h1>
       </div>
       <div class="doc-head-right">
-        <button type="button" class="btn-head is-seal" id="btn-return-9">← 9장 채점표 (실현 가능성 답함)</button>
+        <button type="button" class="btn-head is-seal" id="btn-return-9">← 9장 채점표 (팀·자금 답함)</button>
       </div>
     </header>
 
     <div class="doc-body">
-      <div class="p11-top">
-        <div class="p11-tabs">
-          <button type="button" class="d-btn p-btn" data-p="all">전체 90일</button>
-          <button type="button" class="d-btn p-btn" data-p="p1">1~30일 (11월)</button>
-          <button type="button" class="d-btn p-btn" data-p="p2">31~60일 (풍랑)</button>
-          <button type="button" class="d-btn p-btn" data-p="p3">61~90일 (1월)</button>
+      <section class="gantt-box">
+        <div class="gantt-top">
+          <span style="font-size:18px;font-weight:700;color:var(--d-navy);">협약 8개월 제작·인증·설치 공정표 (공정 막대를 누르면 아래 연계 견적 품목이 강조됩니다)</span>
+          <button type="button" class="d-btn" id="btn-work-all" style="height:34px;padding:0 12px;">전체 공정</button>
         </div>
-        <div class="p11-stat num">
-          <span>선택 구간 누락: <strong id="log-sel-miss" style="color:var(--d-seal);">35회</strong></span>
-          <span>전체 수신율: <strong id="log-total-rate" style="color:var(--d-navy);">99.2%</strong></span>
-        </div>
+        <div class="gantt-grid" id="gantt-grid"></div>
+      </section>
+
+      <div class="bom-top">
+        <span style="font-family:var(--d-serif);font-size:20px;font-weight:700;color:var(--d-ink);">양산형 시제품 10대 부품 견적 내역서 (7장 재료비 13,200,000원 일치)</span>
+        <span class="bom-note num">선택 공정 재료비 소계: <strong id="bom-hl-sum" style="color:var(--d-seal);">13,200,000원</strong></span>
       </div>
 
-      <div class="p11-chart-box">
-        <div class="p11-leg">
-          <span>5일 단위 수온(℃) 및 통신 수신율(%) 실측 추이 — 경남 청해군 솔섬 가두리(대청수산)</span>
-          <span>
-            <span style="color:var(--d-navy);margin-right:16px;">■ 수신율(%)</span>
-            <span style="color:var(--d-seal);">● 수온(℃)</span>
-          </span>
-        </div>
-        <svg id="log-svg" viewBox="0 0 1160 184" width="1160" height="184" aria-label="90일 해상 실증 추이 그래프"></svg>
-      </div>
-
-      <div class="p11-tbl-wrap">
+      <div class="bom-wrap">
         <table class="doc-table">
           <thead>
             <tr>
-              <th style="width:164px;">구간</th>
-              <th style="width:194px;">실증 기간</th>
-              <th class="th-num" style="width:100px;">예정 송신</th>
-              <th class="th-num" style="width:100px;">정상 수신</th>
-              <th class="th-num" style="width:74px;">누락</th>
-              <th class="th-num" style="width:88px;">수신율</th>
-              <th>주요 현장 기록</th>
+              <th class="th-c" style="width:52px;">번</th>
+              <th>품명 및 규격</th>
+              <th style="width:140px;">견적처(가상)</th>
+              <th class="th-c" style="width:82px;">수량</th>
+              <th class="th-num" style="width:130px;">대당 단가</th>
+              <th class="th-num" style="width:146px;">10대 합계</th>
+              <th class="th-c" style="width:76px;">공정</th>
             </tr>
           </thead>
-          <tbody id="log-rows"></tbody>
+          <tbody id="bom-rows"></tbody>
           <tfoot>
             <tr>
-              <td>합계 (90일)</td>
-              <td class="num">2025.11.01~2026.01.29</td>
-              <td class="td-num">4,320회</td>
-              <td class="td-num">4,285회</td>
-              <td class="td-num">35회</td>
-              <td class="td-num">99.2%</td>
-              <td>무정지 가동 · 수온 오차 ±0.08℃ · 잔량 84%</td>
+              <td class="td-c">합</td>
+              <td>시제품 10대 부품 재료비 합계 (VAT 포함 · 견적서 3건)</td>
+              <td>3개 업체</td>
+              <td class="td-c num">10대</td>
+              <td class="td-num">1,320,000원</td>
+              <td class="td-num" id="bom-total">13,200,000원</td>
+              <td class="td-c">일치</td>
             </tr>
           </tfoot>
         </table>
@@ -864,8 +866,8 @@ button:focus-visible {
     </div>
 
     <footer class="doc-foot">
-      <span class="doc-fiction-note">붙임 2 원본 (사업계획서 제7쪽 연결 · 30분 주기 일 48회 × 90일 = 4,320회 가상 기록)</span>
-      <span class="doc-page-num">- 붙임 2 (11 / 13) -</span>
+      <span class="doc-fiction-note" id="gantt-desc">붙임 3 원본 (사업계획서 제14쪽 연결 · 대당 원가 132만 원은 5장 구독 회수 계산과 일치)</span>
+      <span class="doc-page-num">- 붙임 3 (12 / 13) -</span>
       <span class="doc-form-code">210mm×297mm(백상지 80g/㎡)</span>
     </footer>
   </div>
@@ -2320,102 +2322,56 @@ window.D03 = (function () {
 </script>
 <script>
 PH.deck({ progress: false });
-var S = { period: "all" };
-
-function drawChart() {
-  var list = D03.DATA.trialSeries;
-  var svg = document.getElementById("log-svg");
-  var left = 64, right = 1106, step = (right - left) / (list.length - 1);
-  /* rate 96..100 -> y 148..24 (31px per 1%), temp 10..19 -> y 148..24 */
-  function yR(v) { return Math.round(148 - (v - 96) * 31); }
-  function yT(v) { return Math.round(148 - ((v - 10) / 9) * 124); }
-
-  var h = "";
-  /* 3개 구간 배경 띠 */
-  var bands = [
-    { id: "p1", x1: left - 18, x2: left + step * 5.5 },
-    { id: "p2", x1: left + step * 5.5, x2: left + step * 11.5 },
-    { id: "p3", x1: left + step * 11.5, x2: right + 18 }
-  ];
-  var i;
-  for (i = 0; i < bands.length; i++) {
-    var b = bands[i];
-    if (S.period === b.id) {
-      h += '<rect x="' + Math.round(b.x1) + '" y="14" width="' + Math.round(b.x2 - b.x1) + '" height="134" fill="#FEF08A"/>';
-    }
-  }
-
-  /* 가로 눈금 */
-  h += '<line x1="56" y1="24" x2="1116" y2="24" stroke="#CBD5E1" stroke-width="1"/>';
-  h += '<line x1="56" y1="86" x2="1116" y2="86" stroke="#CBD5E1" stroke-width="1"/>';
-  h += '<line x1="56" y1="148" x2="1116" y2="148" stroke="#111827" stroke-width="2"/>';
-  h += '<text x="48" y="30" text-anchor="end" font-size="18" fill="#1E3A5F">100%</text>';
-  h += '<text x="48" y="92" text-anchor="end" font-size="18" fill="#1E3A5F">98%</text>';
-  h += '<text x="48" y="154" text-anchor="end" font-size="18" fill="#1E3A5F">96%</text>';
-  h += '<text x="1122" y="30" font-size="18" fill="#B91C1C">19℃</text>';
-  h += '<text x="1122" y="154" font-size="18" fill="#B91C1C">10℃</text>';
-
-  var ptsR = [], ptsT = [];
-  for (i = 0; i < list.length; i++) {
-    var x = Math.round(left + step * i);
-    ptsR.push(x + "," + yR(list[i].rate));
-    ptsT.push(x + "," + yT(list[i].temp));
-  }
-  h += '<polyline fill="none" stroke="#1E3A5F" stroke-width="3.5" points="' + ptsR.join(" ") + '"/>';
-  h += '<polyline fill="none" stroke="#B91C1C" stroke-width="3" stroke-dasharray="8,5" points="' + ptsT.join(" ") + '"/>';
-
-  for (i = 0; i < list.length; i++) {
-    var x2 = Math.round(left + step * i);
-    var active = S.period === "all" || S.period === list[i].p;
-    h += '<circle cx="' + x2 + '" cy="' + yR(list[i].rate) + '" r="' + (active ? 5 : 3.5) + '" fill="' + (active ? "#1E3A5F" : "#94A3B8") + '"/>';
-    if (i % 2 === 0 || i === list.length - 1) {
-      h += '<text x="' + x2 + '" y="175" text-anchor="middle" font-size="18" fill="#111827">' + list[i].day + '</text>';
-    }
-  }
-  /* 44일차 풍랑 표식 (index 8) */
-  var xStorm = Math.round(left + step * 8);
-  h += '<line x1="' + xStorm + '" y1="102" x2="' + xStorm + '" y2="114" stroke="#B91C1C" stroke-width="1.5"/>';
-  h += '<rect x="' + (xStorm - 108) + '" y="114" width="216" height="28" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>';
-  h += '<text x="' + xStorm + '" y="134" text-anchor="middle" font-size="18" font-weight="700" fill="#B91C1C">12/14 풍랑 2.8m (97.5%)</text>';
-
-  svg.innerHTML = h;
-}
+var S = { work: "all" };
 
 function render() {
-  var list = D03.DATA.periods, html = "", i, p, miss = 35;
-  for (i = 0; i < list.length; i++) {
-    p = list[i];
-    var isHl = S.period === p.id;
-    if (isHl) { miss = p.miss; }
-    html += '<tr class="' + (isHl ? 'is-hl' : '') + '" data-p="' + p.id + '" style="cursor:pointer;">';
-    html += '<td><strong>' + p.label + '</strong></td>';
-    html += '<td class="num">' + p.span + '</td>';
-    html += '<td class="td-num">' + p.plan.toLocaleString("ko-KR") + '회</td>';
-    html += '<td class="td-num">' + p.ok.toLocaleString("ko-KR") + '회</td>';
-    html += '<td class="td-num">' + p.miss + '회</td>';
-    html += '<td class="td-num"><strong>' + p.rate + '</strong></td>';
-    html += '<td>' + p.note + '</td>';
-    html += '</tr>';
+  var gList = D03.DATA.gantt, gh = '<span class="gm-head" style="text-align:left;padding-left:6px;">추진 공정</span>';
+  var m, i, g;
+  for (m = 1; m <= 8; m++) {
+    gh += '<span class="gm-head num">' + m + '월</span>';
   }
-  document.getElementById("log-rows").innerHTML = html;
-  document.getElementById("log-sel-miss").textContent = miss + "회";
+  var selNote = "붙임 3 원본 (사업계획서 제14쪽 연결 · 대당 원가 132만 원은 5장 구독 회수 계산과 일치)";
+  for (i = 0; i < gList.length; i++) {
+    g = gList[i];
+    var on = S.work === g.id;
+    var row = i + 2;
+    if (on) { selNote = g.label + ": " + g.note; }
+    gh += '<span class="gantt-lbl" style="grid-row:' + row + ';">' + g.label + '</span>';
+    gh += '<button type="button" class="gantt-bar' + (on ? ' is-on' : '') + '" data-w="' + g.id + '" style="grid-row:' + row + ';grid-column:' + (g.start + 1) + ' / span ' + g.span + ';">' + g.id + ' (' + g.start + '~' + (g.start + g.span - 1) + '월)</button>';
+  }
+  document.getElementById("gantt-grid").innerHTML = gh;
+  document.getElementById("btn-work-all").classList.toggle("is-on", S.work === "all");
 
-  var btns = document.querySelectorAll(".p-btn");
-  for (i = 0; i < btns.length; i++) {
-    btns[i].classList.toggle("is-on", btns[i].getAttribute("data-p") === S.period);
+  var bList = D03.DATA.bom, bh = "", b, hlSum = 0;
+  for (i = 0; i < bList.length; i++) {
+    b = bList[i];
+    var isHl = S.work === b.work;
+    if (S.work === "all" || isHl) { hlSum += b.sum; }
+    bh += '<tr class="' + (isHl ? 'is-hl' : '') + '">';
+    bh += '<td class="td-c num">' + b.no + '</td>';
+    bh += '<td>' + b.name + '</td>';
+    bh += '<td>' + b.vendor + '</td>';
+    bh += '<td class="td-c num">' + b.qty + '</td>';
+    bh += '<td class="td-num">' + D03.fmtWon(b.unit) + '</td>';
+    bh += '<td class="td-num"><strong>' + D03.fmtWon(b.sum) + '</strong></td>';
+    bh += '<td class="td-c num">' + b.work + '</td>';
+    bh += '</tr>';
   }
-  drawChart();
+  document.getElementById("bom-rows").innerHTML = bh;
+  document.getElementById("bom-hl-sum").textContent = D03.fmtWon(hlSum);
+  document.getElementById("gantt-desc").textContent = selNote;
 }
 
 document.addEventListener("click", function (e) {
-  var pb = e.target.closest("[data-p]");
-  if (pb) { S.period = pb.getAttribute("data-p"); render(); return; }
-  if (e.target.closest("#btn-return-9")) { D03.markFromEvidence("feasibility"); }
+  var gb = e.target.closest(".gantt-bar");
+  if (gb) { S.work = gb.getAttribute("data-w"); render(); return; }
+  if (e.target.closest("#btn-work-all")) { S.work = "all"; render(); return; }
+  if (e.target.closest("#btn-return-9")) { D03.markFromEvidence("team"); }
 });
 
 render();
 </script>
-<div data-check style="position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#fff;font:15px/1.3 Pretendard;padding:3px 8px;max-width:1264px"></div><script>(()=>{const want=[["div.binder",0,0,1280,720,1,""],["div.sheet",20,14,1240,692,1,""],["header.doc-head",22,16,1236,54,1,""],["div.doc-head-left",40,26.95,603.7,30.09,1,""],["span.doc-tag",40,26.95,68.78,30.09,1,"붙임 2"],["h1.doc-title",120.78,27.5,522.92,29,1,"실증 양식장 90일 연속 계측 기록 (2025.11.01 ~ 2026.0"],["div.doc-head-right",958.41,24,281.59,36,1,""],["button#btn-return-9.btn-head is-seal",958.41,24,281.59,36,1,"← 9장 채점표 (실현 가능성 답함)"],["div.doc-body",22,70,1236,602,1,""],["div.p11-top",42,82,1196,42,1,""],["div.p11-tabs",42,83,580.5,40,1,""],["button.d-btn p-btn is-on",42,83,107.97,40,1,"전체 90일"],["button.d-btn p-btn",157.97,83,147.53,40,1,"1~30일 (11월)"],["button.d-btn p-btn",313.5,83,153.47,40,1,"31~60일 (풍랑)"],["button.d-btn p-btn",474.97,83,147.53,40,1,"61~90일 (1월)"],["div.p11-stat num",882.02,83.95,355.98,38.09,1,""],["span.",897.02,89.95,158.17,26.09,1,""],["strong#log-sel-miss.",1017.38,91.95,37.81,22,1,"35회"],["span.",1069.19,89.95,153.81,26.09,1,""],["strong#log-total-rate.",1167.94,91.95,55.06,22,1,"99.2%"],["div.p11-chart-box",42,134,1196,230,1,""],["div.p11-leg",58,142,1164,26.09,1,""],["span.",58,142,643.63,26.09,1,"5일 단위 수온(℃) 및 통신 수신율(%) 실측 추이 — 경남 청해군 솔"],["span.",1009.5,142,212.5,26.09,1,""],["span.",1009.5,144,103.67,22,1,"■ 수신율(%)"],["span.",1134.22,144,87.78,22,1,"● 수온(℃)"],["svg#log-svg.",58,170.09,1160,184,1,""],["div.p11-tbl-wrap",42,374,1196,286,1,""],["table.doc-table",42,374,1196,212.47,1,""],["thead.",42,375,1196,42.09,1,""],["tr.",42,375,1196,42.09,1,""],["th.",42,375,164,42.09,1,"구간"],["th.",206,375,220.05,42.09,1,"실증 기간"],["th.th-num",426.05,375,100,42.09,1,"예정 송신"],["th.th-num",526.05,375,100,42.09,1,"정상 수신"],["th.th-num",626.05,375,74,42.09,1,"누락"],["th.th-num",700.05,375,88,42.09,1,"수신율"],["th.",788.05,375,449.95,42.09,1,"주요 현장 기록"],["tbody#log-rows.",42,417.09,1196,124.78,1,""],["tr.",42,417.09,1196,41.59,1,""],["td.",42,417.09,164,41.59,1,""],["strong.",50,427.09,115.53,22,1,"1~30일 (11월)"],["td.num",206,417.09,220.05,41.59,1,"2025.11.01~11.30"],["td.td-num",426.05,417.09,100,41.59,1,"1,440회"],["td.td-num",526.05,417.09,100,41.59,1,"1,431회"],["td.td-num",626.05,417.09,74,41.59,1,"9회"],["td.td-num",700.05,417.09,88,41.59,1,""],["strong.",724.98,427.09,55.06,22,1,"99.4%"],["td.",788.05,417.09,449.95,41.59,1,"초기 계류 장력 조정 및 전원 안정화 완료"],["tr.",42,458.69,1196,41.09,1,""],["td.",42,458.69,164,41.09,1,""],["strong.",50,468.19,126.16,22,1,"31~60일 (12월)"],["td.num",206,458.69,220.05,41.09,1,"2025.12.01~12.31"],["td.td-num",426.05,458.69,100,41.09,1,"1,440회"],["td.td-num",526.05,458.69,100,41.09,1,"1,422회"],["td.td-num",626.05,458.69,74,41.09,1,"18회"],["td.td-num",700.05,458.69,88,41.09,1,""],["strong.",724.98,468.19,55.06,22,1,"98.8%"],["td.",788.05,458.69,449.95,41.09,1,"12/14 풍랑 파고 2.8m 재전송 12회 무정지"],["tr.",42,499.78,1196,42.09,1,""],["td.",42,499.78,164,42.09,1,""],["strong.",50,509.28,115.53,22,1,"61~90일 (1월)"],["td.num",206,499.78,220.05,42.09,1,"2026.01.01~01.29"],["td.td-num",426.05,499.78,100,42.09,1,"1,440회"],["td.td-num",526.05,499.78,100,42.09,1,"1,432회"],["td.td-num",626.05,499.78,74,42.09,1,"8회"],["td.td-num",700.05,499.78,88,42.09,1,""],["strong.",724.98,509.28,55.06,22,1,"99.4%"],["td.",788.05,499.78,449.95,42.09,1,"종료 배터리 84%, 따개비 오염 4%(대조 38%)"],["tfoot.",42,541.88,1196,43.09,1,""],["tr.",42,541.88,1196,43.09,1,""],["td.",42,541.88,164,43.09,1,"합계 (90일)"],["td.num",206,541.88,220.05,43.09,1,"2025.11.01~2026.01.29"],["td.td-num",426.05,541.88,100,43.09,1,"4,320회"],["td.td-num",526.05,541.88,100,43.09,1,"4,285회"],["td.td-num",626.05,541.88,74,43.09,1,"35회"],["td.td-num",700.05,541.88,88,43.09,1,"99.2%"],["td.",788.05,541.88,449.95,43.09,1,"무정지 가동 · 수온 오차 ±0.08℃ · 잔량 84%"],["footer.doc-foot",22,672,1236,32,1,""],["span.doc-fiction-note",40,678.34,504.13,20.3,1,"붙임 2 원본 (사업계획서 제7쪽 연결 · 30분 주기 일 48회 × 9"],["span.doc-page-num",725.66,677.63,125.38,21.75,1,"- 붙임 2 (11 / 13) -"],["span.doc-form-code",1032.56,678.34,207.44,20.3,1,"210mm×297mm(백상지 80g/㎡)"],["div.ph-dock ph-noedit",1021,679,195,34,0,""],["span.",1027,679,30,34,0,""],["svg.",1034,688,16,16,0,""],["span.ph-dock-n",1057,679,54,34,0,"2 / 1"],["span.",1111,679,30,34,0,""],["svg.",1118,688,16,16,0,""],["i.",1145,680,1,16,0,""],["span.",1150,679,30,34,0,""],["svg.",1157,688,16,16,0,""],["span.",1180,679,30,34,0,""],["svg.",1187,688,16,16,0,""],["span.",0,0,0,0,0,"지우기"]],box=document.querySelector("[data-check]");const rects=()=>{return JSON.stringify([...document.body.querySelectorAll("*")].filter(e => !e.closest("[data-pphtml-spot],[data-pphtml-backdrop],[data-ph-tools],script,style,noscript,template") && !(e.ownerSVGElement)).map(e => {
+<div data-check style="position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#fff;font:15px/1.3 Pretendard;padding:3px 8px;max-width:1264px"></div><script>(()=>{const want=[["div.binder",0,0,1280,720,1,""],["div.sheet",20,14,1240,692,1,""],["header.doc-head",22,16,1236,54,1,""],["div.doc-head-left",40,26.95,570.89,30.09,1,""],["span.doc-tag",40,26.95,68.78,30.09,1,"붙임 3"],["h1.doc-title",120.78,27.5,490.11,29,1,"시제품 10대 부품 견적서 (1,320만 원) 및 8개월 제작 일정"],["div.doc-head-right",990.7,24,249.3,36,1,""],["button#btn-return-9.btn-head is-seal",990.7,24,249.3,36,1,"← 9장 채점표 (팀·자금 답함)"],["div.doc-body",22,70,1236,602,1,""],["section.gantt-box",42,82,1196,244,1,""],["div.gantt-top",58,92,1164,34,1,""],["span.",58,95.95,671,26.09,1,"협약 8개월 제작·인증·설치 공정표 (공정 막대를 누르면 아래 연계 견적"],["button#btn-work-all.d-btn is-on",1122.72,92,99.28,34,1,"전체 공정"],["div#gantt-grid.gantt-grid",58,133.53,1164,180.47,1,""],["span.gm-head",58,133.53,268,30,1,"추진 공정"],["span.gm-head num",326,133.53,112,30,1,"1월"],["span.gm-head num",438,133.53,112,30,1,"2월"],["span.gm-head num",550,133.53,112,30,1,"3월"],["span.gm-head num",662,133.53,112,30,1,"4월"],["span.gm-head num",774,133.53,112,30,1,"5월"],["span.gm-head num",886,133.53,112,30,1,"6월"],["span.gm-head num",998,133.53,112,30,1,"7월"],["span.gm-head num",1110,133.53,112,30,1,"8월"],["span.gantt-lbl",58,167.53,268,26.09,1,"W1 외함 금형·초도 사출"],["button.gantt-bar",326,167.58,224,26,1,"W1 (1~2월)"],["span.gantt-lbl",58,197.63,268,26.09,1,"W2 센서·통신보드 조달"],["button.gantt-bar",438,197.67,224,26,1,"W2 (2~3월)"],["span.gantt-lbl",58,227.72,268,26.09,1,"W3 전원·방오 10대 조립"],["button.gantt-bar",550,227.77,224,26,1,"W3 (3~4월)"],["span.gantt-lbl",58,257.81,268,26.09,1,"W4 KC·IP68 공인 재시험"],["button.gantt-bar",774,257.86,224,26,1,"W4 (5~6월)"],["span.gantt-lbl",58,287.91,268,26.09,1,"W5 1차 어가 10곳 설치"],["button.gantt-bar",998,287.95,224,26,1,"W5 (7~8월)"],["div.bom-top",42,334,1196,34.09,1,""],["span.",42,336.55,616.95,29,1,"양산형 시제품 10대 부품 견적 내역서 (7장 재료비 13,200,000"],["span.bom-note num",923.66,334,314.34,34.09,1,""],["strong#bom-hl-sum.",1111.73,340,113.27,22,1,"13,200,000원"],["div.bom-wrap",42,374.09,1196,287.75,1,""],["table.doc-table",42,374.09,1196,287.75,1,""],["thead.",42,375.09,1196,36.09,1,""],["tr.",42,375.09,1196,36.09,1,""],["th.th-c",42,375.09,52,36.09,1,"번"],["th.",94,375.09,570,36.09,1,"품명 및 규격"],["th.",664,375.09,140,36.09,1,"견적처(가상)"],["th.th-c",804,375.09,82,36.09,1,"수량"],["th.th-num",886,375.09,130,36.09,1,"대당 단가"],["th.th-num",1016,375.09,146,36.09,1,"10대 합계"],["th.th-c",1162,375.09,76,36.09,1,"공정"],["tbody#bom-rows.",42,411.19,1196,212.06,1,""],["tr.",42,411.19,1196,35.59,1,""],["td.td-c num",42,411.19,52,35.59,1,"1"],["td.",94,411.19,570,35.59,1,"광학식 용존산소(DO) 센서 모듈"],["td.",664,411.19,140,35.59,1,"가온전자부품"],["td.td-c num",804,411.19,82,35.59,1,"10개"],["td.td-num",886,411.19,130,35.59,1,"480,000원"],["td.td-num",1016,411.19,146,35.59,1,""],["strong.",1049.36,418.19,102.64,22,1,"4,800,000원"],["td.td-c num",1162,411.19,76,35.59,1,"W2"],["tr.",42,446.78,1196,35.09,1,""],["td.td-c num",42,446.78,52,35.09,1,"2"],["td.",94,446.78,570,35.09,1,"PT100 3단 수온 센서 세트"],["td.",664,446.78,140,35.09,1,"가온전자부품"],["td.td-c num",804,446.78,82,35.09,1,"10세트"],["td.td-num",886,446.78,130,35.09,1,"160,000원"],["td.td-num",1016,446.78,146,35.09,1,""],["strong.",1049.36,453.28,102.64,22,1,"1,600,000원"],["td.td-c num",1162,446.78,76,35.09,1,"W2"],["tr.",42,481.88,1196,35.09,1,""],["td.td-c num",42,481.88,52,35.09,1,"3"],["td.",94,481.88,570,35.09,1,"LoRa 통신·MCU 저전력 보드"],["td.",664,481.88,140,35.09,1,"가온전자부품"],["td.td-c num",804,481.88,82,35.09,1,"10개"],["td.td-num",886,481.88,130,35.09,1,"190,000원"],["td.td-num",1016,481.88,146,35.09,1,""],["strong.",1049.36,488.38,102.64,22,1,"1,900,000원"],["td.td-c num",1162,481.88,76,35.09,1,"W2"],["tr.",42,516.97,1196,35.09,1,""],["td.td-c num",42,516.97,52,35.09,1,"4"],["td.",94,516.97,570,35.09,1,"인산철 배터리 + 태양광 패널"],["td.",664,516.97,140,35.09,1,"세영배터리"],["td.td-c num",804,516.97,82,35.09,1,"10세트"],["td.td-num",886,516.97,130,35.09,1,"210,000원"],["td.td-num",1016,516.97,146,35.09,1,""],["strong.",1049.36,523.47,102.64,22,1,"2,100,000원"],["td.td-c num",1162,516.97,76,35.09,1,"W3"],["tr.",42,552.06,1196,35.09,1,""],["td.td-c num",42,552.06,52,35.09,1,"5"],["td.",94,552.06,570,35.09,1,"HDPE 부표 외함·방수 커넥터"],["td.",664,552.06,140,35.09,1,"동남정밀사출"],["td.td-c num",804,552.06,82,35.09,1,"10세트"],["td.td-num",886,552.06,130,35.09,1,"180,000원"],["td.td-num",1016,552.06,146,35.09,1,""],["strong.",1049.36,558.56,102.64,22,1,"1,800,000원"],["td.td-c num",1162,552.06,76,35.09,1,"W1"],["tr.",42,587.16,1196,36.09,1,""],["td.td-c num",42,587.16,52,36.09,1,"6"],["td.",94,587.16,570,36.09,1,"계류 고리·실리콘 방오 코팅재"],["td.",664,587.16,140,36.09,1,"동남정밀사출"],["td.td-c num",804,587.16,82,36.09,1,"10세트"],["td.td-num",886,587.16,130,36.09,1,"100,000원"],["td.td-num",1016,587.16,146,36.09,1,""],["strong.",1049.36,593.66,102.64,22,1,"1,000,000원"],["td.td-c num",1162,587.16,76,36.09,1,"W3"],["tfoot.",42,623.25,1196,37.09,1,""],["tr.",42,623.25,1196,37.09,1,""],["td.td-c",42,623.25,52,37.09,1,"합"],["td.",94,623.25,570,37.09,1,"시제품 10대 부품 재료비 합계 (VAT 포함 · 견적서 3건)"],["td.",664,623.25,140,37.09,1,"3개 업체"],["td.td-c num",804,623.25,82,37.09,1,"10대"],["td.td-num",886,623.25,130,37.09,1,"1,320,000원"],["td#bom-total.td-num",1016,623.25,146,37.09,1,"13,200,000원"],["td.td-c",1162,623.25,76,37.09,1,"일치"],["footer.doc-foot",22,672,1236,32,1,""],["span#gantt-desc.doc-fiction-note",40,678.34,512.97,20.3,1,"붙임 3 원본 (사업계획서 제14쪽 연결 · 대당 원가 132만 원은 5"],["span.doc-page-num",730.08,677.63,125.38,21.75,1,"- 붙임 3 (12 / 13) -"],["span.doc-form-code",1032.56,678.34,207.44,20.3,1,"210mm×297mm(백상지 80g/㎡)"],["div.ph-dock ph-noedit",1021,679,195,34,0,""],["span.",1027,679,30,34,0,""],["svg.",1034,688,16,16,0,""],["span.ph-dock-n",1057,679,54,34,0,"2 / 1"],["span.",1111,679,30,34,0,""],["svg.",1118,688,16,16,0,""],["i.",1145,680,1,16,0,""],["span.",1150,679,30,34,0,""],["svg.",1157,688,16,16,0,""],["span.",1180,679,30,34,0,""],["svg.",1187,688,16,16,0,""],["span.",0,0,0,0,0,"지우기"]],box=document.querySelector("[data-check]");const rects=()=>{return JSON.stringify([...document.body.querySelectorAll("*")].filter(e => !e.closest("[data-pphtml-spot],[data-pphtml-backdrop],[data-ph-tools],script,style,noscript,template") && !(e.ownerSVGElement)).map(e => {
   const r = e.getBoundingClientRect(), s = getComputedStyle(e); return [e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + "." + (e.getAttribute("class") || ""), r.left, r.top, r.width, r.height, s.visibility === "hidden" || s.opacity === "0" || s.display === "none" ? 0 : 1, (e.childElementCount ? "" : e.textContent.trim().slice(0, 40))].map(v => typeof v === "number" ? +v.toFixed(2) : v) }))
 };
 const show=()=>{const now=JSON.parse(rects()).filter(x=>x[0]!=="div."||!/^[^ ]+: |^same/.test(x[6]));let i=0;const bad=[];let n=0;for(const x of want){const j=now.findIndex((y,k)=>k>=i&&k<i+12&&y[0]===x[0]);if(j<0)continue;i=j+1;const y=now[j];if(!x[5]||!y[5]||x[0].startsWith("col")||!(x[3]&&x[4])||x[1]>1280||x[2]>720)continue;n++;const d=Math.max(...[1,2,3,4].map(k=>Math.abs(x[k]-y[k])));bad.push([d,x[0],x.slice(1,5),y.slice(1,5)])}

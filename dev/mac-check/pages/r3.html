@@ -2,16 +2,11 @@
 <head>
 <style>
 
-</style>
-<style>
-
-
-
 
 
 </style>
 
-<title>다시 안 생기게</title>
+<title>다음, 내년 회비 방식</title>
 <style>
 /* ppt-html design kit - theme "cobalt": clean white and blue, sans headlines (business reports) - the default.
    Link ONE theme file before kit.css. To match a company style, copy this file and change the values
@@ -307,346 +302,596 @@ html.ph-free .ph-dock, html.ph-free .ph-progress, html.ph-free .ph-shade, html.p
 
 </style>
 <style>
-/* 덱 073 공통 스타일: 02:14, 당신이 당직이라면 무엇을 눌렀겠습니까 */
 :root {
-  --bg: #0D1117;
-  --panel: #161B22;
-  --panel2: #1F2630;
-  --line: #30363D;
-  --ink: #E6EDF3;
-  --ink2: #A9B4C0;
-  --ink3: #7D8794;
-  --good: #3FB950;
-  --warn: #E3B341;
-  --bad: #FF7B72;
-  --info: #58A6FF;
-  --mask: #10151C;
-  --hatch: #232B36;
-  --bar: #8B98A8;
-  --offbar: #3A4350;
+  --rc-desk: #E6E3DA;
+  --rc-paper: #FDFCFA;
+  --rc-paper-alt: #F3F1EB;
+  --rc-ink: #181A19;
+  --rc-ink2: #4A4E4B;
+  --rc-rule: #B8B4A8;
+  --rc-rule-strong: #181A19;
+  --rc-green: #165B3C;
+  --rc-green-soft: #E6F4EC;
+  --rc-red: #A6261E;
+  --rc-red-soft: #FBECEB;
+  --rc-dis-bg: #ECE9E1;
+  --rc-dis-ink: #575B58;
 }
 
 html, body {
-  width: 100%;
-  height: 100%;
+  width: 1280px;
+  height: 720px;
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  background: var(--rc-desk);
+  color: var(--rc-ink);
+  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
   font-size: 18px;
-  font-weight: 400;
   line-height: 1.4;
   word-break: keep-all;
-  -webkit-user-select: none;
-  user-select: none;
-  cursor: default;
 }
 
-body {
+table { font: inherit; color: inherit; border-collapse: collapse; }
+button, input { font-family: inherit; }
+
+.rc-page {
   position: relative;
+  width: 1280px;
+  height: 720px;
+  padding: 20px 40px 10px;
+  display: flex;
+  flex-direction: column;
 }
 
-.num {
-  font-family: "IBM Plex Sans KR", "Pretendard", "Malgun Gothic", sans-serif;
+/* Header band: y 20..94 (74px) */
+.rc-head {
+  height: 74px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex: 0 0 74px;
+  padding-bottom: 6px;
+}
+
+.rc-head-left {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.rc-eyebrow {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--rc-green);
+  margin: 0 0 4px;
+  letter-spacing: -0.01em;
+}
+
+.rc-title {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--rc-ink);
+  margin: 0;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.rc-head-right {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rc-club-tag {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--rc-ink2);
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.panel {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+/* Main stage: y 106..676 (570px) */
+.rc-stage {
+  margin-top: 12px;
+  height: 570px;
+  flex: 0 0 570px;
+  position: relative;
 }
 
-.hatch {
-  background-color: var(--mask);
-  background-image: repeating-linear-gradient(
-    135deg,
-    var(--hatch) 0px,
-    var(--hatch) 1px,
-    transparent 1px,
-    transparent 7px
-  );
+/* Footer strip: y 684..710 (26px) */
+.rc-foot {
+  margin-top: 8px;
+  height: 26px;
+  flex: 0 0 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
-button {
-  font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+.rc-foot-guide {
   font-size: 18px;
-  font-weight: 600;
-  color: var(--ink);
-  background: var(--panel2);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 0 14px;
+  font-weight: 400;
+  color: var(--rc-ink2);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.rc-footnote {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--rc-ink2);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* Thermal receipt paper */
+.rc-slip {
+  position: relative;
+  background: var(--rc-paper);
+  border-left: 1px solid #C8C4B8;
+  border-right: 1px solid #C8C4B8;
+  box-shadow: 0 2px 6px rgba(24, 26, 25, 0.06);
+}
+
+.rc-slip::before,
+.rc-slip::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  height: 6px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.rc-slip::before {
+  top: 0;
+  background-image:
+    linear-gradient(135deg, var(--rc-desk) 50%, transparent 50%),
+    linear-gradient(225deg, var(--rc-desk) 50%, transparent 50%);
+  background-size: 12px 6px;
+  background-repeat: repeat-x;
+}
+
+.rc-slip::after {
+  bottom: 0;
+  background-image:
+    linear-gradient(315deg, var(--rc-desk) 50%, transparent 50%),
+    linear-gradient(45deg, var(--rc-desk) 50%, transparent 50%);
+  background-size: 12px 6px;
+  background-repeat: repeat-x;
+}
+
+/* Plain card */
+.rc-card {
+  background: var(--rc-paper);
+  border: 1px solid #C8C4B8;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(24, 26, 25, 0.05);
+}
+
+/* Receipt dividers */
+.rc-dot-rule {
+  border: 0;
+  border-top: 1px dotted var(--rc-rule);
+  margin: 12px 0;
+}
+
+.rc-solid-rule {
+  border: 0;
+  border-top: 2px solid var(--rc-rule-strong);
+  margin: 10px 0;
+}
+
+.rc-double-rule {
+  border: 0;
+  border-top: 2px solid var(--rc-rule-strong);
+  border-bottom: 3px double var(--rc-rule-strong);
+  height: 6px;
+  margin: 10px 0;
+}
+
+.rc-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-pos { color: var(--rc-red); }
+.rc-neg { color: var(--rc-green); }
+.rc-zero { color: var(--rc-ink2); }
+
+/* Buttons */
+.rc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 4px;
+  border: 1px solid var(--rc-ink);
+  background: var(--rc-ink);
+  color: var(--rc-paper);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
   white-space: nowrap;
-  line-height: 1;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-button:hover:not(.is-locked) {
-  border-color: var(--info);
+.rc-btn:hover:not(:disabled) {
+  background: var(--rc-green);
+  border-color: var(--rc-green);
 }
 
-button:focus-visible {
-  outline: 2px solid var(--info);
-  outline-offset: 2px;
+.rc-btn-ghost {
+  background: var(--rc-paper);
+  color: var(--rc-ink);
+  border: 1px solid #A8A396;
 }
 
-button.btn-primary {
-  background: var(--info);
-  border-color: var(--info);
-  color: #0D1117;
-  font-weight: 700;
+.rc-btn-ghost:hover:not(:disabled) {
+  background: var(--rc-paper-alt);
+  border-color: var(--rc-ink);
+  color: var(--rc-ink);
 }
 
-button.btn-primary:hover:not(.is-locked) {
-  border-color: var(--ink);
+.rc-btn-ghost.is-on {
+  background: var(--rc-ink);
+  border-color: var(--rc-ink);
+  color: var(--rc-paper);
 }
 
-button.is-locked {
-  color: var(--ink3);
-  border: 1px dashed var(--line);
-  background: var(--bg);
-  cursor: default;
+.rc-btn-sm {
+  height: 40px;
+  padding: 0 14px;
 }
 
-button.is-armed {
-  border-color: var(--warn);
-  color: var(--warn);
-  background: var(--panel2);
+.rc-btn:disabled,
+button:disabled {
+  background: var(--rc-dis-bg) !important;
+  color: var(--rc-dis-ink) !important;
+  border-color: #C8C4B8 !important;
+  cursor: not-allowed;
 }
 
-.lv-good { color: var(--good); }
-.lv-warn { color: var(--warn); }
-.lv-bad { color: var(--bad); }
-.lv-info { color: var(--info); }
+/* Barcode decorative block */
+.rc-barcode-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+}
 
-.notice {
-  font-size: 18px;
-  line-height: 24px;
-  color: var(--ink2);
-  white-space: nowrap;
+.rc-barcode-code {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--rc-ink2);
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+/* Subtle print-tick animations (backwards fill only, never conflicts with state classes) */
+@keyframes rcFeedPrint {
+  from {
+    opacity: 0.25;
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes rcGridReprint {
+  from {
+    transform: translateY(-4px);
+  }
+}
+
+.rc-print-inner.is-printing {
+  animation: rcFeedPrint 260ms cubic-bezier(.2, .8, .2, 1) backwards;
+}
+
+.rc-grid-reprint.is-reprinting {
+  animation: rcGridReprint 180ms cubic-bezier(.2, .8, .2, 1) backwards;
+}
+
+/* Zoom cue */
+[data-zoom] {
+  cursor: zoom-in;
 }
 
 </style>
 <style>
-  #title {
-    position: absolute; left: 24px; top: 12px; height: 40px; line-height: 40px;
-    font-size: 30px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap;
+  .s4-bar {
+    height: 78px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
   }
-  #done {
-    position: absolute; right: 24px; top: 16px; height: 36px; line-height: 34px;
-    padding: 0 14px; font-size: 18px; font-weight: 600; color: var(--ink2);
-    background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  .s4-modes {
+    display: flex;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+  .s4-mode-btn {
+    height: 50px;
+    padding: 0 14px;
+  }
+  .s4-slider-box {
+    width: 392px;
+    flex: 0 0 392px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .s4-slider-read {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--rc-ink);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  #done.is-all { color: var(--good); border-color: var(--good); }
+  .s4-slider-read b {
+    font-weight: 700;
+    color: var(--rc-green);
+  }
+  .s4-slider-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .s4-step {
+    width: 34px;
+    height: 30px;
+    padding: 0;
+    border-radius: 4px;
+    border: 1px solid #A8A396;
+    background: var(--rc-paper);
+    color: var(--rc-ink);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+  .s4-step:hover:not(:disabled) {
+    background: var(--rc-ink);
+    border-color: var(--rc-ink);
+    color: var(--rc-paper);
+  }
+  #base-range {
+    width: 308px;
+    height: 24px;
+    accent-color: #165B3C;
+    cursor: pointer;
+    margin: 0;
+  }
+  .s4-totals {
+    width: 224px;
+    flex: 0 0 224px;
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    white-space: nowrap;
+  }
+  .s4-tot-line {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--rc-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .s4-cnt-line {
+    font-size: 18px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
 
-  #segs {
-    position: absolute; left: 24px; top: 60px; width: 1232px; height: 104px;
+  /* 6x4 Grid of 22 receipt slips + 2-slot focus slip */
+  .s4-grid {
+    margin-top: 12px;
+    width: 1200px;
+    height: 478px;
+    display: grid;
+    grid-template-columns: repeat(6, 190px);
+    grid-template-rows: repeat(4, 112px);
+    gap: 10px 12px;
   }
-  #segHead {
-    position: absolute; left: 16px; top: 10px; height: 26px; line-height: 26px;
-    font-size: 20px; color: var(--ink); white-space: nowrap;
+  .slip {
+    width: 190px;
+    height: 112px;
+    padding: 7px 10px 8px;
+    background: var(--rc-paper);
+    border: 1px solid #C8C4B8;
+    border-top: 3px dashed #B8B4A8;
+    border-radius: 3px;
+    color: var(--rc-ink);
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    transition: background-color 120ms ease, border-color 120ms ease;
   }
-  #segBar {
-    position: absolute; left: 16px; top: 44px; width: 1200px; height: 24px;
-    display: flex; gap: 1px; border-radius: 4px; overflow: hidden;
+  .slip:hover {
+    border-color: var(--rc-ink);
   }
-  .sg { height: 24px; background: var(--offbar); }
-  .sg.is-hit { background: var(--info); }
-  #segLbls {
-    position: absolute; left: 16px; top: 74px; height: 24px; line-height: 24px;
-    font-size: 18px; color: var(--ink2); white-space: nowrap;
+  .slip.is-on {
+    border: 2px solid var(--rc-ink);
+    border-top: 3px solid var(--rc-ink);
+    padding: 7px 9px 7px;
   }
-  .sl.is-hit { color: var(--info); font-weight: 600; }
+  .sl-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    line-height: 1.25;
+  }
+  .sl-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--rc-ink);
+    white-space: nowrap;
+  }
+  .sl-vis {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--rc-ink2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .sl-rule {
+    border: 0;
+    border-top: 1px dotted var(--rc-rule);
+    margin: 0;
+  }
+  .sl-mid {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    line-height: 1.25;
+  }
+  .sl-lbl {
+    font-size: 18px;
+    color: var(--rc-ink2);
+    white-space: nowrap;
+  }
+  .sl-fee {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--rc-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .sl-delta {
+    display: block;
+    width: 100%;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .sl-delta.is-neg {
+    background: var(--rc-green-soft);
+    color: var(--rc-green);
+  }
+  .sl-delta.is-pos {
+    background: var(--rc-red-soft);
+    color: var(--rc-red);
+  }
+  .sl-delta.is-zero {
+    background: var(--rc-paper-alt);
+    color: var(--rc-ink2);
+  }
 
-  .acard {
-    position: absolute; top: 172px; width: 400px; height: 320px; padding: 12px 16px;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
-    text-align: left; display: flex; flex-direction: column; align-items: stretch;
-    white-space: normal; font-weight: 400; line-height: 1.4;
+  /* Double-wide focus slip in cells 23-24 */
+  #focus-slip {
+    grid-column: 5 / 7;
+    width: 392px;
+    height: 112px;
+    padding: 10px 14px;
+    background: var(--rc-paper);
+    border: 2px solid var(--rc-ink);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
   }
-  .acard:hover { border-color: var(--info); }
-  .acard.is-act {
-    border-color: var(--info);
-    box-shadow: inset 0 0 0 2px var(--info);
+  .f-row1 {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    line-height: 1.25;
   }
-  #a1 { left: 24px; }
-  #a2 { left: 440px; }
-  #a3 { left: 856px; }
-  .a-head {
-    display: flex; justify-content: space-between; align-items: center;
-    height: 26px; font-size: 18px; color: var(--ink2);
+  #f-name {
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--rc-ink);
+    white-space: nowrap;
   }
-  .a-ok { display: none; font-size: 18px; font-weight: 600; color: var(--good); }
-  .acard.is-done .a-ok { display: inline; }
-  .a-name {
-    margin-top: 4px; font-size: 24px; font-weight: 700; line-height: 30px; color: var(--ink);
+  #f-delta {
+    font-size: 19px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
-  .a-do {
-    margin-top: 6px; min-height: 56px; font-size: 20px; line-height: 28px;
-    letter-spacing: -0.02em; color: var(--ink);
+  #f-formula {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--rc-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    line-height: 1.25;
   }
-  .a-ev {
-    margin-top: 6px; min-height: 52px; font-size: 18px; line-height: 26px;
-    letter-spacing: -0.02em; color: var(--ink2);
+  #f-compare {
+    font-size: 18px;
+    color: var(--rc-ink2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    line-height: 1.25;
   }
-  .a-aim {
-    margin-top: 6px; font-size: 18px; line-height: 24px; color: var(--ink);
-  }
-  .a-sep {
-    display: block; height: 1px; background: var(--line); margin: 8px 0 6px; width: 100%;
-  }
-  .own, .due {
-    display: block; font-size: 20px; font-weight: 600; line-height: 30px; height: 30px;
-    white-space: nowrap; overflow: hidden; color: var(--ink2);
-  }
-  .own.is-set, .due.is-set { color: var(--ink); }
-
-  #tray {
-    position: absolute; left: 24px; top: 500px; width: 1232px; height: 152px;
-  }
-  #trayHead {
-    position: absolute; left: 16px; top: 10px; height: 26px; line-height: 26px;
-    display: flex; align-items: baseline; gap: 14px; white-space: nowrap;
-  }
-  #trayAct { font-size: 18px; font-weight: 600; color: var(--ink); }
-  .tray-tip { font-size: 18px; color: var(--ink2); }
-
-  #ownRow {
-    position: absolute; left: 16px; top: 44px; height: 44px;
-    display: flex; align-items: center; gap: 10px;
-  }
-  #dueRow {
-    position: absolute; left: 16px; top: 98px; height: 44px;
-    display: flex; align-items: center; gap: 10px;
-  }
-  .row-lbl {
-    flex: 0 0 44px; font-size: 18px; color: var(--ink2); white-space: nowrap;
-  }
-  .tgrp { display: flex; align-items: center; gap: 6px; margin-right: 4px; }
-  .team-lbl { font-size: 18px; color: var(--ink2); white-space: nowrap; text-align: right; }
-  .tl-sre { flex: 0 0 60px; }
-  .tl-auth { flex: 0 0 56px; }
-  .tl-plat { flex: 0 0 72px; }
-  .tl-data { flex: 0 0 72px; }
-
-  .ochip {
-    width: 84px; height: 44px; flex: 0 0 84px; padding: 0;
-    font-size: 18px; font-weight: 600; text-align: center;
-  }
-  .dchip {
-    width: 108px; height: 44px; flex: 0 0 108px; padding: 0;
-    font-size: 18px; font-weight: 600; text-align: center;
-  }
-  .ochip.is-on, .dchip.is-on {
-    background: var(--info); border-color: var(--info); color: #0D1117;
-  }
-  .due-note { margin-left: 8px; font-size: 18px; color: var(--ink2); white-space: nowrap; }
-
-  #foot-notice { position: absolute; left: 24px; top: 672px; }
-  #reset { position: absolute; right: 24px; top: 664px; height: 40px; min-width: 184px; }
 </style>
 </head>
 <body>
-  <h1 id="title">다시 안 생기게: 조치 세 건의 담당과 기한을 지금 정합니다</h1>
-  <div id="done" class="num">확정 0 / 3건</div>
-
-  <section id="segs" class="panel">
-    <div id="segHead"></div>
-    <div id="segBar">
-      <div class="sg" data-s="0"></div>
-      <div class="sg" data-s="1"></div>
-      <div class="sg" data-s="2"></div>
-      <div class="sg" data-s="3"></div>
-      <div class="sg" data-s="4"></div>
+<div class="rc-page" id="slide-root">
+  <header class="rc-head">
+    <div class="rc-head-left">
+      <p class="rc-eyebrow">04 · 다음 — 2027년 회비 방식 모의 계산</p>
+      <h1 class="rc-title">방식을 바꾸면 스물두 장의 내년 영수증이 다시 찍힙니다</h1>
     </div>
-    <div id="segLbls" class="num">
-      <span class="sl" data-s="0"></span> ·
-      <span class="sl" data-s="1"></span> ·
-      <span class="sl" data-s="2"></span> ·
-      <span class="sl" data-s="3"></span> ·
-      <span class="sl" data-s="4"></span>
+    <div class="rc-head-right">
+      <button type="button" id="mask-btn" class="rc-btn rc-btn-ghost rc-btn-sm">이름 가리기: 꺼짐</button>
+      <button type="button" id="s4-reset" class="rc-btn rc-btn-ghost rc-btn-sm">처음으로</button>
     </div>
-  </section>
+  </header>
 
-  <button type="button" id="a1" class="acard" data-a="0">
-    <span class="a-head"><span>조치 1 · 탐지</span><span class="a-ok">확정</span></span>
-    <span class="a-name">경보 문구</span>
-    <span class="a-do">추정 원인 문구와 고정 링크를 빼고, 실패한 호출 대상을 싣는다</span>
-    <span class="a-ev num">02:10–02:40, 경보가 가리킨 DB 와 배포 확인에 30분</span>
-    <span class="a-aim num">겨누는 구간: 다른 곳 30분</span>
-    <span class="a-sep"></span>
-    <span class="own">담당 미정</span>
-    <span class="due num">기한 미정</span>
-  </button>
+  <main class="rc-stage">
+    <section class="rc-card s4-bar" id="plan-bar" aria-label="내년 회비 방식 선택">
+      <div class="s4-modes" role="tablist">
+        <button type="button" id="mode-equal" class="rc-btn rc-btn-ghost s4-mode-btn">안 A · 똑같이</button>
+        <button type="button" id="mode-hybrid" class="rc-btn rc-btn-ghost s4-mode-btn">안 B · 기본+참가비</button>
+        <button type="button" id="mode-usage" class="rc-btn rc-btn-ghost s4-mode-btn">안 C · 나온 만큼</button>
+      </div>
 
-  <button type="button" id="a2" class="acard" data-a="1">
-    <span class="a-head"><span>조치 2 · 대응</span><span class="a-ok">확정</span></span>
-    <span class="a-name">당직 안내서</span>
-    <span class="a-do">첫 단계를 '실패하는 서비스의 오류 로그 열기'로 바꾼다</span>
-    <span class="a-ev num">오류 로그가 처음 열린 시각 02:40. 2차 당직 호출 02:33</span>
-    <span class="a-aim num">겨누는 구간: 다른 곳 + 진단 39분</span>
-    <span class="a-sep"></span>
-    <span class="own">담당 미정</span>
-    <span class="due num">기한 미정</span>
-  </button>
+      <div class="s4-slider-box">
+        <div class="s4-slider-read" data-clip-check>
+          월 기본 <b id="read-base">20,000원</b> · 1회 <b id="read-visit">0원</b>
+        </div>
+        <div class="s4-slider-ctrl">
+          <button type="button" id="base-minus" class="s4-step" aria-label="기본 회비 2천원 줄이기">−</button>
+          <input type="range" id="base-range" min="0" max="20000" step="2000" value="20000" aria-label="월 기본 회비">
+          <button type="button" id="base-plus" class="s4-step" aria-label="기본 회비 2천원 늘리기">+</button>
+        </div>
+      </div>
 
-  <button type="button" id="a3" class="acard" data-a="2">
-    <span class="a-head"><span>조치 3 · 예방</span><span class="a-ok">확정</span></span>
-    <span class="a-name">용량 한도</span>
-    <span class="a-do">연결 한도 80%에 경보. 워커 수 변경에 연결 수 검토를 붙인다</span>
-    <span class="a-ev num">02:07 연결 2,000/2,000. 워커 8 → 64, 연결 200 → 1,600</span>
-    <span class="a-aim num">겨누는 구간: 장애 전체 47분</span>
-    <span class="a-sep"></span>
-    <span class="own">담당 미정</span>
-    <span class="due num">기한 미정</span>
-  </button>
+      <div class="s4-totals">
+        <div class="s4-tot-line">총 <span id="read-total">5,280,000원</span></div>
+        <div class="s4-cnt-line" id="read-counts">변동 없음 22명</div>
+      </div>
+    </section>
 
-  <section id="tray" class="panel">
-    <div id="trayHead">
-      <span id="trayAct">조치 1 · 경보 문구</span>
-      <span class="tray-tip">담당 한 사람, 기한 하루. 고른 것을 다시 누르면 비움.</span>
-    </div>
-    <div id="ownRow">
-      <span class="row-lbl">담당</span>
-      <span class="tgrp">
-        <span class="team-lbl tl-sre">SRE팀</span>
-        <button type="button" id="o0" class="ochip" data-o="0">탁은호</button>
-        <button type="button" id="o1" class="ochip" data-o="1">봉채린</button>
-        <button type="button" id="o2" class="ochip" data-o="2">어진서</button>
-      </span>
-      <span class="tgrp">
-        <span class="team-lbl tl-auth">인증팀</span>
-        <button type="button" id="o3" class="ochip" data-o="3">길하람</button>
-        <button type="button" id="o4" class="ochip" data-o="4">편수아</button>
-      </span>
-      <span class="tgrp">
-        <span class="team-lbl tl-plat">플랫폼팀</span>
-        <button type="button" id="o5" class="ochip" data-o="5">서도윤</button>
-        <button type="button" id="o6" class="ochip" data-o="6">맹지안</button>
-      </span>
-      <span class="tgrp">
-        <span class="team-lbl tl-data">데이터팀</span>
-        <button type="button" id="o7" class="ochip" data-o="7">국연우</button>
-      </span>
-    </div>
-    <div id="dueRow">
-      <span class="row-lbl">기한</span>
-      <button type="button" id="d0" class="dchip num" data-d="0">3/19(금)</button>
-      <button type="button" id="d1" class="dchip num" data-d="1">3/24(수)</button>
-      <button type="button" id="d2" class="dchip num" data-d="2">3/31(수)</button>
-      <button type="button" id="d3" class="dchip num" data-d="3">4/7(수)</button>
-      <button type="button" id="d4" class="dchip num" data-d="4">4/14(수)</button>
-      <button type="button" id="d5" class="dchip num" data-d="5">4/30(금)</button>
-      <span class="due-note num">회고일 3/17(수) 기준</span>
-    </div>
-  </section>
+    <section class="s4-grid rc-grid-reprint" id="slips-grid" aria-label="회원별 내년 영수증 22장"></section>
+  </main>
 
-  <div id="foot-notice" class="notice">이 덱의 회사와 인물, 숫자는 지어낸 예시입니다.</div>
-  <button type="button" id="reset">담당·기한 지우기</button>
+  <footer class="rc-foot">
+    <span class="rc-foot-guide">내년 목표 총액 5,280,000원(올해와 동일) 기준 · 이름 영수증을 누르면 아래 오른쪽에 계산식이 나옵니다.</span>
+  </footer>
+</div>
 
 <script>/* ppt-html design kit - behaviour. Everything is drawn with HTML and SVG, so it stays sharp when PowerPoint enlarges the page.
    Load it at the END of <body> (after the markup), then call PH.* from your own script below it.
@@ -1715,606 +1960,612 @@ button.is-armed {
 }(window, document));
 </script>
 <script>
-/* 덱 073 공통 자료 및 순수 함수 */
-var DATA = {
-  N: 60,
-  ROOM: 60,
-  LINES: 5,
-  DP: [9, 14, 31, 48],
-  MARK: { ack: 10, found: 40, fix: 49 },
-  LIMIT0: 2000,
-  LIMIT1: 4000,
-  DBMAX: 500,
-  ok: [
-    99.6, 99.5, 99.7, 99.6, 99.4, 99.6, 99.5, 81.2, 44, 12.4,
-    5.1, 3.2, 3.4, 2.4, 2.9, 3.1, 2.7, 2.6, 3.3, 3.4,
-    2.4, 2.9, 3.1, 2.7, 2.6, 3.3, 3.4, 2.4, 2.9, 3.1,
-    2.7, 2.6, 3.3, 3.4, 2.4, 2.9, 3.1, 2.7, 2.6, 3.3,
-    3.4, 2.4, 2.9, 3.1, 2.7, 2.6, 3.3, 3.4, 2.4, 3,
-    38.5, 71.3, 88.6, 96.4, 99.2, 99.5, 99.6, 99.4, 99.6, 99.5,
-    99.7
-  ],
-  lag: [
-    0.4, 1.2, 2.3, 3.4, 4.6, 5.5, 6.3, 6.9, 7.4, 7.7,
-    7.9, 8.1, 8.2, 8.4, 8.4, 8.6, 8.5, 8.7, 8.8, 8.9,
-    9, 9.1, 9, 9.2, 9.1, 9.3, 2.1, 0.6, 0.4, 0.3,
-    0.4, 0.3, 0.5, 0.4, 0.3, 0.4, 0.3, 0.5, 0.4, 0.3,
-    0.4, 0.3, 0.5, 0.4, 0.3, 0.4, 0.3, 0.5, 0.4, 0.3,
-    0.4, 0.3, 0.5, 0.4, 0.3, 0.4, 0.3, 0.5, 0.4, 0.3,
-    0.4
-  ],
-  dbc: [],
-  ssc: [],
-  att: [],
-  Q: [
-    {
-      m: 9,
-      name: "경보",
-      q: "02:09, 경보가 울렸습니다. 무엇부터 엽니까",
-      opts: [
-        "로그인 서비스 로그",
-        "경보에 걸린 DB 대시보드",
-        "최근 배포 목록",
-        "당직 안내서 목차"
-      ],
-      act: 1,
-      did: "경보에 걸린 '계정 DB 복제 현황' 대시보드 열림"
-    },
-    {
-      m: 14,
-      name: "첫 판단",
-      q: "02:14, 당신이 당직이라면 무엇을 눌렀겠습니까",
-      opts: [
-        "DB 장애 조치 시작",
-        "직전 배포 되돌리기",
-        "로그인 서비스 재시작",
-        "로그인 서비스 로그 열기"
-      ],
-      act: 0,
-      did: "경보에 걸린 안내서 'DB 장애 조치 절차' 착수"
-    },
-    {
-      m: 31,
-      name: "방향 전환",
-      q: "02:31, 장애 조치는 끝났고 로그인은 그대로입니다. 다음은 무엇입니까",
-      opts: [
-        "로그인 서비스 로그 열기",
-        "로그인 서비스 재시작",
-        "직전 배포 되돌리기",
-        "DB 를 원래 구성으로"
-      ],
-      act: 2,
-      did: "login-api 직전 배포(v2.31.4) 되돌리기 시작"
-    },
-    {
-      m: 48,
-      name: "복구 조치",
-      q: "02:48, 연결 한도 2,000이 꽉 찼습니다. 무엇으로 풉니까",
-      opts: [
-        "주간 요약 배치 중단",
-        "연결 한도 올리기",
-        "세션 저장소 재시작",
-        "로그인 서비스 재시작"
-      ],
-      act: 1,
-      did: "session-store 연결 한도 2,000 → 4,000 적용"
-    }
-  ],
-  LOG: [
-    [10, 9,  "02:09:48", "WARN",  "account-db-r1", "복제 지연 {lag}초 (경고 기준 5초)"],
-    [11, 10, "02:10:52", "WARN",  "account-db-r2", "복제 지연 {lag}초"],
-    [13, 12, "02:12:50", "WARN",  "account-db-r1", "복제 지연 {lag}초"],
-    [14, 13, "02:13:51", "WARN",  "account-db-r2", "복제 지연 {lag}초"],
-    [17, 16, "02:16:40", "INFO",  "account-db",    "장애 조치 사전 점검 통과"],
-    [19, 19, "02:19:05", "INFO",  "account-db",    "장애 조치 시작: r1 승격"],
-    [26, 26, "02:26:11", "INFO",  "account-db",    "장애 조치 완료 (7분 6초)"],
-    [27, 27, "02:27:30", "INFO",  "account-db-r2", "복제 지연 {lag}초"],
-    [29, 29, "02:29:02", "INFO",  "account-db",    "질의 지연 p95 12ms (정상 범위)"],
-    [32, 32, "02:32:10", "INFO",  "deploy",        "login-api v2.31.4 → v2.31.3 되돌리기 시작"],
-    [35, 35, "02:35:22", "INFO",  "deploy",        "되돌리기 6/12 완료"],
-    [39, 38, "02:38:54", "INFO",  "deploy",        "되돌리기 12/12 완료"],
-    [40, 7,  "02:07:13", "ERROR", "login-api",     "세션 생성 실패: session-store 연결 거부"],
-    [40, 7,  "02:07:13", "ERROR", "session-store", "max_conn 도달 ({ssc}/{lim})"],
-    [40, 39, "02:39:58", "ERROR", "login-api",     "같은 오류 반복 (02:07부터)"],
-    [43, 43, "02:43:20", "INFO",  "session-store", "연결 2000 중 1600: digest-batch"],
-    [46, 46, "02:46:05", "INFO",  "digest-batch",  "설정 변경 3/11(목): 워커 8 → 64"],
-    [49, 49, "02:49:08", "INFO",  "session-store", "max_conn 2000 → 4000 적용"],
-    [50, 50, "02:50:02", "INFO",  "login-api",     "세션 생성 재개"],
-    [54, 54, "02:54:00", "INFO",  "login-api",     "로그인 성공률 {ok}%"],
-    [58, 58, "02:58:31", "INFO",  "digest-batch",  "주간 요약 완료, 연결 반납"]
-  ],
-  CHAT: [
-    [9,  "경보 봇",  "[P1] 로그인 성공률 {ok}% (기준: 90% 미만 2분 지속)"],
-    [9,  "경보 봇",  "추정 원인: account-db 복제 지연"],
-    [9,  "경보 봇",  "대시보드: 계정 DB 복제 현황 · 안내서: DB 장애 조치 절차"],
-    [10, "1차 당직", "확인. 경보에 걸린 DB 대시보드 여는 중."],
-    [12, "고객지원", "로그인 불가 문의 9건. 재생 중인 사용자는 문의 없음."],
-    [13, "1차 당직", "복제 지연 {lag}초 확인. 경고 기준 5초 초과."],
-    [15, "1차 당직", "안내서대로 DB 장애 조치 진행. 사전 점검부터."],
-    [19, "1차 당직", "r1 승격 시작. 완료까지 7분 안팎 예상."],
-    [22, "고객지원", "문의 누적 41건. 공지 초안 준비."],
-    [26, "1차 당직", "장애 조치 완료. 복제 지연 내려감. 로그인은 그대로."],
-    [29, "1차 당직", "DB 지표 전부 정상 범위. DB 원인 가설 보류."],
-    [32, "1차 당직", "금요일 18:20 배포(v2.31.4) 되돌리기 시작."],
-    [33, "1차 당직", "2차 당직 호출."],
-    [37, "2차 당직", "합류. 지금까지 본 화면 공유 요청."],
-    [39, "배포 봇",  "login-api v2.31.3 되돌리기 12/12 완료."],
-    [40, "2차 당직", "login-api 오류 로그: 02:07부터 session-store 연결 거부."],
-    [41, "1차 당직", "session-store 대시보드 열림. 연결 {ssc}/{lim}."],
-    [43, "2차 당직", "연결 1,600개가 digest-batch. 워커 64개 × 25."],
-    [46, "2차 당직", "digest-batch 설정 3/11(목) 변경: 워커 8 → 64."],
-    [49, "1차 당직", "연결 한도 2,000 → 4,000 적용. 무중단 설정."],
-    [51, "고객지원", "로그인 성공 사례 확인. 문의 유입 감소."],
-    [54, "1차 당직", "로그인 성공률 {ok}%. 복구 선언."],
-    [58, "2차 당직", "digest-batch 완료. 연결 반납 확인."]
-  ],
-  OWNERS: [
-    ["탁은호", "SRE팀"],
-    ["봉채린", "SRE팀"],
-    ["어진서", "SRE팀"],
-    ["길하람", "인증팀"],
-    ["편수아", "인증팀"],
-    ["서도윤", "플랫폼팀"],
-    ["맹지안", "플랫폼팀"],
-    ["국연우", "데이터팀"]
-  ],
-  DUE: [
-    ["3/19(금)", 2],
-    ["3/24(수)", 7],
-    ["3/31(수)", 14],
-    ["4/7(수)", 21],
-    ["4/14(수)", 28],
-    ["4/30(금)", 44]
-  ]
-};
-
 (function () {
-  var m, fo = [96, 41, 12, 8, 9, 14, 62];
-  var head = [400, 629, 857, 1086, 1314, 1543, 1771];
-  var tail = [2180, 2390, 2420, 2410, 2400, 2400, 2390, 2390, 2380, 820, 800, 790];
-  for (m = 0; m <= DATA.N; m++) {
-    DATA.dbc.push(m >= 19 && m <= 25 ? fo[m - 19] : (136 + (m * 5) % 9));
-    if (m < 7) {
-      DATA.ssc.push(head[m]);
-    } else if (m <= 48) {
-      DATA.ssc.push(2000);
-    } else {
-      DATA.ssc.push(tail[m - 49]);
-    }
-    DATA.att.push(DATA.ok[m] >= 90 ? (236 + (m * 7) % 23) : (298 + (m * 11) % 37));
-  }
-}());
+  var NS = "d098.";
+  var mem = {};
 
-var IR = {
-  hhmm: function (m) {
-    var h = 2 + Math.floor(m / 60);
-    var mm = m % 60;
-    return (h < 10 ? "0" : "") + h + ":" + (mm < 10 ? "0" : "") + mm;
-  },
-  comma: function (n) {
-    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  },
-  limit: function (m) {
-    return m < DATA.MARK.fix ? DATA.LIMIT0 : DATA.LIMIT1;
-  },
-  marks: function () {
-    var start = 0, rec = DATA.N, i;
-    for (i = 0; i <= DATA.N; i++) {
-      if (DATA.ok[i] < 90) { start = i; break; }
+  function shGet(k, d) {
+    try {
+      var v = localStorage.getItem(NS + k);
+      if (v !== null) { return JSON.parse(v); }
+    } catch (e) { }
+    return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : d;
+  }
+
+  function shSet(k, v) {
+    mem[k] = v;
+    try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch (e) { }
+  }
+
+  function shDel(k) {
+    delete mem[k];
+    try { localStorage.removeItem(NS + k); } catch (e) { }
+  }
+
+  var DATA = {
+    club: "새벽깃 배드민턴 모임",
+    year: 2026,
+    nextYear: 2027,
+    meetingDate: "2026. 12. 05.",
+    venue: "솔밭국밥 별실",
+    totalMembers: 22,
+    presentCount: 17,
+    absentCount: 5,
+    quorum: 12,
+    sessions: 48,
+    annualDue: 240000,
+    monthlyDue: 20000,
+    targetBudget: 5280000,
+    units: { court: 4000, shuttle: 3000, dinner: 20000, match: 30000 },
+    categories: [
+      {
+        id: "court",
+        name: "대관료",
+        total: 1920000,
+        share: "39.5%",
+        operating: true,
+        unitLabel: "출석 1회 × 4,000원",
+        ruleLine: "개인 영수증 기준: 연 출석 480회 → 1회당 4,000원",
+        noteTitle: "대관료 · 1,920,000원 (39.5%)",
+        noteBody: "매주 토요일 체육관 2면을 48회 빌렸습니다. 연 출석 480회로 나누면 1회당 4,000원입니다.",
+        items: [
+          { label: "1분기 주말 대관 (12회 × 40,000원)", amount: 480000 },
+          { label: "2분기 주말 대관 (12회 × 40,000원)", amount: 480000 },
+          { label: "3분기 주말 대관 (12회 × 40,000원)", amount: 480000 },
+          { label: "4분기 주말 대관 (12회 × 40,000원)", amount: 480000 }
+        ]
+      },
+      {
+        id: "shuttle",
+        name: "셔틀콕",
+        total: 1440000,
+        share: "29.6%",
+        operating: true,
+        unitLabel: "출석 1회 × 3,000원",
+        ruleLine: "개인 영수증 기준: 연 출석 480회 → 1회당 3,000원",
+        noteTitle: "셔틀콕 · 1,440,000원 (29.6%)",
+        noteBody: "상·하반기 각 30타씩 총 60타를 썼습니다. 연 출석 480회로 나누면 1회당 3,000원입니다.",
+        items: [
+          { label: "상반기 공동 구매 (30타 × 24,000원)", amount: 720000 },
+          { label: "하반기 공동 구매 (30타 × 24,000원)", amount: 720000 }
+        ]
+      },
+      {
+        id: "dinner",
+        name: "회식",
+        total: 960000,
+        share: "19.8%",
+        operating: false,
+        unitLabel: "참석 1회 × 20,000원",
+        ruleLine: "개인 영수증 기준: 총 참석 48명 → 1회당 20,000원",
+        noteTitle: "회식 · 960,000원 (19.8%)",
+        noteBody: "분기 회식 4회에 연인원 48명이 참석했습니다. 참석한 회원의 영수증에만 1회 20,000원씩 찍힙니다.",
+        items: [
+          { label: "3월 봄맞이 회식 (13명 × 20,000원)", amount: 260000 },
+          { label: "5월 가정의 달 회식 (11명 × 20,000원)", amount: 220000 },
+          { label: "8월 여름 보양 회식 (12명 × 20,000원)", amount: 240000 },
+          { label: "10월 가을 친목 회식 (12명 × 20,000원)", amount: 240000 }
+        ]
+      },
+      {
+        id: "match",
+        name: "대회 지원",
+        total: 540000,
+        share: "11.1%",
+        operating: false,
+        unitLabel: "출전 1회 × 30,000원",
+        ruleLine: "개인 영수증 기준: 총 출전 18회 → 1회당 30,000원",
+        noteTitle: "대회 지원 · 540,000원 (11.1%)",
+        noteBody: "봄·가을 대회에 총 18회 참가비를 지원했습니다. 출전한 회원의 영수증에만 1회 30,000원씩 찍힙니다.",
+        items: [
+          { label: "5월 구청장기 대회 (8명 × 30,000원)", amount: 240000 },
+          { label: "10월 생활체육 가을 대회 (10명 × 30,000원)", amount: 300000 }
+        ]
+      }
+    ],
+    members: [
+      { id: "m01", no: "01", name: "강민수", present: true,  visits: 36, dinners: 4, matches: 2 },
+      { id: "m02", no: "02", name: "고은지", present: true,  visits: 16, dinners: 2, matches: 0 },
+      { id: "m03", no: "03", name: "권태호", present: true,  visits: 28, dinners: 3, matches: 1 },
+      { id: "m04", no: "04", name: "김보람", present: false, visits: 10, dinners: 1, matches: 0 },
+      { id: "m05", no: "05", name: "김태규", present: true,  visits: 38, dinners: 4, matches: 2 },
+      { id: "m06", no: "06", name: "나윤서", present: true,  visits: 22, dinners: 2, matches: 1 },
+      { id: "m07", no: "07", name: "도현석", present: false, visits: 8,  dinners: 1, matches: 0 },
+      { id: "m08", no: "08", name: "문지영", present: true,  visits: 25, dinners: 2, matches: 1 },
+      { id: "m09", no: "09", name: "박성민", present: true,  visits: 40, dinners: 4, matches: 2 },
+      { id: "m10", no: "10", name: "박지혜", present: true,  visits: 15, dinners: 1, matches: 0 },
+      { id: "m11", no: "11", name: "배준영", present: true,  visits: 32, dinners: 3, matches: 2 },
+      { id: "m12", no: "12", name: "서미경", present: true,  visits: 18, dinners: 2, matches: 0 },
+      { id: "m13", no: "13", name: "송우진", present: true,  visits: 3,  dinners: 0, matches: 0 },
+      { id: "m14", no: "14", name: "신재호", present: true,  visits: 24, dinners: 2, matches: 1 },
+      { id: "m15", no: "15", name: "안소라", present: false, visits: 12, dinners: 1, matches: 0 },
+      { id: "m16", no: "16", name: "오재성", present: true,  visits: 34, dinners: 3, matches: 2 },
+      { id: "m17", no: "17", name: "유하린", present: true,  visits: 21, dinners: 2, matches: 1 },
+      { id: "m18", no: "18", name: "윤기석", present: false, visits: 9,  dinners: 1, matches: 0 },
+      { id: "m19", no: "19", name: "이도윤", present: true,  visits: 30, dinners: 3, matches: 1 },
+      { id: "m20", no: "20", name: "임다은", present: true,  visits: 20, dinners: 2, matches: 0 },
+      { id: "m21", no: "21", name: "정승우", present: true,  visits: 26, dinners: 3, matches: 2 },
+      { id: "m22", no: "22", name: "조예은", present: false, visits: 13, dinners: 2, matches: 0 }
+    ],
+    surplusOptions: [
+      {
+        id: "carry",
+        btnTitle: "내년 이월 · 420,000원 전액 2027년 예비비",
+        recordText: "남은 돈 420,000원 전액을 2027년 예비비로 이월합니다."
+      },
+      {
+        id: "shuttle",
+        btnTitle: "셔틀콕 구매 · 17타(408,000원) + 12,000원 이월",
+        recordText: "셔틀콕 17타(408,000원)를 추가 구매하고, 잔액 12,000원은 이월합니다."
+      },
+      {
+        id: "dinner",
+        btnTitle: "총회 식대 · 오늘 참석 17명 식비 420,000원 충당",
+        recordText: "오늘 연말 총회 식대에 420,000원 전액을 지원합니다."
+      }
+    ]
+  };
+
+  function fmt(n) {
+    var s = Math.round(Math.abs(n)).toString();
+    var out = "";
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 === 0) { out += ","; }
+      out += s.charAt(i);
     }
-    for (i = start + 1; i <= DATA.N; i++) {
-      if (DATA.ok[i] >= 99) { rec = i; break; }
+    return (n < 0 ? "-" : "") + out;
+  }
+
+  function won(n) {
+    return fmt(n) + "원";
+  }
+
+  function signedWon(n) {
+    if (n > 0) { return "+" + fmt(n) + "원"; }
+    if (n < 0) { return "-" + fmt(Math.abs(n)) + "원"; }
+    return "0원";
+  }
+
+  function byId(id) {
+    for (var i = 0; i < DATA.members.length; i++) {
+      if (DATA.members[i].id === id) { return DATA.members[i]; }
+    }
+    return DATA.members[8];
+  }
+
+  function displayName(m, masked, withHonorific) {
+    if (masked) { return "회원 " + m.no; }
+    return withHonorific ? (m.name + " 님") : m.name;
+  }
+
+  function memberCalc(m) {
+    var court = m.visits * DATA.units.court;
+    var shuttle = m.visits * DATA.units.shuttle;
+    var dinner = m.dinners * DATA.units.dinner;
+    var match = m.matches * DATA.units.match;
+    var used = court + shuttle + dinner + match;
+    var paid = DATA.annualDue;
+    var diff = used - paid;
+    return {
+      court: court,
+      shuttle: shuttle,
+      dinner: dinner,
+      match: match,
+      used: used,
+      paid: paid,
+      diff: diff
+    };
+  }
+
+  function clampBase(b) {
+    var n = Number(b);
+    if (isNaN(n)) { return 20000; }
+    n = Math.round(n / 2000) * 2000;
+    if (n < 0) { n = 0; }
+    if (n > 20000) { n = 20000; }
+    return n;
+  }
+
+  function planCalc(baseMonth) {
+    var b = clampBase(baseMonth);
+    var annualBase = b * 12;
+    var perVisit = Math.round(((20000 - b) * 11) / 20);
+    var mode = b === 20000 ? "equal" : (b === 0 ? "usage" : "hybrid");
+    var rows = [];
+    var byIdMap = {};
+    var total = 0;
+    var lessCount = 0;
+    var moreCount = 0;
+    var sameCount = 0;
+    for (var i = 0; i < DATA.members.length; i++) {
+      var m = DATA.members[i];
+      var visitFee = perVisit * m.visits;
+      var nextFee = annualBase + visitFee;
+      var delta = nextFee - DATA.annualDue;
+      total += nextFee;
+      if (delta < 0) { lessCount++; }
+      else if (delta > 0) { moreCount++; }
+      else { sameCount++; }
+      var row = {
+        id: m.id,
+        member: m,
+        annualBase: annualBase,
+        visitFee: visitFee,
+        nextFee: nextFee,
+        delta: delta
+      };
+      rows.push(row);
+      byIdMap[m.id] = row;
     }
     return {
-      start: start,
-      alert: start + 2,
-      ack: DATA.MARK.ack,
-      found: DATA.MARK.found,
-      fix: DATA.MARK.fix,
-      rec: rec
+      baseMonth: b,
+      annualBase: annualBase,
+      perVisit: perVisit,
+      mode: mode,
+      rows: rows,
+      byId: byIdMap,
+      total: total,
+      lessCount: lessCount,
+      moreCount: moreCount,
+      sameCount: sameCount
     };
-  },
-  tries: function () {
-    var mk = IR.marks(), sum = 0, m;
-    for (m = mk.start; m < mk.rec; m++) { sum += DATA.att[m]; }
-    return sum;
-  },
-  fails: function () {
-    var mk = IR.marks(), sum = 0, m;
-    for (m = mk.start; m < mk.rec; m++) {
-      sum += Math.round(DATA.att[m] * (100 - DATA.ok[m]) / 100);
+  }
+
+  function barcodeSvg(width, height, seed) {
+    var pattern = [3, 1, 2, 1, 4, 1, 1, 2, 3, 2, 1, 1, 2, 3, 1, 2, 1, 4, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 2, 1, 1, 4, 1, 2, 3, 1, 2, 1, 2, 1];
+    var shift = (seed || 0) % pattern.length;
+    var x = 0;
+    var rects = "";
+    var idx = 0;
+    while (x < width) {
+      var w = pattern[(idx + shift) % pattern.length];
+      if (idx % 2 === 0) {
+        if (x + w > width) { w = width - x; }
+        rects += '<rect x="' + x + '" y="0" width="' + w + '" height="' + height + '" fill="#181A19"/>';
+      }
+      x += w + 1;
+      idx++;
     }
-    return sum;
-  },
-  seg: function () {
-    var mk = IR.marks();
-    return [
-      mk.alert - mk.start,
-      mk.ack - mk.alert,
-      mk.found - mk.ack,
-      mk.fix - mk.found,
-      mk.rec - mk.fix
-    ];
-  },
-  fill: function (s, m) {
-    return String(s)
-      .replace(/\{ok\}/g, DATA.ok[m].toFixed(1))
-      .replace(/\{lag\}/g, DATA.lag[m].toFixed(1))
-      .replace(/\{ssc\}/g, IR.comma(DATA.ssc[m]))
-      .replace(/\{lim\}/g, IR.comma(IR.limit(m)));
-  },
-  level: function (kind, m) {
-    var v, r;
-    if (kind === "ok") {
-      v = DATA.ok[m];
-      return v >= 99 ? "good" : (v < 90 ? "bad" : "warn");
+    return '<svg width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true">' + rects + "</svg>";
+  }
+
+  function checkData() {
+    var visits = 0, dinners = 0, matches = 0, usedSum = 0, present = 0;
+    for (var i = 0; i < DATA.members.length; i++) {
+      var m = DATA.members[i];
+      visits += m.visits;
+      dinners += m.dinners;
+      matches += m.matches;
+      if (m.present) { present++; }
+      usedSum += memberCalc(m).used;
     }
-    if (kind === "lag") {
-      return DATA.lag[m] > 5 ? "warn" : "good";
+    var rev = DATA.members.length * DATA.annualDue;
+    var bal = rev - usedSum;
+    var allMatch = true;
+    for (var b = 0; b <= 20000; b += 2000) {
+      if (planCalc(b).total !== 5280000) { allMatch = false; }
     }
-    if (kind === "dbc") {
-      return "good";
+    var catSum = 0;
+    for (var c = 0; c < DATA.categories.length; c++) {
+      var itemSum = 0;
+      for (var j = 0; j < DATA.categories[c].items.length; j++) {
+        itemSum += DATA.categories[c].items[j].amount;
+      }
+      if (itemSum !== DATA.categories[c].total) { allMatch = false; }
+      catSum += itemSum;
     }
-    if (kind === "ssc") {
-      r = DATA.ssc[m] / IR.limit(m);
-      return r >= 1 ? "bad" : (r >= 0.8 ? "warn" : "good");
+    if (catSum !== usedSum || present !== DATA.presentCount) { allMatch = false; }
+    return (allMatch ? "ok:" : "bad:") + [
+      DATA.members.length, visits, dinners, matches, rev, usedSum, bal,
+      allMatch ? "all11=5280000" : "mismatch"
+    ].join(",");
+  }
+
+  function checkLayout(allowSel) {
+    var doc = document.documentElement;
+    if (doc.scrollWidth > 1280 || doc.scrollHeight > 720) {
+      return "overflow:" + doc.scrollWidth + "x" + doc.scrollHeight;
     }
-    return "good";
-  },
-  tiles: function (t) {
-    var a = "ok:" + DATA.ok[t].toFixed(1) + ":" + IR.level("ok", t);
-    if (t < DATA.MARK.ack) {
-      return [a, "off", "off"];
-    }
-    var b = "lag:" + DATA.lag[t].toFixed(1) + ":" + IR.level("lag", t);
-    var c;
-    if (t < DATA.MARK.found) {
-      c = "dbc:" + DATA.dbc[t] + ":" + IR.level("dbc", t);
-    } else {
-      c = "ssc:" + DATA.ssc[t] + "/" + IR.limit(t) + ":" + IR.level("ssc", t);
-    }
-    return [a, b, c];
-  },
-  vis: function (list, t) {
-    var out = [], i;
-    for (i = 0; i < list.length; i++) {
-      if (list[i][0] <= t) { out.push(i); }
-    }
-    if (out.length > DATA.LINES) {
-      out = out.slice(out.length - DATA.LINES);
-    }
-    return out;
-  },
-  news: function (list, t) {
-    var v = IR.vis(list, t), n = 0, i;
-    for (i = 0; i < v.length; i++) {
-      if (list[v[i]][0] === t) { n++; }
-    }
-    return n;
-  },
-  logSrc: function (t) {
-    if (t < 10) { return "none"; }
-    if (t < 32) { return "account-db"; }
-    if (t < 40) { return "deploy"; }
-    return "login-api";
-  },
-  mode: function (t) {
-    var mk = IR.marks(), g, last = 0;
-    if (t < DATA.DP[0]) { return "pre"; }
-    for (g = 0; g < DATA.DP.length; g++) {
-      if (t === DATA.DP[g]) { return "ask" + g; }
-    }
-    if (t >= mk.rec) { return "end"; }
-    for (g = 0; g < DATA.DP.length; g++) {
-      if (DATA.DP[g] < t) { last = g; }
-    }
-    return "seen" + last;
-  },
-  frontier: function (gate) {
-    return gate < DATA.DP.length ? DATA.DP[gate] : DATA.N;
-  },
-  status: function (t) {
-    var mk = IR.marks();
-    if (t < mk.start) { return "정상"; }
-    if (t === mk.start) { return "장애 시작"; }
-    if (t < mk.rec) { return "장애 중 · " + (t - mk.start) + "분 경과"; }
-    return "복구 · 장애 " + (mk.rec - mk.start) + "분";
-  },
-  check: function () {
-    var mk = IR.marks();
-    var low = Math.min.apply(null, DATA.ok);
-    var acts = [];
-    var i;
-    for (i = 0; i < DATA.Q.length; i++) { acts.push(DATA.Q[i].act); }
-    return [
-      "len=" + [DATA.ok.length, DATA.lag.length, DATA.dbc.length, DATA.ssc.length, DATA.att.length].join(","),
-      "marks=" + [mk.start, mk.alert, mk.ack, mk.found, mk.fix, mk.rec].join(","),
-      "out=" + (mk.rec - mk.start),
-      "tries=" + IR.tries(),
-      "fails=" + IR.fails(),
-      "low=" + low.toFixed(1),
-      "seg=" + IR.seg().join("+"),
-      "log=" + DATA.LOG.length,
-      "chat=" + DATA.CHAT.length,
-      "q=" + DATA.Q.length,
-      "act=" + acts.join(",")
-    ].join(";");
-  },
-  tap: function (sel) {
-    var el = document.querySelector(sel);
-    if (el) { el.click(); }
-    return "";
-  },
-  small: function () {
-    var all = document.body.getElementsByTagName("*");
-    var cnt = 0, i, el, cs, node, hasTxt, rect;
-    for (i = 0; i < all.length; i++) {
-      el = all[i];
-      if (el.tagName === "SCRIPT" || el.tagName === "STYLE" || el.namespaceURI === "http://www.w3.org/2000/svg") {
+    var root = document.getElementById("slide-root");
+    if (!root) { return "no-root"; }
+    var els = root.querySelectorAll("*");
+    var small = [];
+    var clipped = [];
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.tagName === "SVG" || el.tagName === "RECT" || el.tagName === "PATH" || el.tagName === "INPUT" || el.tagName === "HR") {
         continue;
       }
-      if (el.closest && el.closest(".ph-dock, .ph-editbar, .ph-picker, .ph-hint, .ph-pen, .ph-shade, .ph-progress")) {
+      var cs = window.getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden" || el.offsetParent === null) {
         continue;
       }
-      hasTxt = false;
-      for (node = el.firstChild; node; node = node.nextSibling) {
-        if (node.nodeType === 3 && /\S/.test(node.nodeValue)) {
-          hasTxt = true;
+      var hasDirectText = false;
+      for (var k = 0; k < el.childNodes.length; k++) {
+        var nd = el.childNodes[k];
+        if (nd.nodeType === 3 && nd.nodeValue.trim().length > 0) {
+          hasDirectText = true;
           break;
         }
       }
-      if (!hasTxt) { continue; }
-      cs = window.getComputedStyle(el);
-      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) {
-        continue;
+      if (hasDirectText) {
+        var fs = parseFloat(cs.fontSize);
+        if (fs < 17.9 && !(allowSel && el.closest && el.closest(allowSel))) {
+          small.push((el.id || el.className || el.tagName) + ":" + fs);
+        }
       }
-      rect = el.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) { continue; }
-      if (parseFloat(cs.fontSize) < 17.99) { cnt++; }
+      if (el.hasAttribute("data-clip-check")) {
+        if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) {
+          clipped.push((el.id || el.getAttribute("data-id") || el.className) + ":" + el.scrollWidth + "/" + el.clientWidth + "," + el.scrollHeight + "/" + el.clientHeight);
+        }
+      }
     }
-    return cnt;
+    if (small.length > 0) { return "small:" + small.slice(0, 5).join("|"); }
+    if (clipped.length > 0) { return "clip:" + clipped.slice(0, 5).join("|"); }
+    return "ok";
   }
-};
+
+  window.R98 = {
+    DATA: DATA,
+    fmt: fmt,
+    won: won,
+    signedWon: signedWon,
+    byId: byId,
+    displayName: displayName,
+    memberCalc: memberCalc,
+    clampBase: clampBase,
+    planCalc: planCalc,
+    barcodeSvg: barcodeSvg,
+    shGet: shGet,
+    shSet: shSet,
+    shDel: shDel,
+    checkData: checkData,
+    checkLayout: checkLayout
+  };
+})();
 
 </script>
 <script>
 PH.deck({ progress: false });
+
+var keptPlan = PH.kept("plan", null);
+var initPlan = keptPlan || { baseMonth: 20000, hybridBase: 10000 };
+var initBase = R98.clampBase(initPlan && typeof initPlan.baseMonth === "number" ? initPlan.baseMonth : 20000);
+var initHybrid = R98.clampBase(initPlan && typeof initPlan.hybridBase === "number" ? initPlan.hybridBase : 10000);
+if (initHybrid === 0 || initHybrid === 20000) { initHybrid = 10000; }
+
 var S = {
-  act: 0,
-  own: [-1, -1, -1],
-  due: [-1, -1, -1],
-  armed: ""
+  baseMonth: initBase,
+  hybridBase: initHybrid,
+  selId: PH.kept("selId", R98.shGet("selId", "m09")),
+  masked: !!PH.kept("masked", R98.shGet("masked", false))
 };
 
-var SEG = IR.seg();
-var SEG_NAMES = ["탐지", "확인", "다른 곳", "진단", "회복"];
-var HITS = [[2], [2, 3], [0, 1, 2, 3, 4]];
-var TITLES = ["조치 1 · 경보 문구", "조치 2 · 당직 안내서", "조치 3 · 용량 한도"];
-
-var EL = {
-  done: document.getElementById("done"),
-  segHead: document.getElementById("segHead"),
-  sgs: PH.$$("#segs .sg"),
-  sls: PH.$$("#segs .sl"),
-  cards: [
-    document.getElementById("a1"),
-    document.getElementById("a2"),
-    document.getElementById("a3")
-  ],
-  trayAct: document.getElementById("trayAct"),
-  ochips: [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return document.getElementById("o" + i); }),
-  dchips: [0, 1, 2, 3, 4, 5].map(function (j) { return document.getElementById("d" + j); }),
-  reset: document.getElementById("reset")
-};
-
-function validArr(arr, lo, hi) {
-  var i, n;
-  if (!Array.isArray(arr) || arr.length !== 3) { return false; }
-  for (i = 0; i < 3; i++) {
-    n = arr[i];
-    if (typeof n !== "number" || Math.floor(n) !== n || n < lo || n > hi) { return false; }
+function validSel(id) {
+  for (var i = 0; i < R98.DATA.members.length; i++) {
+    if (R98.DATA.members[i].id === id) { return id; }
   }
-  return true;
+  return "m09";
 }
+S.selId = validSel(S.selId);
 
-function countDone() {
-  var c = 0, i;
-  for (i = 0; i < 3; i++) {
-    if (S.own[i] >= 0 && S.due[i] >= 0) { c++; }
+/* Build the 22 slip buttons + focus slip ONCE so clicking/sliding never rebuilds DOM */
+var slipNodes = {};
+(function buildGridOnce() {
+  var grid = document.getElementById("slips-grid");
+  var html = "";
+  for (var i = 0; i < R98.DATA.members.length; i++) {
+    var m = R98.DATA.members[i];
+    html += '<button type="button" class="slip" data-id="' + m.id + '" data-clip-check>' +
+      '<div class="sl-top"><span class="sl-name"></span><span class="sl-vis">' + m.visits + '회</span></div>' +
+      '<hr class="sl-rule">' +
+      '<div class="sl-mid"><span class="sl-lbl">내년</span><span class="sl-fee"></span></div>' +
+      '<span class="sl-delta"></span>' +
+      '</button>';
   }
-  return c;
-}
+  html += '<div id="focus-slip" aria-label="선택 회원 계산식">' +
+    '<div class="f-row1"><span id="f-name" data-clip-check></span><span id="f-delta" data-clip-check></span></div>' +
+    '<span id="f-formula" data-clip-check></span>' +
+    '<span id="f-compare" data-clip-check></span>' +
+    '</div>';
+  grid.innerHTML = html;
+  var btns = grid.querySelectorAll("button.slip[data-id]");
+  for (var j = 0; j < btns.length; j++) {
+    var b = btns[j];
+    slipNodes[b.getAttribute("data-id")] = {
+      btn: b,
+      name: b.querySelector(".sl-name"),
+      fee: b.querySelector(".sl-fee"),
+      delta: b.querySelector(".sl-delta")
+    };
+  }
+})();
 
-function initSegs() {
-  var i;
-  EL.segHead.textContent = "원인: session-store 연결 한도 " + IR.comma(DATA.LIMIT0) + " 소진. 경보 문구는 account-db 를 가리킴.";
-  for (i = 0; i < 5; i++) {
-    EL.sgs[i].style.flex = SEG[i] + " 0 0";
-    EL.sls[i].textContent = SEG_NAMES[i] + " " + SEG[i] + "분";
-  }
+function triggerReprint() {
+  if (PH.still()) { return; }
+  var grid = document.getElementById("slips-grid");
+  grid.classList.remove("is-reprinting");
+  void grid.offsetWidth;
+  grid.classList.add("is-reprinting");
 }
 
 function render() {
-  var doneCnt = countDone(), i, hit, card, owEl, duEl, oi, di;
-  EL.done.textContent = doneCnt === 3 ? "3건 확정" : ("확정 " + doneCnt + " / 3건");
-  EL.done.classList.toggle("is-all", doneCnt === 3);
+  var calc = R98.planCalc(S.baseMonth);
 
-  hit = HITS[S.act];
-  for (i = 0; i < 5; i++) {
-    var isHit = hit.indexOf(i) >= 0;
-    EL.sgs[i].classList.toggle("is-hit", isHit);
-    EL.sls[i].classList.toggle("is-hit", isHit);
+  var maskBtn = document.getElementById("mask-btn");
+  maskBtn.textContent = S.masked ? "이름 가리기: 켜짐" : "이름 가리기: 꺼짐";
+  maskBtn.classList.toggle("is-on", S.masked);
+  maskBtn.setAttribute("aria-pressed", String(S.masked));
+
+  document.getElementById("mode-equal").classList.toggle("is-on", calc.mode === "equal");
+  document.getElementById("mode-hybrid").classList.toggle("is-on", calc.mode === "hybrid");
+  document.getElementById("mode-usage").classList.toggle("is-on", calc.mode === "usage");
+
+  document.getElementById("read-base").textContent = R98.won(calc.baseMonth);
+  document.getElementById("read-visit").textContent = R98.won(calc.perVisit);
+  document.getElementById("read-total").textContent = R98.won(calc.total);
+
+  var rangeEl = document.getElementById("base-range");
+  if (Number(rangeEl.value) !== calc.baseMonth) {
+    rangeEl.value = String(calc.baseMonth);
   }
+  document.getElementById("base-minus").disabled = (calc.baseMonth <= 0);
+  document.getElementById("base-plus").disabled = (calc.baseMonth >= 20000);
 
-  for (i = 0; i < 3; i++) {
-    card = EL.cards[i];
-    oi = S.own[i];
-    di = S.due[i];
-    card.classList.toggle("is-act", i === S.act);
-    card.classList.toggle("is-done", oi >= 0 && di >= 0);
-    owEl = card.querySelector(".own");
-    duEl = card.querySelector(".due");
-    if (oi >= 0) {
-      owEl.textContent = "담당 " + DATA.OWNERS[oi][0] + " · " + DATA.OWNERS[oi][1];
-      owEl.classList.add("is-set");
-    } else {
-      owEl.textContent = "담당 미정";
-      owEl.classList.remove("is-set");
-    }
-    if (di >= 0) {
-      duEl.textContent = "기한 " + DATA.DUE[di][0] + " · 회고 후 " + DATA.DUE[di][1] + "일";
-      duEl.classList.add("is-set");
-    } else {
-      duEl.textContent = "기한 미정";
-      duEl.classList.remove("is-set");
-    }
-  }
-
-  EL.trayAct.textContent = TITLES[S.act];
-  for (i = 0; i < EL.ochips.length; i++) {
-    EL.ochips[i].classList.toggle("is-on", S.own[S.act] === i);
-  }
-  for (i = 0; i < EL.dchips.length; i++) {
-    EL.dchips[i].classList.toggle("is-on", S.due[S.act] === i);
-  }
-
-  EL.reset.textContent = S.armed === "reset" ? "한 번 더 누르면 지웁니다" : "담당·기한 지우기";
-  EL.reset.classList.toggle("is-armed", S.armed === "reset");
-}
-
-function save() {
-  PH.keep("own", S.own.slice());
-  PH.keep("due", S.due.slice());
-}
-
-IR.state = function () {
-  var f = function (v) { return v < 0 ? "-" : String(v); };
-  return [
-    "act=" + (S.act + 1),
-    "own=" + S.own.map(f).join(","),
-    "due=" + S.due.map(f).join(","),
-    "done=" + countDone() + "/3"
-  ].join(";");
-};
-
-IR.zero = function () {
-  S.act = 0;
-  S.own = [-1, -1, -1];
-  S.due = [-1, -1, -1];
-  S.armed = "";
-  PH.keep("own", null);
-  PH.keep("due", null);
-  render();
-};
-
-IR.fit = function () {
-  var prev = { act: S.act, own: S.own.slice(), due: S.due.slice(), armed: S.armed };
-  var over = 0, o, d, a, card, ow, du;
-  for (o = 0; o < DATA.OWNERS.length; o++) {
-    for (d = 0; d < DATA.DUE.length; d++) {
-      S.own = [o, o, o];
-      S.due = [d, d, d];
-      render();
-      for (a = 0; a < 3; a++) {
-        card = EL.cards[a];
-        ow = card.querySelector(".own");
-        du = card.querySelector(".due");
-        if (
-          card.scrollHeight > card.clientHeight ||
-          card.scrollWidth > card.clientWidth ||
-          ow.scrollWidth > ow.clientWidth ||
-          ow.scrollHeight > ow.clientHeight ||
-          du.scrollWidth > du.clientWidth ||
-          du.scrollHeight > du.clientHeight
-        ) {
-          over++;
-        }
-      }
-    }
-  }
-  S.act = prev.act; S.own = prev.own; S.due = prev.due; S.armed = prev.armed;
-  render();
-  return "over=" + over;
-};
-
-EL.cards.forEach(function (card, idx) {
-  card.addEventListener("click", function () {
-    S.armed = "";
-    S.act = idx;
-    render();
-  });
-});
-
-EL.ochips.forEach(function (chip, idx) {
-  chip.addEventListener("click", function () {
-    S.armed = "";
-    S.own[S.act] = S.own[S.act] === idx ? -1 : idx;
-    render();
-    save();
-  });
-});
-
-EL.dchips.forEach(function (chip, idx) {
-  chip.addEventListener("click", function () {
-    S.armed = "";
-    S.due[S.act] = S.due[S.act] === idx ? -1 : idx;
-    render();
-    save();
-  });
-});
-
-EL.reset.addEventListener("click", function () {
-  if (S.armed !== "reset") {
-    S.armed = "reset";
-    render();
-    if (!PH.still()) {
-      PH.wait(4000, function () {
-        if (S.armed === "reset") { S.armed = ""; render(); }
-      });
-    }
+  var cntEl = document.getElementById("read-counts");
+  if (calc.sameCount === 22) {
+    cntEl.innerHTML = '<span class="rc-zero">변동 없음 22명</span>';
   } else {
-    IR.zero();
+    cntEl.innerHTML = '<span class="rc-neg">줄어듦 ' + calc.lessCount + '</span> · <span class="rc-pos">늘어남 ' + calc.moreCount + '</span>';
   }
-});
 
-document.addEventListener("click", function (e) {
-  var id = e.target ? e.target.id : "";
-  if (id === "ihCmd" || id === "ihShow" || id === "ihHide") { return; }
-  if (S.armed && (!e.target.closest || !e.target.closest("#reset"))) {
-    S.armed = "";
-    render();
-  }
-});
-
-initSegs();
-(function restore() {
-  var ko = PH.kept("own", null), kd = PH.kept("due", null), i;
-  if (validArr(ko, -1, 7) && validArr(kd, -1, 5)) {
-    S.own = ko.slice();
-    S.due = kd.slice();
-    S.act = 0;
-    for (i = 0; i < 3; i++) {
-      if (S.own[i] < 0 || S.due[i] < 0) { S.act = i; break; }
+  for (var i = 0; i < calc.rows.length; i++) {
+    var r = calc.rows[i];
+    var nd = slipNodes[r.id];
+    nd.btn.classList.toggle("is-on", r.id === S.selId);
+    nd.name.textContent = R98.displayName(r.member, S.masked, false);
+    nd.fee.textContent = R98.won(r.nextFee);
+    if (r.delta < 0) {
+      nd.delta.className = "sl-delta is-neg";
+      nd.delta.textContent = R98.signedWon(r.delta);
+    } else if (r.delta > 0) {
+      nd.delta.className = "sl-delta is-pos";
+      nd.delta.textContent = R98.signedWon(r.delta);
+    } else {
+      nd.delta.className = "sl-delta is-zero";
+      nd.delta.textContent = "변동 없음";
     }
   }
-  var ds = document.documentElement.getAttribute("data-start");
-  if (ds) {
-    try {
-      var arr = JSON.parse(ds);
-      if (Array.isArray(arr) && arr.length === 3 && validArr(arr[1], -1, 7) && validArr(arr[2], -1, 5)) {
-        S.act = (arr[0] === 0 || arr[0] === 1 || arr[0] === 2) ? arr[0] : 0;
-        S.own = arr[1].slice();
-        S.due = arr[2].slice();
-      }
-    } catch (err) { }
+
+  var fr = calc.byId[S.selId];
+  var fm = fr.member;
+  var fc = R98.memberCalc(fm);
+  document.getElementById("f-name").textContent = R98.displayName(fm, S.masked, false) + " (" + fm.visits + "회)";
+  var fDelta = document.getElementById("f-delta");
+  if (fr.delta < 0) {
+    fDelta.className = "rc-neg";
+    fDelta.textContent = R98.signedWon(fr.delta);
+  } else if (fr.delta > 0) {
+    fDelta.className = "rc-pos";
+    fDelta.textContent = R98.signedWon(fr.delta);
+  } else {
+    fDelta.className = "rc-zero";
+    fDelta.textContent = "변동 없음";
+  }
+  document.getElementById("f-formula").textContent =
+    "기본 " + R98.fmt(fr.annualBase) + " + 참가 " + R98.fmt(fr.visitFee) + " = " + R98.won(fr.nextFee);
+  document.getElementById("f-compare").textContent =
+    "올해 납부 " + R98.fmt(fc.paid) + " · 지출 " + R98.won(fc.used);
+}
+
+function setBase(val, persist, animate) {
+  var b = R98.clampBase(val);
+  S.baseMonth = b;
+  if (b >= 2000 && b <= 18000) {
+    S.hybridBase = b;
+  }
+  var payload = { baseMonth: S.baseMonth, hybridBase: S.hybridBase };
+  R98.shSet("plan", payload);
+  if (persist) {
+    PH.keep("plan", payload);
   }
   render();
-}());
+  if (animate) {
+    triggerReprint();
+  }
+}
 
-PH.onShow(function () { S.armed = ""; render(); });
-PH.onHide(function () { S.armed = ""; render(); });
+document.getElementById("mode-equal").addEventListener("click", function () { setBase(20000, true, true); });
+document.getElementById("mode-hybrid").addEventListener("click", function () { setBase(S.hybridBase, true, true); });
+document.getElementById("mode-usage").addEventListener("click", function () { setBase(0, true, true); });
+
+document.getElementById("base-minus").addEventListener("click", function () { setBase(S.baseMonth - 2000, true, false); });
+document.getElementById("base-plus").addEventListener("click", function () { setBase(S.baseMonth + 2000, true, false); });
+
+document.getElementById("base-range").addEventListener("input", function (e) {
+  setBase(Number(e.target.value), false, false);
+});
+document.getElementById("base-range").addEventListener("change", function (e) {
+  setBase(Number(e.target.value), true, false);
+});
+
+document.getElementById("slips-grid").addEventListener("click", function (e) {
+  var btn = e.target.closest("button.slip[data-id]");
+  if (!btn) { return; }
+  S.selId = validSel(btn.getAttribute("data-id"));
+  PH.keep("selId", S.selId);
+  R98.shSet("selId", S.selId);
+  render();
+});
+
+document.getElementById("mask-btn").addEventListener("click", function () {
+  S.masked = !S.masked;
+  PH.keep("masked", S.masked);
+  R98.shSet("masked", S.masked);
+  render();
+});
+
+document.getElementById("s4-reset").addEventListener("click", function () {
+  S.baseMonth = 20000;
+  S.hybridBase = 10000;
+  PH.keep("plan", null);
+  R98.shSet("plan", { baseMonth: 20000, hybridBase: 10000 });
+  render();
+});
+
+PH.onShow(function () {
+  var shMask = R98.shGet("masked", null);
+  if (shMask !== null) { S.masked = !!shMask; }
+  var shSel = R98.shGet("selId", null);
+  if (shSel !== null) { S.selId = validSel(shSel); }
+  render();
+});
+
+R98.probe = function () {
+  var c = R98.planCalc(S.baseMonth);
+  return "mode=" + c.mode + ";base=" + c.baseMonth + ";visit=" + c.perVisit +
+    ";m09=" + c.byId.m09.nextFee + ";m13=" + c.byId.m13.nextFee +
+    ";total=" + c.total + ";mask=" + (S.masked ? 1 : 0) + " err=" + window.__ihErr.length;
+};
+
+R98.zero = function () {
+  PH.keep("plan", null);
+  PH.keep("selId", null);
+  PH.keep("masked", null);
+  R98.shDel("plan");
+  R98.shDel("selId");
+  R98.shDel("masked");
+  S.baseMonth = 20000;
+  S.hybridBase = 10000;
+  S.selId = "m09";
+  S.masked = false;
+  render();
+};
+
+R98.checkAll22 = function () {
+  var saved = { baseMonth: S.baseMonth, hybridBase: S.hybridBase, selId: S.selId, masked: S.masked };
+  var bad = [];
+  for (var b = 0; b <= 20000; b += 2000) {
+    S.baseMonth = b;
+    for (var m = 0; m < 2; m++) {
+      S.masked = (m === 1);
+      render();
+      var res = R98.checkLayout(".rc-footnote,.rc-barcode-code");
+      if (res !== "ok") { bad.push(b + ":" + m + ":" + res); }
+    }
+  }
+  S.baseMonth = saved.baseMonth;
+  S.hybridBase = saved.hybridBase;
+  S.selId = saved.selId;
+  S.masked = saved.masked;
+  render();
+  return bad.length === 0 ? "ok:11x2" : "bad:" + bad.slice(0, 4).join(";");
+};
+
+R98.shSet("plan", { baseMonth: S.baseMonth, hybridBase: S.hybridBase });
+render();
 </script>
-<div data-check style="position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#fff;font:15px/1.3 Pretendard;padding:3px 8px;max-width:1264px"></div><script>(()=>{const want=[["h1#title.",24,12,647.38,40,1,"다시 안 생기게: 조치 세 건의 담당과 기한을 지금 정합니다"],["div#done.num",1135.61,16,120.39,36,1,"확정 0 / 3건"],["section#segs.panel",24,60,1232,104,1,""],["div#segHead.",41,71,637.47,26,1,"원인: session-store 연결 한도 2,000 소진. 경보 문구는"],["div#segBar.",41,105,1200,24,1,""],["div.sg",41,105,50.89,24,1,""],["div.sg",92.89,105,25.45,24,1,""],["div.sg is-hit",119.34,105,763.41,24,1,""],["div.sg",883.75,105,229.02,24,1,""],["div.sg",1113.77,105,127.23,24,1,""],["div#segLbls.num",41,135,404.7,24,1,""],["span.sl",41,133,63.22,27,1,"탐지 2분"],["span.sl",118.59,133,63.22,27,1,"확인 1분"],["span.sl is-hit",196.19,133,94.33,27,1,"다른 곳 30분"],["span.sl",304.89,133,63.22,27,1,"진단 9분"],["span.sl",382.48,133,63.22,27,1,"회복 5분"],["button#a1.acard is-act",24,172,400,320,1,""],["span.a-head",41,185,366,26,1,""],["span.",41,185.41,88.25,25.19,1,"조치 1 · 탐지"],["span.a-ok",0,0,0,0,0,"확정"],["span.a-name",41,215,366,30,1,"경보 문구"],["span.a-do",41,251,366,56,1,"추정 원인 문구와 고정 링크를 빼고, 실패한 호출 대상을 싣는다"],["span.a-ev num",41,313,366,52,1,"02:10–02:40, 경보가 가리킨 DB 와 배포 확인에 30분"],["span.a-aim num",41,371,366,24,1,"겨누는 구간: 다른 곳 30분"],["span.a-sep",41,403,366,1,1,""],["span.own",41,410,366,30,1,"담당 미정"],["span.due num",41,440,366,30,1,"기한 미정"],["button#a2.acard",440,172,400,320,1,""],["span.a-head",457,185,366,26,1,""],["span.",457,185.41,90.92,25.19,1,"조치 2 · 대응"],["span.a-ok",0,0,0,0,0,"확정"],["span.a-name",457,215,366,30,1,"당직 안내서"],["span.a-do",457,251,366,56,1,"첫 단계를 '실패하는 서비스의 오류 로그 열기'로 바꾼다"],["span.a-ev num",457,313,366,52,1,"오류 로그가 처음 열린 시각 02:40. 2차 당직 호출 02:33"],["span.a-aim num",457,371,366,24,1,"겨누는 구간: 다른 곳 + 진단 39분"],["span.a-sep",457,403,366,1,1,""],["span.own",457,410,366,30,1,"담당 미정"],["span.due num",457,440,366,30,1,"기한 미정"],["button#a3.acard",856,172,400,320,1,""],["span.a-head",873,185,366,26,1,""],["span.",873,185.41,91.47,25.19,1,"조치 3 · 예방"],["span.a-ok",0,0,0,0,0,"확정"],["span.a-name",873,215,366,30,1,"용량 한도"],["span.a-do",873,251,366,56,1,"연결 한도 80%에 경보. 워커 수 변경에 연결 수 검토를 붙인다"],["span.a-ev num",873,313,366,52,1,"02:07 연결 2,000/2,000. 워커 8 → 64, 연결 200 "],["span.a-aim num",873,371,366,24,1,"겨누는 구간: 장애 전체 47분"],["span.a-sep",873,403,366,1,1,""],["span.own",873,410,366,30,1,"담당 미정"],["span.due num",873,440,366,30,1,"기한 미정"],["section#tray.panel",24,500,1232,152,1,""],["div#trayHead.",41,511,503.17,26,1,""],["span#trayAct.",41,511,123.64,26,1,"조치 1 · 경보 문구"],["span.tray-tip",178.64,511,365.53,26,1,"담당 한 사람, 기한 하루. 고른 것을 다시 누르면 비움."],["div#ownRow.",41,545,1080,44,1,""],["span.row-lbl",41,554.41,44,25.19,1,"담당"],["span.tgrp",95,545,330,44,1,""],["span.team-lbl tl-sre",95,554.41,60,25.19,1,"SRE팀"],["button#o0.ochip",161,545,84,44,1,"탁은호"],["button#o1.ochip",251,545,84,44,1,"봉채린"],["button#o2.ochip",341,545,84,44,1,"어진서"],["span.tgrp",439,545,236,44,1,""],["span.team-lbl tl-auth",439,554.41,56,25.19,1,"인증팀"],["button#o3.ochip",501,545,84,44,1,"길하람"],["button#o4.ochip",591,545,84,44,1,"편수아"],["span.tgrp",689,545,252,44,1,""],["span.team-lbl tl-plat",689,554.41,72,25.19,1,"플랫폼팀"],["button#o5.ochip",767,545,84,44,1,"서도윤"],["button#o6.ochip",857,545,84,44,1,"맹지안"],["span.tgrp",955,545,162,44,1,""],["span.team-lbl tl-data",955,554.41,72,25.19,1,"데이터팀"],["button#o7.ochip",1033,545,84,44,1,"국연우"],["div#dueRow.",41,599,926.19,44,1,""],["span.row-lbl",41,608.41,44,25.19,1,"기한"],["button#d0.dchip num",95,599,108,44,1,"3/19(금)"],["button#d1.dchip num",213,599,108,44,1,"3/24(수)"],["button#d2.dchip num",331,599,108,44,1,"3/31(수)"],["button#d3.dchip num",449,599,108,44,1,"4/7(수)"],["button#d4.dchip num",567,599,108,44,1,"4/14(수)"],["button#d5.dchip num",685,599,108,44,1,"4/30(금)"],["span.due-note num",811,608.41,156.19,25.19,1,"회고일 3/17(수) 기준"],["div#foot-notice.notice",24,672,331.88,24,1,"이 덱의 회사와 인물, 숫자는 지어낸 예시입니다."],["button#reset.",1072,664,184,40,1,"담당·기한 지우기"],["div.ph-dock ph-noedit",1021,679,195,34,0,""],["span.",1027,679,30,34,0,""],["svg.",1034,687,16,16,0,""],["span.ph-dock-n",1057,679,54,34,0,"3 / 1"],["span.",1111,679,30,34,0,""],["svg.",1118,687,16,16,0,""],["i.",1145,679,1,16,0,""],["span.",1150,679,30,34,0,""],["svg.",1157,687,16,16,0,""],["span.",1180,679,30,34,0,""],["svg.",1187,687,16,16,0,""],["span.",0,0,0,0,0,"지우기"]],box=document.querySelector("[data-check]");const rects=()=>{return JSON.stringify([...document.body.querySelectorAll("*")].filter(e => !e.closest("[data-pphtml-spot],[data-pphtml-backdrop],[data-ph-tools],script,style,noscript,template") && !(e.ownerSVGElement)).map(e => {
+<div data-check style="position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#fff;font:15px/1.3 Pretendard;padding:3px 8px;max-width:1264px"></div><script>(()=>{const want=[["div#slide-root.rc-page",0,0,1280,720,1,""],["header.rc-head",40,20,1200,74,1,""],["div.rc-head-left",40,26.5,915.88,61.5,1,""],["p.rc-eyebrow",40,26.5,915.88,22.5,1,"04 · 다음 — 2027년 회비 방식 모의 계산"],["h1.rc-title",40,53,915.88,35,1,"방식을 바꾸면 스물두 장의 내년 영수증이 다시 찍힙니다"],["div.rc-head-right",971.88,48,268.13,40,1,""],["button#mask-btn.rc-btn rc-btn-ghost rc-btn-sm",971.88,48,161.88,40,1,"이름 가리기: 꺼짐"],["button#s4-reset.rc-btn rc-btn-ghost rc-btn-sm",1143.75,48,96.25,40,1,"처음으로"],["main.rc-stage",40,106,1200,570,1,""],["section#plan-bar.rc-card s4-bar",40,106,1200,78,1,""],["div.s4-modes",57,120,468.64,50,1,""],["button#mode-equal.rc-btn rc-btn-ghost s4-mode-btn is-on",57,120,128.77,50,1,"안 A · 똑같이"],["button#mode-hybrid.rc-btn rc-btn-ghost s4-mode-btn",193.77,120,173.23,50,1,"안 B · 기본+참가비"],["button#mode-usage.rc-btn rc-btn-ghost s4-mode-btn",375,120,150.64,50,1,"안 C · 나온 만큼"],["div.s4-slider-box",566.33,115.41,392,59.19,1,""],["div.s4-slider-read",566.33,115.41,392,25.19,1,""],["b#read-base.",626.09,116.41,75.53,22,1,"20,000원"],["b#read-visit.",748.95,116.41,27.19,22,1,"0원"],["div.s4-slider-ctrl",566.33,144.59,392,30,1,""],["button#base-minus.s4-step",566.33,144.59,34,30,1,"−"],["input#base-range.",608.33,147.59,308,24,1,""],["button#base-plus.s4-step",924.33,144.59,34,30,1,"+"],["div.s4-totals",999,118.81,224,52.38,1,""],["div.s4-tot-line",999,118.81,224,25.19,1,""],["span#read-total.",1120.36,119.81,102.64,22,1,"5,280,000원"],["div#read-counts.s4-cnt-line",999,146,224,25.19,1,""],["span.rc-zero",1108.88,147,114.13,22,1,"변동 없음 22명"],["section#slips-grid.s4-grid rc-grid-reprint",40,196,1200,478,1,""],["button.slip",40,196,190,112,1,""],["div.sl-top",51,206,168,22.5,1,""],["span.sl-name",51,206,49.69,22.5,1,"강민수"],["span.sl-vis",181.91,206,37.09,22.5,1,"36회"],["hr.sl-rule",51,235.7,168,1,1,""],["div.sl-mid",51,243.91,168,22.5,1,""],["span.sl-lbl",51,243.91,33.13,22.5,1,"내년"],["span.sl-fee",132.84,243.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",51,273.61,168,25.39,1,"변동 없음"],["button.slip",242,196,190,112,1,""],["div.sl-top",253,206,168,22.5,1,""],["span.sl-name",253,206,49.69,22.5,1,"고은지"],["span.sl-vis",383.91,206,37.09,22.5,1,"16회"],["hr.sl-rule",253,235.7,168,1,1,""],["div.sl-mid",253,243.91,168,22.5,1,""],["span.sl-lbl",253,243.91,33.13,22.5,1,"내년"],["span.sl-fee",334.84,243.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",253,273.61,168,25.39,1,"변동 없음"],["button.slip",444,196,190,112,1,""],["div.sl-top",455,206,168,22.5,1,""],["span.sl-name",455,206,49.69,22.5,1,"권태호"],["span.sl-vis",585.91,206,37.09,22.5,1,"28회"],["hr.sl-rule",455,235.7,168,1,1,""],["div.sl-mid",455,243.91,168,22.5,1,""],["span.sl-lbl",455,243.91,33.13,22.5,1,"내년"],["span.sl-fee",536.84,243.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",455,273.61,168,25.39,1,"변동 없음"],["button.slip",646,196,190,112,1,""],["div.sl-top",657,206,168,22.5,1,""],["span.sl-name",657,206,49.69,22.5,1,"김보람"],["span.sl-vis",787.91,206,37.09,22.5,1,"10회"],["hr.sl-rule",657,235.7,168,1,1,""],["div.sl-mid",657,243.91,168,22.5,1,""],["span.sl-lbl",657,243.91,33.13,22.5,1,"내년"],["span.sl-fee",738.84,243.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",657,273.61,168,25.39,1,"변동 없음"],["button.slip",848,196,190,112,1,""],["div.sl-top",859,206,168,22.5,1,""],["span.sl-name",859,206,49.69,22.5,1,"김태규"],["span.sl-vis",989.91,206,37.09,22.5,1,"38회"],["hr.sl-rule",859,235.7,168,1,1,""],["div.sl-mid",859,243.91,168,22.5,1,""],["span.sl-lbl",859,243.91,33.13,22.5,1,"내년"],["span.sl-fee",940.84,243.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",859,273.61,168,25.39,1,"변동 없음"],["button.slip",1050,196,190,112,1,""],["div.sl-top",1061,206,168,22.5,1,""],["span.sl-name",1061,206,49.69,22.5,1,"나윤서"],["span.sl-vis",1191.91,206,37.09,22.5,1,"22회"],["hr.sl-rule",1061,235.7,168,1,1,""],["div.sl-mid",1061,243.91,168,22.5,1,""],["span.sl-lbl",1061,243.91,33.13,22.5,1,"내년"],["span.sl-fee",1142.84,243.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",1061,273.61,168,25.39,1,"변동 없음"],["button.slip",40,318,190,112,1,""],["div.sl-top",51,328,168,22.5,1,""],["span.sl-name",51,328,49.69,22.5,1,"도현석"],["span.sl-vis",192.17,328,26.83,22.5,1,"8회"],["hr.sl-rule",51,357.7,168,1,1,""],["div.sl-mid",51,365.91,168,22.5,1,""],["span.sl-lbl",51,365.91,33.13,22.5,1,"내년"],["span.sl-fee",132.84,365.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",51,395.61,168,25.39,1,"변동 없음"],["button.slip",242,318,190,112,1,""],["div.sl-top",253,328,168,22.5,1,""],["span.sl-name",253,328,49.69,22.5,1,"문지영"],["span.sl-vis",383.91,328,37.09,22.5,1,"25회"],["hr.sl-rule",253,357.7,168,1,1,""],["div.sl-mid",253,365.91,168,22.5,1,""],["span.sl-lbl",253,365.91,33.13,22.5,1,"내년"],["span.sl-fee",334.84,365.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",253,395.61,168,25.39,1,"변동 없음"],["button.slip is-on",444,318,190,112,1,""],["div.sl-top",455,328,168,22.5,1,""],["span.sl-name",455,328,49.69,22.5,1,"박성민"],["span.sl-vis",585.91,328,37.09,22.5,1,"40회"],["hr.sl-rule",455,357.7,168,1,1,""],["div.sl-mid",455,365.91,168,22.5,1,""],["span.sl-lbl",455,365.91,33.13,22.5,1,"내년"],["span.sl-fee",536.84,365.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",455,395.61,168,25.39,1,"변동 없음"],["button.slip",646,318,190,112,1,""],["div.sl-top",657,328,168,22.5,1,""],["span.sl-name",657,328,49.69,22.5,1,"박지혜"],["span.sl-vis",787.91,328,37.09,22.5,1,"15회"],["hr.sl-rule",657,357.7,168,1,1,""],["div.sl-mid",657,365.91,168,22.5,1,""],["span.sl-lbl",657,365.91,33.13,22.5,1,"내년"],["span.sl-fee",738.84,365.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",657,395.61,168,25.39,1,"변동 없음"],["button.slip",848,318,190,112,1,""],["div.sl-top",859,328,168,22.5,1,""],["span.sl-name",859,328,49.69,22.5,1,"배준영"],["span.sl-vis",989.91,328,37.09,22.5,1,"32회"],["hr.sl-rule",859,357.7,168,1,1,""],["div.sl-mid",859,365.91,168,22.5,1,""],["span.sl-lbl",859,365.91,33.13,22.5,1,"내년"],["span.sl-fee",940.84,365.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",859,395.61,168,25.39,1,"변동 없음"],["button.slip",1050,318,190,112,1,""],["div.sl-top",1061,328,168,22.5,1,""],["span.sl-name",1061,328,49.69,22.5,1,"서미경"],["span.sl-vis",1191.91,328,37.09,22.5,1,"18회"],["hr.sl-rule",1061,357.7,168,1,1,""],["div.sl-mid",1061,365.91,168,22.5,1,""],["span.sl-lbl",1061,365.91,33.13,22.5,1,"내년"],["span.sl-fee",1142.84,365.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",1061,395.61,168,25.39,1,"변동 없음"],["button.slip",40,440,190,112,1,""],["div.sl-top",51,450,168,22.5,1,""],["span.sl-name",51,450,49.69,22.5,1,"송우진"],["span.sl-vis",192.17,450,26.83,22.5,1,"3회"],["hr.sl-rule",51,479.7,168,1,1,""],["div.sl-mid",51,487.91,168,22.5,1,""],["span.sl-lbl",51,487.91,33.13,22.5,1,"내년"],["span.sl-fee",132.84,487.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",51,517.61,168,25.39,1,"변동 없음"],["button.slip",242,440,190,112,1,""],["div.sl-top",253,450,168,22.5,1,""],["span.sl-name",253,450,49.69,22.5,1,"신재호"],["span.sl-vis",383.91,450,37.09,22.5,1,"24회"],["hr.sl-rule",253,479.7,168,1,1,""],["div.sl-mid",253,487.91,168,22.5,1,""],["span.sl-lbl",253,487.91,33.13,22.5,1,"내년"],["span.sl-fee",334.84,487.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",253,517.61,168,25.39,1,"변동 없음"],["button.slip",444,440,190,112,1,""],["div.sl-top",455,450,168,22.5,1,""],["span.sl-name",455,450,49.69,22.5,1,"안소라"],["span.sl-vis",585.91,450,37.09,22.5,1,"12회"],["hr.sl-rule",455,479.7,168,1,1,""],["div.sl-mid",455,487.91,168,22.5,1,""],["span.sl-lbl",455,487.91,33.13,22.5,1,"내년"],["span.sl-fee",536.84,487.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",455,517.61,168,25.39,1,"변동 없음"],["button.slip",646,440,190,112,1,""],["div.sl-top",657,450,168,22.5,1,""],["span.sl-name",657,450,49.69,22.5,1,"오재성"],["span.sl-vis",787.91,450,37.09,22.5,1,"34회"],["hr.sl-rule",657,479.7,168,1,1,""],["div.sl-mid",657,487.91,168,22.5,1,""],["span.sl-lbl",657,487.91,33.13,22.5,1,"내년"],["span.sl-fee",738.84,487.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",657,517.61,168,25.39,1,"변동 없음"],["button.slip",848,440,190,112,1,""],["div.sl-top",859,450,168,22.5,1,""],["span.sl-name",859,450,49.69,22.5,1,"유하린"],["span.sl-vis",989.91,450,37.09,22.5,1,"21회"],["hr.sl-rule",859,479.7,168,1,1,""],["div.sl-mid",859,487.91,168,22.5,1,""],["span.sl-lbl",859,487.91,33.13,22.5,1,"내년"],["span.sl-fee",940.84,487.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",859,517.61,168,25.39,1,"변동 없음"],["button.slip",1050,440,190,112,1,""],["div.sl-top",1061,450,168,22.5,1,""],["span.sl-name",1061,450,49.69,22.5,1,"윤기석"],["span.sl-vis",1202.17,450,26.83,22.5,1,"9회"],["hr.sl-rule",1061,479.7,168,1,1,""],["div.sl-mid",1061,487.91,168,22.5,1,""],["span.sl-lbl",1061,487.91,33.13,22.5,1,"내년"],["span.sl-fee",1142.84,487.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",1061,517.61,168,25.39,1,"변동 없음"],["button.slip",40,562,190,112,1,""],["div.sl-top",51,572,168,22.5,1,""],["span.sl-name",51,572,49.69,22.5,1,"이도윤"],["span.sl-vis",181.91,572,37.09,22.5,1,"30회"],["hr.sl-rule",51,601.7,168,1,1,""],["div.sl-mid",51,609.91,168,22.5,1,""],["span.sl-lbl",51,609.91,33.13,22.5,1,"내년"],["span.sl-fee",132.84,609.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",51,639.61,168,25.39,1,"변동 없음"],["button.slip",242,562,190,112,1,""],["div.sl-top",253,572,168,22.5,1,""],["span.sl-name",253,572,49.69,22.5,1,"임다은"],["span.sl-vis",383.91,572,37.09,22.5,1,"20회"],["hr.sl-rule",253,601.7,168,1,1,""],["div.sl-mid",253,609.91,168,22.5,1,""],["span.sl-lbl",253,609.91,33.13,22.5,1,"내년"],["span.sl-fee",334.84,609.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",253,639.61,168,25.39,1,"변동 없음"],["button.slip",444,562,190,112,1,""],["div.sl-top",455,572,168,22.5,1,""],["span.sl-name",455,572,49.69,22.5,1,"정승우"],["span.sl-vis",585.91,572,37.09,22.5,1,"26회"],["hr.sl-rule",455,601.7,168,1,1,""],["div.sl-mid",455,609.91,168,22.5,1,""],["span.sl-lbl",455,609.91,33.13,22.5,1,"내년"],["span.sl-fee",536.84,609.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",455,639.61,168,25.39,1,"변동 없음"],["button.slip",646,562,190,112,1,""],["div.sl-top",657,572,168,22.5,1,""],["span.sl-name",657,572,49.69,22.5,1,"조예은"],["span.sl-vis",787.91,572,37.09,22.5,1,"13회"],["hr.sl-rule",657,601.7,168,1,1,""],["div.sl-mid",657,609.91,168,22.5,1,""],["span.sl-lbl",657,609.91,33.13,22.5,1,"내년"],["span.sl-fee",738.84,609.91,86.16,22.5,1,"240,000원"],["span.sl-delta is-zero",657,639.61,168,25.39,1,"변동 없음"],["div#focus-slip.",848,562,392,112,1,""],["div.f-row1",864,574,360,23.75,1,""],["span#f-name.",864,574,112.03,23.75,1,"박성민 (40회)"],["span#f-delta.rc-zero",1148.75,574,75.25,23.75,1,"변동 없음"],["span#f-formula.",864,607.38,360,22.5,1,"기본 240,000 + 참가 0 = 240,000원"],["span#f-compare.",864,639.5,360,22.5,1,"올해 납부 240,000 · 지출 420,000원"],["footer.rc-foot",40,684,1200,26,1,""],["span.rc-foot-guide",40,685.3,780.42,23.39,1,"내년 목표 총액 5,280,000원(올해와 동일) 기준 · 이름 영수증을"],["div.ph-dock ph-noedit",1021,679,195,34,0,""],["span.",1027,679,30,34,0,""],["svg.",1034,688,16,16,0,""],["span.ph-dock-n",1057,679,54,34,0,"3 / 1"],["span.",1111,679,30,34,0,""],["svg.",1118,688,16,16,0,""],["i.",1145,679,1,16,0,""],["span.",1150,679,30,34,0,""],["svg.",1157,688,16,16,0,""],["span.",1180,679,30,34,0,""],["svg.",1187,688,16,16,0,""],["span.",0,0,0,0,0,"지우기"]],box=document.querySelector("[data-check]");const rects=()=>{return JSON.stringify([...document.body.querySelectorAll("*")].filter(e => !e.closest("[data-pphtml-spot],[data-pphtml-backdrop],[data-ph-tools],script,style,noscript,template") && !(e.ownerSVGElement)).map(e => {
   const r = e.getBoundingClientRect(), s = getComputedStyle(e); return [e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + "." + (e.getAttribute("class") || ""), r.left, r.top, r.width, r.height, s.visibility === "hidden" || s.opacity === "0" || s.display === "none" ? 0 : 1, (e.childElementCount ? "" : e.textContent.trim().slice(0, 40))].map(v => typeof v === "number" ? +v.toFixed(2) : v) }))
 };
 const show=()=>{const now=JSON.parse(rects()).filter(x=>x[0]!=="div."||!/^[^ ]+: |^same/.test(x[6]));let i=0;const bad=[];let n=0;for(const x of want){const j=now.findIndex((y,k)=>k>=i&&k<i+12&&y[0]===x[0]);if(j<0)continue;i=j+1;const y=now[j];if(!x[5]||!y[5]||x[0].startsWith("col")||!(x[3]&&x[4])||x[1]>1280||x[2]>720)continue;n++;const d=Math.max(...[1,2,3,4].map(k=>Math.abs(x[k]-y[k])));bad.push([d,x[0],x.slice(1,5),y.slice(1,5)])}
