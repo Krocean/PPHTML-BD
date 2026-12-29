@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        decks: [over, ruler43]
+        decks: ["free lab over ruler ruler43", "keys nine long shapes"]
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -22,7 +22,7 @@ jobs:
       - name: Decks in PowerPoint
         continue-on-error: true
         timeout-minutes: 35
-        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ matrix.decks }}" ${{ matrix.decks }}
+        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ strategy.job-index }}" ${{ matrix.decks }}
       - name: Bring the pictures back
         run: |
           killall 'Microsoft PowerPoint' || true

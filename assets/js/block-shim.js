@@ -8,13 +8,16 @@
   const wide = Object.getOwnPropertyDescriptor(window, "innerWidth") || Object.getOwnPropertyDescriptor(Window.prototype, "innerWidth");
   const width = () => { const w = wide.get.call(window), v = window.visualViewport; return v && Math.abs(v.scale - 1) < .001 && Math.abs(v.width - w) < 1.5 ? v.width : w; };
 
-  // The policy of the block refuses every font with an address, also one inside the page. A font made of its bytes has none.
-  for (const [family, data, how] of B.fonts) try {
-    const text = atob(data), bytes = new Uint8Array(text.length);
-    for (let i = text.length; i--;) bytes[i] = text.charCodeAt(i);
-    const font = new FontFace(family, bytes, how);
-    doc.fonts.add(font); font.load().catch(() => {});
-  } catch (e) { console.error("font " + family + ": " + e); }
+  // The policy of the block refuses every font with an address, also one inside the page. A font made of its bytes has none:
+  // those the builder has found, one that a script makes, and those in a style that comes later.
+  const raw = data => { const text = atob(data), bytes = new Uint8Array(text.length); for (let i = text.length; i--;) bytes[i] = text.charCodeAt(i); return bytes; };
+  window.FontFace = new Proxy(FontFace, { construct(T, [family, from, how]) { const m = /^\s*url\(["']?data:[^,]*;base64,([\w+/=]+)/i.exec(from); return new T(family, m ? raw(m[1]) : from, how); } });
+  const face = (...a) => { try { const font = new FontFace(...a); doc.fonts.add(font); font.load().catch(() => {}); } catch (e) { console.error("font " + a[0] + ": " + e); } };
+  B.fonts.forEach(([family, data, how]) => face(family, raw(data), how));
+  const faces = style => {
+    for (const { type, style: s } of style.sheet?.cssRules || []) if (type === 5) face(s.getPropertyValue("font-family").replace(/^["']|["']$/g, ""), s.getPropertyValue("src"), Object.fromEntries(
+      [["weight", "font-weight"], ["style", "font-style"], ["unicodeRange", "unicode-range"]].map(([k, name]) => [k, s.getPropertyValue(name)]).filter(([, v]) => v)));
+  };
 
   // ---- Where the block is. "wait": loaded, not seen yet. "show": the audience sees it. "edit": in the editing view the page
   // plays its entrance too, and rests when nobody has touched it for some seconds. "gone": its slide has left.
@@ -267,6 +270,7 @@
       const e = m.target.nodeType === 1 ? m.target : m.target.parentElement;
       for (const x of [e, ...m.addedNodes]) if (x && x.nodeType === 1 && x.isConnected) (x === e && m.type !== "attributes" ? [e] : all(x)).forEach(x => due.add(x));
     }
+    due.forEach(x => x.nodeName === "STYLE" && faces(x));
     mend([...due]);
   });
   const mending = () => {
@@ -277,6 +281,8 @@
     test.remove();
     rootless = __pphtmlAuto();
     mend(all(doc.body));
+    doc.querySelectorAll("style").forEach(faces);
+    watch.observe(doc.head, { subtree: true, childList: true });
     watch.observe(doc.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open"] });
   };
 

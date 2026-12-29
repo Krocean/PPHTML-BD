@@ -37,7 +37,7 @@ way("pictures", () => {
   t.innerHTML = `<img src="${PIC}">`; set.setAttribute("src", PIC); make("div", { id: "last" }).insertAdjacentHTML("beforeend", `<img src='${PIC}'>`);
   const all = [make("img", { src: PIC }), set, make("img", { srcset: PIC + " 1x" }), inner(make("div"), `<b title="a > b"></b><IMG SRC=${PIC}>`), inner(make("div").attachShadow({ mode: "open" }), `<img src="${PIC}">`),
     box.appendChild(t.content.firstChild.cloneNode()), document.querySelector("#last img"), box.appendChild(document.createRange().createContextualFragment(`<img src="${PIC}">`).firstChild)];
-  return Promise.all(all.map(async i => { if (!i.naturalWidth) await heard(i, "load"); return i.naturalWidth; }));
+  return Promise.all(all.map(async i => { try { if (!i.naturalWidth) await heard(i, "load"); return i.naturalWidth; } catch { return "error"; } }));
 });
 // and as a background in eight: is it a picture that can be had?
 way("backgrounds", async () => {
@@ -47,7 +47,12 @@ way("backgrounds", async () => {
   await later(50);
   return Promise.all([one, set, css, short, ...inner.children, i({ className: "ruled" }), i({ className: "text" })].map(async e => (await heard(Object.assign(new Image(), { src: /url\("(.*)"\)/.exec(getComputedStyle(e).backgroundImage)[1] }), "load")).naturalWidth));
 });
-way("font", async () => { const f = new FontFace("Mine", "url(../../assets/fonts/Geist-VF.subset.ttf)"); document.fonts.add(await f.load()); return [f.status, document.fonts.check("20px Mine")]; });
+// a font made by a script, and one in a style that a script writes
+way("font", async () => {
+  const u = "url(../../assets/fonts/Geist-VF.subset.ttf)", f = new FontFace("Mine", u);
+  document.fonts.add(await f.load()); make("style", { textContent: `@font-face{font-family:Late;src:${u}}` }); await later(50); await document.fonts.load("20px Late").catch(() => {});
+  return [f.status, document.fonts.check("20px Mine"), [...document.fonts].some(f => /Late/.test(f.family) && f.status === "loaded")];
+});
 
 // a worker that is ended from outside, one that ends itself, one that fails
 const worker = async (say, end) => { const w = new Worker("w/main.js"), got = []; w.onmessage = e => { got.push(e.data.v); end?.(w, got.length); }; w.onerror = e => { e.preventDefault(); got.push(/no such work/.test(e.message)); }; say.forEach(m => w.postMessage(m)); await later(400); return [...got, w instanceof Worker]; };

@@ -25,3 +25,7 @@ ruler43() { ruler "$1" 960; }
 nine() { open_deck "$1"; sleep 9; shot nine-edit; ui show >/dev/null; sleep 6; shot nine-1; local i; for i in 2 3 4 5 6 7 8 9; do key 124; sleep .25; shot nine-$i-a; sleep .2; shot nine-$i-b; sleep 2.2; shot nine-$i-c; done; finish; }
 free() { local i; open_deck "$1"; sleep 8; shot full-free-edit; ui show >/dev/null; sleep 7; for i in 1 2 3 4 5 6 7 8 9 10 11; do shot full-free-$i; key 124; sleep 3.5; done; finish; }
 over() { open_deck "$1"; sleep 6; shot full-over-edit; ui show >/dev/null; sleep 7; shot full-over-1; click 140 330; sleep 1; shot full-over-2; key 49; sleep 2; shot full-over-3; finish; }
+memory() { log "$1: $(ps -axo rss=,comm= | awk '/PowerPoint|WebKit/ { s += $1; n++ } END { printf "%d MB in %d processes", s / 1024, n }')"; }
+# 69 slides: the first ones, then by its number the 60th and those after it
+long() { local i; open_deck "$1"; sleep 12; memory opened; ui show >/dev/null; sleep 6; shot long-01; for i in 02 03 04 05; do key 124; sleep .25; shot long-$i-a; sleep .2; shot long-$i-b; sleep 1.6; done; memory "slide 5"
+  osascript -e 'tell application "System Events" to keystroke "60"'; key 36; sleep 3; shot long-60; for i in 61 62 63 64 65 66; do key 124; sleep .25; shot long-$i-a; sleep .2; shot long-$i-b; sleep 1.6; done; memory "slide 66"; finish; }

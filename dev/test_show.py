@@ -424,7 +424,7 @@ class Block(unittest.TestCase):
         script made by a script, a font, workers that end and fail, modules that import each other, JSON and a late one."""
         doc = page_prep.prepare(ROOT / 'dev/policy-page/index.html').doc
         want = {'json': '200,3,application/json;charset=utf-8', 'buffer': '31', 'sync': '200,3', 'events': 'loadstart,2,3,progress,4,load,loadend', 'aborted': 'quiet,0,0', 'script': 'classic,classic', 'sheet': '3px,true', 'blob': '3,text,2', 'request': 'true,200,31,true',
-                'bytes': '31', 'pictures': '3,' * 7 + '3', 'backgrounds': '3,' * 7 + '3', 'font': 'loaded,true', 'worker': '11,12,true', 'workers': '13,true,true,15,true', 'modules': '5,2,2,7,9,Shape,true,conf,late,fn,true', 'plain': 'ran'}
+                'bytes': '31', 'pictures': '3,' * 7 + '3', 'backgrounds': '3,' * 7 + '3', 'font': 'loaded,true,true', 'worker': '11,12,true', 'workers': '13,true,true,15,true', 'modules': '5,2,2,7,9,Shape,true,conf,late,fn,true', 'plain': 'ran'}
         mac, windows = self.mac(doc), Show(self.browser, doc)
         self.addCleanup(windows.tab.close)
         mac.ppt('show')

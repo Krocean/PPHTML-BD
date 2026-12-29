@@ -86,6 +86,10 @@ def ruler(name='ruler', size='16:9'):
 def ruler43():
     ruler('ruler43', '4:3')
 
+def long():
+    """A deck as long as they come: all example pages three times. Does it open, and do its last slides turn as fast as its first?"""
+    build('long', sorted(T.glob('*.html')) * 3)
+
 def over():
     """A slide of its own with a mark for a page, and a circle that stands above the mark and half beside it: is it seen in the show?"""
     page('o1', 1, 'a page in the middle')

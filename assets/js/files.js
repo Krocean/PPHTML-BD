@@ -157,7 +157,7 @@
   call(EP, "setAttribute", 1, (v, e, [name]) => attr(e, String(name).toLowerCase(), v));
   call(EP, "setAttributeNS", 2, (v, e, [, name]) => attr(e, String(name).toLowerCase(), v));
   window.Audio = new Proxy(Audio, { construct: (A, a) => new A(...a.map(map)) });
-  window.FontFace = new Proxy(FontFace, { construct(T, [name, from, how]) { const k = key(/^\s*url\(\s*["']?(.*?)["']?\s*\)/i.exec(from)?.[1]); return new T(name, k === null ? from : bytes(k).a, how); } });
+  window.FontFace = new Proxy(FontFace, { construct: (T, [name, from, how]) => new T(name, css(from), how) });
 
   // What came in another way (templates, cloned nodes, a parsed document) is put right once it is in the page.
   const watched = ["src", "href", "poster", "data", "srcset"];
@@ -174,13 +174,13 @@
       else if (tag(target) === "style") fix(target);
       else for (const n of addedNodes) if (n.nodeType === 1) for (const e of [n, ...n.querySelectorAll("img,source,video,audio,script,link,embed,object,track,input,image,iframe,style,[style*='url(']")]) fix(e);
     }
-  }), watch = where => watcher.observe(where, { childList: true, subtree: true, attributeFilter: watched });
-  watch(doc);
-  EP.attachShadow = function (how) { const inside = attachShadow.call(this, how); watch(inside); return inside; };
+  });
   // Refused in PowerPoint for Mac: a late style sheet, and a script whose address went past the doors above (some functions are
-  // PowerPoint's own there). An element beside it gets the text of the file.
-  doc.addEventListener("error", e => {
+  // PowerPoint's own there). An element beside it gets the text of the file. A picture may have asked for its file by the name
+  // before the watcher saw it: that comes in a moment, and is no error for the page.
+  const failed = e => {
     const old = e.target, sheet = tag(old) === "link", u = old.getAttribute?.(sheet ? "href" : "src");
+    if (tag(old) === "img") { fix(old); if (!old.complete || old.naturalWidth) e.stopImmediatePropagation(); }
     if (sheet ? !/^data:text\/css/.test(u) : tag(old) !== "script" || old.type === "module" || key(u) === null) return;
     e.stopImmediatePropagation();
     const by = doc.createElement(sheet ? "style" : "script");
@@ -188,7 +188,10 @@
     by.onload = () => old.dispatchEvent(new Event("load"));
     old.__ihBy?.remove();
     old.after(old.__ihBy = by);
-  }, true);
+  };
+  const watch = where => { watcher.observe(where, { childList: true, subtree: true, attributeFilter: watched }); where.addEventListener("error", failed, true); };
+  watch(doc);
+  EP.attachShadow = function (how) { const inside = attachShadow.call(this, how); watch(inside); return inside; };
 
   // ---- A worker starts from a blob of its file. In PowerPoint for Mac the file runs in the page, behind the same two ends: it
   // sees self, postMessage, onmessage and close, and no window or document. Its work then takes its turns on the thread of the page.
