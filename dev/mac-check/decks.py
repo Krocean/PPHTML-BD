@@ -3,8 +3,10 @@ lab: styles, scrolling, modules and files in a block; keys: who gets the keys af
 without the kit; ruler: where on the screen a page stands; shapes: pages as ordinary shapes. free and shapes bring the browser's
 own pictures of their pages with them."""
 import json
+import re
 import sys
 from pathlib import Path
+from zipfile import ZipFile
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(ROOT / 'scripts')); sys.dont_write_bytecode = True
 import pptm
@@ -83,6 +85,18 @@ def ruler(name='ruler', size='16:9'):
 
 def ruler43():
     ruler('ruler43', '4:3')
+
+def over():
+    """A slide of its own with a mark for a page, and a circle that stands above the mark and half beside it: is it seen in the show?"""
+    page('o1', 1, 'a page in the middle')
+    items = [{'t': 'text', 'x': 40, 'y': 20, 'w': 900, 'h': 60, 's': 'The slide behind the page', 'z': 30}, {'t': 'text', 'x': 140, 'y': 120, 'w': 1000, 'h': 500, 's': '{{html:o1.html}}', 'z': 30},
+             {'t': 'ellipse', 'x': 60, 'y': 300, 'w': 200, 'h': 200, 'fill': '#e11d48'}, {'t': 'text', 'x': 700, 'y': 560, 'w': 500, 'h': 50, 's': 'words above the page', 'z': 30}]
+    (out / 'items.json').write_text(json.dumps({'w': 1280, 'h': 720, 'bg': '#fef3c7', 'items': items}))
+    assert pptm.main([str(out / 'items.json'), '-o', str(out / 'group.pptx')]) == 0
+    with ZipFile(out / 'group.pptx') as a, ZipFile(out / 'mark.pptx', 'w') as b:        # the shapes out of their group: a mark stands on the slide itself
+        for name in a.namelist():
+            b.writestr(name, re.sub(rb'<p:grpSp [^>]*><p:nvGrpSpPr>.*?</p:grpSpPr>|</p:grpSp>', b'', a.read(name), flags=re.S))
+    assert pptm.main([str(out / 'mark.pptx'), '-o', str(out / 'over.pptm')]) == 0
 
 for name in sys.argv[2:]:
     globals()[name]()

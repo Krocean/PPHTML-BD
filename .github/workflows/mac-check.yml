@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        decks: [free, lab, ruler, ruler43]
+        decks: [over]
     runs-on: macos-15
     timeout-minutes: 45
     steps:

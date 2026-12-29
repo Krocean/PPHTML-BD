@@ -24,3 +24,4 @@ ruler() { local m i at=(0 135.067) up=(0 76.933) name="$(basename "$1" .pptm)"; 
 ruler43() { ruler "$1" 1.3333333; }
 nine() { open_deck "$1"; sleep 9; shot nine-edit; ui show >/dev/null; sleep 6; shot nine-1; local i; for i in 2 3 4 5 6 7 8 9; do key 124; sleep .25; shot nine-$i-a; sleep .2; shot nine-$i-b; sleep 2.2; shot nine-$i-c; done; finish; }
 free() { local i; open_deck "$1"; sleep 8; shot full-free-edit; ui show >/dev/null; sleep 7; for i in 1 2 3 4 5 6 7 8 9 10 11; do shot full-free-$i; key 124; sleep 3.5; done; finish; }
+over() { open_deck "$1"; sleep 6; shot full-over-edit; ui show >/dev/null; sleep 7; shot full-over-1; click 140 330; sleep 1; shot full-over-2; key 49; sleep 2; shot full-over-3; finish; }
