@@ -1,0 +1,50 @@
+[43:52.632] macOS 15.8.3 x86_64, WebKit 20621.3.11.11.3
+[44:00.751] building: Python 3.14.7
+  slide 3 paint1.html: [perf-backdrop-filter] backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour
+  slide 3 paint1.html: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+  slide 18 s13.html: has sound or video, which PowerPoint for Mac does not play: give a <video> a poster
+/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.tuQCUW42YE/decks/zoom.pptm
+20 slides, 20 live, 4.0 MB, 60.7 s. One file for PowerPoint on Windows and on Mac.
+[47:26.279] PowerPoint 16.115.3
+[47:28.282] screen: displayplacer "id:19A6386A-27BA-6496-91F4-71DB1BBB8F8F res:1920x1080 hz:30 color_depth:4 enabled:true scaling:off origin:(0,0) degree:0"
+[48:20.207] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[48:27.021] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[48:33.862] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[48:39.582] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[48:47.525] probe 1: 6 % yellow
+[48:49.844] == zoom
+[55:00.761] lost first signals: 0
+total 5088
+drwxr-xr-x  33 runner  staff    1056 Dec 29 14:55 .
+drwxr-xr-x  37 runner  staff    1184 Dec 29 14:43 ..
+-rw-r--r--   1 runner  staff    1263 Dec 29 14:54 displays.txt
+-rw-r--r--   1 runner  staff  137521 Dec 29 14:55 full-zoom-1344x756-01.jpg
+-rw-r--r--   1 runner  staff   87774 Dec 29 14:55 full-zoom-1344x756-02.jpg
+-rw-r--r--   1 runner  staff  113654 Dec 29 14:55 full-zoom-1344x756-03.jpg
+-rw-r--r--   1 runner  staff   61723 Dec 29 14:55 full-zoom-1344x756-04.jpg
+-rw-r--r--   1 runner  staff   76179 Dec 29 14:55 full-zoom-1344x756-05.jpg
+-rw-r--r--   1 runner  staff  137521 Dec 29 14:55 full-zoom-1920x1080-01.jpg
+-rw-r--r--   1 runner  staff   87774 Dec 29 14:55 full-zoom-1920x1080-02.jpg
+-rw-r--r--   1 runner  staff  113729 Dec 29 14:55 full-zoom-1920x1080-03.jpg
+-rw-r--r--   1 runner  staff   61723 Dec 29 14:55 full-zoom-1920x1080-04.jpg
+-rw-r--r--   1 runner  staff   76179 Dec 29 14:55 full-zoom-1920x1080-05.jpg
+-rw-r--r--   1 runner  staff   41336 Dec 29 14:55 full-zoom-1920x1080-06.jpg
+-rw-r--r--   1 runner  staff   40881 Dec 29 14:55 full-zoom-1920x1080-07.jpg
+-rw-r--r--   1 runner  staff   41985 Dec 29 14:55 full-zoom-1920x1080-08.jpg
+-rw-r--r--   1 runner  staff   43441 Dec 29 14:55 full-zoom-1920x1080-09.jpg
+-rw-r--r--   1 runner  staff   41617 Dec 29 14:55 full-zoom-1920x1080-10.jpg
+-rw-r--r--   1 runner  staff   40812 Dec 29 14:55 full-zoom-1920x1080-11.jpg
+-rw-r--r--   1 runner  staff   40255 Dec 29 14:55 full-zoom-1920x1080-12.jpg
+-rw-r--r--   1 runner  staff   39735 Dec 29 14:55 full-zoom-1920x1080-13.jpg
+-rw-r--r--   1 runner  staff   39762 Dec 29 14:55 full-zoom-1920x1080-14.jpg
+-rw-r--r--   1 runner  staff   41530 Dec 29 14:55 full-zoom-1920x1080-15.jpg
+-rw-r--r--   1 runner  staff   41511 Dec 29 14:55 full-zoom-1920x1080-16.jpg
+-rw-r--r--   1 runner  staff   43875 Dec 29 14:55 full-zoom-1920x1080-17.jpg
+-rw-r--r--   1 runner  staff   54730 Dec 29 14:55 full-zoom-1920x1080-18.jpg
+-rw-r--r--   1 runner  staff   48465 Dec 29 14:55 full-zoom-1920x1080-19.jpg
+-rw-r--r--   1 runner  staff   39428 Dec 29 14:55 full-zoom-1920x1080-20.jpg
+-rw-r--r--   1 runner  staff  174722 Dec 29 14:55 full-zoom-edit.jpg
+-rw-r--r--@  1 runner  staff  772140 Dec 29 14:48 probe-1.jpg
+-rw-r--r--   1 runner  staff     860 Dec 29 14:54 shots.txt
+-rw-r--r--   1 runner  staff    2612 Dec 29 14:55 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 14:54 webkit.txt
