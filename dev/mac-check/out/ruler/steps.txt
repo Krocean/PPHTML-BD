@@ -1,0 +1,51 @@
+[36:10.801] macOS 15.8.3 arm64
+[36:19.809] building: Python 3.15.3
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.0yAF3apBXA/decks/ruler.pptm
+2 slides, 2 live, 0.4 MB, 12.3 s. One file for PowerPoint on Windows and on Mac.
+[37:24.868] PowerPoint 16.115.3
+[38:31.459] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[38:34.999] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[38:37.901] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[38:41.033] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[38:48.649] probe 1: 0 0 254
+[38:50.916] == ruler
+ruler-1024x768-0 1024 768
+ruler-1024x768-1 1024 768
+ruler-1280x720-0 1280 720
+ruler-1280x720-1 1280 720
+ruler-1344x1008-0 1344 1008
+ruler-1344x1008-1 1344 1008
+ruler-1600x900-0 1600 900
+ruler-1600x900-1 1600 900
+ruler-1920x1080-0 1920 1080
+ruler-1920x1080-1 1920 1080
+[41:03.545] lost first signals: 0
+total 1128
+drwxr-xr-x  28 runner  staff    896 Dec 29 00:41 .
+drwxr-xr-x   7 runner  staff    224 Dec 29 00:36 ..
+-rw-r--r--   1 runner  staff   1164 Dec 29 00:38 displays.txt
+-rw-r--r--   1 runner  staff  39591 Dec 29 00:39 ruler-1024x768-0.jpg
+-rw-r--r--   1 runner  staff    356 Dec 29 00:39 ruler-1024x768-0.png
+-rw-r--r--   1 runner  staff  23800 Dec 29 00:39 ruler-1024x768-1.jpg
+-rw-r--r--   1 runner  staff    293 Dec 29 00:39 ruler-1024x768-1.png
+-rw-r--r--   1 runner  staff  52905 Dec 29 00:39 ruler-1280x720-0.jpg
+-rw-r--r--   1 runner  staff    590 Dec 29 00:39 ruler-1280x720-0.png
+-rw-r--r--   1 runner  staff  45024 Dec 29 00:39 ruler-1280x720-1.jpg
+-rw-r--r--   1 runner  staff    362 Dec 29 00:39 ruler-1280x720-1.png
+-rw-r--r--   1 runner  staff  50502 Dec 29 00:40 ruler-1344x1008-0.jpg
+-rw-r--r--   1 runner  staff    325 Dec 29 00:40 ruler-1344x1008-0.png
+-rw-r--r--   1 runner  staff  43469 Dec 29 00:40 ruler-1344x1008-1.jpg
+-rw-r--r--   1 runner  staff    384 Dec 29 00:40 ruler-1344x1008-1.png
+-rw-r--r--   1 runner  staff  51348 Dec 29 00:40 ruler-1600x900-0.jpg
+-rw-r--r--   1 runner  staff    484 Dec 29 00:40 ruler-1600x900-0.png
+-rw-r--r--   1 runner  staff  44520 Dec 29 00:40 ruler-1600x900-1.jpg
+-rw-r--r--   1 runner  staff    398 Dec 29 00:40 ruler-1600x900-1.png
+-rw-r--r--   1 runner  staff  48175 Dec 29 00:40 ruler-1920x1080-0.jpg
+-rw-r--r--   1 runner  staff    301 Dec 29 00:40 ruler-1920x1080-0.png
+-rw-r--r--   1 runner  staff  44059 Dec 29 00:40 ruler-1920x1080-1.jpg
+-rw-r--r--   1 runner  staff    411 Dec 29 00:40 ruler-1920x1080-1.png
+-rw-r--r--   1 runner  staff  35883 Dec 29 00:39 ruler-edit.png
+-rw-r--r--   1 runner  staff  30572 Dec 29 00:41 sheet-1.jpg
+-rw-r--r--   1 runner  staff     15 Dec 29 00:38 shots.txt
+-rw-r--r--   1 runner  staff   2307 Dec 29 00:41 steps.txt
+-rw-r--r--   1 runner  staff      0 Dec 29 00:41 webkit.txt
