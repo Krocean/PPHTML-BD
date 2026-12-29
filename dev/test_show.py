@@ -654,10 +654,11 @@ class Block(unittest.TestCase):
 
     def test_what_a_block_cannot_do_is_said(self):
         """Loading itself again leaves it empty and no window of alert or confirm comes: a note of the page tells."""
-        mac = self.mac('<button onclick="location.reload()">1</button><button onclick="alert(\'a &lt;b&gt;\\nc\')">2</button><a href="">3</a><script>window.first=1;window.note=()=>document.querySelector("[data-pphtml-tip]")?.textContent</script>')
+        mac = self.mac('<button onclick="location.reload()">1</button><button onclick="alert(\'a &lt;b&gt;\\nc\')">2</button><a href="">3</a><button onclick="history.go(0)">4</button><script>window.first=1;window.note=()=>document.querySelector("[data-pphtml-tip]")?.textContent</script>')
         mac.ppt('show')
-        for n, text in enumerate(('← 를 눌렀다가 → 로 돌아오면 처음부터 나옵니다Press ← and then → to start again', 'a <b>\nc', '← 를 눌렀다가 → 로 돌아오면 처음부터 나옵니다Press ← and then → to start again')):
-            mac.run(f'document.querySelectorAll("button,a")[{n}].click()')
+        again = '← 를 눌렀다가 → 로 돌아오면 처음부터 나옵니다Press ← and then → to start again'
+        for n, text in enumerate((again, 'a <b>\nc', again, again)):
+            mac.run(f'note()&&(document.querySelector("[data-pphtml-tip]").firstChild.data="");document.querySelectorAll("button,a")[{n}].click()')
             time.sleep(.15)
             self.assertEqual(mac.run('[window.first,note()].join()'), '1,' + text)
         self.assertTrue(mac.run('confirm("sure?")'))

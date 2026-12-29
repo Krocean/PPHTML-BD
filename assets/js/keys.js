@@ -72,6 +72,7 @@ function ihKeys(api, send, wheel) {
     sent = now;
     if (dir < 0 || !more()) send(dir > 0 ? "next" : "prev");
   });
+  const again = () => window.__ihAgain ? __ihAgain() : location.reload();         // a content block cannot (block-shim.js)
   const follow = (to, e, link) => {
     // where the page lives: https://ppt-html.example/, file:, and osf: in a content block
     const { host, deck } = api, home = /^http/.test(location.protocol) ? location.origin + "/" : location.protocol;
@@ -85,7 +86,7 @@ function ihKeys(api, send, wheel) {
       let there;
       try { location.hash = spot; there = spot && (document.getElementById(decodeURIComponent(spot)) || document.getElementsByName(spot)[0]); } catch {}
       if (host === "native") if (there) there.scrollIntoView(); else if (/^(top)?$/i.test(spot)) page().scrollTo(0, 0);
-    } else if (here) { if (e.type !== "submit" && !to.includes("?") && navigator.userActivation?.isActive) window.__ihAgain ? __ihAgain() : location.reload(); }       // once more from the beginning
+    } else if (here) { if (e.type !== "submit" && !to.includes("?") && navigator.userActivation?.isActive) again(); }       // once more from the beginning
     else if (n || own && /\.html?$/i.test(file) && host === "native") api.gotoSlide(n);
     else if (host === "web" || !own) { if (link) { link.target = "_blank"; return; } if (navigator.userActivation?.isActive && document.hasFocus()) open(to, "_blank"); }
     e.preventDefault();
@@ -98,7 +99,7 @@ function ihKeys(api, send, wheel) {
   for (const k of ["pushState", "replaceState"]) { const was = history[k]; history[k] = function (state, title, url) { try { was.call(this, state, title, url); } catch { was.call(this, state, title); } }; }
   // "back" where the page began is the slide before
   const { go } = history, place = () => window.navigation?.currentEntry?.key || history.length, first = place();
-  history.go = n => n < 0 && place() === first ? api.prev() : go.call(history, n);
+  history.go = n => !n ? again() : n < 0 && place() === first ? api.prev() : go.call(history, n);
   history.back = () => history.go(-1);
   // a script that sets the address; one that does so by itself stays where it is
   window.navigation?.addEventListener("navigate", e => { if (e.cancelable && /push|replace/.test(e.navigationType) && !e.destination.sameDocument && !e.downloadRequest) follow(e.destination.url, e); });
