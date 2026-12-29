@@ -1,0 +1,35 @@
+[57:48.601] macOS 15.8.3 x86_64, WebKit 20621.3.11.11.3
+[57:58.851] building: Python 3.14.7
+  slide 1, 2: has sound or video, which PowerPoint for Mac does not play: give a <video> a poster
+  slide 3, 4, 5: [perf-backdrop-filter] backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour
+  slide 3, 4, 5: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.mbiGjVzJOO/decks/zoom.pptm
+5 slides, 5 live, 1.9 MB, 30.3 s. One file for PowerPoint on Windows and on Mac.
+[01:42.311] PowerPoint 16.115.3
+[01:44.408] screen: displayplacer "id:19A6386A-27BA-6496-91F4-71DB1BBB8F8F res:1920x1080 hz:30 color_depth:4 enabled:true scaling:off origin:(0,0) degree:0"
+[02:30.731] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[02:37.292] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[02:43.493] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[02:49.123] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[02:57.443] probe 1: 6 % yellow
+[02:59.831] == zoom
+[06:59.291] lost first signals: 0
+total 2792
+drwxr-xr-x  18 runner  staff     576 Dec 29 13:07 .
+drwxr-xr-x  33 runner  staff    1056 Dec 29 12:57 ..
+-rw-r--r--   1 runner  staff    1263 Dec 29 13:06 displays.txt
+-rw-r--r--   1 runner  staff   34183 Dec 29 13:06 full-zoom-1344x756-1.jpg
+-rw-r--r--   1 runner  staff   34183 Dec 29 13:06 full-zoom-1344x756-2.jpg
+-rw-r--r--   1 runner  staff  114340 Dec 29 13:07 full-zoom-1344x756-3.jpg
+-rw-r--r--   1 runner  staff  107605 Dec 29 13:07 full-zoom-1344x756-4.jpg
+-rw-r--r--   1 runner  staff  107890 Dec 29 13:07 full-zoom-1344x756-5.jpg
+-rw-r--r--   1 runner  staff   34183 Dec 29 13:06 full-zoom-1920x1080-1.jpg
+-rw-r--r--   1 runner  staff   68727 Dec 29 13:06 full-zoom-1920x1080-2.jpg
+-rw-r--r--   1 runner  staff  119716 Dec 29 13:06 full-zoom-1920x1080-3.jpg
+-rw-r--r--   1 runner  staff  119716 Dec 29 13:06 full-zoom-1920x1080-4.jpg
+-rw-r--r--   1 runner  staff   34183 Dec 29 13:06 full-zoom-1920x1080-5.jpg
+-rw-r--r--   1 runner  staff  107441 Dec 29 13:06 full-zoom-edit.jpg
+-rw-r--r--@  1 runner  staff  507216 Dec 29 13:02 probe-1.jpg
+-rw-r--r--   1 runner  staff     355 Dec 29 13:06 shots.txt
+-rw-r--r--   1 runner  staff    2591 Dec 29 13:06 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 13:06 webkit.txt
