@@ -46,6 +46,8 @@ dialog[data-pphtml-modal]{z-index:2147483647!important}
 [data-pphtml-under]{z-index:2147483646!important}
 [data-pphtml-under~=rel]{position:relative!important}
 [data-pphtml-under~=still]{transform:none!important;will-change:auto!important}
+:is(dialog:modal,:popover-open){zoom:var(--pphtml-s)!important}
+:is(dialog:modal,:popover-open) :is(dialog:modal,:popover-open){zoom:1!important}
 [data-pphtml-line~=before]::before,[data-pphtml-line~=after]::after{all:unset!important;content:""!important;padding-left:.02px!important;margin-left:-.02px!important}
 [data-pphtml-spot]{position:fixed!important;left:-60px;top:0;width:10px;height:4px;visibility:hidden;pointer-events:none}
 [data-pphtml-backdrop]{position:fixed!important;inset:0!important;display:block!important;margin:0!important;padding:0!important;border:0!important;z-index:2147483646!important}

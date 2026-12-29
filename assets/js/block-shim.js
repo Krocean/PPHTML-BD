@@ -43,7 +43,7 @@
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () { if (live()) return play.call(this); if (!held.includes(this)) held.push(this); return Promise.resolve(); };
 
-  // Where a page of W x H px stands in its block: [left, top, scale]. In a show that fills the screen (z: pixels per point) the
+  // Where a page of W x H px stands in its block: [left, top, scale, PowerPoint's zoom]. In a show that fills the screen (z: pixels per point) the
   // block reaches over its area: each edge goes out to a whole pixel and by one more, in units of PowerPoint's zoom, of which
   // two digits count. Where the sum is another, what the block has more than its area is on both sides alike. WebKit cuts a box
   // to whole (Retina: half) pixels before it scales it, 720 px at a zoom of 1.06 to 763: that still has to reach the edge.
@@ -52,7 +52,7 @@
     const x = (screen.width - sw * z) / 2 + left * z, y = (screen.height - sh * z) / 2 + top * z, over = v => v - Math.floor(v + 1e-6) + 1;
     const more = width() * zoom - wide * z, exact = Math.abs(more - over(x) - over(-x - wide * z)) < .05;
     const cut = v => Math.floor(2 * v * zoom + 1e-6) / 2;
-    return office || more < .5 || more > 5 ? [0, 0, width() / W] : [(exact ? over(x) : more / 2) / zoom, (exact ? over(y) : more / 2) / zoom, Math.max(wide * z / cut(W), high * z / cut(H))];
+    return office || more < .5 || more > 5 ? [0, 0, width() / W] : [(exact ? over(x) : more / 2) / zoom, (exact ? over(y) : more / 2) / zoom, Math.max(wide * z / cut(W), high * z / cut(H)), zoom];
   };
 
   // A page that is busy in the moment it first comes to the screen may never get a picture: WebKit drops the first signal

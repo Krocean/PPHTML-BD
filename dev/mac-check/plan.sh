@@ -39,9 +39,14 @@ links() { local i; open_deck "$1"; sleep 8; shot full-links-edit; ui show >/dev/
     [ $i = 15 ] || { key 124; sleep 3; }; done
   for i in 14 13 12 11 10 9 8 7 6 5 4 3 2 1; do key 123; sleep 2; case $i in 13|9|5|1) shot full-links-back-$i ;; esac; done
   key 53; sleep 2; finish; }
-facts() { open_deck "$1"; sleep 6; ui show >/dev/null; sleep 12; shot full-facts-1; key 124; sleep 8; shot full-facts-2; key 124; sleep 7; shot full-facts-3; finish; }
+# the places are canvas px: 1.25 to a pixel of the screen, the page begins 96 pixels down
+press() { local p; for p in "$@"; do click $((${p%,*} * 4 / 5)) $((96 + ${p#*,} * 4 / 5)); sleep .25; done; }
+facts() { local n; open_deck "$1"; sleep 6; shot full-facts-edit; ui show >/dev/null; sleep 10; shot full-facts-1; key 124; sleep 6; shot full-facts-2; key 124; sleep 4
+  press 60,60 240,80 250,60 400,60 620,60 640,80 900,60 950,70 1035,60 100,220 300,190 560,175 600,200 870,200 900,210 100,400 150,360 300,350 600,360 760,360 1100,500; sleep 1; shot full-facts-3
+  for n in 4 5; do key 124; sleep 5.5; shot full-facts-$n-a; sleep 9; shot full-facts-$n-b; done; key 124; sleep 3
+  for n in 200 500 800 1100; do press $n,120; sleep 1.5; shot full-facts-6-$n; press 640,650; sleep 1; done; shot full-facts-6-end; log "$(ui state)"; finish; }
 wheel() { local i g; open_deck "$1"; sleep 6; ui show >/dev/null; sleep 8; set -- $(mid)
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13; do cliclick "m:$(($1 + $1 / 2)),$2"; sleep .5; for g in "swipe d" "swipe d" "swipe u" "notch d"; do "$tmp/wheel" $g; sleep 3; done; shot full-wheel-$i; key 124; sleep 4; done; finish; }
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do cliclick "m:$(($1 + $1 / 2)),$2"; sleep .5; for g in "swipe d" "notch d"; do "$tmp/wheel" $g; sleep 3; done; shot full-wheel-$i; key 124; sleep 4; done; finish; }
 # a slide by its number, and clicks on its link from the first moment on: is the page still there?
 early() { local n m c; open_deck "$1"; sleep 6; ui show >/dev/null; sleep 6; m="$(mid | tr " " ,)"
   for n in 4 8 12 16 20 24; do osascript -e "tell application \"System Events\" to keystroke \"$n\""; key 36; log "slide $n"

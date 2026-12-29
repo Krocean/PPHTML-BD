@@ -2,7 +2,9 @@
    for Mac 16.115 (references/mac-powerpoint.md). No iframe: PowerPoint replaces a block that adds one. */
 ((W, H, A) => {
   const { screen, Event, Map, Set } = window, doc = document, root = doc.documentElement, style = root.style, EP = Element.prototype, SCROLL = "data-pphtml-scroll", quirks = () => doc.compatMode === "BackCompat";
-  let S = 1, X = 0, Y = 0, last = "", sheet;
+  let S = 1, X = 0, Y = 0, Z = 1, last = "", sheet, flat = false;
+  // what the browser draws on top of everything has no scale but a zoom (below)
+  const TOP = ":is(dialog:modal,:popover-open)", aloft = x => { const n = x.nodeType ? x : x.commonAncestorContainer; return !!(n.closest ? n : n.parentElement)?.closest(TOP); };
 
   // PowerPoint writes the page into a document of its own: attributes of <html> and <body> that are there already are kept, so
   // the page's own are put back. Classes and styles are added to those there.
@@ -47,18 +49,30 @@
     seen(["pageY"], v => (v - Y) / S + scrolled("scrollTop"));
     seen(["movementX", "movementY"], v => v / S);
   }
+  for (const [k, by] of [["X", () => X], ["Y", () => Y]]) {
+    get(MouseEvent.prototype, "offset" + k, (v, e) => e.isTrusted && e.target?.nodeType && aloft(e.target) ? v / S : v);
+    get(MouseEvent.prototype, "layer" + k, (v, e) => e.isTrusted ? v + e["client" + k] * (1 - S) - by() : v);
+  }
   const plain = () => S === 1 && !X, even = v => Math.round(v / S * 1e4) / 1e4;         // 1280, not 1280.00000002: scripts round up
   const box = r => plain() || !(r.left || r.top || r.width || r.height) ? r : new DOMRect(even(r.left - X), even(r.top - Y), even(r.width), even(r.height));
   const page = e => e === root || e === doc.body;
   for (const P of [EP, Range.prototype]) {
-    call(P, "getBoundingClientRect", (m, e, a) => { const r = box(m.apply(e, a)), b = doc.body; return page(e) && on() ? new DOMRect(r.left - b.scrollLeft, r.top - b.scrollTop, r.width, b.scrollHeight) : r; });
-    call(P, "getClientRects", (m, e, a) => { const list = m.apply(e, a); return plain() ? list : Object.assign(Array.from(list, r => box(r)), { item(i) { return this[i] || null; } }); });
+    call(P, "getBoundingClientRect", (m, e, a) => { const r = m.apply(e, a), b = doc.body, at = flat && aloft(e) ? r : box(r); return page(e) && on() ? new DOMRect(at.left - b.scrollLeft, at.top - b.scrollTop, at.width, b.scrollHeight) : at; });
+    call(P, "getClientRects", (m, e, a) => { const list = m.apply(e, a); return plain() || flat && aloft(e) ? list : Object.assign(Array.from(list, r => box(r)), { item(i) { return this[i] || null; } }); });
   }
-  for (const name of ["boundingClientRect", "intersectionRect"]) get(IntersectionObserverEntry.prototype, name, box);
+  for (const name of ["boundingClientRect", "intersectionRect"]) get(IntersectionObserverEntry.prototype, name, (r, e) => aloft(e.target) ? r : box(r));
   const dialog = e => e && e.__pphtmlDialog || e;           // what stands for the backdrop of a dialog (below) answers as the dialog
   for (const name of ["elementFromPoint", "elementsFromPoint", "caretRangeFromPoint", "caretPositionFromPoint"])
     call(Document.prototype, name, (m, d, [x, y, ...more]) => { const r = m.call(d, x * S + X, y * S + Y, ...more); return Array.isArray(r) ? [...new Set(r.map(dialog))] : dialog(r); });
-  call(SVGGraphicsElement.prototype, "getScreenCTM", (m, e, a) => { const r = m.apply(e, a); return r && !plain() ? Object.assign(r, { a: r.a / S, b: r.b / S, c: r.c / S, d: r.d / S, e: (r.e - X) / S, f: (r.f - Y) / S }) : r; });
+  // WebKit scales the place of the outermost <svg> in it, but nothing else: what d3 and others take for the pointer in a chart
+  call(SVGGraphicsElement.prototype, "getScreenCTM", (m, e, a) => {
+    const r = m.apply(e, a);
+    if (!r || plain() || aloft(e)) return r;
+    let o = e;
+    while (o.ownerSVGElement) o = o.ownerSVGElement;
+    const p = m.call(o), c = o.getCTM(), k = c && Math.abs(p.a - c.a) + Math.abs(p.b - c.b) < 1e-6 ? 1 : S;
+    return Object.assign(r, { a: r.a / k, b: r.b / k, c: r.c / k, d: r.d / k, e: (r.e - p.e) / k + (p.e - X) / S, f: (r.f - p.f) / k + (p.f - Y) / S });
+  });
   // <html> says how large the window is, <body> how large the page: PowerPoint's document has it the other way round
   const tall = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight").get;
   get(HTMLElement.prototype, "offsetHeight", (v, e) => e === root ? e.scrollHeight : e === doc.body && on() ? e.scrollHeight : v);
@@ -256,10 +270,10 @@
   const wheel = e => {
     const b = doc.body, now = Date.now(), unit = [1, 16, H][e.deltaMode];
     if (!b || !on() || !e.isTrusted || e.defaultPrevented || e.ctrlKey || e.target !== root && !fixed(e.target)) return;
-    const dx = /x/.test(want) ? e.deltaX * unit : 0, dy = /y/.test(want) ? e.deltaY * unit : 0, within = (v, most) => Math.max(0, Math.min(most, v));
+    const dx = /x/.test(want) ? e.deltaX * unit / Z : 0, dy = /y/.test(want) ? e.deltaY * unit / Z : 0, within = (v, most) => Math.max(0, Math.min(most, v));
     if (!dx && !dy || inner(e.composedPath()[0], dx, dy)) return;
     e.preventDefault();
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 50) { goal = null; b.scrollBy({ left: dx, top: dy, behavior: "instant" }); return; }
+    if (Math.max(Math.abs(dx), Math.abs(dy)) * Z < 50) { goal = null; b.scrollBy({ left: dx, top: dy, behavior: "instant" }); return; }
     if (!goal || now - goneAt > 450) goal = { left: b.scrollLeft, top: b.scrollTop };
     goneAt = now;
     goal = { left: within(goal.left + dx, b.scrollWidth - port("Width")), top: within(goal.top + dy, b.scrollHeight - port("Height")) };
@@ -307,7 +321,7 @@
   const size = (name, canvas, edge) => get(EP, name, (v, e) => {
     const b = doc.body, top = e === root;
     if (!b || !top && !(e === b && quirks() && !on())) return v;
-    if (on() || top && quirks()) return Math.max(canvas, on() ? b[name] + (edge === "bottom" && parseFloat(style.getPropertyValue("--pphtml-mv")) || 0) : v);
+    if (on() || top && quirks()) return Math.max(canvas, on() ? Math.round(b[name] + (edge === "bottom" && parseFloat(style.getPropertyValue("--pphtml-mv")) || 0)) : v);
     return edge === "bottom" && v > height() + 1 ? Math.round(v / S) : Math.max(canvas, Math.ceil(b.getBoundingClientRect()[edge] - 1e-6));
   });
   size("scrollHeight", H, "bottom");
@@ -324,10 +338,41 @@
   // PowerPoint for Mac only writes the address
   addEventListener("hashchange", () => setTimeout(() => { if (location.hash !== hash) __pphtmlSpot(); }, 50));
 
-  // ---- <dialog>.showModal(). What a browser puts on top of everything is drawn outside the scale of <html>, in another size.
-  // So the dialog opens in the canvas, with an element after it for its ::backdrop; the rules of the page for :modal and
-  // ::backdrop are copied for the two. A click beside it goes to the dialog, Esc closes it, as in a browser. While it is open
-  // nothing that it stands in lies under something else, or holds it by a transform that moves nothing.
+  // ---- What a browser puts on top of everything, a popover or a <dialog> by showModal(), is drawn outside the scale of <html>. It
+  // gets that as a zoom (block.py), with the lengths of its text, which it would inherit without one. Up to macOS 15 what is in
+  // it says its place in canvas px then. An anchor is looked for where it would be without the scale: something stands in for it
+  // there, and looks as if it were in its place.
+  const moored = new Map(), opens = e => e.popoverTargetElement || e.commandForElement;
+  let pressed = null;
+  const lift = e => {
+    const i = root.appendChild(doc.createElement("i")), css = e.computedStyleMap?.();
+    if (css) for (const k of ["line-height", "letter-spacing", "word-spacing", "text-indent"]) e.style.setProperty(k, String(css.get(k)));
+    i.style.cssText = "position:fixed;width:20px;zoom:.5";
+    flat = i.getBoundingClientRect().width > 15;
+    i.remove();
+  };
+  const moor = () => moored.forEach(([name, , by, i], p) => {
+    const r = by.getBoundingClientRect(), x = r.left * S + X, y = r.top * S + Y;
+    p.style.setProperty("position-anchor", name);
+    i.style.cssText = `all:unset;position:fixed;pointer-events:none;anchor-name:${name};left:${x}px;top:${y}px;width:${r.width * S}px;height:${r.height * S}px;transform-origin:0 0;transform:translate(${r.left - x}px,${r.top - y}px) scale(${1 / S})`;
+  });
+  add.call(window, "scroll", moor, true);
+  add.call(window, "click", e => { pressed = e.composedPath().find(opens); }, true);
+  add.call(window, "beforetoggle", e => {
+    const p = e.target, s = getComputedStyle(p);
+    if (e.newState !== "open" || !p.popover) return;
+    lift(p);
+    const [name, said, , i] = moored.get(p) || ["--pphtml" + moored.size, s.positionAnchor, , doc.createElement("i")];
+    const by = /^--/.test(said) ? [...doc.querySelectorAll("*")].filter(x => getComputedStyle(x).anchorName.split(/, */).includes(said)).pop() : (said === "auto" || said === "normal" && s.positionArea !== "none") && pressed && opens(pressed) === p && pressed;
+    if (!by) return;
+    root.append(i);
+    moored.set(p, [name, said, by, i]);
+    moor();
+  }, true);
+  // A dialog opens in the canvas instead, where everything is as in a browser: with an element after it for its ::backdrop; the
+  // rules of the page for :modal and ::backdrop are copied for the two. A click beside it goes to the dialog, Esc closes it. While
+  // it is open nothing that it stands in lies under something else, or holds it by a transform that moves nothing. Only if it is
+  // held all the same, by another transform or an entrance, it goes on top.
   const open = new Map(), kind = /::?backdrop\b|:modal\b/i, UNDER = "data-pphtml-under";
   const twin = text => (text.match(/(?:[^,([]|\((?:[^()]|\([^()]*\))*\)|\[[^\]]*\])+/g) || []).filter(s => kind.test(s))
     .map(s => s.trim().replace(/(^|[\s>+~(,])(::?backdrop\b)/gi, "$1*$2").replace(/:modal\b/gi, "[data-pphtml-modal]").replace(/::?backdrop\b/gi, "+[data-pphtml-backdrop]")).join();
@@ -356,6 +401,8 @@
     if (!d.isConnected || d.open && !open.has(d)) return m.call(d);
     if (d.open) return;
     close(d);
+    const above = () => { lift(d); return m.call(d); };
+    if (doc.querySelector("dialog:modal")) return above();
     const r = d.getRootNode(), under = [];
     if (r !== doc && !r.__pphtml) { r.__pphtml = new CSSStyleSheet(); r.__pphtml.replaceSync(stage().textContent); r.adoptedStyleSheets = [...r.adoptedStyleSheets, r.__pphtml]; }
     for (const s of [...doc.styleSheets, ...r === doc ? [] : [...r.styleSheets, ...r.adoptedStyleSheets]]) if (s !== r.__pphtml) try { copy(s.cssRules); } catch {}
@@ -363,19 +410,21 @@
       const s = getComputedStyle(e), still = s.transform === "matrix(1, 0, 0, 1, 0, 0)" || /transform/.test(s.willChange);
       if (still || s.zIndex !== "auto" || s.opacity < 1 || s.isolation === "isolate" || s.transform !== "none" || s.filter !== "none") { e.setAttribute(UNDER, (s.position === "static" ? "rel" : "") + (still ? " still" : "")); under.push(e); }
     }
-    d.setAttribute("data-pphtml-modal", "");
     const back = Object.assign(doc.createElement("pphtml-backdrop"), { __pphtmlDialog: d });
     back.setAttribute("data-pphtml-backdrop", "");
     for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "auxclick", "contextmenu"]) back.addEventListener(type, forward);
     d.after(back);
     open.set(d, [back, ...under]);
+    const b = back.getBoundingClientRect();
+    if (Math.abs(b.left) + Math.abs(b.top) + Math.abs(b.width - W) + Math.abs(b.height - H) > 2) { close(d); return above(); }
+    d.setAttribute("data-pphtml-modal", "");
     closing.observe(d, { attributeFilter: ["open"] });
     d.show();
   });
   // <button command="show-modal" commandfor="...">: the browser would open it by itself
   addEventListener("command", e => { if (e.command === "show-modal" && e.target instanceof HTMLDialogElement) { e.preventDefault(); e.target.showModal(); } }, true);
   window.__pphtmlEsc = () => {              // keys.js
-    const d = [...open.keys()].filter(d => d.open && d.isConnected).pop();
+    const d = [...open.keys()].filter(d => d.open && d.isConnected).pop() || [...doc.querySelectorAll("dialog:modal")].pop();
     if (d && d.dispatchEvent(new Event("cancel", { cancelable: true }))) d.close();
     return d;
   };
@@ -387,16 +436,16 @@
   const fit = () => {
     const w = width(), h = height();
     for (const s of doc.querySelectorAll("style")) if (!s.disabled && s.textContent.includes(".parent-iframe-html-style")) s.disabled = s.__pphtml = true;
-    [X, Y, S] = w ? __pphtmlPlace(W, H) : [0, 0, 1];          // the page of the next slide waits in a window without a width
+    [X, Y, S, Z = 1] = w ? __pphtmlPlace(W, H) : [0, 0, 1];          // the page of the next slide waits in a window without a width
     if (w && h && h < H * S - 1) [X, S] = [X + (W * S - W * h / H) / 2, h / H];
     const transform = `translate(${X}px,${Y}px) scale(${S})`;
     if (transform === last && style.getPropertyPriority("transform")) return;
     last = transform;
-    const rules = { width: W + "px", height: H + "px", "min-width": "0", "max-width": "none", "min-height": "0", "max-height": "none", margin: "0", overflow: "hidden", "transform-origin": "0 0", transform };
+    const rules = { width: W + "px", height: H + "px", "min-width": "0", "max-width": "none", "min-height": "0", "max-height": "none", margin: "0", overflow: "hidden", "transform-origin": "0 0", transform, "--pphtml-s": S };
     for (const k in rules) style.setProperty(k, rules[k], "important");
   };
   fit();
   addEventListener("resize", fit);
   if (window.visualViewport) visualViewport.addEventListener("resize", fit);
-  setInterval(() => { fit(); watch(); __pphtmlGround(); for (const d of [...open.keys()]) if (!d.open || !d.isConnected) close(d); }, 500);
+  setInterval(() => { fit(); watch(); moor(); __pphtmlGround(); for (const d of [...open.keys()]) if (!d.open || !d.isConnected) close(d); }, 500);
 })(__SIZE__,__OWN__);

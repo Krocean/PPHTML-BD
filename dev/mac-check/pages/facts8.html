@@ -1,0 +1,4 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>facts 8</title><style>body{margin:0;background:#fff;color:#111}#say{margin:0;position:absolute;left:10px;top:500px;font:14px/18px monospace;white-space:pre}select,input{position:absolute;top:100px;width:200px;height:40px;box-sizing:border-box}</style></head><body>
+<select id="s" style="left:100px"><option>one</option><option>two</option><option>three</option></select><input id="d" type="date" value="2026-12-29" style="left:400px"><input id="c" type="color" value="#3366cc" style="left:700px"><input id="l" list="names" style="left:1000px"><datalist id="names"><option>alpha</option><option>beta</option></datalist><pre id="say"></pre><script>
+const say = s => { document.getElementById('say').textContent += s + '\n'; }; for (const t of ['change', 'input', 'click', 'focus', 'blur']) addEventListener(t, e => e.target.id && say(`${t} ${e.target.id} ${e.target.value}`), true);
+</script></body></html>

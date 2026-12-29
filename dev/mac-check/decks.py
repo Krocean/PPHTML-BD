@@ -106,22 +106,25 @@ def links():
     build('links', files)
 
 def facts():
-    """What PowerPoint makes of links, elements of one's own and dialogs: the pages say it."""
-    build('facts', [HERE / f'pages/facts{n}.html' for n in (1, 2, 3)])
+    """Popovers, dialogs, the places that a real click tells, view transitions on two grounds, menus of the system: the pages say it."""
+    files = [HERE / f'pages/facts{n}.html' for n in (4, 5, 6)]
+    for name, ground, ink in ('light', '#e8eefc', '#111'), ('dark', '#101828', '#eee'):
+        files.append(out / f'facts7-{name}.html'); files[-1].write_text((HERE / 'pages/facts7.html').read_text(encoding='utf-8').replace('GROUND', ground).replace('INK', ink), encoding='utf-8')
+    build('facts', [*files, HERE / 'pages/facts8.html'])
 
 def wheel():
-    """Two fingers and a wheel over pages that scroll, and over some that do not but listen, as a map or a chart does: what reaches them?"""
+    """Two fingers and a wheel over pages that do not scroll but listen, as a map or a chart does: what makes PowerPoint hand it to them?"""
     text, files, long = (HERE / 'pages/wheel.html').read_text(encoding='utf-8'), [], ''.join(f'<section>{i}</section>' for i in range(1, 8))
-    on, box = "document.documentElement.setAttribute('data-pphtml-scroll', 'on y');", '<div style="position:fixed;left:{}px;top:200px;width:{}px;height:300px;overflow:auto;background:#fed7aa"><div style="height:900px">box</div></div>'
-    also = "addEventListener('wheel', e => (window.heard = (window.heard || 0) + 1) % 22 === 1 && say(time() + ': the {} hears number ' + heard), {{ passive: false }})"
-    for n, (name, css, body, start) in enumerate((
-            ('plain', '', long, ''), ('snap', 'scroll-snap-type:y mandatory', long, ''), ('smooth', 'scroll-behavior:smooth', long, ''),
-            ('from its end', '', long, "addEventListener('pptshow', () => scrollTo({ top: 1e7, behavior: 'instant' }));"), ('over something fixed', '', long + '<div id="over"></div>', ''),
-            ('short', '', '', ''), ('short, body may scroll', '', '', on), ('short, body one pixel longer', '', '<i style="position:absolute;left:0;top:0;width:1px;height:721px"></i>', on),
-            ('short, a box that scrolls under the pointer', '', box.format(700, 500), ''), ('short, a box that scrolls elsewhere', '', box.format(100, 200), ''),
-            ('short, a layer', '', '<div style="position:fixed;inset:0;will-change:transform"></div>', ''), ('short, listeners that come later', '', '', "addEventListener('pptshow', () => setTimeout(() => " + also.format('window') + ', 500));'),
-            ('short, an element listens', '', '<div id="over" style="left:600px;width:600px"></div>', "document.getElementById('over')." + also.format('element') + ';')), 1):
-        files.append(out / f'w{n:02}.html'); files[-1].write_text(text.replace('NAME', name).replace('CSS', css).replace('BODY', body).replace('START', start), encoding='utf-8')
+    layer = lambda more, size='width:1px;height:1px': f'<i style="position:fixed;left:0;top:0;{size};{more}"></i>'        # noqa: E731
+    box = lambda more: f'<div style="position:fixed;left:0;top:0;width:20px;height:20px;overflow:auto;{more}"><div style="height:99px"></div></div>'        # noqa: E731
+    for n, (name, body, start) in enumerate((
+            ('long', long, ''), ('long, over something fixed', long + '<div id="over"></div>', ''), ('short', '', ''), ('a layer of 1 px', layer('will-change:transform'), ''), ('a hidden layer of 1 px', layer('will-change:transform;visibility:hidden'), ''),
+            ('a layer of 0 px', layer('will-change:transform', 'width:0;height:0'), ''), ('a layer of 1 px in 3D', layer('transform:translateZ(0)'), ''), ('a layer over all, for no pointer', layer('will-change:transform;pointer-events:none', 'width:100%;height:100%'), ''),
+            ('a hidden layer over all', layer('will-change:transform;visibility:hidden', 'width:100%;height:100%'), ''), ('a hidden box that scrolls', box('visibility:hidden'), ''), ('a clear box that scrolls', box('opacity:0'), ''),
+            ('a canvas', '<canvas id="k" width="300" height="200" style="position:absolute;left:700px;top:300px"></canvas>', "const x = document.getElementById('k').getContext('2d'); x.fillStyle = '#fed7aa'; x.fillRect(0, 0, 300, 200);"),
+            ('a canvas in 3D', '<canvas id="k" width="300" height="200" style="position:absolute;left:700px;top:300px"></canvas>', "const x = document.getElementById('k').getContext('webgl'); say('webgl ' + !!x); if (x) { x.clearColor(1, .8, .6, 1); x.clear(x.COLOR_BUFFER_BIT); }"),
+            ('something that moves', layer('background:#d97757', 'width:9px;height:9px') + '<style>i{animation:m 2s linear infinite}@keyframes m{to{transform:translateX(200px)}}</style>', '')), 1):
+        files.append(out / f'w{n:02}.html'); files[-1].write_text(text.replace('NAME', name).replace('CSS', '').replace('BODY', body).replace('START', start), encoding='utf-8')
     build('wheel', files)
 
 def early():
