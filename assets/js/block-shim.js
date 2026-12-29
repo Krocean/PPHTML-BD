@@ -3,8 +3,8 @@
    B: { deck (id, n, total), area (left, top, width, height) and slide (width, height) in points, fonts } */
 (B => {
   if (window.pptHtml) return;
-  const { screen, performance, parent, Event, Map, Set } = window, doc = document, root = doc.documentElement, native = window.requestAnimationFrame.bind(window), hidden = () => doc.visibilityState === "hidden";
-  const office = !!(window.chrome && chrome.webview) && /\.resources\.office\.net$/i.test(location.hostname);
+  const { screen, performance, parent, Event, Map, Set } = window, clock = performance.now.bind(performance), doc = document, root = doc.documentElement, native = window.requestAnimationFrame.bind(window), hidden = () => doc.visibilityState === "hidden";
+  const quirks = doc.compatMode === "BackCompat", office = !!(window.chrome && chrome.webview) && /\.resources\.office\.net$/i.test(location.hostname);
   const wide = Object.getOwnPropertyDescriptor(window, "innerWidth") || Object.getOwnPropertyDescriptor(Window.prototype, "innerWidth");
   const v = window.visualViewport, width = () => { const w = wide.get.call(window); return v && Math.abs(v.scale - 1) < .001 && Math.abs(v.width - w) < 1.5 ? v.width : w; };
 
@@ -64,18 +64,23 @@
   const ask = () => native(() => { if (hidden()) ask(); });
   if (hidden()) ask();
 
-  // ---- requestAnimationFrame. A block nobody has clicked gets every second picture only; a ResizeObserver is served with
-  // every one, so an element out of sight changes its width each time. Should that ever stop, the slow way goes on.
-  // PowerPoint has nailed down the function of that name in its document: the scripts of the page call this one instead
-  // (scripts/block.py and __ihCode write the other name into them, and __ihAt(location) where they set the address).
-  let list = new Map(), served = list, id = 1e6, last = 0, even = 0, step = 16.7, watched = false, seen = 0, next = 0, beating = false;
+  // ---- The clock of the page (time.js). PowerPoint has nailed down these functions in its document: the scripts of the page call others
+  // instead (scripts/block.py and __ihCode write Ih into their names, and __ihAt(location) where they set the address).
+  // A block nobody has clicked gets every second picture only; a ResizeObserver is served with every one, so an element out of
+  // sight changes its width each time. Should that ever stop, the slow way goes on.
+  let last = 0, even = 0, step = 16.7, watched = false, seen = 0, next = 0, beating = false;
+  const time = ihTime(() => run());
+  Object.assign(window, { requestIhAnimationFrame: time.request, cancelIhAnimationFrame: time.cancel, setIhTimeout: time.setTimeout, setIhInterval: time.setInterval, clearIhTimeout: time.clear, clearIhInterval: time.clear });
   const port = new MessageChannel(), spot = root.appendChild(doc.createElement("i"));
   spot.setAttribute("data-pphtml-spot", "");
-  window.__ihCode = (text, bare) => text.replace(/__NAMES__/g, (all, kind, of, set) => kind ? kind + "IhFrame" : of === undefined || set && !of && !bare ? all : `__ihAt(${all})${set ? ".href" : ""}`);
-  window.requestIhFrame = f => { list.set(++id, f); if (list.size === 1) run(); return id; };
+  window.__ihCode = (text, bare) => text.replace(/__NAMES__/g, (all, verb, of, set) => verb ? verb + "Ih" : of === undefined || set && !of && !bare ? all : `__ihAt(${all})${set ? ".href" : ""}`);
+  for (const { constructor: make } of [() => {}, async () => {}]) {                    // also in code that a script makes of a text (Alpine)
+    const names = a => a.map((x, i) => i < a.length - 1 ? x : __ihCode(String(x)));
+    const value = make.prototype.constructor = new Proxy(make, { construct: (T, a, by) => Reflect.construct(T, names(a), by), apply: (T, _, a) => T(...names(a)) });
+    if (make === Function) window.Function = value; else Object.defineProperty(make.prototype, "constructor", { value });
+  }
   window.requestIdleCallback ||= f => setTimeout(f, 1, { didTimeout: false, timeRemaining: () => 8 });          // Safari has none
   window.cancelIdleCallback ||= clearTimeout;
-  window.cancelIhFrame = n => { if (!list.delete(n) && !served.delete(n)) cancelAnimationFrame(n); };
   // the clock of a page there counts whole milliseconds: the pictures come at even steps all the same
   const stamp = t => {
     const d = t - last;
@@ -84,17 +89,11 @@
     const off = t - even - step;
     return even = Math.abs(off) > step * .6 ? Math.max(even, t) : even + step + off * .1;
   };
-  const serve = () => {
-    if (!live()) return;
-    const t = stamp(performance.now());
-    served = list;
-    list = new Map();
-    served.forEach(f => { try { f(t); } catch (e) { setTimeout(() => { throw e; }); } });
-  };
+  const serve = () => { if (live()) time.serve(stamp(clock())); };
   const run = () => {
-    if (!list.size || !live()) return;
+    if (!time.wants() || !live()) return;
     if (!office) port.port2.postMessage(0);
-    if (!beating) { beating = true; native(() => { beating = false; if (office || performance.now() - last > 60) serve(); run(); }); }
+    if (!beating) { beating = true; native(() => { beating = false; if (office || clock() - last > 60) serve(); run(); }); }
   };
   port.port1.onmessage = () => {
     if (!watched) { watched = true; new ResizeObserver(() => { seen = next; serve(); run(); }).observe(spot); }
@@ -116,17 +115,13 @@
     quiet(() => {
       if (state !== to) return;
       if (again) { const off = sheet("animation:none"); root.getBoundingClientRect(); off.remove(); }     // the entrance once more, for the audience
-      wake();
-      loaded();
+      const go = () => { if (state === to) { wake(); time.begin(); run(); } };
+      if (!first || office) go();
       started = true;
       fire("pptHtmlOnShow", "pptshow");
       __pphtmlGround();
-      run();
-      // WebKit stands still while it paints for the first time what comes in, .1 to .7 s: until then that waits in its first moment, or it would be over
-      if (!first || office) return;
-      rest();
-      for (const a of doc.getAnimations()) if (a.timeline === doc.timeline && a.currentTime < 17) a.currentTime += 17;
-      native(() => native(() => native(() => live() && wake())));
+      // WebKit stands still while it paints for the first time what comes in, .1 to .7 s: its time begins after that, or it would be over
+      if (first && !office) { time.ready(); native(() => { time.ready(); native(() => { time.ready(); native(go); }); }); }
     });
     nap();
   };
@@ -146,10 +141,9 @@
   };
 
   // ---- The scripts of the page run when the document has loaded (below; PowerPoint for Mac writes the page into one that
-  // had): no DOMContentLoaded and no load event comes any more. The page's own handlers are called once: at once when the page
-  // has a pptshow handler for what the audience is to see, otherwise when its slide comes up. Until then it is "interactive".
+  // had): no DOMContentLoaded and no load event comes any more. The page's own handlers are called once, after them.
   const early = window.onload, wait = [], add = EventTarget.prototype.addEventListener, drop = EventTarget.prototype.removeEventListener;
-  let done = false, doneAt = 0, aware = false, pictures = [], phase = "loading";
+  let done = false, doneAt = 0, pictures = [], phase = "loading";
   const call = ([target, type, f]) => {
     const e = new Event(type);
     Object.defineProperty(e, "target", { value: target }); Object.defineProperty(e, "currentTarget", { value: target });
@@ -170,14 +164,13 @@
     target.addEventListener = (type, f, how) => {
       add.call(target, type, f, how);
       if (!f) return;
-      if (type === "pptshow") aware = true;
       if (/^(DOMContentLoaded|readystatechange)$/.test(type) || type === "load" && target === window) { if (!done) wait.push([target, type, f]); else if (Date.now() - doneAt < 2000) setTimeout(call, 0, [target, type, f]); }
       if (type === "pptshow" && target === window && started && live()) setTimeout(call, 0, [target, type, f]);
     };
     target.removeEventListener = (type, f, how) => { drop.call(target, type, f, how); const i = wait.findIndex(x => x[0] === target && x[1] === type && x[2] === f); if (i >= 0) wait.splice(i, 1); };
   }
   let onShow = window.pptHtmlOnShow;
-  Object.defineProperty(window, "pptHtmlOnShow", { configurable: true, get: () => onShow, set: f => { onShow = f; aware = true; if (started && live() && typeof f === "function") setTimeout(f, 0); } });
+  Object.defineProperty(window, "pptHtmlOnShow", { configurable: true, get: () => onShow, set: f => { onShow = f; if (started && live() && typeof f === "function") setTimeout(f, 0); } });
 
   // ---- what a page may call
   let state0 = null, sayBox = null, sayTime = 0;
@@ -238,7 +231,9 @@
   const css = window.getComputedStyle, off = /absolute|fixed/, range = doc.createRange();
   const inline = (e, name, value) => { const now = () => e.style.getPropertyValue(name), was = now(); e.style.setProperty(name, value); value = now(); return () => now() === value && e.style.setProperty(name, was); };
   const mark = (e, name, value) => { e.setAttribute(name, value); return () => e.removeAttribute(name); };
-  const upright = new Set();
+  const upright = new Set(), shown = new WeakMap(), flat = /^(inline|ruby)/;
+  // a box in an inline element parts its line
+  const parted = e => e instanceof HTMLElement && css(e).display === "inline" && [...e.children].some(c => { const s = css(c); return s.display !== "none" && s.float === "none" && !off.test(s.position) && (!flat.test(s.display) || parted(c)); });
   // The sign of a list item is drawn as other browsers draw it, in the ::before of the box with its first line. WebKit has another space
   // around it, in which PowerPoint's zoom counts twice since macOS 26: a number stood 20 pixels too far to the left, and the text too.
   const sorts = [], signed = new WeakSet(), bare = e => /^(none|normal)$/.test(css(e, "::before").content), ink = /[^ \t\n\f\r]/;
@@ -247,7 +242,7 @@
     for (const n of e.childNodes) {
       const s = n.nodeType === 1 && css(n);
       if (s ? s.display === "none" || s.float !== "none" || off.test(s.position) : n.nodeType !== 3 || !ink.test(n.data)) continue;
-      if (!s || /^(inline|ruby)/.test(s.display)) return /flex|grid/.test(css(e).display) ? null : e;
+      if (!s || flat.test(s.display)) return /flex|grid/.test(css(e).display) ? null : e;
       const box = /^(block|flow-root|flex|grid)$/.test(s.display) && !/^[UO]L$/.test(n.nodeName) ? opening(n) : null;
       if (box !== undefined) return box;
     }
@@ -319,6 +314,7 @@
     list.forEach(e => { (undo.get(e) || []).forEach(f => f()); undo.delete(e); });
     for (const e of list) {
       const s = css(e);
+      if (e.style?.display || shown.has(e)) shown.set(e, e.style.display);
       // up to macOS 15 the spaces between letters that a drawing takes over count twice with PowerPoint's zoom
       if (e instanceof SVGSVGElement && !e.ownerSVGElement) for (const k of ["letter-spacing", "word-spacing"]) if (parseFloat(s.getPropertyValue(k))) plan.push([e, inline, k, `calc(${s.getPropertyValue(k)}/var(--pphtml-i,1))`]);
       if (e instanceof SVGElement && !(e instanceof SVGSVGElement)) {
@@ -337,7 +333,7 @@
         for (const n of e.childNodes) {
           const c = n.nodeType === 1 && css(n), run = runs[runs.length - 1];
           if (c ? c.display === "none" || c.float !== "none" || off.test(c.position) : n.nodeType !== 3 || !pre && !ink.test(n.data)) run.blank = run.blank || text(n);
-          else if (c && (n.nodeName === "BR" || !/^(inline|ruby)/.test(c.display))) runs.push([]);
+          else if (c && (n.nodeName === "BR" || !flat.test(c.display) || parted(n))) runs.push([]);
           else if (n.offsetWidth !== 0) run.blank = !run.push(n);
         }
         const room = parseFloat(s.width) - (s.boxSizing === "border-box" ? sum(s, side) : 0) + .1, last = runs.length - 1;
@@ -395,11 +391,11 @@
     were.filter(([n, , was]) => lines(n) === was).forEach(([n, data]) => { n.data = data; });
     watch.takeRecords();
   };
-  const asks = e => { for (const k of ["onclick", "onchange"]) if (/\blocation\b/.test(e.getAttribute(k))) e.setAttribute(k, __ihCode(e.getAttribute(k), true)); };
+  const asks = e => { for (const k of ["onclick", "onchange"]) if (/\blocation\b|Timeout|Interval/.test(e.getAttribute(k))) e.setAttribute(k, __ihCode(e.getAttribute(k), true)); };
   const all = e => [e, ...e.querySelectorAll("*")].filter(e => !(e instanceof SVGElement) || e instanceof SVGSVGElement || /^(text|tspan)$/.test(e.nodeName));
   const read = Element.prototype.getAttribute;              // a script that breaks a label into lines reads its dy
   Element.prototype.getAttribute = function (name) { const v = read.call(this, name), was = this.__pphtmlWas?.[name]; return was && was[0] === v ? was[1] : v; };
-  const parts = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open"] };
+  const parts = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open", "style"] };
   // what an element says of the window, and what is in a root of its own
   const tend = e => {
     __pphtmlWritten(e);
@@ -410,6 +406,8 @@
   // a page that changes hundreds of classes or numbers with every picture is not measured each time
   let news = [], took = 0, tookAt = 0, later = 0;
   const changed = more => {
+    more = more.filter(m => m.attributeName !== "style" || (shown.get(m.target) || "") !== m.target.style.display);       // of a style only that
+    if (!more.length) return;
     news = news.concat(more);
     if (took < 4 || performance.now() - tookAt > 200 || more.some(m => [...m.addedNodes].some(n => n.nodeType === 1))) mended(); else later = later || setTimeout(mended, 150);
   };
@@ -418,8 +416,8 @@
     clearTimeout(later);
     later = 0; news = [];
     for (const m of now) {
-      const e = m.target.nodeType === 1 ? m.target : m.target.parentElement;
-      for (const x of [e, ...m.addedNodes]) if (x && x.nodeType === 1 && x.isConnected) (x === e && m.type !== "attributes" ? [e] : all(x)).forEach(x => due.add(x));
+      const e = m.target.nodeType === 1 ? m.target : m.target.parentElement, own = m.type === "attributes", up = own && e !== doc.body && e.parentElement;
+      for (const x of [e, up, ...m.addedNodes]) if (x && x.nodeType === 1 && x.isConnected) (x === up || x === e && !own ? [x] : all(x)).forEach(x => due.add(x));
     }
     due.forEach(tend);
     mend([...due].filter(e => doc.contains(e)), calm);
@@ -428,7 +426,7 @@
   };
   const watch = new MutationObserver(changed);
   const mending = () => {
-    if (doc.compatMode !== "BackCompat") return;
+    if (!quirks) return;
     const i = (style, more = "") => `<i style="all:unset;display:block;${style}">${more}</i>`, test = root.appendChild(doc.createElement("i"));
     test.innerHTML = i("position:fixed;display:flex;height:9px", i("padding:1px", i("height:100%")));
     older = test.querySelector("i i i").offsetHeight > 7;
@@ -441,7 +439,6 @@
     // a tip of the page that comes with the pointer or the keyboard needs the place of such a letter
     if (/:(?:hover|focus)[^{}]*:(?:before|after)\b/.test([...doc.querySelectorAll("style")].map(s => s.textContent).join())) for (const type of ["pointerover", "pointerout", "focusin", "focusout"])
       add.call(doc.body, type, e => changed([...watch.takeRecords(), ...e.composedPath().filter(x => x.firstElementChild && doc.body.contains(x)).map(target => ({ target, addedNodes: [] }))]));
-    add.call(window, "resize", () => changed([...upright].map(target => ({ target, addedNodes: [] }))));
     watch.observe(doc.head, { subtree: true, childList: true });
     watch.observe(doc.body, parts);
   };
@@ -451,7 +448,7 @@
   // A link that somebody presses before the page has begun (keys.js does not hear it yet) would leave the block empty.
   for (const type of ["click", "submit"]) add.call(window, type, e => { if (!begun && (type === "submit" || e.target.closest?.("a,area"))) e.preventDefault(); }, true);
   add.call(doc, "visibilitychange", look);
-  add.call(window, "resize", look);
+  add.call(window, "resize", look, true);
   if (office) setInterval(look, 500);
   // ---- The scripts of the page. PowerPoint writes each one behind the page, as a plain script without its attributes (a
   // module, a block of data, a shader became one too), and runs it before any style of the page counts: colours were black,
@@ -507,7 +504,8 @@
     const there = doc.readyState === "complete";        // PowerPoint for Windows loads the page as any other
     if (!there || left > 0 && getComputedStyle(spot).position !== "fixed") return void setTimeout(begin, 5, left - there);
     if (left >= 0) return void setTimeout(begin, 5, -1);        // the first style counts: so do the others by then
-    try { Object.defineProperty(doc, "readyState", { configurable: true, get: () => phase }); } catch {}
+    Object.defineProperty(doc, "readyState", { configurable: true, get: () => phase });
+    Object.defineProperty(doc, "compatMode", { configurable: true, value: "CSS1Compat" });          // mending() sees to it; KaTeX draws nothing in the other mode
     sized();
     const probe = doc.querySelector("[data-pphtml-body] a"), links = new WeakSet(doc.querySelectorAll("a[href],area[href]"));
     unpack();
@@ -531,6 +529,7 @@
       setTimeout(() => { if (used > first || !kept && !(first && out)) return; if (out) say(/^h/i.test(to) ? to : out[2]); else go(to); });
     }, true);
     paint();
+    time.stand();
     pictures = [...doc.images].filter(i => i.complete && i.naturalWidth);
     // What the page does not use goes on to PowerPoint, which turns the slide for Space and Enter. The keyboard follows
     // them: a page that still has it when its slide leaves keeps the arrow keys from everybody. (Not at once: a key whose
@@ -540,13 +539,16 @@
     const place = { get href() { return location.href; }, set href(to) { go(to); }, assign: go, replace: go, reload: window.__ihAgain };
     window.__ihAt = x => [location, doc.location, parent.location, top.location].includes(x) ? place : x;
     HTMLFormElement.prototype.submit = HTMLFormElement.prototype.requestSubmit;
+    // The canvas always has its size: the page is told nothing of the window, which gets its own when the slide comes, or every chart would be drawn anew then.
+    add.call(window, "resize", e => { if (upright.size) changed([...upright].map(target => ({ target, addedNodes: [] }))); if (e.isTrusted) e.stopImmediatePropagation(); }, true);
     scripts.forEach(x => put(...x));
     doc.querySelectorAll("[onclick],[onchange]").forEach(asks);
     phase = "interactive";
     window.__ihRun = (...a) => put(doc.currentScript, ...a);       // one that a script of the page brings in later
     mending();
     __pphtmlGround();
-    if (aware) loaded();
+    loaded();
+    doc.fonts.ready.then(() => setTimeout(time.ready));
     begun = true;
     look();
   };

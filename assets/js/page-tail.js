@@ -1,7 +1,7 @@
 /* The end of every page: talks to its host, which is the VBA module modInline in PowerPoint for Windows (WebView2
    messages) or the viewer around the page in the web version. */
 (() => {
-  const { Event, CustomEvent } = window, wv = window.__ihWv, up = window.__ihUp, web = !wv && up !== window, api = window.pptHtml, root = document.documentElement;
+  const { Event, CustomEvent, __ihTime: time } = window, { setTimeout, setInterval, clearTimeout, requestAnimationFrame } = window.__ihOwn, wv = window.__ihWv, up = window.__ihUp, web = !wv && up !== window, api = window.pptHtml, root = document.documentElement;
   document.currentScript?.remove();             // the last element of the page is one of its own
   const send = window.__ihSend = (c, more) => {
     try { if (wv) wv.postMessage(more === undefined ? c : c + "\n" + more); else if (web) up.postMessage({ ppthtml: 1, cmd: c }, "*"); } catch {}
@@ -73,6 +73,7 @@
     first?.focus(); first = null;
     free();
     window.__ihOn = true;
+    time?.begin();
     draws(true);
     for (const m of media()) if (m.__ihResume) { m.__ihResume = false; m.play()?.catch(() => {}); }
     fire("pptHtmlOnShow", "pptshow");
@@ -96,7 +97,6 @@
     vp();
   } else if (web) {
     addEventListener("message", e => { if (e.data && e.data.ppthtml === 1) hear(e.data.cmd); });
-    addEventListener("load", () => drawn(() => window.__ihOn || draws(false)));
     // a page that waits does not take the keyboard from the slide on screen: the viewer gives it back
     const mine = () => { if (!window.__ihOn && document.hasFocus()) { first = document.activeElement; send("focus"); } };
     addEventListener("focusin", mine, true);
@@ -114,5 +114,7 @@
     if (wv && document.visibilityState === "visible" && performance.getEntriesByType("navigation")[0]?.type === "reload") onShow();
   };
   late = setTimeout(ready, 900);
-  Promise.all([...document.fonts || []].map(f => f.load().catch(() => {}))).then(ready);
+  const read = Promise.all([...document.fonts || []].map(f => f.load().catch(() => {})));
+  read.then(ready);
+  if (time) addEventListener("load", () => read.then(() => setTimeout(time.ready)));
 })();

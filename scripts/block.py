@@ -15,12 +15,12 @@ TOKEN = re.compile(r'<!--[\s\S]*?(?:-->|$)|(<(script|style|textarea|title|xmp|no
                    r'|<([a-zA-Z][\w:-]*)(?:"[^"]*"|\'[^\']*\'|[^\'">])*>', re.I)
 SOUND = re.compile(r'(data:(?:audio|video)/[\w.;=+-]*,)[\w+/=%.-]*')           # PowerPoint for Mac plays neither: a block need not carry them
 ATTRIBUTE = re.compile(r'([^\s"\'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+)))?')
-# What a script of the page calls by another name there (block-shim.js, which has this pattern too): the clock, which PowerPoint has
-# nailed down in its document, and the address where it is set. A bare "location =" may be a variable of the page. Comments, regular
+# What a script of the page calls by another name there (block-shim.js, which has this pattern too): the clocks (time.js), which PowerPoint
+# has nailed down in its document, and the address where it is set. A bare "location =" may be a variable of the page. Comments, regular
 # expressions and strings come first: a quote in one of them would turn the rest of a line, which may be a whole library, inside out.
 NAMES = re.compile(r'''\/\*[\s\S]*?\*\/|(?<!:)\/\/[^\n]{0,300}'''
                    r'''|(?:(?<=[=(,:;!&|?{}[+>\n])|(?<=[=(,:;!&|?{}[+>] )|(?<=return)|(?<=return ))\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^\/\\\[\n])+\/'''
-                   r'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(request|cancel)AnimationFrame(?![\w$])'''
+                   r'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b((?:request|cancel)(?=AnimationFrame(?![\w$]))|(?:set|clear)(?=(?:Timeout|Interval)(?![\w$])))'''
                    r'''|(?<![\w$.])((?:(?:window|self|document|top|parent|globalThis)\.)*)location(?=\.href\s*=(?![=>])|\.(?:assign|reload|replace)\(|(\s*=(?![=>])))''')
 # The rules in the layer are weaker than every rule of the page. They say what an element is by itself in Chrome and Edge, where the
 # old mode of PowerPoint's document (quirks: tables, forms, the margins at the edge of a cell or of <body>) or WebKit has it otherwise.
@@ -112,7 +112,7 @@ def renamed(text, bare=False):
     """The text of a script with NAMES as they are in the block. bare: that of a handler in the markup, which has no variables."""
     def name(m):
         if m[1]:
-            return m[1] + 'IhFrame'
+            return m[1] + 'Ih'
         return m[0] if m[2] is None or m[3] and not m[2] and not bare else f'__ihAt({m[0]})' + '.href' * bool(m[3])
     return NAMES.sub(name, text)
 
@@ -154,7 +154,7 @@ def document(doc, width, height, area, slide, deck, faces=(), state=''):
             return SOUND.sub(r'\1', m[0])
         if name in ('html', 'body'):
             own.setdefault(name, attributes(m[0]))
-        tag = re.sub(r'(\son(?:click|change)\s*=\s*)("[^"]*"|\'[^\']*\')', lambda h: h[1] + h[2][0] + renamed(h[2][1:-1], True) + h[2][0], m[0], flags=re.I)
+        tag = re.sub(r'(\son[a-z]+\s*=\s*)("[^"]*"|\'[^\']*\')', lambda h: h[1] + h[2][0] + renamed(h[2][1:-1], True) + h[2][0], m[0], flags=re.I)
         to = dict(attributes(tag)).get('href', '').strip() if name in ('a', 'area') else ''
         if re.match(r'(https?|mailto|tel):', to, re.I):        # PowerPoint for Mac does nothing for one outside: block-shim.js says where it goes
             tag = tag[:len(name) + 1] + f' data-pphtml-to="{entities.escape(to)}"' + tag[len(name) + 1:]
@@ -165,4 +165,4 @@ def document(doc, width, height, area, slide, deck, faces=(), state=''):
     stage = asset('block-stage.js').replace('__SIZE__', f'{width},{height}').replace('__OWN__', js(own))
     head = STAGE.replace('%W', str(width)).replace('%H', str(height)) + '<script>/* ppt-html fit stage */' + stage + '</script>'
     saved = f'window.__ihState={js(state)};' if state else ''
-    return insert_early(doc, f'<script>{saved}{asset("keys.js")}{start}</script>{head}')
+    return insert_early(doc, f'<script>{saved}{asset("time.js")} {asset("keys.js")}{start}</script>{head}')

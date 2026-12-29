@@ -1,7 +1,7 @@
 /* The canvas of a page in a content block: the page is laid out for W x H pixels and scaled to the block. Measured in PowerPoint
    for Mac 16.115 (references/mac-powerpoint.md). No iframe: PowerPoint replaces a block that adds one. */
 ((W, H, A) => {
-  const { screen, Event, Map, Set } = window, doc = document, root = doc.documentElement, style = root.style, EP = Element.prototype, SCROLL = "data-pphtml-scroll", quirks = () => doc.compatMode === "BackCompat";
+  const { screen, Event, Map, Set } = window, doc = document, root = doc.documentElement, style = root.style, EP = Element.prototype, SCROLL = "data-pphtml-scroll", quirks = doc.compatMode === "BackCompat";
   let S = 1, X = 0, Y = 0, Z = 1, V = 1, flat = false, last = "", windowSize = "", sheet;
   // what the browser draws on top of everything has no scale but a zoom (below)
   const TOP = ":is(dialog:modal,:popover-open)", within = x => { const n = x.commonAncestorContainer || x; return n.closest ? n : n.parentElement; }, aloft = x => !!within(x)?.closest(TOP);
@@ -78,8 +78,8 @@
   // <html> says how large the window is, <body> how large the page: PowerPoint's document has it the other way round
   const tall = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight").get;
   get(HTMLElement.prototype, "offsetHeight", (v, e) => e === root ? e.scrollHeight : e === doc.body && on() ? e.scrollHeight : v);
-  get(EP, "clientWidth", (v, e) => e === root ? W : e === doc.body && quirks() ? e.offsetWidth : v);
-  get(EP, "clientHeight", (v, e) => e === root ? H : e === doc.body && quirks() ? e.offsetHeight : v);
+  get(EP, "clientWidth", (v, e) => e === root ? W : e === doc.body && quirks ? e.offsetWidth : v);
+  get(EP, "clientHeight", (v, e) => e === root ? H : e === doc.body && quirks ? e.offsetHeight : v);
   get(Document.prototype, "scrollingElement", () => root);
   // ---- Lengths of the window (vw, vh ...) and size tests are answered for the canvas: in the styles of the page (block-shim.js
   // hands over each) and in what a script writes into styles.
@@ -159,7 +159,7 @@
   const wish = () => !doc.body || !stage() ? "" : bare(["overflow", "transform", "height"], () => {
     const free = /auto|scroll|visible/, a = getComputedStyle(root), none = a.overflowX === "visible" && a.overflowY === "visible", o = none ? getComputedStyle(doc.body) : a;
     root.toggleAttribute("data-pphtml-handed", none);           // what <body> says about it is then said of the window: margins still go through <body>
-    return (free.test(o.overflowX) && wide.call(root) > W + 1 ? " x" : "") + (free.test(o.overflowY) && (high.call(root) > (quirks() ? H : Math.max(H, height())) + 1 || high.call(doc.body) > Math.max(H, height()) + 1) ? " y" : "");
+    return (free.test(o.overflowX) && wide.call(root) > W + 1 ? " x" : "") + (free.test(o.overflowY) && (high.call(root) > (quirks ? H : Math.max(H, height())) + 1 || high.call(doc.body) > Math.max(H, height()) + 1) ? " y" : "");
   });
   // the heights of <html> and <body> as the page says them (block-shim.js)
   window.__pphtmlSays = () => stage() && root.computedStyleMap ? bare(["height"], () => [root, doc.body].map(e => String(e.computedStyleMap().get("height")))) : [];
@@ -309,7 +309,7 @@
   const pass = (o, name, is) => call(o, name, (m, e, a) => doc.body && is(e) && (on() || far(...a) && enter()) ? (rolledAt = Date.now(), doc.body[name](...a)) : m.apply(e, a));
   for (const name of ["scrollTo", "scroll"]) {
     pass(window, name, () => true);
-    pass(EP, name, e => e === root || e === doc.body && quirks() && !on());
+    pass(EP, name, e => e === root || e === doc.body && quirks && !on());
   }
   // WebKit moves by less than it is told where PowerPoint zooms the block (595 px for 630): from place to place instead
   for (const [o, x, y, go] of [[window, "scrollX", "scrollY", scrollTo], [EP, "scrollLeft", "scrollTop", EP.scrollTo]])
@@ -317,7 +317,7 @@
   for (const [name, of] of [["scrollX", "scrollLeft"], ["pageXOffset", "scrollLeft"], ["scrollY", "scrollTop"], ["pageYOffset", "scrollTop"]]) { const was = real(name); give(name, () => doc.body && on() ? doc.body[of] : was() / S); }
   for (const name of ["scrollTop", "scrollLeft"]) {
     const p = Object.getOwnPropertyDescriptor(EP, name), b = e => doc.body && e === root && on() ? doc.body : e;
-    Object.defineProperty(EP, name, { ...p, get() { return p.get.call(b(this)); }, set(v) { if (doc.body && !on() && +v && (this === root || this === doc.body && quirks())) enter(); p.set.call(b(this), v); } });
+    Object.defineProperty(EP, name, { ...p, get() { return p.get.call(b(this)); }, set(v) { if (doc.body && !on() && +v && (this === root || this === doc.body && quirks)) enter(); p.set.call(b(this), v); } });
   }
   // An element out of the canvas that only the document can bring in: <body> scrolls. For one in a fixed box it does not.
   const fixed = e => { for (; e && e.nodeType === 1 && e !== doc.body; e = e.parentNode) if (getComputedStyle(e).position === "fixed") return true; return false; };
@@ -340,8 +340,8 @@
   // of the block and at least as large as it, so a short page is measured by its <body>.
   const size = (name, canvas, edge) => get(EP, name, (v, e) => {
     const b = doc.body, top = e === root;
-    if (!b || !top && !(e === b && quirks() && !on())) return v;
-    if (on() || top && quirks()) return Math.max(canvas, on() ? Math.round(b[name] + (edge === "bottom" && parseFloat(style.getPropertyValue("--pphtml-mv")) || 0)) : v);
+    if (!b || !top && !(e === b && quirks && !on())) return v;
+    if (on() || top && quirks) return Math.max(canvas, on() ? Math.round(b[name] + (edge === "bottom" && parseFloat(style.getPropertyValue("--pphtml-mv")) || 0)) : v);
     return edge === "bottom" && v > height() + 1 ? Math.round(v / S) : Math.max(canvas, Math.ceil(b.getBoundingClientRect()[edge] - 1e-6));
   });
   size("scrollHeight", H, "bottom");
@@ -505,7 +505,7 @@
     doc.querySelectorAll(TOP).forEach(lay);
   };
   fit();
-  addEventListener("resize", fit);
+  addEventListener("resize", fit, true);
   if (window.visualViewport) visualViewport.addEventListener("resize", fit);
   setInterval(() => { fit(); watch(); moor(); __pphtmlGround(); for (const d of [...open.keys()]) if (!d.open || !d.isConnected) close(d); }, 500);
 })(__SIZE__,__OWN__);

@@ -22,7 +22,7 @@
     next() { say("next"); }, prev() { say("prev"); }, gotoSlide(n) { n = parseInt(n, 10); if (n > 0) say("goto" + n); }
   };
   // A page that waits for its slide is still (page-tail.js lets it go): its sound and video, and until it is on screen for the first
-  // time its CSS animations, also in the root of an element.
+  // time its clock (time.js), what comes in when it is seen, and its CSS animations, also in the root of an element.
   const alone = window.__ihOn = !host && window.parent === window, { play } = HTMLMediaElement.prototype, { attachShadow } = Element.prototype;
   const loose = new Set(), roots = [], parts = () => [document, ...roots.map(r => r.deref()).filter(Boolean)];
   let hold = null;
@@ -41,12 +41,14 @@
   window.__ihFree = () => { const s = hold; hold = null; if (s) for (const r of parts()) r.adoptedStyleSheets = [...r.adoptedStyleSheets].filter(x => x !== s); };
   // The web version keeps the next slide and those that have been in hidden frames, which would go on drawing and take the time of
   // the one on screen. As in PowerPoint they get no pictures.
-  if (!host && !alone) {
-    const { requestAnimationFrame: ask, cancelAnimationFrame: drop } = window, line = new Map();
-    let id = 1e9, draws = true;
-    window.requestAnimationFrame = f => draws ? ask(f) : (line.set(++id, f), id);
-    window.cancelAnimationFrame = n => { if (!line.delete(n)) drop(n); };
-    window.__ihDraws = on => { draws = on; if (on) ask(t => { for (const [n, f] of line) if (draws && line.delete(n)) try { f(t); } catch (e) { reportError(e); } }); };
+  const { setTimeout, setInterval, clearTimeout, requestAnimationFrame, IntersectionObserver } = window;
+  window.__ihOwn = { setTimeout, setInterval, clearTimeout, requestAnimationFrame };
+  if (!alone) {
+    let draws = false, asked = false;
+    const ask = () => { if (draws && !asked && time.wants()) { asked = true; requestAnimationFrame(t => { asked = false; if (draws) time.serve(t); }); } }, time = window.__ihTime = ihTime(ask);
+    Object.assign(window, { setTimeout: time.setTimeout, setInterval: time.setInterval, clearTimeout: time.clear, clearInterval: time.clear, requestAnimationFrame: time.request, cancelAnimationFrame: time.cancel });
+    window.IntersectionObserver = class extends IntersectionObserver { constructor(f, how) { super((...a) => time.then(() => f.apply(a[1], a)), how); } };
+    window.__ihDraws = on => { draws = on; ask(); };
   }
   ihKeys(window.pptHtml, say, !!host || alone);
 })();

@@ -111,7 +111,7 @@ class Page:
     def live(self, deck, state=False):
         """The document for PowerPoint for Windows and for the web version. deck: what the page learns about its deck."""
         root = 'history.replaceState(null,"","/");' if 'pushState' in self.doc else ''       # where a router looks for its first page
-        start = f'<script>(()=>{{{page_prep.asset("keys.js")} {page_prep.asset("page-head.js")}}})();{root}window.__ihDeck={js(dict(deck, n=self.slide))};</script>'
+        start = f'<script>(()=>{{{page_prep.asset("time.js")} {page_prep.asset("keys.js")} {page_prep.asset("page-head.js")}}})();{root}window.__ihDeck={js(dict(deck, n=self.slide))};</script>'
         doc = page_prep.finish(self.doc, start, f'<script>{page_prep.asset("page-tail.js")}</script>', fonts.css(self.faces))
         if state and self.state:
             doc = doc.replace(page_prep.HEAD_CLOSE, f'{page_prep.HEAD_CLOSE}<script>window.__ihState={js(self.state)};</script>', 1)

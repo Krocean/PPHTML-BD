@@ -224,7 +224,7 @@
     // self.fetch, self.crypto ...: what the stand-in does not have itself is the page's (a function needs its owner, a class does not)
     const scope = new Proxy(self, { get(t, name) { const from = name in t ? t : window, v = from[name]; return typeof v === "function" && !Object.hasOwn(t, name) && name[0] > "Z" ? v.bind(from) : v; } });
     Object.assign(self, { self: scope, globalThis: scope, window: undefined, document: undefined, name, close: stop, postMessage: post(page, () => heard) });
-    for (const name of ["setTimeout", "setInterval"]) self[name] = (...a) => { timers.push(window[name](...a)); return timers.at(-1); };
+    for (const name of ["setTimeout", "setInterval", "setIhTimeout", "setIhInterval"]) self[name] = (...a) => { timers.push(window[name](...a)); return timers.at(-1); };
     const begun = new Promise(done => setTimeout(async () => {
       code = await code;
       const s = doc.createElement("script");

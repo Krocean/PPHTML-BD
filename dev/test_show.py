@@ -563,16 +563,16 @@ class Block(unittest.TestCase):
         self.assertLess(native, 40)
         m.run('stop()')
         self.assertLess(m.run(count)[0], 2)
-        self.assertEqual(m.run('new Promise(r=>{let b;window.ran="";requestIhFrame(()=>{ran+="a";cancelIhFrame(b)});b=requestIhFrame(()=>{ran+="b"});setTimeout(()=>r(ran),200)})'), 'a')     # taken back in the same moment
+        self.assertEqual(m.run('new Promise(r=>{let b;window.ran="";requestIhAnimationFrame(()=>{ran+="a";cancelIhAnimationFrame(b)});b=requestIhAnimationFrame(()=>{ran+="b"});setTimeout(()=>r(ran),200)})'), 'a')     # taken back in the same moment
 
     def test_life_of_a_page(self):
         m = self.mac('<style>@keyframes a{to{opacity:.5}}p{animation:a 99s}</style><p>x</p><script>log.push(getComputedStyle(document.querySelector("p")).animationPlayState);'
                      'document.addEventListener("DOMContentLoaded",()=>log.push("ready"));addEventListener("load",()=>log.push("load"))</script>')
         state = 'getComputedStyle(document.querySelector("p")).animationPlayState'
         time.sleep(.3)
-        self.assertEqual(m.run('log.join()'), 'paused')
+        self.assertEqual(m.run('log.splice(0).join()'), 'paused,ready,load')
         m.ppt('show')
-        self.assertEqual([m.run('log.splice(0).join()'), m.run(state)], ['paused,ready,load,pptshow', 'running'])
+        self.assertEqual([m.run('log.splice(0).join()'), m.run(state)], ['pptshow', 'running'])
         m.ppt('leave')
         self.assertEqual([m.run('log.splice(0).join()'), m.run(state)], ['ppthide', 'paused'])
         m.ppt('show')
@@ -631,9 +631,9 @@ class Block(unittest.TestCase):
     def test_what_a_script_calls_by_another_name(self):
         """The builder and the block find the same places, and leave alone what is a text or may be a variable of the page."""
         texts = {'location.href="a.html"': '__ihAt(location).href="a.html"', 'window.location.href = x': '__ihAt(window.location).href = x', 'top.location=u': '__ihAt(top.location).href=u', 'location.assign(u);location.reload()': '__ihAt(location).assign(u);__ihAt(location).reload()',
-                 'location.replace(u)': '__ihAt(location).replace(u)', 'document.location =u': '__ihAt(document.location).href =u', 'cancelAnimationFrame(requestAnimationFrame(f))': 'cancelIhFrame(requestIhFrame(f))',
-                 **{t + 'requestAnimationFrame(f)': t + 'requestIhFrame(f)' for t in ('x=/"/.test(a);', "// it's\n", '/* "a */', 'return/[/\'"]/g;', 'a="\\"";', "s.split(/'/),")},
-                 **{t: t for t in ('location="a"', 'a.location.href=1', 'location.href==1', 'x=location.href', '"location.href=1"', "'requestAnimationFrame'", 'my_location.href=2', 'const location=1', 'x=>location=>1')}}
+                 'location.replace(u)': '__ihAt(location).replace(u)', 'document.location =u': '__ihAt(document.location).href =u', 'cancelAnimationFrame(requestAnimationFrame(f))': 'cancelIhAnimationFrame(requestIhAnimationFrame(f))',
+                 'clearTimeout(setTimeout(f,9));window.setInterval': 'clearIhTimeout(setIhTimeout(f,9));window.setIhInterval', **{t + 'requestAnimationFrame(f)': t + 'requestIhAnimationFrame(f)' for t in ('x=/"/.test(a);', "// it's\n", '/* "a */', 'return/[/\'"]/g;', 'a="\\"";', "s.split(/'/),")},
+                 **{t: t for t in ('location="a"', 'a.location.href=1', 'location.href==1', 'x=location.href', '"location.href=1"', "'requestAnimationFrame'", 'requestTimeout=1;mySetTimeout()', 'my_location.href=2', 'const location=1', 'x=>location=>1')}}
         mac = self.mac('<p>x</p>')
         self.assertEqual([[block.renamed(t) for t in texts], json.loads(mac.run(f'JSON.stringify({json.dumps(list(texts))}.map(t=>__ihCode(t)))'))], [list(texts.values())] * 2)
         self.assertEqual([block.renamed('location = "a"', True), mac.run('__ihCode(\'location = "a"\',true)')], ['__ihAt(location).href = "a"'] * 2)
@@ -660,7 +660,7 @@ class Block(unittest.TestCase):
             self.assertEqual([(a, b) for a, b in zip(was, now) if max(abs(x - y) for x, y in zip(a[1:], b[1:])) > .3], [], change)
         live, mac = Show(self.browser, page), Mac(self.browser, page)
         mac.ppt('show')
-        self.assertEqual((live.run('document.compatMode'), mac.run('document.compatMode')), ('CSS1Compat', 'BackCompat'))
+        self.assertEqual((live.run('document.compatMode'), mac.run('Object.getOwnPropertyDescriptor(Document.prototype,"compatMode").get.call(document)')), ('CSS1Compat', 'BackCompat'))
         same()
         self.assertEqual(mac.run('[...document.querySelectorAll(".longer,span>i,.whole,.grid")].map(e=>e.style.width||e.style.height||e.style.whiteSpace).join()'), '90px,60px,,,pre,99px')      # what WebKit does not count in that mode, or at all
         for change in ('document.querySelector(".fact").innerHTML="<b class=t>2</b><small>x</small>"', 'document.querySelector(".dot").className="box in"', 'document.querySelector("#a").className="off";document.querySelector("p").append(" text")'):
@@ -910,6 +910,10 @@ class AsInABrowser(unittest.TestCase):
             ['return[container.textContent,root.dataset.x,editor.style.color]+[...document.querySelectorAll("#editor")].filter(e=>getComputedStyle(e).visibility==="visible"&&e.offsetWidth>100).length']),
         'what is there for a page without scripts': (page('p{color:#000}', '<noscript><style>p{color:red}</style><p>no</p></noscript><p>b</p>'), ['return[...document.querySelectorAll("p")].map(p=>getComputedStyle(p).color).join()']),
         'a margin that a later style takes away': (page('', '<h1 id="a">A</h1><script>const s=document.createElement("style");s.textContent="h1{margin:0}";document.head.append(s)</script>'), [boxes('h1')]),
+        'boxes in inline elements, and what becomes a box later': (page('.box{display:block;padding:9px}small{font-size:9px}#e{height:20px}', '<p>x</p><a href="#"><div class="box" id="a">a</div></a><div><small><b><p id="b">b</p></b></small></div><pre><code id="c">c</code></pre>'
+            '<div><canvas id="d" width="40" height="30"></canvas></div><div><small hidden>s</small></div><div id="e"></div><p id="z">z</p><script>addEventListener("load",()=>{c.className="box";d.style.display="block"})</script>'),
+            [boxes('#a', '#b', '#c', '#d', '#z') + '+document.compatMode', 'c.className="";d.style.display="";document.querySelector("small[hidden]").style.display="inline"', '', boxes('#c', '#d', '#z'),
+             'const i=document.createElement("i");e.append(i);i.className="x";i.remove();e.style.height="auto";e.innerHTML="<small>s</small>"', '', boxes('#e', '#z')]),
         'the signs of a list': (page('ul,ol{margin:0 0 9px;width:300px;font:20px/1.5 sans-serif}.in{list-style-position:inside}.own li::marker{content:"→ ";color:red}.big li::marker{font-size:40px}.f li{display:flex}p{margin:0;padding:0 5px}',
             *(f'<{tag} class="{css}" style="list-style-type:{kind}"><li>one<li><b>two</b> more<li><p>three</p></{tag.split()[0]}>' for tag, css, kind in (('ul', '', 'disc'), ('ul', 'in', 'circle'), ('ol', 'in', 'decimal'), ('ol start="9"', '', 'lower-alpha'),
                 ('ul', 'in own', 'disc'), ('ul', 'big', 'square'), ('ul', 'f', 'disc'), ('ul', 'in', 'none'), ('ul', 'in', "'– '"))), '<details class="in"><summary>s</summary>x</details>'),
@@ -967,6 +971,38 @@ class AsInABrowser(unittest.TestCase):
 
 
 class Browsers(unittest.TestCase):
+    def test_the_time_of_a_page_begins_with_its_slide(self):
+        """What a script starts, by a timer, a picture, its own clock, the Web Animations, a class with a transition, or when it is seen: however
+        long the page has waited, all of that is seen from its beginning. What gets the page ready has run by then."""
+        page = '''<style>b,i{opacity:0}b{transition:opacity .3s}.on b{opacity:1}@keyframes c{to{opacity:1}}i{animation:c .3s both}</style><b>b</b><i>i</i><u>u</u><s>s</s>
+<svg><rect width="9" height="9"><animate attributeName="x" to="90" dur=".3s" fill="freeze"/></rect></svg><div _echarts_instance_="1"></div><script>
+const at={},t0=performance.now(),note=k=>at[k]??=window.seen?"after":"before",one=s=>document.querySelector(s);let n=0;window.told=()=>JSON.stringify(at);
+note("w"+document.body.offsetWidth*0);setTimeout(()=>note("short timer"),5);setTimeout(()=>note("long timer"),120);clearTimeout(setTimeout(()=>note("taken back"),60));
+const id=setInterval(()=>{note("interval");if(++n>3){clearInterval(id);note("interval ends")}},20);
+requestAnimationFrame(()=>{note("first picture");requestAnimationFrame(t=>{note("second picture");at.clock=t-t0<60&&performance.now()-t0<60})});
+one("u").animate([{opacity:0},{opacity:1}],300).onfinish=()=>note("animation");one("i").onanimationend=()=>note("css animation");one("b").ontransitionend=()=>note("transition");
+const own=one("s").animate([{opacity:0},{opacity:1}],300),line=new MessageChannel,day=Date.now();own.startTime=performance.now();own.onfinish=()=>note("animation by the clock");one("animate").addEventListener("endEvent",()=>one("svg").getCurrentTime()>.2&&note("drawing"));
+new Function("f","setTimeout(f,120)")(()=>note("code of a text"));addEventListener("resize",e=>note(e.isTrusted?"window":"resize"));setTimeout(()=>dispatchEvent(new Event("resize")),120);
+line.port1.onmessage=()=>Date.now()-day<200?line.port2.postMessage(0):requestAnimationFrame(()=>requestAnimationFrame(()=>note("late picture")));line.port2.postMessage(0);
+window.echarts={getInstanceByDom:()=>({getZr:()=>({animation:{pause:()=>note("chart stands"),resume:()=>note("chart goes")}})})};
+addEventListener("load",()=>{note("load");document.body.className="on"});new IntersectionObserver(l=>l.some(e=>e.isIntersecting)&&note("seen")).observe(one("b"));while(performance.now()-t0<3);</script>'''
+        want = {**dict.fromkeys(('w0', 'load', 'short timer', 'first picture', 'chart stands'), 'before'), 'clock': True, **dict.fromkeys(('second picture', 'late picture', 'seen', 'long timer', 'interval', 'interval ends', 'code of a text', 'resize',
+                'animation', 'animation by the clock', 'css animation', 'transition', 'drawing', 'chart goes'), 'after')}
+        with Browser() as browser:
+            windows, web = Show(browser, page, shown=False), Web(browser, {'1.html': '<p>x</p>', '2.html': page, '3.html': '<p>y</p>'})
+            inside = '[...document.querySelectorAll("iframe")].map(f=>f.contentWindow).find(w=>w.told)'
+            web.wait(inside)
+            web.inside = inside
+            macs = [kind(browser, page) for kind in (Mac, OlderMac, LargeMac)]
+            time.sleep(1)
+            for m, show in *((m, lambda m=m: m.ppt('show')) for m in macs), (windows, lambda: windows.run('hear("show")')), (web, lambda: web.key('ArrowRight')):
+                self.assertEqual({k for k, v in json.loads(m.run('told()')).items() if v == 'before'}, {k for k, v in want.items() if v == 'before'}, type(m).__name__)
+                m.run('seen=1')
+                show()
+            time.sleep(1.2)
+            for m in *macs, windows, web:
+                self.assertEqual(json.loads(m.run('told()')), want, type(m).__name__)
+
     def test_the_web_version(self):
         browser = Browser()
         self.addCleanup(browser.close)
