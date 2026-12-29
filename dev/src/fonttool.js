@@ -49,7 +49,7 @@ export function subsetBytes(key, text, opts) {
   try {
     const feats = hb.hb_subset_input_set(input, 6);
     hb.hb_set_clear(feats);
-    for (const f of ["kern", "liga", "clig", "calt", "ccmp", "locl", "mark", "mkmk", "rlig"]) { hb.hb_set_add(feats, TAG(f)); }
+    for (const f of ["kern", "liga", "clig", "calt", "ccmp", "locl", "mark", "mkmk", "rlig", "tnum"]) { hb.hb_set_add(feats, TAG(f)); }
     const names = hb.hb_subset_input_set(input, 4);          // name records: also the typographic family / style
     for (const id of [16, 17, 21, 22]) { hb.hb_set_add(names, id); }
     if (!opts.hinting) { hb.hb_subset_input_set_flags(input, hb.hb_subset_input_get_flags(input) | 1); }

@@ -206,7 +206,7 @@ class Fonts:
                 data = base64.b64decode(data + '=' * (-len(data) % 4)) if data else b''
             else:
                 data = page_prep.read(source) if page_prep.there(source) else b''
-            if data and (page_prep.is_web(source) or len(data) > 40000):
+            if data:
                 kind, packed_data = 'woff2', page_prep.b64(data)
                 try:
                     plain = unpack(data) if data[:4] == b'wOFF' else data
@@ -215,8 +215,6 @@ class Fonts:
                 except (BrowserError, struct.error, zlib.error):
                     kind = 'truetype' if data[:4] != b'wOFF' else 'woff'
                 return rule['text'].replace(rule['src'], f'url("data:font/{kind.replace("truetype", "ttf")};base64,{packed_data}") format("{kind}")')
-            if data:
-                break
         return rule['text']
 
     def embed(self, doc, notes):

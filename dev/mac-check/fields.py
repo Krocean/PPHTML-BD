@@ -1,6 +1,6 @@
 """What the browsers of this computer make of a page, as a note on the run. Temporary."""
 import sys, os
-sys.dont_write_bytecode = True
+sys.dont_write_bytecode = True; sys.stdout.reconfigure(encoding="utf-8")
 sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../scripts')]
 from pathlib import Path
 import browser
