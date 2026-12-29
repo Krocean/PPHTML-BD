@@ -16,7 +16,6 @@ permissions:
 jobs:
   mac:
     if: github.event_name == 'workflow_dispatch'
-    if: github.event_name == 'workflow_dispatch'
     strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15-intel] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45

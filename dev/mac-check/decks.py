@@ -191,7 +191,7 @@ setTimeout(()=>L("3 s: dom "+document.documentElement.outerHTML.length+" "+inner
     files = []
     def page(name, kind, count, more=''):
         files.append(out / f'{name}.html')
-        files[-1].write_text(f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>{name}</title>{f'<meta name="pack" content="{kind}">' if kind else ''}<style>body{{margin:0;height:720px;overflow:hidden;background:#fef9c3;font:24px/1.4 "Noto Sans KR",sans-serif}}
+        files[-1].write_text(f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>{name}</title>{f'<meta name="pack" content="{kind}">' if kind else ''}<style>body{{margin:0;height:720px;overflow:hidden;background:#e0f2fe;font:24px/1.4 "Noto Sans KR",sans-serif}}
 h1{{margin:14px 40px 0;font-size:40px}}p{{margin:0 40px}}div{{position:absolute;left:40px;right:40px;bottom:20px;display:grid;grid-template-columns:repeat(11,1fr);gap:6px}}img{{width:100%;display:block}}</style></head><body>
 <h1>{name}</h1><p id="o">스크립트가 아직 돌지 않았습니다</p><div id="d">{"".join(f'<img alt="" src="data:image/png;base64,{noise()}">' for _ in range(count))}</div>{more}
 <script>const t=performance.now();setInterval(()=>{{const all=[...document.images];document.getElementById("o").textContent="그림 "+all.filter(i=>i.complete&&i.naturalWidth).length+" / "+all.length+", 첫 스크립트 "+Math.round(t)+" ms, 문서 "+document.documentElement.outerHTML.length+"자, 딸린 글 "+(document.getElementById("x")||{{textContent:""}}).textContent.length+"자"}},700)</script></body></html>""", encoding='utf-8')
