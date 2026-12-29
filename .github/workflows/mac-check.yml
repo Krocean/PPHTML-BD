@@ -14,8 +14,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        decks: ["free lab over ruler ruler43", "keys nine long shapes"]
-    runs-on: macos-15
+        include:
+          - { os: macos-15-intel, decks: "free lab over ruler ruler43" }
+          - { os: macos-15-intel, decks: "keys nine long shapes" }
+          - { os: macos-15, decks: "free lab over ruler ruler43" }
+          - { os: macos-26, decks: "keys nine long shapes free lab" }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5

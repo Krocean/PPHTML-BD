@@ -18,7 +18,7 @@ ready() { local calm=0 i state said; for i in $(seq 1 30); do state="$(ui state)
 open_deck() { open -a "$app" "$1"; sleep 5; ready; sleep 2; }
 close_deck() { osascript -e 'tell application "System Events" to keystroke "w" using command down'; sleep 2; case "$(ui state)" in dialog*) log "closing: $(ui dump | tr '\n' ' ' | cut -c1-300)"; osascript -e 'tell application "System Events" to keystroke "d" using command down'; sleep 1.5 ;; esac; }
 log "macOS $(sw_vers -productVersion) $(uname -m)"
-(brew install --cask microsoft-powerpoint; brew install cliclick) >"$tmp/brew.txt" 2>&1 & a=$!
+(brew install --cask microsoft-powerpoint; brew install cliclick displayplacer) >"$tmp/brew.txt" 2>&1 & a=$!
 python3 -m pip install -q --break-system-packages pillow 2>/dev/null || python3 -m pip install -q pillow
 mkdir -p ~/Library/Fonts; cp "$here/../../assets/fonts/NotoSansKR-VF.subset.ttf" ~/Library/Fonts/
 log "building: $(python3 --version)"; python3 "$here/decks.py" "$tmp/decks" "$@" 2>&1 | tee -a "$out/steps.txt"
@@ -28,6 +28,7 @@ defaults write com.microsoft.PowerPoint kSubUIAppCompletedFirstRunSetup1507 -boo
 defaults write com.microsoft.autoupdate2 HowToCheck -string Manual
 sudo mdutil -a -i off >/dev/null 2>&1
 . "$here/plan.sh"
+line="$(displayplacer list | tee "$out/displays.txt" | grep '^displayplacer ' | tail -1)"; log "screen: $line"; display 1024x768
 # on some of these machines PowerPoint says "This feature could not be started" for the first minutes: a small deck, until it runs there
 for i in 1 2 3 4 5 6 7 8; do cp "$tmp/decks/$1.pptm" "$tmp/probe.pptm"; open -a "$app" "$tmp/probe.pptm"; [ $i = 1 ] && sleep 18; sleep 6; ready; sleep 4; c="$(colour 700 330)"; cp "$tmp/look.jpg" "$tmp/probe-$i.jpg"; log "probe $i: $c"
   osascript -e 'tell application "System Events" to keystroke "w" using command down'; sleep 2; [ "${c%% *}" -lt 245 ] || [ "${c##* }" -gt 236 ] && break; sleep 10; done      # the bar of that message is yellow
