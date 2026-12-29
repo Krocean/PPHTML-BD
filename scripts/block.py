@@ -5,6 +5,7 @@ taller than what is seen. So the page is held at its canvas and scaled (assets/j
 does for a page is done by a script inside it (assets/js/block-shim.js)."""
 
 import html as entities
+import json
 import re
 import zlib
 
@@ -116,10 +117,10 @@ def renamed(text, bare=False):
 
 
 def packed(doc, height, most=5200000):
-    """A document that a block can hold: with more than 5 x 1024 x 1024 letters (UTF-16) it stays white in PowerPoint for Mac. A longer one
-    is compressed, with 15 bits in each letter (assets/js/packed.js opens it), and as high as its canvas from the start. None: that is
-    still too much."""
-    if len(doc.encode('utf-16-le', 'replace')) // 2 <= most:
+    """A document that a block can hold: with more than 5 x 1024 x 1024 letters (UTF-16) of JSON in the file it stays white in PowerPoint
+    for Mac. A longer one is compressed, with 15 bits in each letter (assets/js/packed.js opens it), and as high as its canvas from the
+    start. None: that is still too much."""
+    if len(json.dumps(doc, ensure_ascii=False).encode('utf-16-le', 'replace')) // 2 <= most:
         return doc
     data = zlib.compress(doc.encode('utf-8', 'replace'), 9)
     size, data = len(data), data + bytes(-len(data) % 15)

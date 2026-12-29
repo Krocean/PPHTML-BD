@@ -115,8 +115,9 @@ NO_TIMING = f'<p:timing xmlns:p="{P}"><p:tnLst><p:par><p:cTn id="1" dur="indefin
 
 
 def web_part(html, rid):
-    """The content block: Microsoft's own catalog entry for interactive content, with the page as its one property."""
-    value = escape(json.dumps(NOT_XML.sub('\ufffd', html)), quote=True)
+    """The content block: Microsoft's own catalog entry for interactive content, with the page as its one property (its letters as they
+    are: block.packed counts them)."""
+    value = escape(json.dumps(NOT_XML.sub('\ufffd', html), ensure_ascii=False), quote=True)
     return (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<we:webextension xmlns:we="{WE}" xmlns:r="{R}" id="{{{str(uuid.uuid4()).upper()}}}">'
             '<we:reference id="fa000000210" version="1.0.0.0" store="en-US" storeType="sdxcatalog"/><we:alternateReferences/>'
             f'<we:properties><we:property name="contentBlockHtml" value="{value}"/></we:properties><we:bindings/><we:snapshot r:embed="{rid}"/></we:webextension>').encode('utf-8')

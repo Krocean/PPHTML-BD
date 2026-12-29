@@ -106,8 +106,10 @@ class Decks(unittest.TestCase):
             blocks = [ElementTree.fromstring(z.read(n)) for n in names if 'webextension' in n and n.endswith('.xml') and b'contentBlockHtml' in z.read(n)]
             host = next(z.read(n).decode('utf-8') for n in names if n.startswith('customXml/item') and b'urn:ppt-html' in z.read(n))
         self.assertIn('ppt/vbaProject.bin', names)
-        docs = [json.loads(p.get('value')) for b in blocks for p in b.iter() if p.get('name') == 'contentBlockHtml']
+        values = [p.get('value') for b in blocks for p in b.iter() if p.get('name') == 'contentBlockHtml']
+        docs = [json.loads(v) for v in values]
         self.assertEqual(len(docs), 2)
+        self.assertIn('>한<', ''.join(values))        # as it is: escaped it would count six letters
         self.assertTrue(all(d.startswith('<!DOCTYPE html>') for d in docs))
         deck = Deck(out)
         self.assertEqual(sorted(deck.pages()), [1, 2])

@@ -15,28 +15,28 @@ permissions:
 
 jobs:
   mac:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ${{ inputs.system || 'macos-26' }}
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15-intel] } }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - run: bash dev/mac-check.sh out $PAGES
-        env: { PAGES: "${{ inputs.pages || 'dev/mac-check/pages/words.html dev/mac-check/pages/controls.html' }}" }
+        env: { PAGES: "${{ inputs.pages || 'assets/templates' }}" }
       - uses: actions/upload-artifact@v6
         if: always()
-        with: { name: pictures, path: out }
+        with: { name: "pictures-${{ matrix.os }}", path: out }
       - name: Bring the pictures back
         if: always()
         run: |
           killall 'Microsoft PowerPoint' || true
-          to="dev/mac-check/out/${{ github.run_number }}-26"; mkdir -p "$to"; ls -la out; cp out/steps.txt "$to"
+          to="dev/mac-check/out/${{ github.run_number }}-check-${{ matrix.os }}"; mkdir -p "$to"; ls -la out; cp out/steps.txt "$to"
           for i in out/*.jpg; do cp "$i" "out/full-$(basename "$i")"; done; python3 dev/mac-check/sheet.py out "$to"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -f dev/mac-check/out && git commit -q -m 'mac-check: pictures (temporary)'
           for i in 1 2 3 4 5 6 7 8; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 9 + 2)); done
   final:
-    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15] } }
+    strategy: { fail-fast: false, matrix: { include: [{ os: macos-26, decks: packs zoom real }, { os: macos-15, decks: packs }] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 66
     steps:
@@ -44,7 +44,7 @@ jobs:
       - name: Decks in PowerPoint
         continue-on-error: true
         timeout-minutes: 56
-        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ github.run_number }}-${{ matrix.os }}" packs
+        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ github.run_number }}-${{ matrix.os }}" ${{ matrix.decks }}
       - name: Bring the pictures back
         if: always()
         run: |

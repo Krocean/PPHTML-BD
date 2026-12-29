@@ -489,7 +489,7 @@ class Keys(unittest.TestCase):
     def test_parts_that_come_one_after_another_are_all_in_the_picture(self):
         kit = ''.join(f'<script>{(ROOT / "assets/kit" / name).read_text(encoding="utf-8")}</script>' for name in ('kit.js', 'kit-deck.js'))
         body = (f'<p class="ph-frag">1</p><p class="ph-frag">2</p><b id="n"></b>{kit}<script>PH.deck();const on=()=>document.querySelectorAll(".ph-frag.is-on").length;'
-                'PH.onShow(()=>{n.textContent=on()+" of 2"})</script>')
+                'PH.onShow(()=>{n.textContent=on()+" of 2"});const next=PH.beforeNext;PH.beforeNext=()=>next()&&!!(n.title+=on())</script>')
         s = self.show(body)
         look = 'n.textContent+", "+on()'
         self.assertEqual(s.run(look), '0 of 2, 0')
@@ -505,6 +505,7 @@ class Keys(unittest.TestCase):
         m.ppt('show')
         self.assertEqual(m.run('on()'), 0)
         m.wait('on()===2')
+        self.assertEqual(m.run('n.title'), '12')                        # and what the page does at each
 
     def test_a_page_with_a_global_named_chrome(self):
         """At the top of a script "var chrome" is window.chrome, the way to PowerPoint: the page keeps its own, the host hears it all the same."""

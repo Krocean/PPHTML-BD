@@ -163,53 +163,47 @@ h1{{margin:14px 40px 0;font-size:40px}}p{{margin:0 40px}}div{{position:absolute;
     print('slides:', *(f.stem for f in files))
 
 def packs():
-    """A packed page stayed white in the real PowerPoint: which part of it does the block refuse? Every page says in a log of its own how far it came."""
+    """Very large pages: packed ones of several sizes (block.py), one of them with a log, one with two million Hangul letters that goes
+    as it is, and one that is short enough as a text but not as the JSON in the file."""
     import os
     from base64 import b64encode
     from io import BytesIO
     from PIL import Image
     import block
-    import zlib
     def noise():
         b = BytesIO(); Image.frombytes('RGB', (360, 270), os.urandom(360 * 270 * 3)).save(b, 'PNG'); return b64encode(b.getvalue()).decode()
-    normal, letters = block.packed, [chr(0x3400 + n) for n in range(0x7000)] + [chr(0xAC00 + n) for n in range(0x1000)]
-    def dense(data):
-        data += bytes(-len(data) % 15)
-        return ''.join([letters[n >> k & 0x7FFF] for n in (int.from_bytes(data[i:i + 15], 'big') for i in range(0, len(data), 15)) for k in range(105, -1, -15)])
+    normal = block.packed
     LOG = """const T0=performance.now(),P=document.createElement("pre");P.style.cssText="position:fixed;right:0;top:0;z-index:2147483647;margin:0;background:#ff0;color:#000;font:13px/16px monospace;white-space:pre-wrap;width:560px";
 const L=s=>{P.append(Math.round(performance.now()-T0)+" "+s+"\\n");if(P.parentNode!==document.documentElement)document.documentElement.append(P)};addEventListener("error",e=>L("error "+e.message+" "+e.lineno));addEventListener("unhandledrejection",e=>L("rejected "+e.reason));
-const IDS=()=>[...document.body.children].map(e=>e.nodeName+(e.id?"#"+e.id:"")+":"+e.offsetHeight).slice(0,9).join(" ");
-setTimeout(()=>L("3 s: dom "+document.documentElement.outerHTML.length+" "+innerWidth+"x"+innerHeight+" "+document.visibilityState+" "+IDS()),3000);setTimeout(()=>L("9 s: dom "+document.documentElement.outerHTML.length+" "+IDS()),9000);
+L("start "+document.visibilityState+" "+innerWidth);addEventListener("visibilitychange",()=>L(document.visibilityState));addEventListener("pptshow",()=>L("pptshow"));
+setTimeout(()=>L("3 s: dom "+document.documentElement.outerHTML.length+" "+innerWidth+"x"+innerHeight),3000);
 """
-    UNPACK = """const unpack=(text,size)=>{const bytes=new Uint8Array(size);for(let i=0,k=0,n=0,bits=0;i<text.length;i++){const c=text.charCodeAt(i);bits=bits<<15|c-(c<0xAC00?0x3400:0x3C00);for(n+=15;n>7;)bytes[k++]=bits>>(n-=8)}return bytes};
-const box=document.getElementById("container")||document.body,inflate=b=>new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).text();
-const run=()=>{let n=0;for(const old of box.querySelectorAll("script")){document.body.append(Object.assign(document.createElement("script"),{text:old.text}));old.remove();n++}L("scripts "+n)};
-"""
-    HOW = {
-        'log': """(async()=>{L("start "+TEXT.length+" box "+box.id);const b=unpack(TEXT,SIZE);L("bytes "+b.length);const t=await inflate(b);L("text "+t.length);box.innerHTML=t;L("html "+box.innerHTML.length+" "+box.childNodes.length);run()})().catch(e=>L("failed "+e))""",
-        'range': """(async()=>{L("start "+TEXT.length);const t=await inflate(unpack(TEXT,SIZE));L("text "+t.length);const r=document.createRange();r.selectNodeContents(box);const f=r.createContextualFragment(t);L("fragment "+f.childNodes.length);box.replaceChildren(f);L("in "+box.childNodes.length)})().catch(e=>L("failed "+e))""",
-        'parts': """(async()=>{L("start "+TEXT.length);const t=await inflate(unpack(TEXT,SIZE)),kept=[];L("text "+t.length);const s=t.replace(/data:image\\/png;base64,[A-Za-z0-9+\\/=]{1000,}/g,m=>(kept.push(m),"data:,"+(kept.length-1)));L("small "+s.length+" kept "+kept.length);box.innerHTML=s;L("html "+box.childNodes.length);run();for(const i of document.querySelectorAll('img[src^="data:,"]')){i.src=kept[+i.getAttribute("src").slice(6)];}L("pictures")})().catch(e=>L("failed "+e))""",
-        'sync': """try{L("start "+TEXT.length);const t=new TextDecoder().decode(unpack(TEXT,SIZE));L("text "+t.length);box.innerHTML=t;L("html "+box.childNodes.length);run()}catch(e){L("failed "+e)}"""}
     def packed(doc, height, most=5200000):
         kind = re.search(r'name="pack" content="(\w+)"', doc)
         if not kind: return normal(doc, height, most)
-        if kind[1] == 'now': return force(doc, height)
-        data = doc.encode('utf-8', 'replace'); data = data if kind[1] == 'sync' else zlib.compress(data, 9); size = len(data)
-        return f'<!DOCTYPE html><body><div style="height:{height}px"></div><script>{{{LOG}{UNPACK}const TEXT="{dense(data)}",SIZE={size};{HOW[kind[1]]}}}</script>'
-    def force(doc, height):         # the code of now, also for a short page
-        data = zlib.compress(doc.encode('utf-8', 'replace'), 9)
-        return f'<!DOCTYPE html><body><div style="height:{height}px"></div><script>' + block.asset('packed.js').replace('__PAGE__', f'"{dense(data)}",{len(data)}') + '</script>'
+        if kind[1] == 'plain': return doc
+        done = normal(doc, height, len(doc) - 1 if len(doc) < most else most)
+        if kind[1] == 'log':
+            done = done.replace('<script>', '<script>{' + LOG, 1).replace('</script>', '}</script>', 1).replace('.text();', '.text(); L("html there " + box.childNodes.length);', 1).replace('old.remove(); }', 'old.remove(); } L("scripts have run");', 1)
+            assert done.count('L("html there') == 1 == done.count('L("scripts have run")'), 'packed.js has changed'
+        return done
     block.packed = packed
     files = []
     def page(name, kind, count, more=''):
         files.append(out / f'{name}.html')
         files[-1].write_text(f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>{name}</title>{f'<meta name="pack" content="{kind}">' if kind else ''}<style>body{{margin:0;height:720px;overflow:hidden;background:#fef9c3;font:24px/1.4 "Noto Sans KR",sans-serif}}
-h1{{margin:14px 40px 0;font-size:40px}}p{{margin:0 40px}}div{{position:absolute;left:40px;right:40px;bottom:20px;display:grid;grid-template-columns:repeat(10,1fr);gap:6px}}img{{width:100%;display:block}}</style></head><body>
-<h1>{name}</h1><p id="o">스크립트가 아직 돌지 않았습니다</p><div id="d">{"".join(f'<img alt="" src="data:image/png;base64,{noise()}">' for _ in range(count))}</div>
-<script>const t=performance.now();setInterval(()=>{{const all=[...document.images];document.getElementById("o").textContent="그림 "+all.filter(i=>i.complete&&i.naturalWidth).length+" / "+all.length+", 첫 스크립트 "+Math.round(t)+" ms, 문서 "+document.documentElement.outerHTML.length+"자"}},700)</script>{more}</body></html>""", encoding='utf-8')
-    grow = '<script>const one="data:image/png;base64,%s";let k=0;const go=setInterval(()=>{const i=new Image;i.src=one.slice(0,-9)+String(k).padStart(5,"0")+one.slice(-4);document.getElementById("d").append(i);if(++k>19)clearInterval(go)},450)</script>' % noise()
-    for a in (('01-small-log', 'log', 0), ('02-small-now', 'now', 0), ('03-40-log', 'log', 10), ('04-51-log', 'log', 13), ('05-55-log', 'log', 14), ('06-78-log', 'log', 20), ('07-78-now', 'now', 20), ('08-grow', '', 0, grow), ('09-78-sync', 'sync', 20), ('10-78-parts', 'parts', 20), ('11-78-range', 'range', 20), ('12-78-log', 'log', 20)): page(*a)
+h1{{margin:14px 40px 0;font-size:40px}}p{{margin:0 40px}}div{{position:absolute;left:40px;right:40px;bottom:20px;display:grid;grid-template-columns:repeat(11,1fr);gap:6px}}img{{width:100%;display:block}}</style></head><body>
+<h1>{name}</h1><p id="o">스크립트가 아직 돌지 않았습니다</p><div id="d">{"".join(f'<img alt="" src="data:image/png;base64,{noise()}">' for _ in range(count))}</div>{more}
+<script>const t=performance.now();setInterval(()=>{{const all=[...document.images];document.getElementById("o").textContent="그림 "+all.filter(i=>i.complete&&i.naturalWidth).length+" / "+all.length+", 첫 스크립트 "+Math.round(t)+" ms, 문서 "+document.documentElement.outerHTML.length+"자, 딸린 글 "+(document.getElementById("x")||{{textContent:""}}).textContent.length+"자"}},700)</script></body></html>""", encoding='utf-8')
+    hangul = ''.join(chr(0xAC00 + n * 7919 % 11172) for n in range(1900000))
+    for a in (('01-small', 'now', 0), ('02-10', 'now', 10), ('03-20', '', 20), ('04-20-log', 'log', 20), ('05-32', '', 32), ('06-hangul', '', 8, f'<script type="text/plain" id="x">{hangul}</script>'),
+              ('07-quotes', 'plain', 10, '<script type="text/plain" id="x">' + 'w" ' * 380000 + '</script>')): page(*a)
     build('packs', files)
+    from xml.etree import ElementTree
+    from deck import Deck
+    d = Deck(out / 'packs.pptm')
+    for n in sorted((n for n in d.info if b'contentBlockHtml' in d.read(n)), key=lambda n: int(re.search(r'\d+', n.split('/')[-1])[0])):
+        print(n.split('/')[-1], *(f"{len(json.loads(p.get('value')))} letters, {len(p.get('value'))} in the file" for p in ElementTree.fromstring(d.read(n)).iter() if p.get('name') == 'contentBlockHtml'))
 
 def quick():
     flash('quick', (('f1', ''), ('f2', ''), ('f3', ''), ('f2', 'green'), ('f3', 'green'), ('f4', ''), ('f3', 'green'), ('f2', '')))

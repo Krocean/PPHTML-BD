@@ -369,7 +369,8 @@
     frags = PH.$$(".ph-frag");
     frags.forEach(function (f, i) {
       PH.toggle(f, "is-on", all);               /* the picture of the slide has them all */
-      if (alone && !PH.preloading()) { PH.wait(500 * (i + 1), function () { PH.add(f, "is-on"); }); }      /* PowerPoint for Mac keeps the keys: they come by themselves */
+      /* PowerPoint for Mac keeps the keys: they come by themselves, with all that the page does at a "next" */
+      if (alone && !PH.preloading()) { PH.wait(500 * (i + 1), function () { if (!PH.has(f, "is-on")) { if (PH.beforeNext) { PH.beforeNext(); } PH.add(f, "is-on"); } }); }
     });
   }
   PH.onShow(resetFrags);                        /* also in a page that never calls PH.deck() */
