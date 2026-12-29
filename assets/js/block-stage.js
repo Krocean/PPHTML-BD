@@ -2,9 +2,9 @@
    for Mac 16.115 (references/mac-powerpoint.md). No iframe: PowerPoint replaces a block that adds one. */
 ((W, H, A) => {
   const { screen, Event, Map, Set } = window, doc = document, root = doc.documentElement, style = root.style, EP = Element.prototype, SCROLL = "data-pphtml-scroll", quirks = () => doc.compatMode === "BackCompat";
-  let S = 1, X = 0, Y = 0, Z = 1, last = "", windowHeight = 0, sheet, flat = false;
+  let S = 1, X = 0, Y = 0, Z = 1, V = 1, flat = false, last = "", windowSize = "", sheet;
   // what the browser draws on top of everything has no scale but a zoom (below)
-  const TOP = ":is(dialog:modal,:popover-open)", aloft = x => { const n = x.nodeType ? x : x.commonAncestorContainer; return !!(n.closest ? n : n.parentElement)?.closest(TOP); };
+  const TOP = ":is(dialog:modal,:popover-open)", within = x => { const n = x.commonAncestorContainer || x; return n.closest ? n : n.parentElement; }, aloft = x => !!within(x)?.closest(TOP);
 
   // PowerPoint writes the page into a document of its own: attributes of <html> and <body> that are there already are kept, so
   // the page's own are put back. Classes and styles are added to those there.
@@ -47,20 +47,22 @@
     seen(["clientY", "y"], v => (v - Y) / S);
     seen(["pageX"], v => (v - X) / S + scrolled("scrollLeft"));
     seen(["pageY"], v => (v - Y) / S + scrolled("scrollTop"));
-    seen(["movementX", "movementY"], v => v / S);
+    seen(["movementX", "movementY"], v => v / S / Z);
   }
   for (const [k, by] of [["X", () => X], ["Y", () => Y]]) {
     get(MouseEvent.prototype, "offset" + k, (v, e) => e.isTrusted && e.target?.nodeType && aloft(e.target) ? v / S : v);
     get(MouseEvent.prototype, "layer" + k, (v, e) => { const at = e["client" + k]; return e.isTrusted ? at - (at * S + by() - v) / Z : v; });
   }
   const plain = () => S === 1 && !X, even = v => Math.round(v / S * 1e4) / 1e4;         // 1280, not 1280.00000002: scripts round up
-  const box = r => plain() || !(r.left || r.top || r.width || r.height) ? r : new DOMRect(even(r.left - X), even(r.top - Y), even(r.width), even(r.height));
-  const page = e => e === root || e === doc.body;
+  const box = (r, z = 1) => plain() && z === 1 || !(r.left || r.top || r.width || r.height) ? r : new DOMRect(even(r.left / z - X), even(r.top / z - Y), even(r.width / z), even(r.height / z));
+  // One that says its place in units of its own zoom (up to macOS 15 every one, always an IntersectionObserver): in a drawing it has none (block.py)
+  const zoomed = (r, x) => within(x)?.parentElement?.closest("svg") ? box(r, V) : aloft(x) ? r : box(r);
+  const page = e => e === root || e === doc.body, place = (r, e) => flat ? zoomed(r, e) : box(r);
   for (const P of [EP, Range.prototype]) {
-    call(P, "getBoundingClientRect", (m, e, a) => { const r = m.apply(e, a), b = doc.body, at = flat && aloft(e) ? r : box(r); return page(e) && on() ? new DOMRect(at.left - b.scrollLeft, at.top - b.scrollTop, at.width, b.scrollHeight) : at; });
-    call(P, "getClientRects", (m, e, a) => { const list = m.apply(e, a); return plain() || flat && aloft(e) ? list : Object.assign(Array.from(list, r => box(r)), { item(i) { return this[i] || null; } }); });
+    call(P, "getBoundingClientRect", (m, e, a) => { const at = place(m.apply(e, a), e), b = doc.body; return page(e) && on() ? new DOMRect(at.left - b.scrollLeft, at.top - b.scrollTop, at.width, b.scrollHeight) : at; });
+    call(P, "getClientRects", (m, e, a) => { const list = m.apply(e, a); return plain() && !flat ? list : Object.assign(Array.from(list, r => place(r, e)), { item(i) { return this[i] || null; } }); });
   }
-  for (const name of ["boundingClientRect", "intersectionRect"]) get(IntersectionObserverEntry.prototype, name, (r, e) => aloft(e.target) ? r : box(r));
+  for (const name of ["boundingClientRect", "intersectionRect"]) get(IntersectionObserverEntry.prototype, name, (r, e) => zoomed(r, e.target));
   const dialog = e => e && e.__pphtmlDialog || e;           // what stands for the backdrop of a dialog (below) answers as the dialog
   for (const name of ["elementFromPoint", "elementsFromPoint", "caretRangeFromPoint", "caretPositionFromPoint"])
     call(Document.prototype, name, (m, d, [x, y, ...more]) => { const r = m.call(d, x * S + X, y * S + Y, ...more); return Array.isArray(r) ? [...new Set(r.map(dialog))] : dialog(r); });
@@ -92,8 +94,9 @@
   });
   // not in a comment, a string or an address, and not in a name: .h-\[60vh\]
   let timed = false;            // an animation goes with the scroll of the document
-  const written = text => typeof text !== "string" || !/\d[sld]?v[whibm]|@media|-timeline/i.test(text) ? text
-    : text.replace(/\/\*[^]*?\*\/|(?:url\(\s*)?(?:"[^"\\]*(?:\\[^][^"\\]*)*"|'[^'\\]*(?:\\[^][^'\\]*)*')|url\([^)]*\)|(?<![\w.#-]|\\.)(-?(?:\d+\.?\d*|\.\d+))[sld]?v([whib]|min|max)\b|@media[^{;]*|animation-timeline\b(?!\s*:\s*(?:auto|none|initial|unset))|\bscroll\([^()]*\broot\b[^()]*\)/gi,
+  // Since macOS 26 a gradient keeps the pixels of the zoom that PowerPoint had when the page was loaded, unless one of them goes with the font.
+  const written = text => typeof text !== "string" || !/\d[sld]?v[whibm]|@media|-timeline|-gradient\(|::marker/i.test(text) ? text
+    : text.replace(/(::marker\s*\{[^{}]*?)(?<![\w-])content\s*:/gi, "$1--pphtml-mark:").replace(/(-gradient\((?:(?!url\()[^;{}"'])*?)(?<![\w.#-])(-?(?:\d+\.?\d*|\.\d+)(?:p[xtc]|in|[cm]m|q)\b)/gi, flat ? "$&" : "$1calc($2 + 0em)").replace(/\/\*[^]*?\*\/|(?:url\(\s*)?(?:"[^"\\]*(?:\\[^][^"\\]*)*"|'[^'\\]*(?:\\[^][^'\\]*)*')|url\([^)]*\)|(?<![\w.#-]|\\.)(-?(?:\d+\.?\d*|\.\d+))[sld]?v([whib]|min|max)\b|@media[^{;]*|animation-timeline\b(?!\s*:\s*(?:auto|none|initial|unset))|\bscroll\([^()]*\broot\b[^()]*\)/gi,
       (all, n, of) => of ? +(n * unit[of.toLowerCase()] / 100).toFixed(4) + "px" : /^@/.test(all) ? asked(all) : /^s/i.test(all) ? /\b(x|inline)\b/i.test(all) ? "--pphtml-x" : "--pphtml-y" : /^a/i.test(all) ? (timed = true, all) : all);
   const Scroll = window.ScrollTimeline;
   for (const name of ["ScrollTimeline", "ViewTimeline"]) { const T = window[name]; if (T) window[name] = class extends T { constructor(o = {}) { super(name[0] === "S" && (!o.source || o.source === root) ? { ...o, source: doc.body } : o); timed = true; } }; }
@@ -270,13 +273,13 @@
   const wheel = e => {
     const b = doc.body, now = Date.now(), unit = [1, 16, H][e.deltaMode];
     if (!b || !on() || !e.isTrusted || e.defaultPrevented || e.ctrlKey || e.target !== root && !fixed(e.target)) return;
-    const dx = /x/.test(want) ? e.deltaX * unit / Z : 0, dy = /y/.test(want) ? e.deltaY * unit / Z : 0, within = (v, most) => Math.max(0, Math.min(most, v));
+    const dx = /x/.test(want) ? e.deltaX * unit / Z : 0, dy = /y/.test(want) ? e.deltaY * unit / Z : 0, clip = (v, most) => Math.max(0, Math.min(most, v));
     if (!dx && !dy || inner(e.composedPath()[0], dx, dy)) return;
     e.preventDefault();
     if (Math.max(Math.abs(dx), Math.abs(dy)) * Z < 50) { goal = null; b.scrollBy({ left: dx, top: dy, behavior: "instant" }); return; }
     if (!goal || now - goneAt > 450) goal = { left: b.scrollLeft, top: b.scrollTop };
     goneAt = now;
-    goal = { left: within(goal.left + dx, b.scrollWidth - port("Width")), top: within(goal.top + dy, b.scrollHeight - port("Height")) };
+    goal = { left: clip(goal.left + dx, b.scrollWidth - port("Width")), top: clip(goal.top + dy, b.scrollHeight - port("Height")) };
     b.scrollTo({ ...goal, behavior: "smooth" });
   };
   const add = window.addEventListener, listen = () => add.call(window, "wheel", wheel, { passive: false });
@@ -339,18 +342,11 @@
   addEventListener("hashchange", () => setTimeout(() => { if (location.hash !== hash) __pphtmlSpot(); }, 50));
 
   // ---- What a browser puts on top of everything, a popover or a <dialog> by showModal(), is drawn outside the scale of <html>. It
-  // gets that as a zoom (block.py), with the lengths of its text, which it would inherit without one. Up to macOS 15 what is in
-  // it says its place in canvas px then. An anchor is looked for where it would be without the scale: something stands in for it
-  // there, and looks as if it were in its place.
+  // gets that as a zoom (block.py), with the lengths of its text, which it would inherit without one. An anchor is looked for where it
+  // would be without the scale: something stands in for it there, and looks as if it were in its place.
   const anchors = new Map(), laid = new Map(), opens = e => e.popoverTargetElement || e.commandForElement;
   let pressed = null;
-  const lift = e => {
-    const i = root.appendChild(doc.createElement("i")), css = e.computedStyleMap?.();
-    if (css) for (const k of ["line-height", "letter-spacing", "word-spacing", "text-indent"]) e.style.setProperty(k, String(css.get(k)));
-    i.style.cssText = "position:fixed;width:20px;zoom:.5";
-    flat = i.getBoundingClientRect().width > 15;
-    i.remove();
-  };
+  const lift = e => { const css = e.computedStyleMap?.(); if (css) for (const k of ["line-height", "letter-spacing", "word-spacing", "text-indent"]) e.style.setProperty(k, String(css.get(k))); };
   const moor = () => anchors.forEach((i, by) => {
     const r = by.getBoundingClientRect(), x = r.left * S + X, y = r.top * S + Y;
     if (!by.isConnected) i.remove();
@@ -461,19 +457,32 @@
     return d;
   };
 
+  // PowerPoint's own zoom of the block, by which it is as large as its place on the screen: a box is wide by whole 1/64 of a pixel after it.
+  // Up to now it counts twice in what CSS says in pixels inside a drawing (V): what is in an <svg> gets that much less zoom (block.py).
+  const zoom = () => {
+    const i = root.appendChild(doc.createElement("i")), is = (width, more = "") => { i.style.cssText = `all:unset;position:fixed;width:${width}px;${more}`; return parseFloat(getComputedStyle(i).width); };
+    const one = is(1), step = Math.min(...[.004, .008, .016, .032].map(v => is(v)).filter(Boolean));
+    Z = !window.chrome?.webview && Math.round(Math.round(one / step) / one / 64 * 1e4) / 1e4 || 1;
+    i.innerHTML = '<svg><g style="zoom:1!important;transform:translate(9px)"/></svg>';
+    V = i.firstChild.firstChild.getCTM()?.e / 9 || 1;
+    is(20, "zoom:.5");
+    flat = i.getBoundingClientRect().width > 15;
+    i.remove();
+  };
   // ---- The scale (block-shim.js). PowerPoint for Mac reports a window taller than what is seen of it (967 x 742 for 1024 x 576 on
   // the screen): the width decides, unless the window is too low for the page. !important, because a rule of the page may be; and
   // again when a script has written the style of <html> anew. PowerPoint's own style, which makes <html> and <body> as small as
   // what is in them, goes.
-  const fit = () => {
-    const w = width(), h = height();
+  const fit = resized => {
+    const w = width(), h = height(), size = w + " " + h;
     for (const s of doc.querySelectorAll("style")) if (!s.disabled && s.textContent.includes(".parent-iframe-html-style")) s.disabled = s.__pphtml = true;
-    [X, Y, S, Z = 1] = w ? __pphtmlPlace(W, H) : [0, 0, 1];          // the page of the next slide waits in a window without a width
+    if (resized || size !== windowSize) zoom();
+    [X, Y, S] = w ? __pphtmlPlace(W, H, Z) : [0, 0, 1];          // the page of the next slide waits in a window without a width
     if (w && h && h < H * S - 1) [X, S] = [X + (W * S - W * h / H) / 2, h / H];
     const transform = `translate(${X}px,${Y}px) scale(${S})`;
-    if (transform === last && h === windowHeight && style.getPropertyPriority("transform")) return;
-    [last, windowHeight] = [transform, h];
-    const rules = { width: W + "px", height: H + "px", "min-width": "0", "max-width": "none", "min-height": "0", "max-height": "none", margin: "0", overflow: "hidden", "transform-origin": "0 0", transform, "--pphtml-s": S };
+    if (transform === last && size === windowSize && +style.getPropertyValue("--pphtml-v") === V && style.getPropertyPriority("transform")) return;
+    [last, windowSize] = [transform, size];
+    const rules = { width: W + "px", height: H + "px", "min-width": "0", "max-width": "none", "min-height": "0", "max-height": "none", margin: "0", overflow: "hidden", "transform-origin": "0 0", transform, "--pphtml-s": S, "--pphtml-v": V };
     for (const k in rules) style.setProperty(k, rules[k], "important");
     doc.querySelectorAll(TOP).forEach(lay);
   };

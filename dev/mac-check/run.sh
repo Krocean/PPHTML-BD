@@ -18,12 +18,12 @@ ready() { local calm=0 i state said; for i in $(seq 1 30); do state="$(ui state)
 open_deck() { open -a "$app" "$1"; sleep 5; ready; sleep 2; }
 close_deck() { osascript -e 'tell application "System Events" to keystroke "w" using command down'; sleep 2; case "$(ui state)" in dialog*) log "closing: $(ui dump | tr '\n' ' ' | cut -c1-300)"; osascript -e 'tell application "System Events" to keystroke "d" using command down'; sleep 1.5 ;; esac; }
 log "macOS $(sw_vers -productVersion) $(uname -m), WebKit $(defaults read /System/Library/Frameworks/WebKit.framework/Resources/Info CFBundleVersion)"
-(brew install --cask microsoft-powerpoint; brew install cliclick displayplacer) >"$tmp/brew.txt" 2>&1 & a=$!
+(for i in 1 2 3 4; do brew install --cask microsoft-powerpoint && break; sleep $((i * 20)); brew update; done; brew install cliclick displayplacer) >"$tmp/brew.txt" 2>&1 & a=$!
 python3 -m pip install -q --break-system-packages pillow 2>/dev/null || python3 -m pip install -q pillow
 mkdir -p ~/Library/Fonts; cp "$here/../../assets/fonts/NotoSansKR-VF.subset.ttf" ~/Library/Fonts/
 cc -framework ApplicationServices -o "$tmp/wheel" "$here/wheel.c" 2>&1 | tee -a "$out/steps.txt"
 log "building: $(python3 --version)"; python3 "$here/decks.py" "$tmp/decks" "$@" 2>&1 | tee -a "$out/steps.txt"
-wait $a; app='/Applications/Microsoft PowerPoint.app'; [ -d "$app" ] || { log 'no PowerPoint'; tail -5 "$tmp/brew.txt"; exit 1; }
+wait $a; app='/Applications/Microsoft PowerPoint.app'; [ -d "$app" ] || { log 'no PowerPoint'; tail -25 "$tmp/brew.txt" | cut -c1-300 | tee -a "$out/steps.txt"; exit 1; }
 log "PowerPoint $(defaults read "$app/Contents/Info.plist" CFBundleShortVersionString)"
 defaults write com.microsoft.PowerPoint kSubUIAppCompletedFirstRunSetup1507 -bool true
 defaults write com.microsoft.autoupdate2 HowToCheck -string Manual

@@ -122,8 +122,8 @@ def same():
     build('same', [HERE / 'pages/same.html', *(HERE / f'pages/r{i}.html' for i in range(1, 9))])
 
 def zoom():
-    """What does PowerPoint's zoom do to lengths of every kind, to painted things and to letters under a filter? The second of each pair has its zoom evened out."""
-    build('zoom', [HERE / f'pages/{n}.html' for n in 'nums1 nums2 svg1 svg2 li1 li2 survey odd-video odd-marquee odd-math odd-foreign odd-file odd-dialog odd-meter odd-srcset odd-forms odd-use'.split()])
+    """What does PowerPoint's zoom do to lengths of every kind, to painted things and to letters under a filter? The pages know what Chrome says."""
+    build('zoom', [HERE / f'pages/{n}.html' for n in ['nums', 'svg1', 'paint1', 'li1', 'li3', *(f's{i:02}' for i in range(1, 16))]])
 
 def quick():
     flash('quick', (('f1', ''), ('f2', ''), ('f3', ''), ('f2', 'green'), ('f3', 'green'), ('f4', ''), ('f3', 'green'), ('f2', '')))

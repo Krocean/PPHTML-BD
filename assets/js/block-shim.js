@@ -43,16 +43,16 @@
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () { if (live()) return play.call(this); if (!held.includes(this)) held.push(this); return Promise.resolve(); };
 
-  // Where a page of W x H px stands in its block: [left, top, scale, PowerPoint's zoom]. In a show that fills the screen (z: pixels per point) the
-  // block reaches over its area: each edge goes out to a whole pixel and by one more, in units of PowerPoint's zoom, of which
-  // two digits count. Where the sum is another, what the block has more than its area is on both sides alike. WebKit cuts a box
-  // to whole (Retina: half) pixels before it scales it, 720 px at a zoom of 1.06 to 763: that still has to reach the edge.
-  window.__pphtmlPlace = (W, H) => {
-    const [left, top, wide, high] = B.area, [sw, sh] = B.slide, z = Math.min(screen.width / sw, screen.height / sh), zoom = Math.floor(z * 100 + 1e-6) / 100;
+  // Where a page of W x H px stands in its block: [left, top, scale]. In a show that fills the screen (z: pixels per point) the block
+  // reaches over its area: each edge goes out to a whole pixel and by one more, in units of PowerPoint's zoom. Where the sum is
+  // another, what the block has more than its area is on both sides alike. WebKit cuts a box to whole (Retina: half) pixels
+  // before it scales it, 720 px at a zoom of 1.06 to 763: that still has to reach the edge.
+  window.__pphtmlPlace = (W, H, zoom) => {
+    const [left, top, wide, high] = B.area, [sw, sh] = B.slide, z = Math.min(screen.width / sw, screen.height / sh);
     const x = (screen.width - sw * z) / 2 + left * z, y = (screen.height - sh * z) / 2 + top * z, over = v => v - Math.floor(v + 1e-6) + 1;
     const more = width() * zoom - wide * z, exact = Math.abs(more - over(x) - over(-x - wide * z)) < .05;
     const cut = v => Math.floor(2 * v * zoom + 1e-6) / 2;
-    return office || more < .5 || more > 5 ? [0, 0, width() / W] : [(exact ? over(x) : more / 2) / zoom, (exact ? over(y) : more / 2) / zoom, Math.max(wide * z / cut(W), high * z / cut(H)), zoom];
+    return office || more < .5 || more > 5 ? [0, 0, width() / W] : [(exact ? over(x) : more / 2) / zoom, (exact ? over(y) : more / 2) / zoom, Math.max(wide * z / cut(W), high * z / cut(H))];
   };
 
   // A page that is busy in the moment it first comes to the screen may never get a picture: WebKit drops the first signal
@@ -212,48 +212,102 @@
   // macOS 15 in a box that a row stretches. The height of a cell counts without its padding, and a column forgets the
   // width in pixels that one of its cells has, such as its head, when another one is longer: all of them get it. (In any mode
   // WebKit leaves out flex-basis when it asks how wide a row is that is as wide as its contents, or how high the rows of a grid
-  // may become: it becomes the width, or the height. And since macOS 26 PowerPoint's zoom counts twice in the width in pixels
-  // of a <col>: a table out of sight tells how much, and it is divided out.)
+  // may become: it becomes the width, or the height. And PowerPoint's zoom counts twice in the width in pixels of a <col> since
+  // macOS 26, and in lengths in em for the text of a drawing: the cells of the column get it, and the text the pixels.)
   const rim = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"], side = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"], sum = (style, names) => names.reduce((n, k) => n + (parseFloat(style[k]) || 0), 0);
   const undo = new Map(), kin = new Map(), tall = box => box.offsetHeight - sum(getComputedStyle(box), rim);
   const grown = new ResizeObserver(list => mend(list.map(x => x.target).filter(box => tall(box) !== kin.get(box)[0]).flatMap(box => [...kin.get(box)[1]].filter(e => e.isConnected))));
-  let twice = 1, older = false, rootless = false, bodyless = false;     // <html>, <body> without a height of their own: one in % in them is none
+  let older = false, rootless = false, bodyless = false;     // <html>, <body> without a height of their own: one in % in them is none
   // With "word-break: keep-all" WebKit breaks a line only at blanks, every other browser also beside a sign that follows a
   // Korean letter or stands before one: a blank without a width goes there, but only in a text whose lines it changes (what
   // a script reads of a label stays as it is).
   const signs = /[\p{sc=Hang}\p{sc=Hani}\p{sc=Hira}\p{sc=Kana}](?=(?![-‐-–!%,./:;?|"'°‰℃‥…、。〜・！％，．：；？｡､･\p{Pe}\p{Pf}]|\p{Pi}\w)[\p{P}\p{S}])|(?![+\\"'±−\p{Ps}\p{Pi}\p{Pf}\p{Sc}])[\p{P}\p{S}]\ufe0f?(?=[\p{sc=Hang}\p{sc=Hani}\p{sc=Hira}\p{sc=Kana}])|[\p{sc=Hang}\p{sc=Hani}]\p{Pf}(?=[\p{sc=Hang}\p{sc=Hani}])|[\p{L}\d](?=[—「『《〈【（／㎡㈜\p{Emoji_Presentation}])|[—…」』》〉】）、。・〜／：！，．？?㎡㈜\p{Emoji_Presentation}](?=[\p{L}\d])|[a-z\d][-–](?=[a-z\d])|[\p{sc=Hang}\p{sc=Hani}](?:-(?=[a-z])|–(?=[a-z\d]))/giu;
+  const css = window.getComputedStyle, off = /absolute|fixed/, range = doc.createRange();
+  const inline = (e, name, value) => { const now = () => e.style.getPropertyValue(name), was = now(); e.style.setProperty(name, value); value = now(); return () => now() === value && e.style.setProperty(name, was); };
+  const mark = (e, name, value) => { e.setAttribute(name, value); return () => e.removeAttribute(name); };
+  // The sign of a list item is drawn as other browsers draw it, in the ::before of the box with its first line. WebKit has another space
+  // around it, in which PowerPoint's zoom counts twice since macOS 26: a number stood 20 pixels too far to the left, and the text too.
+  const sorts = [], signed = new WeakSet(), bare = e => /^(none|normal)$/.test(css(e, "::before").content), ink = /[^ \t\n\f\r]/;
+  let pen, drawn;
+  const opening = e => {
+    for (const n of e.childNodes) {
+      const s = n.nodeType === 1 && css(n);
+      if (s ? s.display === "none" || s.float !== "none" || off.test(s.position) : n.nodeType !== 3 || !ink.test(n.data)) continue;
+      if (!s || /^(inline|ruby)/.test(s.display)) return /flex|grid/.test(css(e).display) ? null : e;
+      const box = /^(block|flow-root|flex|grid)$/.test(s.display) && !/^[UO]L$/.test(n.nodeName) ? opening(n) : null;
+      if (box !== undefined) return box;
+    }
+  };
+  const drawing = (e, s) => {
+    const { listStyleType: type, listStyleImage: image } = s, m = css(e, "::marker"), own = m.getPropertyValue("--pphtml-mark").trim(), inside = s.listStylePosition === "inside", picture = !own && image !== "none";
+    const shape = !own && !picture && /^(disc|circle|square|disclosure-(open|closed))$/.test(type), text = own || (picture ? image : /^["']/.test(type) ? type : /^(decimal|lower|upper|hangul|korean)/.test(type) && `counter(list-item,${type})"${type[0] === "k" ? "," : "."} "`);
+    const box = (shape || text) && s.direction === "ltr" && s.writingMode === "horizontal-tb" && opening(e);
+    if (!box || !bare(box)) return;
+    const b = css(box), aside = !inside && /center|right|end/.test(b.textAlign), size = parseFloat(m.fontSize), px = n => +n.toFixed(3) + "px";
+    const from = (box === e ? 0 : box.getBoundingClientRect().left - e.getBoundingClientRect().left) + sum(b, ["borderLeftWidth", "paddingLeft", ...aside ? [] : ["textIndent"]]);
+    pen = pen || doc.createElement("canvas").getContext("2d");
+    pen.font = `${m.fontStyle} ${m.fontWeight} ${m.fontSize} ${m.fontFamily}`;
+    const meter = pen.measureText("x"), up = Math.round(meter.fontBoundingBoxAscent), high = up + Math.round(meter.fontBoundingBoxDescent), lead = (parseFloat(m.lineHeight) - high) / 2 || 0, two = up * 2 / 3 | 0, fold = shape && /-/.test(type), ring = type === "circle" ? 1 : 0, wide = fold ? .66 * size : two + 1 >> 1, full = wide + ring + (/c/.test(type) && !fold ? .5 : 0);      // with a soft edge
+    const top = (fold ? up - wide : 3 * (up - two) >> 1) - high / 2 + Math.floor(lead) - lead, y = n => `calc(50% + ${px(top + n * wide)})`, at = n => 100 * n / full + "%", corners = (...p) => `polygon(${p.map(([x, n]) => x + "% " + y(n))})`;
+    const left = (shape ? (wide - full) / 2 : 0) - (inside ? 0 : from + (picture ? 7 : fold ? wide + 8 : shape ? two + 7 : 0));
+    return [box, ["all:unset", "display:inline-flex", "justify-content:flex-end", "white-space:pre", "text-indent:0", "text-transform:none", `font:${m.fontStyle} ${m.fontWeight} ${m.fontSize}/${m.lineHeight} ${m.fontFamily}`, "font-variant-numeric:tabular-nums",
+      "color:" + (m.color === b.color ? "inherit" : m.color), ...aside ? ["float:left"] : [], "margin-left:" + px(left), ...shape
+        ? ['content:"\\FEFF"', "width:" + px(full), "margin-right:" + px((inside ? wide + (fold ? .4 * size : size + 1) : 0) - full - left), ...fold ? ["background:currentcolor", "clip-path:" + corners(.../n$/.test(type) ? [[0, .07], [100, .07], [50, .93]] : [[0, 0], [86, .5], [0, 1]])]
+          : [`background:${type === "square" ? "linear-gradient(currentcolor,currentcolor)" : `radial-gradient(closest-side,${ring ? `#0000 ${at(wide - 1.5)},currentcolor ${at(wide - .5)}` : "currentcolor"} ${at(wide + ring - .5)},#0000)`} 0 ${y(.5)}/${px(full)} ${px(full)} no-repeat`]]
+        : ["content:" + text, "margin-right:" + px((inside && picture ? 7 : 0) - left), ...inside ? [] : ["width:0"]]].join("!important;") + "!important"];
+  };
+  const sign = (e, box, text) => {
+    let n = sorts.indexOf(text);
+    if (n < 0) {
+      n = sorts.push(text) - 1;
+      drawn = drawn || doc.head.appendChild(Object.assign(doc.createElement("style"), { __pphtml: true }));
+      drawn.append(`[data-pphtml-sign="${n}"]::before{${text}}`);
+    }
+    signed.add(box);
+    const back = [inline(e, "list-style-type", "none"), inline(e, "list-style-image", "none"), mark(box, "data-pphtml-sign", n)];
+    return () => { signed.delete(box); back.forEach(f => f()); };
+  };
   const mend = list => {
-    const css = getComputedStyle, off = /absolute|fixed/, plan = [], ratios = [], pictures = [], texts = [], wide = new Map(), range = doc.createRange();
+    const plan = [], ratios = [], pictures = [], texts = [], wide = new Map();
     const up = e => { do e = e.parentElement; while (e && css(e).display === "contents"); return e; };
-    const inline = (e, name, value) => { const now = () => e.style.getPropertyValue(name), was = now(); e.style.setProperty(name, value); value = now(); return () => now() === value && e.style.setProperty(name, was); };
+    const attribute = (e, name, value) => { const was = e.getAttribute(name), were = e.__pphtmlWas ||= {}; e.setAttribute(name, value); were[name] = [value, was]; return () => { delete were[name]; if (e.getAttribute(name) === value) e.setAttribute(name, was); }; };
     const letter = (_, n) => { const t = doc.createTextNode("\uFEFF"); n.after(t); return () => t.remove(); };
-    const mark = (e, name, value) => { e.setAttribute(name, value); return () => e.removeAttribute(name); };
+    const act = ([e, f, ...more]) => undo.set(e, [f(e, ...more), ...undo.get(e) || []]);
     const lines = text => { range.selectNodeContents(text); return [...range.getClientRects()].map(b => Math.round(b.width)).join(); };
-    // what the cells of a column that have a width in pixels say, as the width of the whole cell
+    // what the cells of a column that have a width in pixels say, or its <col>, as the width of the whole cell
     const flesh = (s, names) => s.boxSizing === "border-box" ? 0 : sum(s, names.slice(0, 2)) + sum(s, names.slice(2)) / (s.borderCollapse === "collapse" ? 2 : 1);
-    const place = cell => Math.round(cell.getBoundingClientRect().left - cell.parentNode.getBoundingClientRect().left);
+    const said = (e, name = "width") => String(e.computedStyleMap().get(name)), place = cell => Math.round(cell.getBoundingClientRect().left - cell.parentNode.getBoundingClientRect().left);
     const column = cell => {
       const table = cell.closest("table");
       if (!wide.has(table)) {
-        const at = new Map();
-        for (const c of table.querySelectorAll("td,th")) {
-          const w = c.colSpan === 1 && c.offsetWidth && String(c.computedStyleMap().get("width"));
-          if (/^[\d.]+px$/.test(w)) at.set(place(c), Math.max(at.get(place(c)) || 0, parseFloat(w) + flesh(css(c), side)));
-        }
+        const at = new Map(), cells = [...table.rows].flatMap(r => [...r.cells]).filter(c => c.offsetWidth), places = [...new Set(cells.map(place))].sort((a, b) => a - b);
+        const put = (x, w, more = 0) => { if (/^[\d.]+px$/.test(w)) at.set(x, Math.max(at.get(x) || 0, parseFloat(w) + more)); };
+        for (const c of cells) if (c.colSpan === 1) put(place(c), said(c), flesh(css(c), side));
+        [...table.querySelectorAll(":scope>colgroup>col,:scope>colgroup:not(:has(col))")].flatMap(c => Array(c.span).fill(c)).forEach((c, i) => put(places[i], c.style.getPropertyValue("--pphtml-col")));
         wide.set(table, at);
       }
       return wide.get(table).get(place(cell));
     };
     list.forEach(e => { (undo.get(e) || []).forEach(f => f()); undo.delete(e); });
+    for (const e of list) if (/^COL/.test(e.nodeName) && /px$/.test(said(e))) {
+      const table = e.closest("table");
+      if (table.offsetWidth && (css(table).tableLayout !== "fixed" || said(table) === "auto")) [["--pphtml-col", said(e)], ["width", "auto"]].forEach(([k, v]) => act([e, inline, k, v]));
+    }
     for (const e of list) {
       const s = css(e);
+      if (e instanceof SVGElement && !(e instanceof SVGSVGElement)) {
+        for (const k of ["x", "y", "dx", "dy"]) if (/\dem\b/.test(e.getAttribute(k))) plan.push([e, attribute, k, e.getAttribute(k).replace(/(-?[\d.]+)em\b/g, (_, n) => n * parseFloat(s.fontSize))]);
+        continue;
+      }
       if (s.wordBreak === "keep-all" && !/^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(e.nodeName) && !e.isContentEditable) texts.push(...[...e.childNodes].filter(n => n.nodeType === 3 && n.data.search(signs) >= 0));
-      if (e.nodeName === "SUMMARY" && (s.display !== "list-item" || /^(none|"")$/.test(s.listStyleType))) plan.push([e, mark, "data-pphtml-bare", ""]);       // up to macOS 15 its triangle is there all the same
-      if (e.firstElementChild && e instanceof HTMLElement && /^(inline|block|inline-block|list-item|table-cell|table-caption|flow-root)$/.test(s.display)) {
-        const runs = [[]], at = [], free = at => /^(none|normal)$/.test(css(e, "::" + at).content), text = n => n && n.nodeType === 3 && n, pre = /^(pre|break)/.test(s.whiteSpace);
+      const item = s.display === "list-item" && drawing(e, s);
+      if (item) { signed.add(item[0]); plan.push([e, sign, ...item]); }
+      if (e.nodeName === "SUMMARY" && (item || s.display !== "list-item" || /^(none|"")$/.test(s.listStyleType))) plan.push([e, mark, "data-pphtml-bare", ""]);       // up to macOS 15 its triangle is there all the same
+      if (e.firstElementChild && e instanceof HTMLElement && /^(inline|block|inline-block|table-cell|table-caption|flow-root)$/.test(s.display)) {
+        const runs = [[]], at = [], text = n => n && n.nodeType === 3 && n, pre = /^(pre|break)/.test(s.whiteSpace);
         for (const n of e.childNodes) {
           const c = n.nodeType === 1 && css(n), run = runs[runs.length - 1];
-          if (c ? c.display === "none" || c.float !== "none" || off.test(c.position) : n.nodeType !== 3 || !pre && !/[^ \t\n\f\r]/.test(n.data)) run.blank = run.blank || text(n);
+          if (c ? c.display === "none" || c.float !== "none" || off.test(c.position) : n.nodeType !== 3 || !pre && !ink.test(n.data)) run.blank = run.blank || text(n);
           else if (c && (n.nodeName === "BR" || !/^(inline|ruby)/.test(c.display))) runs.push([]);
           else if (n.offsetWidth !== 0) run.blank = !run.push(n);
         }
@@ -261,15 +315,14 @@
         runs.forEach((run, i) => {
           const a = run[0], z = run[run.length - 1], end = !text(z) && (run.blank && s.display !== "inline" || i && i < last);
           if (!a) return;
-          if (!i && !text(a) && free("before")) at.push("before");
+          if (!i && !text(a) && (signed.has(e) || bare(e))) signed.has(e) || at.push("before");
           // a line further down gets a letter in the page: an ::after that follows a blank may stand in a line of its own, and so does a letter beside a box that is too wide
           else if (end || i && !text(a)) run.some(n => !text(n) && n.getBoundingClientRect().width > room) || plan.push([e, letter, end ? z : a.previousSibling]);
-          else if (!text(z) && i === last && free("after")) at.push("after");
+          else if (!text(z) && i === last && /^(none|normal)$/.test(css(e, "::after").content)) at.push("after");
         });
         if (at.length) plan.push([e, mark, "data-pphtml-line", at.join(" ")]);
       }
       const says = !off.test(s.position) && e.computedStyleMap && e.computedStyleMap(), keys = ["height", "min-height", "max-height"].filter(k => says && /%/.test(says.get(k)));
-      if (says && twice !== 1 && /^COL/.test(e.nodeName) && css(e.closest("table") || e).tableLayout !== "fixed" && /^[\d.]+px$/.test(says.get("width"))) plan.push([e, inline, "width", parseFloat(says.get("width")) / twice + "px"]);
       if (says && /^T[DH]$/.test(e.nodeName)) {
         if (s.boxSizing !== "border-box" && /^[\d.]+px$/.test(says.get("height"))) plan.push([e, inline, "height", parseFloat(says.get("height")) + flesh(s, rim) + "px"]);
         const w = e.colSpan === 1 && e.offsetWidth && String(says.get("width")) === "auto" && column(e);
@@ -298,7 +351,6 @@
       none();
       if (ratio || grid && full || flex) pictures.push([e, box, keys.map(k => [k, String(says.get(k))])]);
     }
-    const act = ([e, f, ...more]) => undo.set(e, [f(e, ...more), ...undo.get(e) || []]);
     plan.forEach(act);
     ratios.map(([box, b, r]) => [box, inline, "--pphtml-tall", parseFloat(b.width) * r + "px"]).forEach(act);
     pictures.map(([e, box, keys]) => [e, tall(box), keys]).forEach(([e, high, keys]) => keys.forEach(([k, v]) => act([e, inline, k, v.replace(/([\d.]+)%/g, (_, n) => n * high / 100 + "px")])));
@@ -309,7 +361,9 @@
     watch.takeRecords();
   };
   const asks = e => { for (const k of ["onclick", "onchange"]) if (/\blocation\b/.test(e.getAttribute(k))) e.setAttribute(k, __ihCode(e.getAttribute(k), true)); };
-  const all = e => [e, ...e.querySelectorAll("*")].filter(e => !(e instanceof SVGElement) || e instanceof SVGSVGElement);
+  const all = e => [e, ...e.querySelectorAll("*")].filter(e => !(e instanceof SVGElement) || e instanceof SVGSVGElement || /^(text|tspan)$/.test(e.nodeName));
+  const read = Element.prototype.getAttribute;              // a script that breaks a label into lines reads its dy
+  Element.prototype.getAttribute = function (name) { const v = read.call(this, name), was = this.__pphtmlWas?.[name]; return was && was[0] === v ? was[1] : v; };
   const parts = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open"] };
   // what an element says of the window, and what is in a root of its own
   const tend = e => {
@@ -344,12 +398,6 @@
     test.innerHTML = i("position:fixed;display:flex;height:9px", i("padding:1px", i("height:100%")));
     older = test.querySelector("i i i").offsetHeight > 7;
     test.remove();
-    const probe = root.appendChild(doc.createElement("div"));
-    probe.style.cssText = "all:unset;position:fixed;visibility:hidden";
-    probe.attachShadow({ mode: "open" }).innerHTML = '<table style="width:99999px"><col style="width:10000px"><tr><td><td></table>';
-    const cell = probe.shadowRoot.querySelector("td"), zoomed = () => { const was = twice; twice = Math.round(cell.offsetWidth / 100) / 100; if (twice !== was) mend([...doc.querySelectorAll("col,colgroup")]); };
-    zoomed();
-    new ResizeObserver(zoomed).observe(cell);
     const [high, low] = __pphtmlSays();
     rootless = high === "auto";
     bodyless = low === "auto" || rootless && /%/.test(low);
