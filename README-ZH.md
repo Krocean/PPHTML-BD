@@ -132,7 +132,7 @@ git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.agents/skills/ppt-htm
 
 ## 现在的状态（实话实说）
 
-- **Mac**：在真正的 PowerPoint for Mac 16.115 上用真实的按键和鼠标输入验证过（GitHub 的 macOS 运行器，未登录）。声音和视频在 Mac 上不会播放：PowerPoint for Mac 会拦截它们。
+- **Mac**：在真正的 PowerPoint for Mac 16.115 上用真实的按键和鼠标输入验证过（GitHub 的 macOS 15 和 26，Apple 芯片和 Intel，未登录）。在 Mac 上放映时，声音、视频和互联网链接不起作用：PowerPoint for Mac 会拦截它们。
 - **Windows**：这一版（4.0）的文件还没有在真正的 Windows 版 PowerPoint 里打开过。里面的宏和 3.x 逐字节相同，3.x 的文件在 Windows 11 的 PowerPoint 上验证过。
 
 在你的电脑上跑的结果（不管成不成）发到 [Issues](https://github.com/Krocean/PPHTML-BD/issues) 就是最大的帮助。

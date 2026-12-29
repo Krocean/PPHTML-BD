@@ -360,11 +360,11 @@
     sized();
     unpack();
     for (const t of doc.querySelectorAll("template[shadowrootmode]")) { t.parentNode.attachShadow({ mode: t.getAttribute("shadowrootmode") }).append(t.content); t.remove(); }
-    paint();
-    pictures = [...doc.images].filter(i => i.complete && i.naturalWidth);
     // PowerPoint goes to a spot of the page itself and leaves the address as it was: no hashchange, no :target. A copy of the
     // link has no listener of PowerPoint's (keys.js does it).
     doc.querySelectorAll('a[href^="#"]').forEach(a => a.replaceWith(a.cloneNode(true)));
+    paint();
+    pictures = [...doc.images].filter(i => i.complete && i.naturalWidth);
     // What the page does not use goes on to PowerPoint, which turns the slide for Space and Enter. The keyboard follows
     // them: a page that still has it when its slide leaves keeps the arrow keys from everybody. (Not at once: a key whose
     // frame loses the keyboard while it is handled counts as used.)

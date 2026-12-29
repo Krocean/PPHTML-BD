@@ -132,7 +132,7 @@ git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.agents/skills/ppt-htm
 
 ## いまの状態（正直に）
 
-- **Mac**：実際の PowerPoint for Mac 16.115 で、本物のキーとマウスの入力で確認しました（GitHub の macOS ランナー、サインインなし）。音声と動画は PowerPoint for Mac がブロックするため、Mac では再生されません。
+- **Mac**：実際の PowerPoint for Mac 16.115 で、本物のキーとマウスの入力で確認しました（GitHub の macOS 15 と 26、Apple シリコンと Intel、サインインなし）。音声、動画、インターネットへのリンクは PowerPoint for Mac がブロックするため、Mac のスライドショーでは動きません。
 - **Windows**：この版（4.0）のファイルは、実際の Windows 版 PowerPoint ではまだ開いていません。中のマクロは 3.x とバイト単位で同じで、3.x のデッキは Windows 11 の PowerPoint で確認しました。
 
 お使いの環境で動かした結果（動いても動かなくても）を [Issues](https://github.com/Krocean/PPHTML-BD/issues) で教えていただけるのがいちばんの助けです。

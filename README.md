@@ -153,7 +153,7 @@ Claude Code 2.1.275 이상은 한 줄입니다. 새 판은 플러그인 메뉴(`
 
 ## 지금 상태 (정직하게)
 
-- **Mac**: 실제 PowerPoint for Mac 16.115 에서 진짜 키와 마우스 입력으로 확인했습니다(GitHub 의 macOS 러너, 로그인 없음): 넘기기, 누르기, 끌기, 글자 입력, 스크롤, 글꼴, 초당 60번. 소리와 영상은 PowerPoint for Mac 이 막아서 Mac 에서는 재생되지 않습니다.
+- **Mac**: 실제 PowerPoint for Mac 16.115 에서 진짜 키와 마우스 입력으로 확인했습니다(GitHub 의 macOS 15 와 26, Apple 칩과 Intel, 로그인 없음): 넘기기, 누르기, 끌기, 글자 입력, 스크롤, 글꼴, 초당 60번. 소리와 영상, 인터넷 링크는 PowerPoint for Mac 이 막아서 Mac 의 쇼에서는 되지 않습니다.
 - **Windows**: 이 판(4.0)의 파일은 실제 PowerPoint for Windows 에서 아직 열어 보지 못했습니다. 안에 든 매크로는 3.x 와 바이트까지 같고, 3.x 의 덱은 Windows 11 의 PowerPoint(16.0.20625)에서 확인했습니다.
 - 한글 입력기 조합, 터치, 발표자 보기 두 화면, 로그인한 Mac, Retina 화면은 확인하지 못했습니다. 자세한 범위: [mac-powerpoint.md](references/mac-powerpoint.md).
 
