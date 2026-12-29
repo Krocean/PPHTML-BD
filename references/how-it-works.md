@@ -47,7 +47,7 @@ PowerPoint 는 슬라이드에 브라우저 컨트롤을 올리지 못하게 한
 - **시작**: 리본의 `onLoad` → 응용 프로그램 이벤트. 안 되면 `OnSlideShowPageChange`, 그림의 실행 설정(`InlineHtml_Activate`).
 - **엔진**: Office 옆의 `WebView2Loader.dll`, 없으면 설치된 런타임의 `EmbeddedBrowserWebView.dll`. COM 은 메서드 표의 번호로 부른다(`DispCallFunc`, 등록할 것 없음). 프로필은 `%LOCALAPPDATA%\ppt-html\wv2`(Office 의 것과 함께 쓰면 `8007139F` 로 실패한다).
 - **페이지**: 주소는 `https://ppt-html.example/…` 이고 답은 메모리에서 준다. 디스크에 쓰지 않아 문서 보안 프로그램과 부딪히지 않는다.
-- **넘기기**: 다음 장은 미리 불러 두고, 새 장이 그려졌다고 답하면(`warm`, 길어도 0.4초) 앞 장과 바꾼다. 살아 있는 페이지는 10장까지, 오래된 것부터 내린다.
+- **넘기기**: 다음 장은 미리 불러 두고(그 페이지의 시계는 장이 나올 때 간다: 5장), 새 장이 그려졌다고 답하면(`warm`, 길어도 0.4초) 앞 장과 바꾼다. 살아 있는 페이지는 10장까지, 오래된 것부터 내린다.
 - **남기기**: 페이지의 `saveState` 는 슬라이드 태그에 적힌다. 쇼가 끝나면 값을 남긴 장의 그림을 다시 찍는다.
 - **영역 위의 도형**: `ShapeRange.Export` 로 그림 한 장을 만들어 페이지 위에 띄운다. 끄려면 `ActivePresentation.Tags.Add "HtmlOver", "0"`.
 - **진단 매크로**: `InlineHtml_Status`, `InlineHtml_Probe n`, `InlineHtml_Eval n, "식"`, 도형은 `InlineHtml_Shapes(파일이름, 슬라이드, json, [left, top, width, height])`. 쇼가 시작되고 2.5초 안에는 부르지 않는다(PowerPoint 가 매크로를 읽는 중에 부르면 뒤의 호출이 모두 실패한다).
@@ -66,12 +66,13 @@ PowerPoint 가 블록의 HTML 을 제 WebKit 프레임에 써 넣는다. Office.
 - PowerPoint 는 화면이 클수록 문서를 더 키운다(1024 × 768 에서 1.06배, 1920 × 1080 에서 2배). WebKit 이 그 배율을 두 번 세거나 빠뜨리는 길이가 있어서 `block-stage.js` 의 `zoom` 이 재고, 여기와 `block-shim.js` 의 `mend` 가 되돌린다. 옛 배치 방식이 옮기는 것도 `mend` 가 고친다: 처음에 한 번, 그 뒤로는 바뀐 요소만.
 - 파일에 적힌 JSON 이 5,242,880자를 넘는 문서는 하얗게 남는다. `block.py` 의 `packed` 가 그런 문서를 압축해 글자마다 15비트씩 담고, `packed.js` 가 풀어 놓는다.
 - 누르기 전의 WebKit 은 화면 갱신을 절반만 알려 준다. `block-shim.js` 의 시계가 메워서 처음부터 초당 60번이다.
-- 페이지의 스크립트에서 `requestAnimationFrame` 과 주소를 바꾸는 자리(`location.href = …`)는 다른 이름으로 바뀌어 들어간다(`block.py` 의 `NAMES`, 나중에 오는 코드는 `__ihCode`). 앞의 것은 PowerPoint 가 못 바꾸게 묶어 두었고, 뒤의 것을 그대로 두면 페이지가 블록에서 사라진다.
+- 페이지의 스크립트에서 `requestAnimationFrame`, 타이머와 주소를 바꾸는 자리(`location.href = …`)는 다른 이름으로 바뀌어 들어간다(`block.py` 의 `NAMES`, 나중에 오는 코드는 `__ihCode`). 앞의 둘은 PowerPoint 가 못 바꾸게 묶어 두었고, 뒤의 것을 그대로 두면 페이지가 블록에서 사라진다.
 
 ## 5. 페이지와 쇼 사이의 약속
 
-모든 페이지는 머리(`keys.js` + `page-head.js`)와 끝(`page-tail.js`)을, 블록에서는 `block-stage.js` + `block-shim.js` 를 달고 있다. 키와 링크는 페이지의 첫 스크립트보다 먼저 듣는다. 페이지가 쓰는 것은 [modern-web.md](modern-web.md) 에 있다. 안쪽의 약속:
+모든 페이지는 머리(`time.js` + `keys.js` + `page-head.js`)와 끝(`page-tail.js`)을, 블록에서는 `time.js` + `keys.js` + `block-shim.js` + `block-stage.js` 를 달고 있다. 키와 링크는 페이지의 첫 스크립트보다 먼저 듣는다. 페이지가 쓰는 것은 [modern-web.md](modern-web.md) 에 있다. 안쪽의 약속:
 
+- 페이지의 시계(`time.js`)는 그 장이 처음 나올 때 간다. 미리 불린 페이지의 스크립트는 바로 돌지만, 10ms 가 넘는 타이머, 두 번째부터의 `requestAnimationFrame`, `performance.now()`, 웹 애니메이션, `IntersectionObserver` 의 알림은 그때까지 기다린다. 첫 그림이 정지 그림과 같고, 등장은 아무도 못 본 채 끝나지 않는다. `Date` 로 재는 라이브러리(ECharts, jQuery, Anime, Chart.js)는 제 손잡이로 세워 둔다.
 - 페이지 → Windows: `chrome.webview.postMessage("명령\n인자")`: `ready` `vp` `err` `tick`(0.4초마다) `warm` `key<번호>` `next` `prev` `goto<n>` `save` `shapes`. 통로는 페이지의 스크립트보다 먼저 `window.__ihWv` 에 잡아 둔다.
 - Windows → 페이지: `show` `hide` `warm` `over:…` `shapes:…`. 웹 버전은 같은 말을 `postMessage({ ppthtml: 1, cmd })` 로 한다.
 - 어디서나 장이 나오고 나갈 때 `pptshow` / `ppthide` 이벤트와 옛 콜백 `pptHtmlOnShow` / `pptHtmlOnHide` 를 한 번씩 보낸다.

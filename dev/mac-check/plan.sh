@@ -82,8 +82,14 @@ packs() { local i n; display 1920x1080; open_deck "$1"; sleep 12; shot mid-packs
 stops() { local n k; display 1920x1080; open_deck "$1"; sleep 9; shot mid-stops-edit; ui show >/dev/null; sleep 8; shot mid-stops-01; key 124; for k in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do shot mid-stops-02-$k; sleep .6; done
   for n in 03 04 05 06 07 08 09 10 11 12; do key 124; sleep 1; shot mid-stops-$n-a; sleep 6.5; [ $rest = 6 ] || sleep 5; shot mid-stops-$n-b; done; finish; display 1024x768; }
 # two shows of the deck are filmed while the slides turn; film.py reads from the films what was seen
-film() { local n i cap names; command -v ffmpeg >/dev/null || brew install ffmpeg >"$tmp/brew2.txt" 2>&1; command -v ffmpeg >/dev/null || { log "no ffmpeg: $(tail -2 "$tmp/brew2.txt" | tr '\n' ' ')"; return; }
-  names="$(cd "$tmp/decks" && ls [01][0-9]-*.html | sed 's/^..-//; s/.html//' | tr '\n' ' ')"; display 1280x720; open_deck "$1"; sleep 9
-  for n in 1 2; do screencapture -x -v -V 100 "$tmp/film$n.mov" & cap=$!; sleep 3; ui show >/dev/null; sleep 11; for i in 2 3 4 5 6 7 8 9 10 11 12 13; do key 124; sleep 6; done; finish; wait $cap; done
-  for n in 1 2; do log "film $n: $(ls -la "$tmp/film$n.mov" | awk '{print $5}') $(ffprobe -v error -select_streams v -show_entries stream=avg_frame_rate,nb_frames,width,height -of csv=p=0 "$tmp/film$n.mov")"; python3 "$here/film.py" "$tmp/film$n.mov" "$out/film$n.jpg" $names 2>&1 | tee "$out/film$n.txt" | grep -v '^   ' | tee -a "$out/steps.txt"
-    ffmpeg -y -v error -i "$tmp/film$n.mov" -vf scale=640:-2,fps=30 -c:v libx264 -crf 30 -pix_fmt yuv420p "$out/film$n.mp4"; done; display 1024x768; }
+film() { filmed film "$1"; }
+flibs() { filmed flibs "$1"; }
+filmed() { local n i cap names count secs f; (sleep 600; log "still at the film"; screencapture -x -t jpg "$out/full-stuck.jpg"; ps -axo pid,etime,command | grep -E 'brew|screencapture|osascript|ffmpeg|film.py' | grep -v grep | cut -c1-160 | tee -a "$out/steps.txt"; log "$(ui dump | tr '\n' ' ' | cut -c1-600)"; pkill -INT screencapture; pkill brew) & watch=$!
+  command -v ffmpeg >/dev/null || brew install ffmpeg >"$tmp/brew2.txt" 2>&1; command -v ffmpeg >/dev/null || { log "no ffmpeg: $(tail -2 "$tmp/brew2.txt" | tr '\n' ' ')"; return; }
+  names="$(cat "$tmp/decks/$1.names")"; count=$(wc -w <<<"$names"); secs=$((22 + 6 * (count - 1))); log "ffmpeg is there; $count slides, $secs s"; display 1280x720; open_deck "$2"; sleep 9
+  for n in 1 2; do f="$tmp/$1$n.mov"; screencapture -x -v -V $secs "$f" >/dev/null 2>&1 & cap=$!; sleep 3; ui show >/dev/null; sleep 11; for i in $(seq 2 $count); do key 124; sleep 6; done; log "show $n is over"; finish
+    for i in $(seq 1 25); do kill -0 $cap 2>/dev/null || break; sleep 1; done; kill -INT $cap 2>/dev/null && { log "the film did not end by itself"; sleep 4; }; log "film $n: $(ls -la "$f" | awk '{print $5}')"; done
+  for n in 1 2; do f="$tmp/$1$n.mov"; log "film $n: $(ffprobe -v error -select_streams v -show_entries stream=avg_frame_rate,nb_frames,width,height -of csv=p=0 "$f")"; python3 "$here/film.py" "$f" "$out/$1$n.jpg" $names 2>&1 | tee "$out/$1$n.txt"
+    ffmpeg -y -v error -i "$f" -vf scale=640:-2,fps=30 -c:v libx264 -crf 30 -pix_fmt yuv420p "$out/$1$n.mp4"; log "read"; done; kill $watch; display 1024x768; }
+# every page some seconds after it came
+libs() { local i; display 1920x1080; open_deck "$1"; sleep 12; ui show >/dev/null; sleep 9; for i in $(seq -w 1 37); do shot mid-libs-$i; key 124; sleep 5.5; done; finish; display 1024x768; }

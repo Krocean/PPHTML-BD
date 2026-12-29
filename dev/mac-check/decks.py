@@ -4,6 +4,7 @@ without the kit; ruler: where on the screen a page stands; shapes: pages as ordi
 own pictures of their pages with them."""
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from zipfile import ZipFile
@@ -249,6 +250,28 @@ body{{margin:0;height:720px;overflow:hidden;background:#dbeafe;font:24px/1.4 "No
     build('stops', files)
     block.document = normal
 
+def marks(n):
+    """What film.py reads: the number of the slide, a square that changes with every picture, one that is black once the page lives."""
+    return '<div style="all:initial;position:fixed;left:600px;top:676px;z-index:99">' + ''.join(f'<i style="position:absolute;left:{k * 44}px;width:40px;height:40px;background:{"#000" if n >> k & 1 else "#fff"}"></i>' for k in range(4)) + """<i id="_c" style="position:absolute;left:220px;width:40px;height:40px;background:#fff"></i><i id="_l" style="position:absolute;left:264px;width:40px;height:40px;background:#fff"></i></div>
+<script>(()=>{let n=0;addEventListener("pptshow",()=>{if(window.pptHtml&&/native|web/.test(pptHtml.host))_l.style.background="#000";(function f(){_c.style.background=`rgb(${[0,1,2].map(()=>n%8*30)})`;n++;requestAnimationFrame(f)})()})})()</script>"""
+
+def libs():
+    """Pages with thirty libraries, and one that says how its clock goes."""
+    if not (out / 'l').is_dir():
+        subprocess.run([sys.executable, str(HERE / 'libs.py'), str(out / 'l')], check=True)
+    build('libs', [HERE / 'pages/time.html', *sorted((out / 'l').glob('*.html'))])
+
+def flibs():
+    """What comes in on fifteen of them, for a film."""
+    if not (out / 'l').is_dir():
+        subprocess.run([sys.executable, str(HERE / 'libs.py'), str(out / 'l')], check=True)
+    names, files = 'preloader echarts-dcl chartjs-dcl gsap-dcl jquery lottie motion-inview anime4 apexcharts d3-inline react vue alpine typed progress'.split(), []
+    for n, name in enumerate(names, 1):
+        files.append(out / 'l' / f'f{n:02d}-{name}.html'); files[-1].write_text((out / 'l' / f'{name}.html').read_text(encoding='utf-8').replace('<body>', '<body>' + marks(n), 1), encoding='utf-8')
+    (out / 'flibs.names').write_text(' '.join(names)); build('flibs', files)
+    for f in files:
+        f.unlink()
+
 def film():
     """What is seen on the screen from the key on: does an entrance come whole, although the page stands still while it is painted for the first time?
     now: as it was; hold: what comes in waits in its first moment for three pictures. film.py reads the four squares at the bottom of a page."""
@@ -257,12 +280,11 @@ def film():
     def document(doc, *a, **k):
         done = normal(doc, *a, **k)
         if 'name="now"' not in doc: return done
-        old = 'if (!first || office) return;'
-        assert done.count(old) == 1, 'block-shim.js has changed'
-        return done.replace(old, 'return;')
+        for old, new in (('if (!first || office) go();', 'go();'), ('if (first && !office) {', 'if (0) {')):
+            assert done.count(old) == 1, 'block-shim.js has changed'
+            done = done.replace(old, new)
+        return done
     block.document = document
-    marks = lambda n: '<div style="all:initial;position:absolute;left:600px;top:676px;z-index:99">' + ''.join(f'<i style="position:absolute;left:{k * 44}px;width:40px;height:40px;background:{"#000" if n >> k & 1 else "#fff"}"></i>' for k in range(4)) + """<i id="_c" style="position:absolute;left:220px;width:40px;height:40px;background:#fff"></i><i id="_l" style="position:absolute;left:264px;width:40px;height:40px;background:#fff"></i></div>
-<script>(()=>{let n=0;addEventListener("pptshow",()=>{if(window.pptHtml&&/native|web/.test(pptHtml.host))_l.style.background="#000";(function f(){_c.style.background=`rgb(${[0,1,2].map(()=>n%8*30)})`;n++;requestAnimationFrame(f)})()})})()</script>"""        # noqa: E731
     cards = lambda count, more='': '<h1 class="r" style="--i:0">%s</h1><div class="g">' + ''.join(f'<section class="r" style="--i:{i}"><b>{i * 137}</b><p>첫 화면에 들어오는 조각 {i}. A piece that comes in, with some words of text in it.</p></section>' for i in range(1, count + 1)) + '</div>'        # noqa: E731
     rise = '@keyframes r{from{opacity:0;transform:translateY(40px)}}.r{animation:r .8s cubic-bezier(.2,.7,.2,1) calc(var(--i)*%s) both}'
     late = '.r{opacity:0;transform:translateY(40px);transition:opacity .8s calc(var(--i)*30ms),transform .8s calc(var(--i)*30ms)}.in .r{opacity:1;transform:none}'
@@ -284,7 +306,7 @@ const U=g.getUniformLocation(P,"t");(function f(){g.uniform1f(U,performance.now(
             text = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">{now}<title>{name}</title><style>body{{margin:0;width:1280px;height:720px;overflow:hidden;background:#fff;color:#0f172a;font-family:"Noto Sans KR",sans-serif}}canvas{{position:absolute;inset:0;z-index:-1}}
 h1{{margin:16px 40px 12px;font-size:40px;line-height:50px}}.g{{display:grid;margin:0 40px;height:560px;{size}}}section{{background:#1e3a8a;color:#fff;border-radius:12px;padding:.5em .8em;overflow:hidden}}section b{{font-size:1.8em;line-height:1.3}}p{{margin:0;line-height:1.45}}{css}</style></head><body>{body.replace("%s", f"{n:02d} {name}")}{marks(n)}<script>{script}</script></body></html>"""
         files[-1].write_text(text, encoding='utf-8')
-    build('film', files)
+    (out / 'film.names').write_text(' '.join(f.stem[3:] for f in files)); build('film', files)
     block.document = normal
 
 def quick():

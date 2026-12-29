@@ -74,11 +74,11 @@
   const port = new MessageChannel(), spot = root.appendChild(doc.createElement("i"));
   spot.setAttribute("data-pphtml-spot", "");
   window.__ihCode = (text, bare) => text.replace(/__NAMES__/g, (all, verb, of, set) => verb ? verb + "Ih" : of === undefined || set && !of && !bare ? all : `__ihAt(${all})${set ? ".href" : ""}`);
-  for (const { constructor: make } of [() => {}, async () => {}]) {                    // also in code that a script makes of a text (Alpine)
+  for (const { constructor: make } of [() => {}, async () => {}]) try {                    // also in code that a script makes of a text (Alpine)
     const names = a => a.map((x, i) => i < a.length - 1 ? x : __ihCode(String(x)));
     const value = make.prototype.constructor = new Proxy(make, { construct: (T, a, by) => Reflect.construct(T, names(a), by), apply: (T, _, a) => T(...names(a)) });
     if (make === Function) window.Function = value; else Object.defineProperty(make.prototype, "constructor", { value });
-  }
+  } catch {}
   window.requestIdleCallback ||= f => setTimeout(f, 1, { didTimeout: false, timeRemaining: () => 8 });          // Safari has none
   window.cancelIdleCallback ||= clearTimeout;
   // the clock of a page there counts whole milliseconds: the pictures come at even steps all the same

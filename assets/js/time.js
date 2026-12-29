@@ -15,14 +15,12 @@ const ihTime = ask => {
     return start(() => { at = due; attempt(f, ...a); queueMicrotask(() => { at = 0; }); }, ms);
   };
   const frames = t => { t = seen = Math.max(seen, t); served = list; list = new Map(); served.forEach(f => attempt(f, t)); };          // never back: Lottie would stop
-  // The clock moves with every look: a script may wait for it. The Web Animations tell their times by the same one.
+  // The clock moves with every look: a script may wait for it. The Web Animations and the events tell their times by the same one.
   performance.now = () => waits ? now += .01 : clock() - lost;
-  const shift = (P, name) => {
+  for (const [{ prototype: P }, name] of [[AnimationTimeline, "currentTime"], [Animation, "startTime"], [Event, "timeStamp"]]) try {
     const p = Object.getOwnPropertyDescriptor(P, name), by = (v, n) => typeof v === "number" ? v + n * (waits ? clock() - now : lost) : v;
     Object.defineProperty(P, name, { ...p, get() { return by(p.get.call(this), -1); }, ...p.set && { set(v) { p.set.call(this, by(v, 1)); } } });
-  };
-  shift(AnimationTimeline.prototype, "currentTime");
-  shift(Animation.prototype, "startTime");
+  } catch {}
   // What goes by a time of its own stands: a drawing, the charts of ECharts and Chart.js, jQuery and Anime, which take the time of day.
   const stand = () => {
     const { echarts, Chart, jQuery, AnimeJS = [] } = window;

@@ -28,7 +28,7 @@ pptHtml.keepKeys = true;                 // 키와 휠을 전부 페이지가 �
 - 계속 도는 것(`requestAnimationFrame`, 타이머, 캔버스)은 `ppthide` 에서 멈추고 `pptshow` 에서 다시 시작한다. 키트의 `PH.loop(fn)` · `PH.every` 는 스스로 한다.
 - 처리기는 한 가지로만 단다: 이벤트, 또는 `window.pptHtmlOnShow = fn` / `pptHtmlOnHide`, 또는 키트의 `PH.onShow` / `PH.onHide`.
 - `PH.deck()` 을 부른 페이지(빈 페이지의 기본)에서는 발표 도구가 `saveState` 를 쓴다. 값은 `PH.keep(이름, 값)` / `PH.kept(이름, 기본값)` 으로 남긴다.
-- **다음 장은 미리 불러 둔다.** 그 장의 CSS 애니메이션은 화면에 나오는 순간 시작하도록 멈춰 있으니 따로 할 일이 없다. 다시 돌아왔을 때 또 움직이게 하려면 `pptshow` 에서 한다.
+- **다음 장은 미리 불러 두고, 페이지의 시계는 그 장이 나올 때 간다.** 그 전에는 애니메이션, 타이머, `requestAnimationFrame`, `performance.now()` 가 첫 순간에 서 있다. 불러올 때 시작하는 GSAP·차트·`IntersectionObserver` 의 등장도 처음부터 보이니 따로 할 일이 없다(하루 시각인 `Date` 는 그대로 간다). 다시 돌아왔을 때 또 움직이게 하려면 `pptshow` 에서 한다.
 - 화면에서 나가면 재생 중인 `<video>` `<audio>` 는 멈추고, 돌아오면 이어진다. 누르지 않아도 재생이 시작된다(Mac 의 쇼에서는 소리와 영상이 나오지 않는다: 5장).
 
 ## 3. 키와 휠

@@ -979,7 +979,7 @@ class Browsers(unittest.TestCase):
 const at={},t0=performance.now(),note=k=>at[k]??=window.seen?"after":"before",one=s=>document.querySelector(s);let n=0;window.told=()=>JSON.stringify(at);
 note("w"+document.body.offsetWidth*0);setTimeout(()=>note("short timer"),5);setTimeout(()=>note("long timer"),120);clearTimeout(setTimeout(()=>note("taken back"),60));
 const id=setInterval(()=>{note("interval");if(++n>3){clearInterval(id);note("interval ends")}},20);
-requestAnimationFrame(()=>{note("first picture");requestAnimationFrame(t=>{note("second picture");at.clock=t-t0<60&&performance.now()-t0<60})});
+requestAnimationFrame(()=>{note("first picture");requestAnimationFrame(t=>{note("second picture");at.clock=[t,performance.now(),document.timeline.currentTime,new Event("x").timeStamp].every(t=>Math.abs(t-t0)<90)})});
 one("u").animate([{opacity:0},{opacity:1}],300).onfinish=()=>note("animation");one("i").onanimationend=()=>note("css animation");one("b").ontransitionend=()=>note("transition");
 const own=one("s").animate([{opacity:0},{opacity:1}],300),line=new MessageChannel,day=Date.now();own.startTime=performance.now();own.onfinish=()=>note("animation by the clock");one("animate").addEventListener("endEvent",()=>one("svg").getCurrentTime()>.2&&note("drawing"));
 new Function("f","setTimeout(f,120)")(()=>note("code of a text"));addEventListener("resize",e=>note(e.isTrusted?"window":"resize"));setTimeout(()=>dispatchEvent(new Event("resize")),120);
