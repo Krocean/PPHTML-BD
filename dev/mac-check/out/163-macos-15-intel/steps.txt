@@ -1,0 +1,31 @@
+[01:32.400] macOS 15.8.3 x86_64
+[01:40.238] building: Python 3.14.7
+/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.3XRKXpQHHd/decks/final.pptm
+6 slides, 6 live, 2.0 MB, 25.0 s. One file for PowerPoint on Windows and on Mac.
+[04:06.573] PowerPoint 16.115.3
+[04:08.127] screen: displayplacer "id:19A6386A-27BA-6496-91F4-71DB1BBB8F8F res:1920x1080 hz:30 color_depth:4 enabled:true scaling:off origin:(0,0) degree:0"
+[04:50.546] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[04:56.389] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[05:04.146] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[05:11.602] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[05:20.926] probe 1: 6 % yellow
+[05:23.539] == final
+[07:03.859] clear AXUnknown,AXStandardWindow
+[07:13.605] lost first signals: 0
+total 3320
+drwxr-xr-x  16 runner  staff     512 Dec 29 10:07 .
+drwxr-xr-x  27 runner  staff     864 Dec 29 10:01 ..
+-rw-r--r--   1 runner  staff    1047 Dec 29 10:04 displays.txt
+-rw-r--r--   1 runner  staff  147998 Dec 29 10:07 full-final-1.jpg
+-rw-r--r--   1 runner  staff  197832 Dec 29 10:07 full-final-2.jpg
+-rw-r--r--   1 runner  staff   73105 Dec 29 10:07 full-final-3.jpg
+-rw-r--r--   1 runner  staff   60993 Dec 29 10:07 full-final-4-a.jpg
+-rw-r--r--   1 runner  staff   67974 Dec 29 10:07 full-final-4-b.jpg
+-rw-r--r--   1 runner  staff   69951 Dec 29 10:07 full-final-4-c.jpg
+-rw-r--r--   1 runner  staff   44575 Dec 29 10:07 full-final-5.jpg
+-rw-r--r--   1 runner  staff  106593 Dec 29 10:07 full-final-6.jpg
+-rw-r--r--   1 runner  staff  157563 Dec 29 10:07 full-final-edit.jpg
+-rw-r--r--@  1 runner  staff  740435 Dec 29 10:05 probe-1.jpg
+-rw-r--r--   1 runner  staff     231 Dec 29 10:07 shots.txt
+-rw-r--r--   1 runner  staff    2245 Dec 29 10:07 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 10:07 webkit.txt
