@@ -12,7 +12,7 @@ python3 -B dev/test_docs.py      # 문서와 원본이 서로 맞는지
 python3 -B dev/test_star.py      # Star 물음
 ```
 
-모두 합쳐 2분쯤 걸린다. PowerPoint 는 필요 없고 Chrome 이나 Edge 를 쓴다. 이름 하나만 돌리기: `python3 -B dev/test_deck.py Decks.test_a_job_file`. 올리면 `.github/workflows/python-tests.yml` 이 Windows · macOS(3.9) · macOS(Intel) · Linux 에서 돌린다.
+모두 합쳐 4분쯤 걸리고, `test_show` 와 `test_deck` 을 함께 돌리면 2분 반이다. PowerPoint 는 필요 없고 Chrome 이나 Edge 를 쓴다. 이름 하나만 돌리기: `python3 -B dev/test_deck.py Decks.test_a_job_file`. 올리면 `.github/workflows/python-tests.yml` 이 Windows · macOS(3.9) · macOS(Intel) · Linux 에서 돌린다.
 
 ## 실제 PowerPoint 에서 보기
 
