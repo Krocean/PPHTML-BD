@@ -1,0 +1,6 @@
+[28:41.573] macOS 15.8.3 x86_64, WebKit 20621.3.11.11.3
+[28:53.660] building: Python 3.14.7
+  slide 7, 8: has sound or video, which PowerPoint for Mac does not play: give a <video> a poster
+/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.Q25sCw9qn2/decks/zoom.pptm
+17 slides, 17 live, 3.3 MB, 43.6 s. One file for PowerPoint on Windows and on Mac.
+[33:04.812] no PowerPoint
