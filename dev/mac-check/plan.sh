@@ -20,8 +20,8 @@ display() { eval "${line/res:1024x768/res:$1}" >> "$out/displays.txt" 2>&1; slee
 shapes() { displays; display 1920x1080; open_deck "$1"; sleep 4; ui show >/dev/null; sleep 6; local i; for i in 1 2 3 4 5 6; do shot full-shapes-$i; key 124; sleep 2; done; finish; display 1024x768; }
 ruler() { local m i at=(0 135.067) up=(0 76.933) name="$(basename "$1" .pptm)"; displays; open_deck "$1"; sleep 6; screencapture -x -t png "$tmp/r.png"; python3 -c "from PIL import Image; Image.open('$tmp/r.png').convert('RGB').crop((250,220,1024,690)).save('$out/$name-edit.png')"
   for m in 1024x768 1280x720 1344x1008 1600x900 1920x1080; do display $m; ui show >/dev/null; sleep 7
-    for i in 0 1; do screencapture -x -t png "$tmp/r.png"; python3 "$here/strips.py" "$tmp/r.png" "$out" "$name-$m-$i" "${2:-1.7777778}" ${at[$i]} ${up[$i]} | tee -a "$out/steps.txt"; key 124; sleep 2.5; done; finish; done; display 1024x768; }
-ruler43() { ruler "$1" 1.3333333; }
+    for i in 0 1; do screencapture -x -t png "$tmp/r.png"; python3 "$here/strips.py" "$tmp/r.png" "$out" "$name-$m-$i" "${2:-1280}" ${at[$i]} ${up[$i]} | tee -a "$out/steps.txt"; key 124; sleep 2.5; done; finish; done; display 1024x768; }
+ruler43() { ruler "$1" 960; }
 nine() { open_deck "$1"; sleep 9; shot nine-edit; ui show >/dev/null; sleep 6; shot nine-1; local i; for i in 2 3 4 5 6 7 8 9; do key 124; sleep .25; shot nine-$i-a; sleep .2; shot nine-$i-b; sleep 2.2; shot nine-$i-c; done; finish; }
 free() { local i; open_deck "$1"; sleep 8; shot full-free-edit; ui show >/dev/null; sleep 7; for i in 1 2 3 4 5 6 7 8 9 10 11; do shot full-free-$i; key 124; sleep 3.5; done; finish; }
 over() { open_deck "$1"; sleep 6; shot full-over-edit; ui show >/dev/null; sleep 7; shot full-over-1; click 140 330; sleep 1; shot full-over-2; key 49; sleep 2; shot full-over-3; finish; }
