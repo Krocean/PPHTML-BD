@@ -1,0 +1,56 @@
+[11:21.032] macOS 26.7.3 arm64
+[11:28.078] building: Python 3.15.3
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.fizRzZ4zf3/decks/facts.pptm
+6 slides, 6 live, 1.0 MB, 30.3 s. One file for PowerPoint on Windows and on Mac.
+  slide 1, 2: is 5040 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.fizRzZ4zf3/decks/wheel.pptm
+14 slides, 14 live, 1.6 MB, 19.0 s. One file for PowerPoint on Windows and on Mac.
+[12:46.544] PowerPoint 16.115.3
+[13:48.598] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[14:27.855] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[14:39.179] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[14:42.365] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[14:46.205] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[14:49.637] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[14:53.403] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[14:56.615] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[15:13.349] probe 1: 5 % yellow
+[15:15.674] == facts
+[16:56.250] clear AXUnknown,AXStandardWindow
+[17:01.618] == wheel
+[20:49.094] lost first signals: 0
+total 1808
+drwxr-xr-x  34 runner  staff    1088 Dec 29 08:20 .
+drwxr-xr-x  19 runner  staff     608 Dec 29 08:11 ..
+-rw-r--r--   1 runner  staff    1164 Dec 29 08:13 displays.txt
+-rw-r--r--   1 runner  staff   42260 Dec 29 08:20 full-facts-1.jpg
+-rw-r--r--   1 runner  staff   36263 Dec 29 08:20 full-facts-2.jpg
+-rw-r--r--   1 runner  staff   35476 Dec 29 08:20 full-facts-3.jpg
+-rw-r--r--   1 runner  staff   17799 Dec 29 08:20 full-facts-4-a.jpg
+-rw-r--r--   1 runner  staff   18380 Dec 29 08:20 full-facts-4-b.jpg
+-rw-r--r--   1 runner  staff   15347 Dec 29 08:20 full-facts-5-a.jpg
+-rw-r--r--   1 runner  staff   15904 Dec 29 08:20 full-facts-5-b.jpg
+-rw-r--r--   1 runner  staff   22055 Dec 29 08:20 full-facts-6-1100.jpg
+-rw-r--r--   1 runner  staff   18806 Dec 29 08:20 full-facts-6-200.jpg
+-rw-r--r--   1 runner  staff   22300 Dec 29 08:20 full-facts-6-500.jpg
+-rw-r--r--   1 runner  staff   20497 Dec 29 08:20 full-facts-6-800.jpg
+-rw-r--r--   1 runner  staff   20839 Dec 29 08:20 full-facts-6-end.jpg
+-rw-r--r--   1 runner  staff   49469 Dec 29 08:20 full-facts-edit.jpg
+-rw-r--r--   1 runner  staff   27087 Dec 29 08:20 full-wheel-1.jpg
+-rw-r--r--   1 runner  staff   17908 Dec 29 08:20 full-wheel-10.jpg
+-rw-r--r--   1 runner  staff   26354 Dec 29 08:20 full-wheel-11.jpg
+-rw-r--r--   1 runner  staff   25676 Dec 29 08:20 full-wheel-12.jpg
+-rw-r--r--   1 runner  staff   26159 Dec 29 08:20 full-wheel-13.jpg
+-rw-r--r--   1 runner  staff   26207 Dec 29 08:20 full-wheel-14.jpg
+-rw-r--r--   1 runner  staff   28206 Dec 29 08:20 full-wheel-2.jpg
+-rw-r--r--   1 runner  staff   16574 Dec 29 08:20 full-wheel-3.jpg
+-rw-r--r--   1 runner  staff   22827 Dec 29 08:20 full-wheel-4.jpg
+-rw-r--r--   1 runner  staff   26244 Dec 29 08:20 full-wheel-5.jpg
+-rw-r--r--   1 runner  staff   25765 Dec 29 08:20 full-wheel-6.jpg
+-rw-r--r--   1 runner  staff   23206 Dec 29 08:20 full-wheel-7.jpg
+-rw-r--r--   1 runner  staff   26740 Dec 29 08:20 full-wheel-8.jpg
+-rw-r--r--   1 runner  staff   23424 Dec 29 08:20 full-wheel-9.jpg
+-rw-r--r--@  1 runner  staff  173999 Dec 29 08:15 probe-1.jpg
+-rw-r--r--   1 runner  staff     688 Dec 29 08:20 shots.txt
+-rw-r--r--   1 runner  staff    3795 Dec 29 08:20 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 08:20 webkit.txt
