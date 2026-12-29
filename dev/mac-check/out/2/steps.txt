@@ -136,3 +136,147 @@ drwxr-xr-x   9 runner  staff     288 Dec 29 01:58 ..
 -rw-r--r--   1 runner  staff     521 Dec 29 02:04 shots.txt
 -rw-r--r--   1 runner  staff    4385 Dec 29 02:08 steps.txt
 -rw-r--r--   1 runner  staff       0 Dec 29 02:08 webkit.txt
+[22:04.630] macOS 26.7.3 arm64
+[22:10.217] building: Python 3.15.3
+  slide 2, 8: is 909 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 5 back2.html: is 741 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.GN6Rz8XqpL/decks/turns.pptm
+8 slides, 8 live, 2.3 MB, 28.9 s. One file for PowerPoint on Windows and on Mac.
+  slide 7, 8: is 741 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 11 many.html: is 909 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+pictures: /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.GN6Rz8XqpL/decks
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.GN6Rz8XqpL/decks/free.pptm
+11 slides, 11 live, 1.3 MB, 12.5 s. One file for PowerPoint on Windows and on Mac.
+  slide 2 l2.html: is 3000 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 3 index.html: asks for a file that is not there: img/none.png
+  slide 3 index.html: is 909 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 3 index.html: has sound or video, which PowerPoint for Mac does not play: give a <video> a poster
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.GN6Rz8XqpL/decks/lab.pptm
+4 slides, 4 live, 1.3 MB, 8.0 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.GN6Rz8XqpL/decks/ruler.pptm
+2 slides, 2 live, 0.4 MB, 4.4 s. One file for PowerPoint on Windows and on Mac.
+[24:21.743] PowerPoint 16.115.3
+[24:22.208] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[25:08.351] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[25:21.298] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[25:24.560] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[25:28.436] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[25:31.888] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[25:35.436] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[25:38.810] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[25:59.816] probe 1: 249 250 252
+[26:02.198] == turns
+[26:31.614] key to 2
+[26:31.812] pressed
+[26:33.602] key to 3
+[26:33.741] pressed
+[26:37.672] key to 4
+[26:37.939] pressed
+[26:39.801] key to 5
+[26:39.952] pressed
+[26:42.737] key to 6
+[26:42.985] pressed
+[26:45.820] key to 7
+[26:45.946] pressed
+[26:47.720] key to 8
+[26:47.871] pressed
+[26:52.868] == free
+[28:08.328] == lab
+[29:14.430] == ruler
+ruler-1024x768-0 1024 768
+ruler-1024x768-1 1024 768
+ruler-1280x720-0 1280 720
+ruler-1280x720-1 1280 720
+ruler-1344x1008-0 1344 1008
+ruler-1344x1008-1 1344 1008
+ruler-1600x900-0 1600 900
+ruler-1600x900-1 1600 900
+ruler-1920x1080-0 1920 1080
+ruler-1920x1080-1 1920 1080
+[31:22.148] lost first signals: 0
+total 5344
+drwxr-xr-x  85 runner  staff    2720 Dec 29 02:31 .
+drwxr-xr-x  12 runner  staff     384 Dec 29 02:22 ..
+-rw-r--r--   1 runner  staff    1164 Dec 29 02:24 displays.txt
+-rw-r--r--   1 runner  staff  122540 Dec 29 02:31 full-free-1.jpg
+-rw-r--r--   1 runner  staff   13031 Dec 29 02:31 full-free-10.jpg
+-rw-r--r--   1 runner  staff   26560 Dec 29 02:31 full-free-11.jpg
+-rw-r--r--   1 runner  staff   34003 Dec 29 02:31 full-free-2.jpg
+-rw-r--r--   1 runner  staff   19429 Dec 29 02:31 full-free-3.jpg
+-rw-r--r--   1 runner  staff   20781 Dec 29 02:31 full-free-4.jpg
+-rw-r--r--   1 runner  staff   15590 Dec 29 02:31 full-free-5.jpg
+-rw-r--r--   1 runner  staff   18194 Dec 29 02:31 full-free-6.jpg
+-rw-r--r--   1 runner  staff   16252 Dec 29 02:31 full-free-7.jpg
+-rw-r--r--   1 runner  staff   15915 Dec 29 02:31 full-free-8.jpg
+-rw-r--r--   1 runner  staff   18493 Dec 29 02:31 full-free-9.jpg
+-rw-r--r--   1 runner  staff   32072 Dec 29 02:31 full-free-browser-1.jpg
+-rw-r--r--   1 runner  staff   12897 Dec 29 02:31 full-free-browser-10.jpg
+-rw-r--r--   1 runner  staff   26583 Dec 29 02:31 full-free-browser-11.jpg
+-rw-r--r--   1 runner  staff   35492 Dec 29 02:31 full-free-browser-2.jpg
+-rw-r--r--   1 runner  staff   20590 Dec 29 02:31 full-free-browser-3.jpg
+-rw-r--r--   1 runner  staff   21093 Dec 29 02:31 full-free-browser-4.jpg
+-rw-r--r--   1 runner  staff   15698 Dec 29 02:31 full-free-browser-5.jpg
+-rw-r--r--   1 runner  staff   18187 Dec 29 02:31 full-free-browser-6.jpg
+-rw-r--r--   1 runner  staff   16242 Dec 29 02:31 full-free-browser-7.jpg
+-rw-r--r--   1 runner  staff   16223 Dec 29 02:31 full-free-browser-8.jpg
+-rw-r--r--   1 runner  staff   18450 Dec 29 02:31 full-free-browser-9.jpg
+-rw-r--r--   1 runner  staff   87622 Dec 29 02:31 full-free-edit.jpg
+-rw-r--r--   1 runner  staff   37239 Dec 29 02:31 full-lab-1.jpg
+-rw-r--r--   1 runner  staff   15926 Dec 29 02:31 full-lab-2.jpg
+-rw-r--r--   1 runner  staff   37726 Dec 29 02:31 full-lab-3.jpg
+-rw-r--r--   1 runner  staff   34308 Dec 29 02:31 full-lab-4.jpg
+-rw-r--r--   1 runner  staff   43980 Dec 29 02:31 full-lab-edit.jpg
+-rw-r--r--   1 runner  staff   43273 Dec 29 02:31 full-lab-end.jpg
+-rw-r--r--   1 runner  staff   33094 Dec 29 02:22 full-over-1.jpg
+-rw-r--r--   1 runner  staff   35875 Dec 29 02:22 full-over-2.jpg
+-rw-r--r--   1 runner  staff   12011 Dec 29 02:22 full-over-3.jpg
+-rw-r--r--   1 runner  staff   39070 Dec 29 02:22 full-over-edit.jpg
+-rw-r--r--   1 runner  staff   39380 Dec 29 02:29 ruler-1024x768-0.jpg
+-rw-r--r--   1 runner  staff     325 Dec 29 02:29 ruler-1024x768-0.png
+-rw-r--r--   1 runner  staff   26546 Dec 29 02:29 ruler-1024x768-1.jpg
+-rw-r--r--   1 runner  staff     351 Dec 29 02:29 ruler-1024x768-1.png
+-rw-r--r--   1 runner  staff   51928 Dec 29 02:30 ruler-1280x720-0.jpg
+-rw-r--r--   1 runner  staff     455 Dec 29 02:30 ruler-1280x720-0.png
+-rw-r--r--   1 runner  staff   48368 Dec 29 02:30 ruler-1280x720-1.jpg
+-rw-r--r--   1 runner  staff     400 Dec 29 02:30 ruler-1280x720-1.png
+-rw-r--r--   1 runner  staff   50149 Dec 29 02:30 ruler-1344x1008-0.jpg
+-rw-r--r--   1 runner  staff     211 Dec 29 02:30 ruler-1344x1008-0.png
+-rw-r--r--   1 runner  staff   45737 Dec 29 02:30 ruler-1344x1008-1.jpg
+-rw-r--r--   1 runner  staff     410 Dec 29 02:30 ruler-1344x1008-1.png
+-rw-r--r--   1 runner  staff   50399 Dec 29 02:30 ruler-1600x900-0.jpg
+-rw-r--r--   1 runner  staff     487 Dec 29 02:30 ruler-1600x900-0.png
+-rw-r--r--   1 runner  staff   50661 Dec 29 02:30 ruler-1600x900-1.jpg
+-rw-r--r--   1 runner  staff     454 Dec 29 02:30 ruler-1600x900-1.png
+-rw-r--r--   1 runner  staff   48578 Dec 29 02:31 ruler-1920x1080-0.jpg
+-rw-r--r--   1 runner  staff     301 Dec 29 02:31 ruler-1920x1080-0.png
+-rw-r--r--   1 runner  staff   47906 Dec 29 02:31 ruler-1920x1080-1.jpg
+-rw-r--r--   1 runner  staff     275 Dec 29 02:31 ruler-1920x1080-1.png
+-rw-r--r--   1 runner  staff   34078 Dec 29 02:29 ruler-edit.png
+-rw-r--r--   1 runner  staff   38581 Dec 29 02:22 ruler43-1024x768-0.jpg
+-rw-r--r--   1 runner  staff     480 Dec 29 02:22 ruler43-1024x768-0.png
+-rw-r--r--   1 runner  staff   27148 Dec 29 02:22 ruler43-1024x768-1.jpg
+-rw-r--r--   1 runner  staff     333 Dec 29 02:22 ruler43-1024x768-1.png
+-rw-r--r--   1 runner  staff   52634 Dec 29 02:22 ruler43-1280x720-0.jpg
+-rw-r--r--   1 runner  staff     196 Dec 29 02:22 ruler43-1280x720-0.png
+-rw-r--r--   1 runner  staff   49811 Dec 29 02:22 ruler43-1280x720-1.jpg
+-rw-r--r--   1 runner  staff     416 Dec 29 02:22 ruler43-1280x720-1.png
+-rw-r--r--   1 runner  staff   50481 Dec 29 02:22 ruler43-1344x1008-0.jpg
+-rw-r--r--   1 runner  staff     453 Dec 29 02:22 ruler43-1344x1008-0.png
+-rw-r--r--   1 runner  staff   46447 Dec 29 02:22 ruler43-1344x1008-1.jpg
+-rw-r--r--   1 runner  staff     398 Dec 29 02:22 ruler43-1344x1008-1.png
+-rw-r--r--   1 runner  staff   51207 Dec 29 02:22 ruler43-1600x900-0.jpg
+-rw-r--r--   1 runner  staff     220 Dec 29 02:22 ruler43-1600x900-0.png
+-rw-r--r--   1 runner  staff   50424 Dec 29 02:22 ruler43-1600x900-1.jpg
+-rw-r--r--   1 runner  staff     388 Dec 29 02:22 ruler43-1600x900-1.png
+-rw-r--r--   1 runner  staff   47916 Dec 29 02:22 ruler43-1920x1080-0.jpg
+-rw-r--r--   1 runner  staff     221 Dec 29 02:22 ruler43-1920x1080-0.png
+-rw-r--r--   1 runner  staff   44622 Dec 29 02:22 ruler43-1920x1080-1.jpg
+-rw-r--r--   1 runner  staff     378 Dec 29 02:22 ruler43-1920x1080-1.png
+-rw-r--r--   1 runner  staff   40722 Dec 29 02:22 ruler43-edit.png
+-rw-r--r--   1 runner  staff  186931 Dec 29 02:31 sheet-1.jpg
+-rw-r--r--   1 runner  staff  143665 Dec 29 02:31 sheet-2.jpg
+-rw-r--r--   1 runner  staff  172088 Dec 29 02:31 sheet-3.jpg
+-rw-r--r--   1 runner  staff   35121 Dec 29 02:31 sheet-4.jpg
+-rw-r--r--   1 runner  staff    1899 Dec 29 02:29 shots.txt
+-rw-r--r--   1 runner  staff   15558 Dec 29 02:31 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 02:31 webkit.txt
