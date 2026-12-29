@@ -61,6 +61,7 @@ PowerPoint 가 블록의 HTML 을 제 WebKit 프레임에 써 넣는다. Office.
 - 키: Space 와 → 는 페이지가 막지 않으면 PowerPoint 가 받아 넘긴다. 스크롤하는 페이지는 끝에 닿을 때까지 페이지가 갖고, 끝에서 놓아준다.
 - 다음 장의 블록은 PowerPoint 가 미리 불러 둔다. 그때는 보이지 않고 크기가 0 이다. 보이는 순간 크기를 맞추고 `pptshow` 를 보낸다.
 - 누르기 전의 WebKit 은 화면 갱신을 절반만 알려 준다. `block-shim.js` 의 시계가 메워서 처음부터 초당 60번이다.
+- 페이지의 스크립트에서 `requestAnimationFrame` 과 주소를 바꾸는 자리(`location.href = …`)는 다른 이름으로 바뀌어 들어간다(`block.py` 의 `NAMES`, 나중에 오는 코드는 `__ihCode`). 앞의 것은 PowerPoint 가 못 바꾸게 묶어 두었고, 뒤의 것을 그대로 두면 페이지가 블록에서 사라진다.
 
 ## 5. 페이지와 쇼 사이의 약속
 

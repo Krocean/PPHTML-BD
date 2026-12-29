@@ -104,7 +104,7 @@ Windows 는 `"<스킬>\scripts\pptm.cmd" …`, Mac·Linux 는 `python3 "<스킬>
 
 ## B. 이미 있는 HTML 올리기
 
-`pptm.py a.html b.html -o 결과.pptm` (폴더를 주면 이름 순서대로). 파일마다 슬라이드 한 장을 꽉 채우고, **쓴 그대로** 올라간다. 볼 것은 둘이다: ① 1280 × 720 창에서 보기 좋은가(1920 × 1080 처럼 정한 크기의 틀로 쓴 페이지는 그 크기로 배치해서 슬라이드에 맞춘다) ② 실행 중에 서버를 부르지 않는가(부르면 `cannot be had from the internet` 이나 `asks for a file that is not there` 로 나온다). React·Vue 같은 빌드 결과물도 된다. 페이지끼리의 링크(`<a href="b.html">`)는 그 슬라이드로 가고, 인터넷 링크는 새 창으로 열린다.
+`pptm.py a.html b.html -o 결과.pptm` (폴더를 주면 이름 순서대로). 파일마다 슬라이드 한 장을 꽉 채우고, **쓴 그대로** 올라간다. 볼 것은 둘이다: ① 1280 × 720 창에서 보기 좋은가(1920 × 1080 처럼 정한 크기의 틀로 쓴 페이지는 그 크기로 배치해서 슬라이드에 맞춘다) ② 실행 중에 서버를 부르지 않는가(부르면 `cannot be had from the internet` 이나 `asks for a file that is not there` 로 나온다). React·Vue 같은 빌드 결과물도 된다. 페이지끼리의 링크(`<a href="b.html">`)는 그 슬라이드로 가고, 인터넷 링크는 새 창으로 열린다(Mac 의 쇼에서는 열리지 않는다).
 
 ## C. 기존 PPT 에 넣기
 
