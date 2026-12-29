@@ -11,7 +11,7 @@
   // The policy of the block refuses every font with an address, also one inside the page. A font made of its bytes has none:
   // those the builder has found, one that a script makes, and those in a style that comes later.
   const raw = data => { const text = atob(data), bytes = new Uint8Array(text.length); for (let i = text.length; i--;) bytes[i] = text.charCodeAt(i); return bytes; };
-  window.FontFace = new Proxy(FontFace, { construct(T, [family, from, how]) { const m = /^\s*url\(["']?data:[^,]*;base64,([\w+/=]+)/i.exec(from); return new T(family, m ? raw(m[1]) : from, how); } });
+  window.FontFace = new Proxy(FontFace, { construct(T, [family, from, how]) { const m = /url\(["']?data:[^,]*;base64,([\w+/=]+)/i.exec(from); return new T(family, m ? raw(m[1]) : from, how); } });
   const face = (...a) => { try { const font = new FontFace(...a); doc.fonts.add(font); font.load().catch(() => {}); } catch (e) { console.error("font " + a[0] + ": " + e); } };
   B.fonts.forEach(([family, data, how]) => face(family, raw(data), how));
   const had = new Set(), faces = sheet => {
