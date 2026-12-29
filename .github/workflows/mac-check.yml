@@ -1,43 +1,52 @@
-# Opens decks in the real PowerPoint for Mac and brings the photographs of the screen back to this branch.
+# By hand: goes through the show of pages or a deck in the real PowerPoint for Mac and gives back a photograph of every step (dev/mac-check.sh).
 name: Mac check
 
 on:
   push:
     branches: [claude/confident-tesla-53wyqt]
     paths: ['dev/mac-check/**', '.github/workflows/mac-check.yml']
+  workflow_dispatch:
+    inputs:
+      pages: { description: "HTML files, a folder or a .pptm of this repository", default: assets/templates }
+      system: { description: "Which Mac", type: choice, options: [macos-15, macos-26] }
 
 permissions:
   contents: write
 
 jobs:
   mac:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: macos-26, what: fields }
-          - { os: macos-15, what: fields }
-          - { os: windows-latest, what: browser }
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ inputs.system || 'macos-26' }}
     timeout-minutes: 45
-    defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v5
-      - name: What the browsers say
-        continue-on-error: true
-        timeout-minutes: 5
-        run: py=python3; command -v python3 >/dev/null || py=python; $py dev/mac-check/fields.py dev/mac-check/pages/letters.html
-      - name: PowerPoint
-        if: matrix.what == 'fields'
-        continue-on-error: true
-        timeout-minutes: 35
-        run: bash dev/mac-check.sh out dev/mac-check/pages/letters.html; cp out/00-window.jpg out/full-window.jpg; cp out/001.jpg out/full-fields.jpg
+      - run: bash dev/mac-check.sh out $PAGES
+        env: { PAGES: "${{ inputs.pages || 'dev/mac-check/pages/words.html dev/mac-check/pages/letters.html' }}" }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: pictures, path: out }
       - name: Bring the pictures back
-        if: always() && matrix.what == 'fields'
+        if: always()
         run: |
           killall 'Microsoft PowerPoint' || true
-          to="dev/mac-check/out/${{ github.run_number }}-${{ strategy.job-index }}"; mkdir -p "$to"
-          [ -d out ] && { ls -la out; cp out/steps.txt "$to"; python3 dev/mac-check/sheet.py out "$to"; }
+          to="dev/mac-check/out/${{ github.run_number }}-26"; mkdir -p "$to"; ls -la out; cp out/steps.txt "$to"
+          for i in out/*.jpg; do cp "$i" "out/full-$(basename "$i")"; done; python3 dev/mac-check/sheet.py out "$to"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f dev/mac-check/out && git commit -q -m 'mac-check: pictures (temporary)'
+          for i in 1 2 3 4 5 6 7 8; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 9 + 2)); done
+  final:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Decks in PowerPoint
+        continue-on-error: true
+        timeout-minutes: 35
+        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ github.run_number }}-15" final
+      - name: Bring the pictures back
+        if: always()
+        run: |
+          killall 'Microsoft PowerPoint' || true
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -f dev/mac-check/out && git commit -q -m 'mac-check: pictures (temporary)'

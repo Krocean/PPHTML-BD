@@ -24,6 +24,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'dev')]
 sys.dont_write_bytecode = True
+import fonts                            # noqa: E402
 import new                              # noqa: E402
 import pptm                             # noqa: E402
 import style                            # noqa: E402
@@ -313,6 +314,16 @@ fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"styleshe
         self.assertIn(b'url("data:image/svg+xml;base64,', base64.b64decode(files['d.css'].split(',')[1]))
         for text in ('asks for a file that is not there: none.json', 'write import("./c.js")'):
             self.assertIn(text, self.said)
+
+    def test_a_font_says_in_its_tables_what_its_letters_say(self):
+        """PowerPoint for Mac takes from there how wide a text field and a space are, Windows from the letters. Digits of one width stay in."""
+        (self.folder / 'font.html').write_text(PAGE.format('\uac00 x').replace('color', 'font-family:Pretendard;color').replace('<h1', '<h1 style="font-family:Noto Sans KR"'), encoding='utf-8')
+        found = {}
+        for name, data in re.findall(r'@font-face{font-family:"([^"]+)"[^(]*\(data:font/woff;base64,([^)]+)', Deck(self.build(self.folder / 'font.html')).pages()[1]['html']):
+            font = fonts.unpack(base64.b64decode(data))
+            tables = {font[i:i + 4]: struct.unpack_from('>I', font, i + 8)[0] for i in range(12, 12 + 16 * font[5], 16)}
+            found[name] = [struct.unpack_from('>H', font, tables[t] + n)[0] for t, n in ((b'OS/2', 2), (b'hmtx', 4))] + [b'tnum' in font]
+        self.assertEqual(found, {'noto sans kr': [498, 276, False], 'pretendard': [1050, 514, True]})
 
     def test_a_page_is_used_as_a_person_would(self):
         (self.folder / 'use.html').write_text('''<!DOCTYPE html><title>use</title><style>body{margin:0}#box{position:absolute;left:300px;top:100px;width:60px;height:60px;background:red}#far{display:block;margin-top:900px}</style>

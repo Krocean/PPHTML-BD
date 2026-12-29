@@ -289,13 +289,13 @@ class Tool(Tab):
 function b64(bytes){let s="";for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));return btoa(s)}
 async function file(n){return new Uint8Array(await(await fetch(n)).arrayBuffer())}
 async function cut(n,index,text){await IHFont.init();if(!IHFont.has(n))IHFont.addBytes(n,await file(n));
-const f=IHFont.subsetBytes(n,text,{keepAxes:true,index}),d=new DataView(f.buffer),u16=i=>d.getUint16(i),u32=i=>d.getUint32(i),x=document.createElement("span"),
-face=await new FontFace("f"+n,f,{weight:"1 1000"}).load(),wide=(s,lang)=>{x.lang=lang;x.textContent=s;return x.getBoundingClientRect().width},entry=t=>{let i=12;while(u32(i)!==t)i+=16;return i},at=t=>u32(entry(t)+8),
-add=(t,o,v)=>{const i=entry(t)+4,p=at(t)+o;v=Math.round(v);d.setUint32(i,u32(i)+v*(o%4?1:65536));d.setUint16(p,u16(p)+v)};
-document.fonts.add(face);x.style=`position:absolute;white-space:pre;font:${u16(at(0x68656164)+18)}px f${n}`;document.documentElement.append(x);
-add(0x4f532f32,2,wide("x","en")-u16(at(0x4f532f32)+2));
-const c=at(0x636d6170);let s=c;for(let i=0;u16(s)!==4;i++)s=c+u32(c+8+8*i);const k=u16(s+6),r=s+16+3*k;
-if(/[\\uac00-\\ud7a3]/.test(text))add(0x686d7478,4*(u16(r)?u16(r+u16(r)):32+u16(r-k)&65535),wide(" ","ko")-wide(" ","en"));
+const f=IHFont.subsetBytes(n,text,{keepAxes:true,index}),d=new DataView(f.buffer),u16=i=>d.getUint16(i),u32=i=>d.getUint32(i),
+entry=t=>{let i=12;while(u32(i)!==t)i+=16;return i},at=t=>u32(entry(t)+8),HEAD=0x68656164,OS2=0x4f532f32,HMTX=0x686d7478,CMAP=0x636d6170,
+add=(t,o,v)=>{const i=entry(t)+4,p=at(t)+o;d.setUint32(i,u32(i)+v*(o%4?1:65536));d.setUint16(p,u16(p)+v)},
+face=await new FontFace("f"+n,f,{weight:"1 1000"}).load(),x=document.createElement("span"),wide=(s,lang)=>{x.lang=lang;x.textContent=s;return Math.round(x.getBoundingClientRect().width)};
+document.fonts.add(face);x.style=`position:absolute;white-space:pre;font:${u16(at(HEAD)+18)}px f${n}`;document.documentElement.append(x);
+add(OS2,2,wide("x","")-u16(at(OS2)+2));const more=/[\\uac00-\\ud7a3]/.test(text)&&wide(" ","ko")-wide(" ","");
+if(more){let s=0;for(let i=at(CMAP);u16(s)!==4;i+=8)s=at(CMAP)+u32(i+8);const n=u16(s+6),r=s+16+3*n;add(HMTX,4*(u16(r)?u16(r+u16(r)):32+u16(r-n)&65535),more)}
 x.remove();document.fonts.delete(face);return b64(IHFont.toWoff(f))}
 async function shrink(n,side,kind){const old=await file(n),p=await createImageBitmap(new Blob([old]),{imageOrientation:"from-image"}),
 k=Math.min(1,side/Math.max(p.width,p.height)),c=new OffscreenCanvas(Math.round(p.width*k),Math.round(p.height*k)),x=c.getContext("2d");
@@ -324,6 +324,8 @@ c.getContext("2d").drawImage(p,0,0,c.width,c.height);return b64(new Uint8Array(a
         return name
 
     def cut(self, face, text):
+        """The font with no more than these characters (WOFF, base64). WebKit reads in its tables what Chromium sees in its letters: how wide
+        a text field is and how wide a space between Korean words. There stands what Chromium sees: the "x" as the mean, the Korean space."""
         return self.run(f'cut("{self.hand(face["data"])}",{face["index"]},{json.dumps(text)})')
 
     def _on(self, work, data, *more):

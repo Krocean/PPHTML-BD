@@ -69,7 +69,7 @@ pptHtml.keepKeys = true;                 // 키와 휠을 전부 페이지가 �
 
 같은 페이지가 그대로 돌지만 다음은 다르다. 더 자세한 것은 [mac-powerpoint.md](mac-powerpoint.md).
 
-- `<iframe>` 이 있으면 PowerPoint for Mac 이 그 장을 그림으로 바꾼다. 쓰지 않는다. 겹쳐 띄우는 창은 `popover` 보다 `<dialog>` 가 안전하다.
+- `<iframe>` 이 있으면 PowerPoint for Mac 이 그 장을 그림으로 바꾼다. 쓰지 않는다.
 - 페이지가 슬라이드를 넘기지 못한다: `pptHtml.next()` 는 "스페이스바나 → 키로 넘기세요" 안내를 띄운다. 넘기는 단추 하나에 발표를 맡기지 않는다.
 - Worker 의 일은 페이지의 스레드에서 돈다. 긴 계산은 잘게 나눈다.
 - **소리와 영상은 재생되지 않는다.** PowerPoint for Mac 이 막는다(빌드가 `has sound or video` 로 알린다). `<video>` 에는 `poster` 로 그림을 주고, 말할 것을 소리에만 두지 않는다.
@@ -88,7 +88,6 @@ pptHtml.keepKeys = true;                 // 키와 휠을 전부 페이지가 �
 
 ## 7. 알아 두면 좋은 것
 
-- 가변 글꼴의 굵기를 부드럽게 움직이는 효과는 계단처럼 끊긴다(글꼴이 굵기마다 따로 들어간다). 두 굵기를 겹쳐 놓고 `opacity` 로 오간다.
 - 발표 도구의 연필로 고칠 수 있는 것은 글자가 직접 든 요소다. 고쳐도 되는 글자는 스크립트가 아니라 HTML 에 적는다.
 - 빈 페이지는 `PH.deck({ progress: false })` 로 시작한다. 화면 아래의 쪽 진행 막대가 슬라이드 틀처럼 보이기 때문이다.
 - 쇼에서 돌려 본 기법: 캔버스 배경과 마우스 시차, `@property` 로 움직이는 그라디언트, 3D 기울임, `animation-timeline: scroll()`/`view()`, `position: sticky`, `document.startViewTransition()`, SVG 선 그리기, `:has()` 스위치, 컨테이너 쿼리, 진짜 입력 양식, `<dialog>`, WebGL. 벤토 격자, 드래그로 순서 바꾸기, 명령 팔레트, 탭, 숫자 굴리기도 평소처럼 쓰면 된다.

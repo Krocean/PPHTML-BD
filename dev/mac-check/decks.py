@@ -116,7 +116,7 @@ def final():
     """The last look at what the runs before this one found: popovers in a window that is higher than what is seen, places of a real click, the
     wheel on a short page that listens to it and on a map of d3."""
     short = out / 'short.html'; short.write_text((HERE / 'pages/wheel.html').read_text(encoding='utf-8').replace('NAME', 'short').replace('CSS', '').replace('BODY', '').replace('START', ''), encoding='utf-8')
-    build('final', [HERE / 'pages/facts4.html', HERE / 'pages/facts6.html', short, HERE / 'pages/facts9.html'])
+    build('final', [HERE / 'pages/facts4.html', HERE / 'pages/facts6.html', short, HERE / 'pages/facts9.html', HERE / 'pages/words.html'])
 
 def wheel():
     """Two fingers and a wheel over pages that do not scroll but listen, as a map or a chart does: what makes PowerPoint hand it to them?"""

@@ -14,13 +14,17 @@ python3 -B dev/test_star.py      # Star 물음
 
 모두 합쳐 2분쯤 걸린다. PowerPoint 는 필요 없고 Chrome 이나 Edge 를 쓴다. 이름 하나만 돌리기: `python3 -B dev/test_deck.py Decks.test_a_job_file`. 올리면 `.github/workflows/python-tests.yml` 이 Windows · macOS(3.9) · macOS(Intel) · Linux 에서 돌린다.
 
-## 실제 PowerPoint 에서 보기 (Windows)
+## 실제 PowerPoint 에서 보기
+
+**Windows** (PowerPoint 가 있는 PC)
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File dev\show.ps1 덱.pptm
 ```
 
 덱을 슬라이드 쇼로 열고 Space 로 끝까지 넘기며 장마다 살아 있는지, 키를 누른 뒤 몇 초 만에 떴는지, 스크립트 오류가 있는지 적고 화면을 찍는다. `dev/vba` 를 고쳤으면 꼭 돌린다.
+
+**Mac** (Mac 이 없어도 된다): GitHub 의 Actions → **Mac check** → Run workflow. 저장소 안의 페이지, 폴더, 덱의 경로를 적으면 GitHub 의 Mac 이 PowerPoint 를 받아 쇼를 Space 로 끝까지 넘기고(`dev/mac-check.sh`), 걸음마다 찍은 사진을 `pictures` 로 준다. 예시 페이지 23장에 5분쯤 걸린다.
 
 ## 매크로
 

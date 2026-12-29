@@ -60,7 +60,9 @@ PowerPoint 가 블록의 HTML 을 제 WebKit 프레임에 써 넣는다. Office.
 
 - 키: Space 와 → 는 페이지가 막지 않으면 PowerPoint 가 받아 넘긴다. 스크롤하는 페이지는 끝에 닿을 때까지 페이지가 갖고, 끝에서 놓아준다.
 - 다음 장의 블록은 PowerPoint 가 미리 불러 둔다. 그때는 보이지 않고 창의 폭이 0 이다. 그래도 1280 × 720 에 배치해 두고(크기를 재서 그리는 차트가 제 크기로 나온다), 보이는 순간 화면에 맞추고 `pptshow` 를 보낸다.
-- 화면보다 긴 페이지는 처음부터 `<body>` 가 스크롤 상자다. 배율이 걸린 `<html>` 안에서는 창이 스크롤되면 `position: fixed` 가 따라 움직이고, PowerPoint 는 휠을 스크롤 상자가 있는 페이지에만 준다. 스타일·클래스·높이가 바뀌면 상자를 걷고 다시 놓는다(`block-stage.js` 의 `enter`, `still`, `again`).
+- 화면보다 긴 페이지는 처음부터 `<body>` 가 스크롤 상자다. 배율이 걸린 `<html>` 안에서는 창이 스크롤되면 `position: fixed` 가 따라 움직이기 때문이다. 스타일·클래스·높이가 바뀌면 상자를 걷고 다시 놓는다(`block-stage.js` 의 `enter`, `still`, `again`).
+- PowerPoint 는 휠을 스크롤 상자나 레이어가 있는 페이지에만 준다. 휠을 듣는 짧은 페이지(지도, 차트)에는 보이지 않는 1픽셀 레이어를 둔다.
+- 창은 보이는 곳보다 높다(쇼에서 720 가운데 543픽셀쯤만 보인다). 브라우저가 맨 위에 따로 그리는 팝오버와 대화 상자는 그 창에 서고 `<html>` 의 배율도 받지 않으므로, 크기와 자리를 캔버스에 맞춰 준다(`lift`, `moor`, `lay`).
 - 누르기 전의 WebKit 은 화면 갱신을 절반만 알려 준다. `block-shim.js` 의 시계가 메워서 처음부터 초당 60번이다.
 - 페이지의 스크립트에서 `requestAnimationFrame` 과 주소를 바꾸는 자리(`location.href = …`)는 다른 이름으로 바뀌어 들어간다(`block.py` 의 `NAMES`, 나중에 오는 코드는 `__ihCode`). 앞의 것은 PowerPoint 가 못 바꾸게 묶어 두었고, 뒤의 것을 그대로 두면 페이지가 블록에서 사라진다.
 
@@ -88,7 +90,7 @@ PowerPoint 가 블록의 HTML 을 제 WebKit 프레임에 써 넣는다. Office.
 시험은 설치할 것 없이 돈다: `python3 dev/test_prep.py` · `test_show.py` · `test_deck.py` · `test_docs.py` · `test_star.py`. 앞의 셋은 Chrome 이나 Edge 를 쓴다. PR 마다 GitHub 에서 Windows·Mac·Linux 로 돈다.
 
 - **매크로**: `dev/vba` 를 고친 뒤 `python3 dev/vba.py` 로 `assets/vbaProject.bin` 을 다시 만든다. ASCII, 한 줄 1,000자 이하, Windows API 는 `#If Mac` 의 Windows 쪽에만. 그다음 PowerPoint for Windows 에서 `dev/show.ps1` 로 실제 쇼를 돌려 본다(장마다 살아 있는지, 얼마나 걸렸는지 적는다).
-- **페이지 코드**(`assets/js`): `dev/test_show.py` 가 Windows 와 블록의 대역에서 돌린다. 실제 Mac 은 `dev/mac-check` 가 GitHub 의 러너에서 본다.
+- **페이지 코드**(`assets/js`): `dev/test_show.py` 가 Windows 와 블록의 대역에서 돌린다. 진짜 PowerPoint for Mac 에서는 GitHub 의 Actions 에 있는 **Mac check** 로 본다([dev/README.md](../dev/README.md)).
 - **키트**: 고친 뒤 `pptm.py assets/templates --check` 로 23장을 모두 본다. 공개 함수(`PH.*`)와 클래스 이름은 이미 만든 덱과 사용자의 페이지가 쓴다.
 - **테마·글꼴·글꼴 도구**: `dev/` 에서 `npm install` 뒤 `node build.js themes`, `node fontpack.js`, `node build.js`. 새 테마와 예시 페이지는 `assets/templates/index.json` 에도 적는다.
 - **판 올리기**: `VERSION` 과 `CHANGELOG.md` 의 맨 위를 함께 고친다. main 에 들어가면 GitHub 가 릴리스를 만든다.

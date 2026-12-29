@@ -28,7 +28,8 @@ ONE = {'malgun gothic': 'Windows', '맑은 고딕': 'Windows', 'segoe ui': 'Wind
        'applemyungjo': 'Mac', 'helvetica neue': 'Mac', 'sf pro display': 'Mac', 'sf pro text': 'Mac', 'sf pro': 'Mac', 'menlo': 'Mac',
        'monaco': 'Mac', 'sf mono': 'Mac', 'sfmono-regular': 'Mac', 'avenir': 'Mac', 'avenir next': 'Mac'}
 NOT_NAMES = {'inherit', 'initial', 'unset', 'revert', 'revert-layer', 'caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar'}
-RULE = re.compile(r'(?<![\w-])(font-family|font|--[\w-]+)\s*[:=]\s*([^;{}<>]+)')
+RULE = re.compile(r'(?<![\w-])(font-family|font|--[\w-]+)\s*:\s*([^;{}<>]+)')
+SAID = re.compile(r"""\s(style|font-family)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.I)
 # in a script: a text in quotes, or a style sheet in a text
 TOLD = re.compile(r'''(?<![\w-])(font-family|fontFamily|font|family)["']?\s*[:=,]\s*("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`]*`|(?:(?<=font-family:)|(?<=font-family: ))[^;{}<>"'`]+)''')
 SIZE = re.compile(r'[\d.]|.*/|(?:xx?-)?(?:small|large)$|medium$|smaller$|larger$', re.I)
@@ -83,6 +84,16 @@ def names(value, short=False):
         name = name.strip().lower()
         if not re.search(r'\b(?:var|url)\(', item) and re.fullmatch(r'-?[^\W\d_][\w .-]*', name) and name not in NOT_NAMES:
             yield name
+
+
+def named(doc):
+    """Where a page names fonts: (the property with its value, whether a script says it)."""
+    for s in page_prep.split(doc):
+        if s.kind > 1:
+            yield from ((m, s.kind == 2) for m in (TOLD if s.kind == 2 else RULE).finditer(s.text))
+        elif s.kind == 0:
+            for name, *value in SAID.findall(s.text):
+                yield from ((m, False) for m in RULE.finditer(('' if name.lower() == 'style' else 'font-family:') + html.unescape(''.join(value))))
 
 
 def characters(doc):
@@ -222,13 +233,13 @@ class Fonts:
         text = characters(doc)
         weights = {int(w) if w.isdigit() else 700 for w in re.findall(r'(?:font-weight|fontWeight|wght)["\']?\s*[:=]\s*["\']?(\d{3}|bold)\b', DATA.sub('', FACE.sub('', doc)))} | {400, 700}
         doc = self._own(doc, text, weights)
-        plain = re.sub('&(?:quot|apos|#0*3[49]|#x0*2[27]);', '"', DATA.sub('', doc), flags=re.I)
+        plain = DATA.sub('', doc)
         own = {n for m in FACE.finditer(plain) for r in re.findall(r'font-family\s*:\s*([^;]+)', m[1], re.I) for n in names(r)}
         chosen, one, unknown = {}, set(), set()
-        for m, script in [(m, s.kind == 2) for s in page_prep.split(FACE.sub('', plain)) if s.kind != 1 for m in (TOLD if s.kind == 2 else RULE).finditer(s.open + s.text)]:
+        for m, script in named(FACE.sub('', plain)):
             stack = list(names(m[2], m[1].lower() == 'font'))
             # a custom property is a font stack only when it says so ("--accent: red" is none)
-            if m[1].startswith('--') and not (stack and (re.search(r'["\']', m[2]) or stack[-1] in GENERIC)):
+            if m[1].startswith('--') and not (stack and (re.search(r'["\']', m[2]) or stack[-1] in GENERIC or stack[0] in packed())):
                 continue
             for name in stack:
                 if name in GENERIC or name in BOTH or name in own:

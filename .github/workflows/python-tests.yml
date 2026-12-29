@@ -1,5 +1,5 @@
 # Everything that can be checked without PowerPoint, on every push and pull request. The show itself is checked by hand:
-# dev/show.ps1 on Windows.
+# dev/show.ps1 on Windows, the workflow "Mac check" for the Mac.
 #
 # A macOS job that ends "cancelled" with "The job was not acquired by Runner of type hosted" never started: GitHub had no
 # free runner in time. That is not a failed test: run the failed jobs again.
