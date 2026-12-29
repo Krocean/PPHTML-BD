@@ -14,9 +14,12 @@
   window.FontFace = new Proxy(FontFace, { construct(T, [family, from, how]) { const m = /^\s*url\(["']?data:[^,]*;base64,([\w+/=]+)/i.exec(from); return new T(family, m ? raw(m[1]) : from, how); } });
   const face = (...a) => { try { const font = new FontFace(...a); doc.fonts.add(font); font.load().catch(() => {}); } catch (e) { console.error("font " + a[0] + ": " + e); } };
   B.fonts.forEach(([family, data, how]) => face(family, raw(data), how));
-  const faces = style => {
-    for (const { type, style: s } of style.sheet?.cssRules || []) if (type === 5) face(s.getPropertyValue("font-family").replace(/^["']|["']$/g, ""), s.getPropertyValue("src"), Object.fromEntries(
-      [["weight", "font-weight"], ["style", "font-style"], ["unicodeRange", "unicode-range"]].map(([k, name]) => [k, s.getPropertyValue(name)]).filter(([, v]) => v)));
+  const had = new Set(), faces = sheet => {
+    for (const { type, style } of sheet.sheet?.cssRules || []) if (type === 5) {
+      const [family, src, weight, slant, range] = ["font-family", "src", "font-weight", "font-style", "unicode-range"].map(k => style.getPropertyValue(k)), id = [family, weight, slant, range, src.length, src.slice(-60)].join();
+      if (!had.has(id)) face(family.replace(/^["']|["']$/g, ""), src, { weight: weight || "normal", style: slant || "normal", unicodeRange: range || "U+0-10FFFF" });
+      had.add(id);
+    }
   };
 
   // ---- Where the block is. "wait": loaded, not seen yet. "show": the audience sees it. "edit": in the editing view the page

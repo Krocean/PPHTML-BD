@@ -300,11 +300,11 @@ fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"styleshe
         for what, piece in (('the ground of the page', r'<p:bg><p:bgPr><a:gradFill|<p:bg [^>]*><p:bgPr><a:gradFill'), ('gradient at 45 degrees', r'<a:lin ang="18900000" scaled="0"/>'), ('four different corners', '<a:custGeom>'),
                             ('a shadow', '<a:outerShdw '), ('a dashed line', 'prstDash val="dash"'), ('a circle', 'prst="ellipse"'), ('opacity', '<a:alpha val="60000"/>'), ('a table', 'gridSpan="2"'), ('cells over two rows', 'rowSpan="2"'),
                             ('small letters above', 'baseline="30000"'), ('below', 'baseline="-25000"'), ('underline', ' u="sng"'), ('struck out', 'strike="sngStrike"'), ('slanted', ' i="1"'), ('wide letters', r' spc="\d+"'),
-                            ('letters in colours', r'<a:rPr[^>]*><a:gradFill'), ('a turned note', 'rot="20880000"'), ('the font, or the one every PC has instead', '<a:ea typeface="(Noto Sans KR|Malgun Gothic)"/>')):
+                            ('letters in colours', r'<a:rPr[^>]*><a:gradFill'), ('a turned note', 'rot="20880000"'), ('the font, or what this computer has instead', '<a:ea typeface="(Noto Sans KR|Malgun Gothic|Apple SD Gothic Neo)"/>')):
             self.assertRegex(xml, piece, what)
         rel = [r for r in deck.rels(deck.slides[0]).childNodes if r.getAttribute('TargetMode') == 'External']
         self.assertEqual([r.getAttribute('Target') for r in rel], ['https://example.com/a?b=1&c=2'])
-        self.assertIn('needs these fonts on every computer', self.said)
+        self.assertEqual('needs these fonts on every computer' in self.said, bool(re.search('typeface="(Noto Sans KR|Apple)', xml)))      # Malgun Gothic: on every PC, and with Office on every Mac
         self.assertIn('1 table', self.said)
         text = deck.text(1)
         for piece in ('그라데이션 글자', '양쪽 맞춤 문단은', '저절로 줄이 바뀝니다', '번호 둘', '연남점', '7,210'):
