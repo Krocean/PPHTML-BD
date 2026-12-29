@@ -27,6 +27,8 @@ max-height:none!important;margin:0!important;overflow:hidden!important;transform
 body{height:fit-content}
 form{margin-block-end:0}
 li{list-style-position:inherit}
+button,input,select,textarea{font:13.3333px Arial}
+textarea{font-family:monospace}
 textarea,input:not([type=search],[type=color],[type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=image]){box-sizing:content-box}
 [data-pphtml-auto]{height:var(--pphtml-tall)}
 [style*="--pphtml-top"]{margin-top:var(--pphtml-top)}

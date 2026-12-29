@@ -48,7 +48,7 @@ facts() { local n; open_deck "$1"; sleep 6; shot full-facts-edit; ui show >/dev/
 final() { local g; open_deck "$1"; sleep 6; shot full-final-edit; ui show >/dev/null; sleep 10; shot full-final-1; key 124; sleep 4
   press 60,60 240,80 250,60 400,60 620,60 640,80 900,60 950,70 1035,60 100,220 300,190 560,175 600,200 870,200 900,210 100,400 150,360 300,350 600,360 760,360 1100,500; sleep 1; shot full-final-2; key 124; sleep 4
   cliclick m:700,384; for g in "swipe d" "notch d" "swipe u" "notch u"; do "$tmp/wheel" $g; sleep 2.5; done; shot full-final-3; key 124; sleep 4; shot full-final-4-a
-  cliclick m:512,300; for g in "swipe u" "notch u" "notch d"; do "$tmp/wheel" $g; sleep 2.5; done; shot full-final-4-b; cliclick dd:512,300 w:200 dm:560,320 w:200 dm:612,350 w:200 du:612,350; sleep 1.5; shot full-final-4-c; key 49; sleep 5; shot full-final-5; log "$(ui state)"; finish; }
+  cliclick m:512,300; for g in "swipe u" "notch u" "notch d"; do "$tmp/wheel" $g; sleep 2.5; done; shot full-final-4-b; cliclick dd:512,300 w:200 dm:560,320 w:200 dm:612,350 w:200 du:612,350; sleep 1.5; shot full-final-4-c; key 49; sleep 5; shot full-final-5; key 124; sleep 5; shot full-final-6; log "$(ui state)"; finish; }
 wheel() { local i g; open_deck "$1"; sleep 6; ui show >/dev/null; sleep 8; set -- $(mid)
   for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do cliclick "m:$(($1 + $1 / 2)),$2"; sleep .5; for g in "swipe d" "notch d"; do "$tmp/wheel" $g; sleep 3; done; shot full-wheel-$i; key 124; sleep 4; done; finish; }
 # a slide by its number, and clicks on its link from the first moment on: is the page still there?

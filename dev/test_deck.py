@@ -316,8 +316,13 @@ fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"styleshe
             self.assertIn(text, self.said)
 
     def test_a_font_says_in_its_tables_what_its_letters_say(self):
-        """PowerPoint for Mac takes from there how wide a text field and a space are, Windows from the letters. Digits of one width stay in."""
-        (self.folder / 'font.html').write_text(PAGE.format('\uac00 x').replace('color', 'font-family:Pretendard;color').replace('<h1', '<h1 style="font-family:Noto Sans KR"'), encoding='utf-8')
+        """PowerPoint for Mac takes from there how wide a text field and a space are, Windows from the letters. Digits of one width stay in,
+        and the dot between two Korean words is the Korean one, which Chromium would not take by itself."""
+        page = PAGE.format('\uac00 x').replace('color', 'font-family:Pretendard;color').replace('<h1', '<b id="b" style="font:100px Noto Sans KR;position:absolute">\uac00\u00b7\uac00</b><h1')
+        (self.folder / 'font.html').write_text(page, encoding='utf-8')
+        (self.folder / 'job.json').write_text(json.dumps({'pages': ['font.html'], 'testClicks': [{'eval': 'b.offsetWidth'}]}), encoding='utf-8')
+        self.assertEqual(self.build(self.folder / 'job.json', check=True), 0)
+        self.assertIn('b.offsetWidth => 212', self.said)
         found = {}
         for name, data in re.findall(r'@font-face{font-family:"([^"]+)"[^(]*\(data:font/woff;base64,([^)]+)', Deck(self.build(self.folder / 'font.html')).pages()[1]['html']):
             font = fonts.unpack(base64.b64decode(data))
