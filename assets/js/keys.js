@@ -1,7 +1,9 @@
-/* The keys and the wheel of a slide show, in a page that has the keyboard. Space, PageDown and the down arrow go through
-   a page that scrolls and at its end on to the next slide. send(command) reaches the show: "key<code>", "next", "prev" (false: it did not). */
+/* The keys, the wheel and the links of a slide show, in a page that has the keyboard. Space, PageDown and the down arrow go
+   through a page that scrolls and at its end on to the next slide. send(command) reaches the show: "key<code>", "next", "prev"
+   (false: it did not). A link never takes a page off its slide: to a page of the deck it turns there, to another address it
+   opens a window. */
 function ihKeys(api, send, wheel) {
-  const root = document.documentElement, page = () => document.scrollingElement || root;
+  const { Map, open } = window, { host } = api, root = document.documentElement, page = () => document.scrollingElement || root;
   const typed = el => el.isContentEditable || /^(textarea|select)$/i.test(el.tagName) ||
     el.tagName === "INPUT" && !/^(button|checkbox|radio|range|submit|reset|image|file|color)$/.test(el.type);
   // what an element can still scroll that way (1 down, -1 up); a page whose overflow is hidden only looks taller
@@ -12,8 +14,12 @@ function ihKeys(api, send, wheel) {
     else if (!/auto|scroll/.test(flow)) return false;
     return dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 2 : el.scrollTop > 2;
   };
-  const up = function* (el) { for (; el && el.nodeType === 1 && el !== document.body && el !== root; el = el.parentElement) yield el; yield page(); };
-  const mover = (el, dir) => [...up(el)].find(x => moves(x, dir));
+  // <body> is a box like others where <html> says what the window does (in a content block: block-stage.js)
+  const up = function* (el) { for (; el && el.nodeType === 1 && el !== root; el = el.parentElement || el.getRootNode().host) if (el !== document.body || !window.__pphtmlRoom && getComputedStyle(root).overflowY !== "visible") yield el; yield page(); };
+  // where nothing has the keyboard, a box that fills the page scrolls as if it were the page
+  const mover = (el, dir) => [...up(el)].find(x => moves(x, dir)) || el === document.body &&
+    [...up(document.elementFromPoint(innerWidth / 2, innerHeight / 2))].find(x => x.clientWidth > innerWidth / 2 && x.clientHeight > innerHeight / 2 && moves(x, dir));
+  const more = () => window.PH && PH.beforeNext && PH.beforeNext();       // parts of the page that come one after another (kit-deck.js)
   // a button that got the focus from the mouse does not keep Space and Enter for itself; one reached with Tab does
   let tabbed = false, sent = 0, turned = 0;
   const held = new Map();
@@ -25,25 +31,30 @@ function ihKeys(api, send, wheel) {
   };
   addEventListener("focusin", e => { try { tabbed = e.target.matches(":focus-visible"); } catch { tabbed = false; } }, true);
   last("keydown", e => {
-    const k = e.keyCode, el = e.target.nodeType === 1 ? e.target : root, go = k === 32 || k === 13;
+    const k = e.keyCode, at = e.composedPath()[0], el = at.nodeType === 1 ? at : root, go = k === 32 || k === 13;
+    if (k === 27 && !e.defaultPrevented) {      // an open dialog takes it
+      if (window.__pphtmlEsc) { if (__pphtmlEsc()) return e.preventDefault(); }
+      else if (document.querySelector(":is(dialog:modal,:popover-open)")) return;
+    }
     if (api.keepKeys || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
     if (typed(el) && !(go && !tabbed && el.tagName === "SELECT")) { if (k === 27) el.blur(); return; }
-    if (go && (/^(video|audio)$/i.test(el.tagName) || tabbed && el.matches("button,a[href],summary,input,select,[role]"))) return;
+    if (go ? /^(video|audio)$/i.test(el.tagName) || tabbed && el.matches("button,a[href],summary,input,select,[role]") : tabbed && k > 32 && k < 41 && /^(range|radio)$/.test(el.type)) return;
     const dir = k === 32 ? (e.shiftKey ? -1 : 1) : k === 34 || k === 40 || k === 13 ? 1 : k === 33 || k === 38 ? -1 : 0;
     const box = k === 13 ? null : dir ? mover(el, dir) : (k === 35 || k === 36) && (mover(el, 1) || mover(el, -1));
     if (box) {
-      // the browser scrolls by itself, but not for Space on a button, and not in the canvas of a content block
+      // the browser scrolls by itself, but not for Space on a button, not a box without the keyboard, and not in the canvas of a content block
       const whole = box === page();
-      if (k === 32 && el !== document.body || whole && window.__pphtmlRoom) {
-        const far = k === 36 ? -1e7 : k === 35 ? 1e7 : dir * (k === 38 || k === 40 ? 80 : box.clientHeight * .875);
+      if (k === 32 && el !== document.body || (whole ? window.__pphtmlRoom : el === document.body)) {
+        const line = (k === 38 || k === 40) && !/mandatory/.test(getComputedStyle(whole ? root : box).scrollSnapType);
+        const far = k === 36 ? -1e7 : k === 35 ? 1e7 : dir * (line ? 80 : box.clientHeight * .875);
         (whole ? window : box).scrollBy({ top: far, behavior: "smooth" });
         e.preventDefault();
       }
-    } else if (dir || k === 27 || k >= 35 && k <= 39 || api.host === "web" && (k === 70 || k === 71 || k === 78)) {
-      if (send("key" + (k === 32 && dir < 0 ? 33 : k)) !== false) return e.preventDefault();
+    } else if (dir || k === 27 || k >= 35 && k <= 39 || host === "web" && (k === 70 || k === 71 || k === 78)) {
+      if ((dir > 0 || k === 39) && more() || send("key" + (k === 32 && dir < 0 ? 33 : k)) !== false) return e.preventDefault();
       // The show gets what nobody used here. At the end of a page the browser itself may find a fraction of a pixel to
       // scroll and use the key up: nothing scrolls for this moment.
-      for (const x of [...up(el), document.body, root]) if (!held.has(x) && x.scrollHeight > x.clientHeight) {
+      for (const x of [...up(el), document.body, root]) if (!held.has(x) && (x === document.body || x.scrollHeight > x.clientHeight)) {
         held.set(x, x.style.cssText);
         x.style.setProperty("overflow", "hidden", "important");
       }
@@ -55,8 +66,30 @@ function ihKeys(api, send, wheel) {
     const now = Date.now(), fresh = now - turned > 500, dir = Math.sign(e.deltaY), boxes = [...up(e.target)];
     turned = now;
     if (api.keepKeys || e.defaultPrevented || Math.abs(e.deltaY) < 8 || boxes.some(x => moves(x, 1) || moves(x, -1)) &&
-      (!fresh || boxes.some(x => moves(x, dir)) || boxes.slice(0, -1).some(x => moves(x, -dir))) || now - sent < 350) return;
+      (!fresh || boxes.some(x => moves(x, dir)) || boxes.slice(0, -1).some(x => moves(x, -dir))) || now - sent < (fresh ? 350 : 1500)) return;
     sent = now;
-    send(dir > 0 ? "next" : "prev");
+    if (dir < 0 || !more()) send(dir > 0 ? "next" : "prev");
   });
+  const deck = api.deck || {}, files = new Map((deck.slides || []).map(s => [s.file, s.n]));
+  const follow = (to, e, link) => {
+    if (/^(?!https?:|file:|about:)[a-z][\w+.-]*:/i.test(to)) return;        // mailto:, blob:, javascript: stay where they are
+    const bare = x => x.split(/[?#]/)[0], at = bare(to), spot = to.split("#")[1], own = !/^\w+:/.test(at) || at.startsWith(location.origin + "/");
+    let file = "";
+    try { file = decodeURIComponent(at.split("/").pop()).normalize(); } catch {}
+    const n = files.get(file), here = !at || at === bare(location.href) || at === bare(document.baseURI) || n && n === deck.n;
+    if (here && spot !== undefined) {
+      if (!at && /^p/.test(host)) return;       // a browser goes there by itself, a content block does not
+      location.hash = spot;
+      const there = spot && (document.getElementById(decodeURIComponent(spot)) || document.getElementsByName(spot)[0]);
+      if (host === "native") if (there) there.scrollIntoView(); else scrollTo(0, 0);
+    } else if (n && !here || own && /\.html?$/i.test(file) && host === "native") api.gotoSlide(n);
+    else if (!here && (host === "web" || !own)) { if (link) { link.target = "_blank"; return; } open(to, "_blank"); }
+    e.preventDefault();
+  };
+  for (const [type, what, where] of [["click", "a[href],area[href]", "href"], ["submit", "form:not([method=dialog i])", "action"]]) last(type, e => {
+    const link = !e.defaultPrevented && e.composedPath().find(x => x.matches?.(what));
+    if (link && /^(_|$)/.test(link.getAttribute("target") || "")) follow(link.getAttribute(where) || "", e, link);        // another target: a frame of the page
+  });
+  // a script that sets the address
+  window.navigation?.addEventListener("navigate", e => { if (e.cancelable && /push|replace/.test(e.navigationType) && !e.destination.sameDocument && !e.downloadRequest) follow(e.destination.url, e); });
 }

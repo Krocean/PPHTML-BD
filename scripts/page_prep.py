@@ -382,8 +382,10 @@ class Prep:
             if not path:
                 return m[0]
             sheet = self.css(self.text(path), folder(path), depth=depth + 1)
-            # @import "print.css" print;  the rule stays, with the sheet inside its address
-            return f'@import url("data:text/css;charset=utf-8;base64,{b64(sheet)}") {rest};' if rest else sheet
+            how = re.match(r'(layer\b(?:\(([^)]*)\))?)?\s*(?:supports\(((?:[^()]|\([^()]*\))*)\))?\s*(.*)', rest, IC | re.S)
+            for rule, given, what in (('@media', how[4], how[4]), ('@supports', how[3], f'({how[3]})'), ('@layer', how[1], how[2] or '')):
+                sheet = f'{rule} {what}{{{sheet}}}' if given else sheet
+            return sheet
         return _CSS.sub(token, css)
 
     # -------------------------------------------- markup

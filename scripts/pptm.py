@@ -221,8 +221,8 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
             if steps:
                 test.use(page, browser, about, steps)
         for some in (fixed, live):
-            titles = {p.slide: p.title or p.name for p in pages}
-            about.update(total=len(deck.slides), slides=[{'n': n, 'title': titles.get(n) or deck.title(n)} for n in range(1, len(deck.slides) + 1)])
+            there = {p.slide: {'title': p.title or p.name, **({'file': p.link} if p.link else {})} for p in pages}
+            about.update(total=len(deck.slides), slides=[{'n': n, **(there.get(n) or {'title': deck.title(n)})} for n in range(1, len(deck.slides) + 1)])
             list(pool.map(work, some))
             for page in some if some is fixed and not check else ():
                 for n in range(1, len(page.screens)):       # a tall page: its other screens on slides of their own

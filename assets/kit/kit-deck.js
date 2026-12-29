@@ -365,8 +365,12 @@
 
   /* ---------------------------------------------------------------- fragments, hints, timer */
   function resetFrags() {
+    var all = PH.preloading() && PH.lite(), alone = window.pptHtml && window.pptHtml.host === "native";
     frags = PH.$$(".ph-frag");
-    frags.forEach(function (f) { PH.toggle(f, "is-on", PH.preloading() && PH.lite()); });      /* the picture of the slide has them all */
+    frags.forEach(function (f, i) {
+      PH.toggle(f, "is-on", all);               /* the picture of the slide has them all */
+      if (alone && !PH.preloading()) { PH.wait(500 * (i + 1), function () { PH.add(f, "is-on"); }); }      /* PowerPoint for Mac keeps the keys: they come by themselves */
+    });
   }
   PH.beforeNext = function () {
     var i;

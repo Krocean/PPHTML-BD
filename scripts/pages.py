@@ -1,6 +1,7 @@
 """One page of a deck: from the HTML file to its documents (Windows and web, Mac) and the pictures of its slide."""
 
 import base64
+import json
 import re
 from contextlib import contextmanager
 from html import unescape
@@ -67,6 +68,7 @@ class Page:
         self.name = normalize('NFC', name)          # a Mac hands over the names of files with their Hangul in pieces
         self.slide, self.box, self.file, self.doc, self.state, self.way = slide, box, file, doc, state, way
         self.width, self.height, self.sharp = round(box[2] * 4 / 3), round(box[3] * 4 / 3), 2
+        self.link = normalize('NFC', file.name) if file else ''         # what links of the other pages call it
         self.settle, self.notes, self.errors, self.title, self.faces, self.before, self.used, self.prep = settle, [], [], '', [], None, None, page_prep.Prep('')
 
     def read(self):
@@ -80,6 +82,8 @@ class Page:
                 self.notes.append('cannot be had from the internet: ' + ', '.join(page.external[:5]))
             self.notes += heavy(self.doc)
         else:
+            deck = json.loads((re.search(r'window\.__ihDeck=(\{.*?\});</script>', self.doc) or ['', '{}'])[1])
+            self.link = next((s.get('file', '') for s in deck.get('slides', ()) if s.get('n') == deck['n']), '')
             self.doc = page_prep.strip_harness(self.doc)
         self.doc = page_prep.new_kit(self.doc)
         title = re.search(r'<title[^>]*>([\s\S]*?)</title>', self.doc, re.I)
@@ -103,7 +107,8 @@ class Page:
 
     def live(self, deck, state=False):
         """The document for PowerPoint for Windows and for the web version. deck: what the page learns about its deck."""
-        start = f'<script>{page_prep.asset("page-head.js")}window.__ihDeck={js(dict(deck, n=self.slide))};</script>'
+        root = 'history.replaceState(null,"","/");' if 'pushState' in self.doc else ''       # where a router looks for its first page
+        start = f'<script>{page_prep.asset("page-head.js")}{root}window.__ihDeck={js(dict(deck, n=self.slide))};</script>'
         end = f'<script>(()=>{{{page_prep.asset("keys.js")} {page_prep.asset("page-tail.js")}}})()</script>'
         doc = page_prep.finish(self.doc, start, end, fonts.css(self.faces))
         if state and self.state:
@@ -178,6 +183,10 @@ class Page:
         self.errors, self.bg, self.text, self.frames = info['errors'], info['bg'], NOT_XML.sub('', info['text']), info['frames']
         if self.way != 'live':
             return
+        files = {s.get('file') for s in deck['slides']}
+        lost = {normalize('NFC', unquote(m[2]).split('/')[-1]) for m in re.finditer(r'<a\s[^>]*?\bhref\s*=\s*(["\'])(?![a-z][\w+.-]*:|//)([^"\'?#<>{}$]+)(?:[?#][^"\']*)?\1', self.doc, re.I)} - files - {''}
+        if lost:
+            self.notes.append(f'links to {", ".join(sorted(lost)[:5])}, not in the deck: a click on it does nothing (one to a page of the deck turns to its slide, one to the internet opens a window)')
         if info['cut']:
             if info['over']:
                 wide, tall = info['over']

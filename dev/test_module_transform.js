@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path');
 const text = fs.readFileSync(path.join(__dirname, '../assets/js/modules.js'), 'utf8');
 
 function page(files) {
-  const window = {}, documentElement = { append: (s) => new Function('window', s.textContent)(window) };
+  const window = { Map, Set }, documentElement = { append: (s) => new Function('window', s.textContent)(window) };
   const document = { readyState: 'complete', baseURI: 'https://page.test/deck/', querySelectorAll: () => [], createElement: () => ({ remove() {} }), documentElement };
   window.__ihMap = Object.fromEntries(Object.entries(files).map(([name, code]) => [name, `data:${/json$/.test(name) ? 'application/json' : 'text/javascript'};charset=utf-8;base64,${Buffer.from(code).toString('base64')}`]));
   new Function('window', 'document', 'MutationObserver', text)(window, document, class { observe() {} });

@@ -43,7 +43,7 @@ ppt.put(Math.floor(x)-1,Math.floor(y)-1,Math.ceil(x+w)+1,Math.ceil(y+h)+1,Math.f
 POLICY = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:"
 BLOCK = f'<html class="html-style"><head><meta http-equiv="Content-Security-Policy" content="{POLICY}">' + '''<style>.parent-iframe-html-style{}.html-style{width:min-content;height:fit-content}.no-body-styles{display:block;width:fit-content}</style></head>
 <body class="no-body-styles"><div id="editor"></div><div id="root"><div id="container"></div></div><script>window.log=[];(()=>{for(const[P,k]of[[EventTarget.prototype,"addEventListener"],[HTMLScriptElement.prototype,"setAttribute"]]){const f=P[k];P[k]=function(...a){return f.apply(this,a)}}let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
-for(const[k,o,v]of[["visibilityState",document,()=>state],["hidden",document,()=>state==="hidden"],["width",screen,()=>parent.ppt.screen[0]],["height",screen,()=>parent.ppt.screen[1]],["availTop",screen,()=>25],["availHeight",screen,()=>673],
+for(const[k,o,v]of[["visibilityState",document,()=>state],["hidden",document,()=>state==="hidden"],["width",screen,()=>window.parent.ppt.screen[0]],["height",screen,()=>window.parent.ppt.screen[1]],["availTop",screen,()=>25],["availHeight",screen,()=>673],
 ["width",visualViewport,()=>parseFloat(frameElement.style.width)||0]])Object.defineProperty(o,k,{get:v});
 Object.defineProperty(window,"requestAnimationFrame",{value:f=>state==="hidden"?waiting.push(f):slow?raf(()=>raf(f)):raf(f)});
 window.vis=v=>{if(v!==state){state=v;document.dispatchEvent(new Event("visibilitychange"));if(v==="visible")waiting.splice(0).forEach(f=>requestAnimationFrame(f))}};
@@ -470,7 +470,7 @@ class Block(unittest.TestCase):
             live, mac = Show(self.browser, page), Mac(self.browser, page)
             mac.ppt('show')
             self.assertEqual(json.loads(mac.run(kids)), json.loads(live.run(kids)))
-            self.assertEqual(mac.run('container.offsetWidth+"x"+container.offsetHeight'), '1280x720')      # PowerPoint makes the block as high as this
+            self.assertEqual(mac.run('(e=>e.offsetWidth+"x"+e.offsetHeight)(document.getElementById("container"))'), '1280x720')      # PowerPoint makes the block as high as this
             for code in ('""+window.home', 'document.title', '(e=>e&&getComputedStyle(e).color)(document.querySelector("h1"))'):
                 self.assertEqual(mac.run(code), live.run(code))
             self.assertEqual(mac.run('[...document.scripts].filter(s=>/^__ihRun/.test(s.text)).length+document.querySelectorAll("[data-pphtml-at],[data-pphtml-body]").length'), 0)

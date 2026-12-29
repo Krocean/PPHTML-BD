@@ -3,7 +3,7 @@
    B: { deck (id, n, total), area (left, top, width, height) and slide (width, height) in points, fonts } */
 (B => {
   if (window.pptHtml) return;
-  const doc = document, root = doc.documentElement, native = window.requestAnimationFrame.bind(window), hidden = () => doc.visibilityState === "hidden";
+  const { screen, performance, parent, Event, Map, Set } = window, doc = document, root = doc.documentElement, native = window.requestAnimationFrame.bind(window), hidden = () => doc.visibilityState === "hidden";
   const office = !!(window.chrome && chrome.webview) && /\.resources\.office\.net$/i.test(location.hostname);
   const wide = Object.getOwnPropertyDescriptor(window, "innerWidth") || Object.getOwnPropertyDescriptor(Window.prototype, "innerWidth");
   const width = () => { const w = wide.get.call(window), v = window.visualViewport; return v && Math.abs(v.scale - 1) < .001 && Math.abs(v.width - w) < 1.5 ? v.width : w; };
@@ -140,7 +140,7 @@
   // had): no DOMContentLoaded and no load event comes any more. The page's own handlers of the two are called once: at once
   // when the page has a pptshow handler for what the audience is to see, otherwise when its slide comes up.
   const early = window.onload, wait = [], add = EventTarget.prototype.addEventListener, drop = EventTarget.prototype.removeEventListener;
-  let done = false, doneAt = 0, aware = false;
+  let done = false, doneAt = 0, aware = false, pictures = [];
   const call = ([target, type, f]) => {
     const e = new Event(type);
     Object.defineProperty(e, "target", { value: target }); Object.defineProperty(e, "currentTarget", { value: target });
@@ -149,7 +149,10 @@
   function loaded() {
     if (done) return;
     done = true; doneAt = Date.now();
-    for (const type of ["DOMContentLoaded", "load"]) wait.filter(x => x[1] === type).forEach(call);
+    for (const type of ["DOMContentLoaded", "readystatechange", "load"]) {
+      if (type === "load") pictures.forEach(i => i.dispatchEvent(new Event(type)));       // which had come before the page could wait for them
+      wait.filter(x => x[1] === type).forEach(call);
+    }
     // <body onload> counts too, also when it was there before this script (block-stage.js says so)
     if (typeof window.onload === "function" && (window.onload !== early || window.__pphtmlOnload)) call([window, "load", window.onload]);
   }
@@ -158,7 +161,7 @@
       add.call(target, type, f, how);
       if (!f) return;
       if (type === "pptshow") aware = true;
-      if (type === "DOMContentLoaded" || type === "load" && target === window) { if (!done) wait.push([target, type, f]); else if (Date.now() - doneAt < 2000) setTimeout(call, 0, [target, type, f]); }
+      if (/^(DOMContentLoaded|readystatechange)$/.test(type) || type === "load" && target === window) { if (!done) wait.push([target, type, f]); else if (Date.now() - doneAt < 2000) setTimeout(call, 0, [target, type, f]); }
       if (type === "pptshow" && target === window && started && live()) setTimeout(call, 0, [target, type, f]);
     };
     target.removeEventListener = (type, f, how) => { drop.call(target, type, f, how); const i = wait.findIndex(x => x[0] === target && x[1] === type && x[2] === f); if (i >= 0) wait.splice(i, 1); };
@@ -191,6 +194,7 @@
       return state0;
     }
   };
+  for (const k of ["pushState", "replaceState"]) { const was = history[k]; history[k] = function (state, title, url) { try { was.call(this, state, title, url); } catch { was.call(this, state, title); } }; }
   add.call(doc, "keydown", e => { const a = doc.activeElement; if (e.key === "Escape" && a && a !== doc.body) a.blur(); }, true);
   add.call(doc, "pointerup", e => { const t = e.target; if (t.tagName === "INPUT" && /^(range|checkbox|radio|color)$/.test(t.type)) setTimeout(() => t.blur(), 0); }, true);
 
@@ -221,7 +225,7 @@
       const s = css(e);
       if (/^(H[1-6]|P|PRE|[UO]L|DL|MENU|BLOCKQUOTE)$/.test(e.nodeName)) for (const [k, beside] of [["margin-top", "previousElementSibling"], ["margin-bottom", "nextElementSibling"]]) {
         const m = parseFloat(s.getPropertyValue(k));
-        if (m && outer(e, beside)) plan.push([e, inline, k, m / parseFloat(s.fontSize) + "em"]);
+        if (m && outer(e, beside)) plan.push([e, inline, k.replace("margin", "--pphtml"), m / parseFloat(s.fontSize) + "em"]);
       }
       if (e.firstElementChild && e instanceof HTMLElement && /^(inline|block|inline-block|list-item|table-cell|table-caption|flow-root)$/.test(s.display)) {
         const runs = [[]], free = at => /^(none|normal)$/.test(css(e, "::" + at).content), line = (run, n) => n && n.nodeType === 1 && run.some(n => n.nodeType === 3 || n.offsetWidth !== 0);
@@ -265,15 +269,16 @@
     watch.takeRecords();
   };
   const all = e => [e, ...e.querySelectorAll("*")].filter(e => !(e instanceof SVGElement) || e instanceof SVGSVGElement);
-  const watch = new MutationObserver(news => {
+  const changed = news => {
     const due = new Set();
     for (const m of news) {
       const e = m.target.nodeType === 1 ? m.target : m.target.parentElement;
       for (const x of [e, ...m.addedNodes]) if (x && x.nodeType === 1 && x.isConnected) (x === e && m.type !== "attributes" ? [e] : all(x)).forEach(x => due.add(x));
     }
-    due.forEach(x => x.nodeName === "STYLE" && faces(x));
+    due.forEach(x => { __pphtmlWritten(x); if (x.nodeName === "STYLE") faces(x); });
     mend([...due]);
-  });
+  };
+  const watch = new MutationObserver(changed);
   const mending = () => {
     if (doc.compatMode !== "BackCompat") return;
     const i = (style, more = "") => `<i style="all:unset;display:block;${style}">${more}</i>`, test = root.appendChild(doc.createElement("i"));
@@ -283,6 +288,9 @@
     rootless = __pphtmlAuto();
     mend(all(doc.body));
     doc.querySelectorAll("style").forEach(faces);
+    // a tip of the page that comes with the pointer or the keyboard needs the place of such a letter
+    if (/:(?:hover|focus)[^{}]*:(?:before|after)\b/.test([...doc.querySelectorAll("style")].map(s => s.textContent).join())) for (const type of ["pointerover", "pointerout", "focusin", "focusout"])
+      add.call(doc.body, type, e => changed([...watch.takeRecords(), ...e.composedPath().filter(x => x.firstElementChild && doc.body.contains(x)).map(target => ({ target, addedNodes: [] }))]));
     watch.observe(doc.head, { subtree: true, childList: true });
     watch.observe(doc.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open"] });
   };
@@ -296,13 +304,17 @@
   // module, a block of data, a shader became one too), and runs it before any style of the page counts: colours were black,
   // sizes wrong. So the builder writes __ihRun(number, attributes, text) for each, and a mark where it stands: there it gets
   // its own element back, as soon as the styles are there.
+  const sized = () => doc.querySelectorAll("style,[style],[media],svg").forEach(__pphtmlWritten);
   const scripts = [], put = (stub, n, about, text) => {
-    const s = doc.createElement("script"), at = doc.querySelector(`[data-pphtml-at="${n}"]`);
+    const s = doc.createElement("script"), at = doc.querySelector(`[data-pphtml-at="${n}"]`), all = doc.createElement("template");
+    let said = "", there = [];
+    doc.write = doc.writeln = (...a) => { there.forEach(n => n.remove()); all.innerHTML = said += a.join(""); s.after(...there = [...all.content.childNodes]); };
     for (const [name, value] of about) s.setAttribute(name, value);
     s.async = false;
     s.textContent = text;
     (at || stub).replaceWith(s);
     if (at) stub.remove();
+    sized();
   };
   window.__ihRun = (...a) => scripts.push([doc.currentScript, ...a]);
   // The page is not in PowerPoint's <body> but in an element there, beside others: a grid or a flex box on <body> had another
@@ -314,10 +326,13 @@
     if (!mark) return;
     if (mark.parentNode !== body) {
       const theirs = [...body.children], all = [...mark.parentNode.childNodes], at = all.indexOf(mark);
-      for (let e = mark.parentNode; e !== body; e = e.parentNode) e.style.cssText = "position:fixed;inset:0;visibility:hidden;pointer-events:none";
+      const hide = e => { e.style.cssText = "all:unset!important;position:fixed!important;inset:0!important;visibility:hidden!important"; };
+      for (let e = mark.parentNode; e !== body; e = e.parentNode) hide(e);
       body.prepend(...all.slice(at));
       doc.head.append(...all.slice(0, at), ...theirs.filter(e => e.nodeName === "SCRIPT" && !scripts.some(([stub]) => stub === e)));
-      for (const e of theirs) if (e.nodeName !== "SCRIPT") { e.style.position = "fixed"; root.appendChild(e); }
+      for (const e of theirs) if (e.nodeName !== "SCRIPT") { hide(e); root.appendChild(e); }
+      // the bare name of an element: that of the page
+      for (const n of ["editor", "root", "container"]) Object.defineProperty(window, n, { configurable: true, get: () => body.querySelector("#" + n) || undefined, set: value => Object.defineProperty(window, n, { value, writable: true, configurable: true }) });
     }
     mark.remove();
   };
@@ -336,8 +351,10 @@
     const there = doc.readyState === "complete";        // PowerPoint for Windows loads the page as any other
     if (!there || left > 0 && getComputedStyle(spot).position !== "fixed") return void setTimeout(begin, 5, left - there);
     if (left >= 0) return void setTimeout(begin, 5, -1);        // the first style counts: so do the others by then
+    sized();
     unpack();
     paint();
+    pictures = [...doc.images].filter(i => i.complete && i.naturalWidth);
     scripts.forEach(x => put(...x));
     window.__ihRun = (...a) => put(doc.currentScript, ...a);       // one that a script of the page brings in later
     // What the page does not use goes on to PowerPoint, which turns the slide for Space and Enter. The keyboard follows
@@ -345,6 +362,7 @@
     // frame loses the keyboard while it is handled counts as used.)
     ihKeys(window.pptHtml, key => { if (/^key(13|32)$/.test(key)) setTimeout(() => parent.focus()); return false; }, false);
     mending();
+    __pphtmlGround();
     if (aware) loaded();
     begun = true;
     look();

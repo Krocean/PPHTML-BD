@@ -15,7 +15,7 @@
 (() => {
   "use strict";
   if (window.PHShapes) return;
-  const S = window.PHShapes = { version: 1, last: null }, doc = document, XHTML = "http://www.w3.org/1999/xhtml", SVGNS = "http://www.w3.org/2000/svg";
+  const { Event, Image, Map, Set } = window, S = window.PHShapes = { version: 1, last: null }, doc = document, XHTML = "http://www.w3.org/1999/xhtml", SVGNS = "http://www.w3.org/2000/svg";
   // what belongs to the slide show, not to the slide
   const UI = ".ph-dock,.ph-progress,.ph-shade,.ph-picker,.ph-editbar,.ph-pen,.ph-hint,.ph-ring,.ph-nav,[data-noshape],[data-shape=skip]";
   const words = s => new Set(s.split(" ")), SKIP = words("script style noscript template head meta link title base wbr datalist source track param map area option optgroup"),

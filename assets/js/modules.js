@@ -6,7 +6,7 @@
    files import each other: those names are looked up each time they are used (with). */
 (() => {
   if (window.__ihImport) return;
-  const doc = document, table = window.__ihMap || {}, q = JSON.stringify, inside = name => Object.hasOwn(table, name);
+  const { Map, Set } = window, doc = document, table = window.__ihMap || {}, q = JSON.stringify, inside = name => Object.hasOwn(table, name);
   const re = (s, ...v) => new RegExp(String.raw(s, ...v), "y"), W = String.raw`\w$\u0080-\uffff`, NAME = String.raw`[A-Za-z_$\u0080-\uffff][${W}]*`, END = `(?![${W}])`;
   const TAIL = String.raw`(?:\s*(?:with|assert)\s*\{[^}]*\})?(?:[ \t]*;)?`, THING = String.raw`(?:(?:async\s+)?function${END}\s*\*?|class${END})\s*`;
   const IMPORT = re`import\s*(?:(?:(${NAME})\s*,?\s*)?(?:\*\s*as\s+(${NAME})\s*|\{([^}]*)\}\s*)?from\s*)?(["'])([^"'\n]*)\4${TAIL}`;

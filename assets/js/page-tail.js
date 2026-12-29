@@ -1,9 +1,10 @@
 /* The end of every page: talks to its host, which is the VBA module modInline in PowerPoint for Windows (WebView2
    messages) or the viewer around the page in the web version. */
 (() => {
-  const wv = window.__ihWv, web = !wv && window.parent !== window, api = window.pptHtml, root = document.documentElement;
+  const { Event, CustomEvent } = window, wv = window.__ihWv, up = window.__ihUp, web = !wv && up !== window, api = window.pptHtml, root = document.documentElement;
+  document.currentScript?.remove();             // the last element of the page is one of its own
   const send = window.__ihSend = (c, more) => {
-    try { if (wv) wv.postMessage(more === undefined ? c : c + "\n" + more); else if (web) parent.postMessage({ ppthtml: 1, cmd: c }, "*"); } catch {}
+    try { if (wv) wv.postMessage(more === undefined ? c : c + "\n" + more); else if (web) up.postMessage({ ppthtml: 1, cmd: c }, "*"); } catch {}
   };
   api.host = wv ? "powerpoint" : web ? "web" : "preview";
   api.deck = window.__ihDeck || null;
@@ -66,10 +67,10 @@
   }, true);
   ihKeys(api, send, !web);
   const fire = (hook, name) => { try { if (typeof window[hook] === "function") window[hook](); } catch {} window.dispatchEvent(new Event(name)); };
-  const media = () => document.querySelectorAll("video,audio");
+  const media = () => [...document.querySelectorAll("video,audio"), ...window.__ihLoose];
   const quiet = () => { window.__ihOn = false; for (const m of media()) if (!m.paused || m.autoplay) { m.__ihResume = true; m.autoplay = false; m.pause(); } };
   const onShow = () => {
-    document.getElementById("ihHold")?.remove();
+    window.__ihFree?.();
     window.__ihOn = true;
     for (const m of media()) if (m.__ihResume) { m.__ihResume = false; m.play()?.catch(() => {}); }
     fire("pptHtmlOnShow", "pptshow");

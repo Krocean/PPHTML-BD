@@ -5,7 +5,7 @@
    opens a data: address only for pictures and a blob: address for nothing (also where the policy that can be read there allows
    it), so requests, fonts, scripts, style sheets and workers get the bytes or the text itself. */
 (() => {
-  const F = window.__ihFiles, doc = document, EP = Element.prototype;
+  const { Event, Map, Set } = window, F = window.__ihFiles, doc = document, EP = Element.prototype;
   if (!F || window.__ihFilesOn) return;
   window.__ihFilesOn = true;
 

@@ -1,7 +1,7 @@
 /* The canvas of a page in a content block: the page is laid out for W x H pixels and scaled to the block. Measured in PowerPoint
    for Mac 16.115 (references/mac-powerpoint.md). No iframe: PowerPoint replaces a block that adds one. */
 ((W, H, A) => {
-  const doc = document, root = doc.documentElement, style = root.style, EP = Element.prototype, SCROLL = "data-pphtml-scroll", quirks = () => doc.compatMode === "BackCompat";
+  const { screen, Event, Map, Set } = window, doc = document, root = doc.documentElement, style = root.style, EP = Element.prototype, SCROLL = "data-pphtml-scroll", quirks = () => doc.compatMode === "BackCompat";
   let S = 1, X = 0, Y = 0, last = "", sheet;
 
   // PowerPoint writes the page into a document of its own: attributes of <html> and <body> that are there already are kept, so
@@ -45,24 +45,56 @@
     seen(["movementX", "movementY"], v => v / S);
   }
   const plain = () => S === 1 && !X, box = r => plain() || !(r.left || r.top || r.width || r.height) ? r : new DOMRect((r.left - X) / S, (r.top - Y) / S, r.width / S, r.height / S);
+  const page = e => e === root || e === doc.body;
   for (const P of [EP, Range.prototype]) {
-    call(P, "getBoundingClientRect", (m, e, a) => box(m.apply(e, a)));
+    call(P, "getBoundingClientRect", (m, e, a) => { const r = box(m.apply(e, a)), b = doc.body; return page(e) && on() ? new DOMRect(r.left - b.scrollLeft, r.top - b.scrollTop, r.width, b.scrollHeight) : r; });
     call(P, "getClientRects", (m, e, a) => { const list = m.apply(e, a); return plain() ? list : Object.assign(Array.from(list, r => box(r)), { item(i) { return this[i] || null; } }); });
   }
   const dialog = e => e && e.__pphtmlDialog || e;           // what stands for the backdrop of a dialog (below) answers as the dialog
   for (const name of ["elementFromPoint", "elementsFromPoint", "caretRangeFromPoint", "caretPositionFromPoint"])
     call(Document.prototype, name, (m, d, [x, y, ...more]) => { const r = m.call(d, x * S + X, y * S + Y, ...more); return Array.isArray(r) ? [...new Set(r.map(dialog))] : dialog(r); });
   call(SVGGraphicsElement.prototype, "getScreenCTM", (m, e, a) => { const r = m.apply(e, a); return r && !plain() ? Object.assign(r, { a: r.a / S, b: r.b / S, c: r.c / S, d: r.d / S, e: (r.e - X) / S, f: (r.f - Y) / S }) : r; });
-  const view = e => e === (quirks() ? doc.body : root);     // the element that says how large the window is
-  get(EP, "clientWidth", (v, e) => view(e) && Math.abs(v - width()) < 2 ? W : v);
-  get(EP, "clientHeight", (v, e) => view(e) && Math.abs(v - height()) < 2 ? H : v);
-  // size tests in a script; those in style sheets are written anew by the builder
-  call(window, "matchMedia", (m, _, [query]) => m.call(window, String(query).replace(/\(\s*(?:(min|max)-)?(width|height|aspect-ratio|orientation)\s*:\s*([^()]*?)\s*\)/gi, (all, edge, name, value) => {
-    const is = name.toLowerCase(), have = is === "width" ? W : is === "height" ? H : W / H, length = /^(-?[\d.]+)\s*(px|r?em)?$/i.exec(value), [a, b = 1] = value.split("/");
-    if (is === "orientation") return edge || !/^(portrait|landscape)$/i.test(value) ? all : /^p/i.test(value) === H >= W ? "(min-width:0px)" : "(min-width:100000px)";
-    const want = is === "aspect-ratio" ? parseFloat(a) / parseFloat(b) : length ? length[1] * (/em/i.test(length[2]) ? 16 : 1) : NaN;
-    return !isFinite(want) ? all : (/min/i.test(edge) ? have >= want - 1e-9 : /max/i.test(edge) ? have <= want + 1e-9 : Math.abs(have - want) < 1e-9) ? "(min-width:0px)" : "(min-width:100000px)";
-  })));
+  // <html> says how large the window is, <body> how large the page: PowerPoint's document has it the other way round
+  const tall = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight").get;
+  get(HTMLElement.prototype, "offsetHeight", (v, e) => e === root ? e.scrollHeight : e === doc.body && on() ? e.scrollHeight : v);
+  get(EP, "clientWidth", (v, e) => e === root ? W : e === doc.body && quirks() ? e.offsetWidth : v);
+  get(EP, "clientHeight", (v, e) => e === root ? H : e === doc.body && quirks() ? e.offsetHeight : v);
+  get(Document.prototype, "scrollingElement", () => root);
+  // ---- Lengths of the window (vw, vh ...) and size tests are answered for the canvas: in the styles of the page (block-shim.js
+  // hands over each) and in what a script writes into styles.
+  const unit = { w: W, i: W, h: H, b: H, min: Math.min(W, H), max: Math.max(W, H) }, answer = is => is ? "(min-width:0px)" : "(min-width:100000px)";
+  const px = v => { const m = /^(-?[\d.]+)\s*(px|r?em)?$/i.exec(v), [a, b] = v.split("/"); return b ? a / b : m ? m[1] * (/em/i.test(m[2]) ? 16 : 1) : NaN; };
+  const holds = (a, op, b) => Math.abs(a - b) < 1e-9 ? /=|:/.test(op) : /</.test(op) ? a < b : />/.test(op) && a > b;
+  const asked = text => String(text).replace(/\(\s*(?:([^()<>=:]+?)\s*(<=?|>=?|=)\s*)?(?:(min|max)-)?(width|height|aspect-ratio|orientation)\s*(?:(<=?|>=?|=|:)\s*([^()<>=:]+?)\s*)?\)/gi, (all, low, op, edge, name, how, value) => {
+    const is = name.toLowerCase(), have = is === "width" ? W : is === "height" ? H : W / H;
+    if (is === "orientation") return edge || !/^(portrait|landscape)$/i.test(value) ? all : answer(/^p/i.test(value) === H >= W);
+    const tests = [low && [px(low), op, have], value && [have, how === ":" ? /min/i.test(edge) ? ">=" : /max/i.test(edge) ? "<=" : "=" : how, px(value)]].filter(Boolean);
+    return !tests.length || tests.some(t => isNaN(t[0] + t[2])) ? all : answer(tests.every(t => holds(...t)));
+  });
+  // not in a comment, a string or an address, and not in a name: .h-\[60vh\]
+  let timed = false;            // an animation goes with the scroll of the document: <body> scrolls from the start (below)
+  const written = text => typeof text !== "string" || !/\d[sld]?v[whibm]|@media|-timeline/i.test(text) ? text
+    : text.replace(/\/\*[^]*?\*\/|(?:url\(\s*)?(?:"[^"\\]*(?:\\[^][^"\\]*)*"|'[^'\\]*(?:\\[^][^'\\]*)*')|url\([^)]*\)|(?<![\w.#-]|\\.)(-?(?:\d+\.?\d*|\.\d+))[sld]?v([whib]|min|max)\b|@media[^{;]*|animation-timeline\b|\bscroll\([^()]*\broot\b[^()]*\)/gi,
+      (all, n, of) => of ? +(n * unit[of.toLowerCase()] / 100).toFixed(4) + "px" : /^@/.test(all) ? asked(all) : /^s/i.test(all) ? /\b(x|inline)\b/i.test(all) ? "--pphtml-x" : "--pphtml-y" : /^a/i.test(all) ? (timed = true, all) : all);
+  for (const name of ["ScrollTimeline", "ViewTimeline"]) { const T = window[name]; if (T) window[name] = class extends T { constructor(o = {}) { super(name[0] === "S" && (!o.source || o.source === root) ? { ...o, source: doc.body } : o); timed = true; } }; }
+  window.__pphtmlWritten = e => {
+    const css = /^style$/i.test(e.nodeName) && e.textContent, change = (name, f) => { const was = e.getAttribute(name), now = was && f(was); if (now !== was) if (name === "style") e.style.cssText = now; else e.setAttribute(name, now); };
+    if (css && css !== e.__pphtmlSaid) { e.__pphtmlSaid = written(css); if (css !== e.__pphtmlSaid) e.textContent = e.__pphtmlSaid; }
+    change("style", written);
+    change("media", asked);
+    if (e instanceof SVGSVGElement) for (const name of ["width", "height"]) change(name, written);
+  };
+  call(window, "matchMedia", (m, _, [query]) => m.call(window, asked(query)));
+  for (const name of ["insertRule", "replace", "replaceSync"]) call(CSSStyleSheet.prototype, name, (m, s, [text, ...more]) => m.call(s, written(text), ...more));
+  const rules = CSSStyleDeclaration.prototype, whole = Object.getOwnPropertyDescriptor(rules, "cssText");
+  call(rules, "setProperty", (m, s, [name, v, ...more]) => m.call(s, name, written(v), ...more));
+  Object.defineProperty(rules, "cssText", { ...whole, set(v) { whole.set.call(this, written(v)); } });
+  for (const name in style) if (typeof style[name] === "string" && !/^\d|^cssText$/.test(name)) {
+    const css = name === "cssFloat" ? "float" : name.replace(/^webkit(?=[A-Z])|[A-Z]/g, c => "-" + c.toLowerCase());
+    Object.defineProperty(Object.getPrototypeOf(style), name, { configurable: true, enumerable: true, get() { return this.getPropertyValue(css); }, set(v) { this.setProperty(css, v); } });
+  }
+  // the style sheets of the page are the first ones
+  get(Document.prototype, "styleSheets", v => Object.assign([...v].filter(s => s.ownerNode !== stage() && !(s.ownerNode && s.ownerNode.__pphtml)), { item(i) { return this[i] || null; } }));
 
   // ---- A page that scrolls its document. The scale of <html> holds what is position:fixed, so a scrolled window would carry it
   // away. As soon as the page scrolls (a script, the wheel, a link), <body> scrolls instead, inside the canvas, and all that
@@ -72,46 +104,88 @@
   const stage = () => sheet = sheet || [...doc.querySelectorAll("style")].find(s => s.textContent.startsWith("/* ppt-html fit stage */"));
   // what the page itself says: for a moment without the rules of the stage
   const bare = (names, read) => {
-    const mine = names.filter(k => style.getPropertyPriority(k)).map(k => [k, k === "transform" ? last : style.getPropertyValue(k)]);     // which rounds
+    const mine = names.filter(k => style.getPropertyPriority(k)).map(k => [k, k === "transform" ? last : style.getPropertyValue(k)]), b = doc.body, x = b.scrollLeft, y = b.scrollTop;     // which rounds
     stage().disabled = true;
     mine.forEach(([k]) => style.removeProperty(k));
     const said = read();
     mine.forEach(([k, v]) => style.setProperty(k, v, "important"));
     stage().disabled = false;
+    if (on() && (b.scrollTop !== y || b.scrollLeft !== x)) b.scrollTo({ left: x, top: y, behavior: "instant" });
     return said;
   };
   // which ways a reader could scroll the document in a browser: " x", " y"
   const wish = () => !doc.body || !stage() ? "" : bare(["overflow", "transform"], () => {
     const free = /auto|scroll|visible/, a = getComputedStyle(root), o = a.overflowX === "visible" && a.overflowY === "visible" ? getComputedStyle(doc.body) : a;
-    return (free.test(o.overflowX) && wide.call(root) > W + 1 ? " x" : "") + (free.test(o.overflowY) && high.call(root) > (quirks() ? H : Math.max(H, height())) + 1 ? " y" : "");
+    return (free.test(o.overflowX) && wide.call(root) > W + 1 ? " x" : "") + (free.test(o.overflowY) && (high.call(root) > (quirks() ? H : Math.max(H, height())) + 1 || high.call(doc.body) > Math.max(H, height()) + 1) ? " y" : "");
   });
   // has <html> no height of its own? Then a height of <body> in % is none (block-shim.js)
   window.__pphtmlAuto = () => !!(stage() && root.computedStyleMap) && bare(["height"], () => String(root.computedStyleMap().get("height"))) === "auto";
   // can the document still be scrolled that way (1 down, -1 up)? (keys.js)
   window.__pphtmlRoom = way => { const b = doc.body; return !!b && /y/.test(on() ? want : wish()) && (way < 0 ? on() && b.scrollTop > 2 : !on() || b.scrollTop + port("Height") < b.scrollHeight - 2); };
-  const port = side => doc.body[(quirks() ? "offset" : "client") + side];       // in quirks mode clientHeight of <body> is that of the window
+  const port = side => side === "Width" ? doc.body.offsetWidth : tall.call(doc.body);
   const relay = e => { if (e.target === doc.body) doc.dispatchEvent(new Event(e.type, { bubbles: true })); };
   const home = () => jump.call(window, { left: 0, top: 0, behavior: "instant" });
   const enter = () => {
     const b = doc.body, first = !on(), x = first && scrolledX(), y = first && scrolledY();
-    let rel = / rel$/.test(root.getAttribute(SCROLL));
+    let more = (/( rel| col)+$/.exec(root.getAttribute(SCROLL)) || [""])[0], after;
     if (!b) return false;
+    if (x || y) home();
     if (first) {
-      const s = getComputedStyle(b), [top, bottom, left] = [s.marginTop, s.marginBottom, s.marginLeft].map(v => parseFloat(v) || 0);
       want = wish();
-      style.setProperty("--pphtml-mv", top + bottom + "px");
-      rel = s.position === "static" && !top && !left;       // what stands at a place on the page scrolls with it
+      [more, after] = still(b);
       for (const type of ["scroll", "scrollend"]) b.addEventListener(type, relay);
     }
-    root.setAttribute(SCROLL, "on" + want + (rel ? " rel" : ""));
-    if (x || y) { home(); b.scrollLeft = x / S; b.scrollTop = y / S; }
+    root.setAttribute(SCROLL, "on" + want + more);
+    if (after) after();
+    if (x || y) { b.scrollLeft = x / S; b.scrollTop = y / S; }
     return true;
   };
-  // the class of <html> or <body> can change what scrolls
-  const watcher = new MutationObserver(() => watch());
+  // A box that scrolls lays out what is in it by other rules than <body> did. So that nothing moves: its margins become padding
+  // (borders, where parts stand at places in it), and what is above and beside it scrolls too, but not where it is a sheet of its
+  // own on the ground of <html>; what was centred in it begins at the top, and a part that is taller than the window stays so.
+  const still = b => {
+    const css = getComputedStyle, s = css(b), n = v => parseFloat(v) || 0, set = (e, name, v) => e.style.setProperty(name, v, "important"), r = b.getBoundingClientRect();
+    const blank = e => { const c = css(e); return c.backgroundImage === "none" && /^transparent$|, 0\)$/.test(c.backgroundColor); }, flows = [...b.children].filter(e => e.offsetHeight && !/absolute|fixed/.test(css(e).position));
+    const loose = s.position === "static", whole = (blank(root) || blank(b)) && !n(s.borderTopWidth) && !n(s.borderLeftWidth) && s.boxShadow === "none", [top, bottom] = [n(s.marginTop), n(s.marginBottom)];
+    const flex = /flex/.test(s.display) && s.flexDirection, at = flows[0] && flows[0].getBoundingClientRect().top, side = loose ? "padding" : "border";
+    const rows = /^row/.test(flex) && flows.some(e => e.offsetHeight > H) ? flows.map(e => [e, css(e).height, e.getBoundingClientRect().top - r.top - n(s.paddingTop)]) : [];
+    for (const [e, height, from] of rows) for (const [name, v] of [["align-self", "flex-start"], ["min-height", height], ["margin-top", from + "px"]]) set(e, name, v);
+    if (flex) { if (!rows.length && /^col/.test(flex)) set(b, "justify-content", flex === "column" ? "flex-start" : "flex-end"); } else if (/grid/.test(s.display)) set(b, "align-content", "start");
+    if (Math.abs(r.left) + Math.abs(W - r.right) > .1 || loose && (top || bottom)) {
+      const wide = whole ? [r.left, W - r.right].map((v, i) => [["left", "right"][i], v]) : [];
+      for (const [name, v] of wide) set(b, side + "-" + name, loose ? v + n(s["padding-" + name]) + "px" : v + "px solid transparent");
+      for (const [name, v] of [["max-width", "none"], ["min-width", "0"], ["width", whole ? W + "px" : r.width + "px"], ["margin-left", whole ? 0 : r.left + "px"], ["margin-right", 0]]) set(b, name, v);
+      if (whole && loose) { set(b, "margin-top", 0); set(b, "margin-bottom", 0); set(b, "padding-top", r.top + n(s.paddingTop) + "px"); set(b, "padding-bottom", bottom + n(s.paddingBottom) + "px"); }
+    }
+    style.setProperty("--pphtml-mv", (whole && loose ? 0 : top + bottom) + "px");
+    return [(loose && (whole || !top && !r.left) ? " rel" : "") + (/^col/.test(flex) ? " col" : ""), () => {
+      const e = flows[0], left = e ? n(s.paddingTop) - e.getBoundingClientRect().top + at : n(s.paddingTop);        // margins that went through <body> are inside now
+      if (Math.abs(left - n(s.paddingTop)) > .5) set(b, "padding-top", Math.max(0, left) + "px");
+      if (left < -.5) set(e, "margin-top", n(css(e).marginTop) + left + "px");
+    }];
+  };
+  // The ground of a page that scrolls is as high as the page and goes with it, if it is a picture: the boxes behind <body> that
+  // show it (block-shim.js) are only as large as the window.
+  window.__pphtmlGround = () => {
+    if (timed && doc.body && !on() && wish()) enter();
+    const boxes = doc.body && doc.body.shadowRoot ? [...doc.body.shadowRoot.querySelectorAll("i")] : [], s = boxes[0] && getComputedStyle(boxes[boxes.length - 1]);
+    if (!s || s.backgroundImage === "none" || /fixed/.test(s.backgroundAttachment)) return;
+    const size = v => boxes.forEach(box => { const by = parseFloat(box.style.top); for (const [name, value] of [["position", "absolute"], ["bottom", "auto"], ["height", v - 2 * by + "px"]]) box.style.setProperty(name, value, "important"); });
+    if (!/y/.test(on() ? want : wish())) return;
+    size(6);
+    size(Math.max(H, on() ? doc.body.scrollHeight : high.call(root)));
+  };
+  // A class of <html> or <body> can change what scrolls, and a style of <body>. Only one that says so in a rule counts: to ask the
+  // page (bare) ends a smooth scroll. Not at once: keys.js holds the page for a moment.
+  const locks = new Map(), lock = name => {
+    const rule = new RegExp("\\." + name.replace(/[^\w-]/g, "\\\\?\\$&") + "(?![\\w-])[^{}]*\\{[^}]*overflow");
+    if (!locks.has(name)) locks.set(name, [...doc.querySelectorAll("style")].some(s => rule.test(s.textContent)));
+    return locks.get(name);
+  };
+  const watcher = new MutationObserver(() => setTimeout(watch));
   const watch = () => {
-    const b = doc.body, now = root.className + "|" + (b && b.className);
-    if (b && !seen) { seen = true; watcher.observe(b, { attributeFilter: ["class"] }); }
+    const b = doc.body, now = [root, b].map(e => e && [...e.classList].filter(lock)) + "|" + (b && b.style.overflow + b.style.overflowY);
+    if (b && !seen) { seen = true; watcher.observe(b, { attributeFilter: ["class", "style"] }); }
     if (now === classes) return;
     classes = now;
     if (on() && want !== (want = wish())) enter();
@@ -159,8 +233,8 @@
     pass(EP, name, e => e === root || e === doc.body && quirks() && !on());
   }
   // WebKit moves by less than it is told where PowerPoint zooms the block (595 px for 630): from place to place instead
-  for (const [o, x, y] of [[window, "scrollX", "scrollY"], [EP, "scrollLeft", "scrollTop"]])
-    call(o, "scrollBy", (_, e, [a, b]) => { const by = a && typeof a === "object" ? a : { left: a, top: b }; e.scrollTo({ left: e[x] + (+by.left || 0), top: e[y] + (+by.top || 0), behavior: by.behavior }); });
+  for (const [o, x, y, go] of [[window, "scrollX", "scrollY", scrollTo], [EP, "scrollLeft", "scrollTop", EP.scrollTo]])
+    call(o, "scrollBy", (_, e, [a, b]) => { const by = a && typeof a === "object" ? a : { left: a, top: b }; go.call(e, { left: e[x] + (+by.left || 0), top: e[y] + (+by.top || 0), behavior: by.behavior }); });
   for (const [name, of] of [["scrollX", "scrollLeft"], ["pageXOffset", "scrollLeft"], ["scrollY", "scrollTop"], ["pageYOffset", "scrollTop"]]) { const was = real(name); give(name, () => doc.body && on() ? doc.body[of] : was() / S); }
   for (const name of ["scrollTop", "scrollLeft"]) {
     const p = Object.getOwnPropertyDescriptor(EP, name), b = e => doc.body && e === root && on() ? doc.body : e;
@@ -176,7 +250,6 @@
   };
   call(EP, "scrollIntoView", (m, e, a) => { if (fixed(e)) fixedAt = Date.now(); else if (!on() && doc.body && needs(e)) enter(); return m.apply(e, a); });
   const named = to => { try { return doc.getElementById(decodeURIComponent(to.slice(1))); } catch { return null; } };
-  doc.addEventListener("click", e => { const a = !on() && e.target.closest && e.target.closest("a[href^='#']"), to = a && named(a.getAttribute("href")); if (to && needs(to)) enter(); }, true);
   // The size of what scrolls, as a browser says it. In quirks mode that of <html> is in canvas px; that of the window is in px
   // of the block and at least as large as it, so a short page is measured by its <body>.
   const size = (name, canvas, edge) => get(EP, name, (v, e) => {
@@ -187,7 +260,6 @@
   });
   size("scrollHeight", H, "bottom");
   size("scrollWidth", W, "right");
-  get(Document.prototype, "scrollingElement", v => v || (on() && quirks() ? doc.body : v));
   // the window scrolled all the same (a focus, an address with #): back to its corner, and the way goes to <body>
   addEventListener("scroll", e => {
     const b = doc.body, x = scrolledX(), y = scrolledY();
@@ -229,7 +301,7 @@
     if (!d.isConnected || d.open && !open.has(d)) return m.call(d);
     if (d.open) return;
     close(d);
-    for (const s of doc.styleSheets) if (s.ownerNode !== stage()) try { copy(s.cssRules); } catch {}
+    for (const s of doc.styleSheets) try { copy(s.cssRules); } catch {}
     d.setAttribute("data-pphtml-modal", "");
     const back = Object.assign(doc.createElement("pphtml-backdrop"), { __pphtmlDialog: d });
     back.setAttribute("data-pphtml-backdrop", "");
@@ -239,10 +311,11 @@
     closing.observe(d, { attributeFilter: ["open"] });
     d.show();
   });
-  addEventListener("keydown", e => {
-    const d = e.key === "Escape" && [...open.keys()].filter(d => d.open && d.isConnected).pop();
-    if (d) setTimeout(() => { if (!e.defaultPrevented && d.open && d.dispatchEvent(new Event("cancel", { cancelable: true }))) d.close(); });
-  }, true);
+  window.__pphtmlEsc = () => {              // keys.js
+    const d = [...open.keys()].filter(d => d.open && d.isConnected).pop();
+    if (d && d.dispatchEvent(new Event("cancel", { cancelable: true }))) d.close();
+    return d;
+  };
 
   // ---- The scale (block-shim.js). PowerPoint for Mac reports a window taller than what is seen of it (967 x 742 for 1024 x 576 on
   // the screen): the width decides, unless the window is too low for the page. !important, because a rule of the page may be; and
@@ -250,7 +323,7 @@
   // what is in them, goes.
   const fit = () => {
     const h = height();
-    for (const s of doc.querySelectorAll("style")) if (!s.disabled && s.textContent.includes(".parent-iframe-html-style")) s.disabled = true;
+    for (const s of doc.querySelectorAll("style")) if (!s.disabled && s.textContent.includes(".parent-iframe-html-style")) s.disabled = s.__pphtml = true;
     if (!width()) return;
     [X, Y, S] = __pphtmlPlace(W, H);
     if (h && h < H * S - 1) [X, S] = [X + (W * S - W * h / H) / 2, h / H];
@@ -263,5 +336,5 @@
   fit();
   addEventListener("resize", fit);
   if (window.visualViewport) visualViewport.addEventListener("resize", fit);
-  setInterval(() => { fit(); watch(); for (const d of [...open.keys()]) if (!d.open || !d.isConnected) close(d); }, 500);
+  setInterval(() => { fit(); watch(); __pphtmlGround(); for (const d of [...open.keys()]) if (!d.open || !d.isConnected) close(d); }, 500);
 })(__SIZE__,__OWN__);

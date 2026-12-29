@@ -198,7 +198,7 @@ PAGES = {
         'dot.png': PNG,
     },
     'datalink': {'index.html': page('<p>x</p>', '<link rel="stylesheet" href="data:text/css,p%7Bcolor%3Ared%7D">')},
-    'importmedia': {'index.html': page('<p>x</p>', '<style>@import "print.css" print;</style>'), 'print.css': 'p{display:none}'},
+    'importmedia': {'index.html': page('<p>x</p>', '<style>@import "print.css" print;@import url(print.css) layer(base) supports(display:grid) (min-width:1px);</style>'), 'print.css': 'p{display:none}'},
     'entity': {
         'index.html': page('<img src="a&amp;b.png" alt=""><p style="background:url(&quot;dot.png&quot;)">x</p>'),
         'a&b.png': PNG, 'dot.png': PNG,
@@ -624,8 +624,8 @@ class Pages(unittest.TestCase):
         self.assertIn('/* url(gone.png) */ p::after{content:"url(example)"} .a{background:url("data:image/png;base64,', doc)
         self.assertClean('datalink')
         self.assertIn('<link rel="stylesheet" href="data:text/css,p%7Bcolor%3Ared%7D">', self.doc('datalink'))
-        rule = re.search(r'<style>@import url\("(data:text/css;charset=utf-8;base64,[^"]+)"\) print;</style>', self.doc('importmedia'))
-        self.assertEqual(decoded(rule[1]), b'p{display:none}')
+        # not as a data: address, which PowerPoint for Mac refuses
+        self.assertIn('<style>@media print{p{display:none}}@layer base{@supports (display:grid){@media (min-width:1px){p{display:none}}}}</style>', self.doc('importmedia'))
         self.assertClean('entity')
         self.assertRegex(self.doc('entity'), r'<img src="data:image/png;base64,[^"]+" alt=""><p style="background:url\(data:image/png;base64,[^"]+\)">')
 
