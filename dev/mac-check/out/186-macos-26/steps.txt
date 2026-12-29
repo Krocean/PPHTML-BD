@@ -1,0 +1,63 @@
+[24:47.216] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[24:54.403] building: Python 3.15.3
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.mdCfkOS6dX/decks/packs.pptm
+12 slides, 12 live, 116.1 MB, 100.5 s. One file for PowerPoint on Windows and on Mac.
+[26:58.325] PowerPoint 16.115.3
+[27:09.095] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[27:49.138] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[28:00.783] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[28:04.019] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[28:07.768] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[28:11.208] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[28:14.673] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[28:18.020] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[28:49.276] probe 1: 71 % yellow
+[29:17.313] probe 2: 71 % yellow
+[29:45.425] probe 3: 71 % yellow
+[30:13.423] probe 4: 71 % yellow
+[30:41.376] probe 5: 71 % yellow
+[31:08.920] probe 6: 71 % yellow
+[31:36.229] probe 7: 71 % yellow
+[32:03.397] probe 8: 71 % yellow
+[32:15.833] == packs
+[35:45.077] lost first signals: 0
+total 3392
+drwxr-xr-x  39 runner  staff    1248 Dec 29 17:35 .
+drwxr-xr-x  43 runner  staff    1376 Dec 29 17:24 ..
+-rw-r--r--   1 runner  staff    1164 Dec 29 17:27 displays.txt
+-rw-r--r--   1 runner  staff   32026 Dec 29 17:35 mid-packs-01-a.jpg
+-rw-r--r--   1 runner  staff   32026 Dec 29 17:35 mid-packs-01-b.jpg
+-rw-r--r--   1 runner  staff   22320 Dec 29 17:35 mid-packs-02-a.jpg
+-rw-r--r--   1 runner  staff   22320 Dec 29 17:35 mid-packs-02-b.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-03-a.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-03-b.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-04-a.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-04-b.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-05-a.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-05-b.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-06-a.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-06-b.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-07-a.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-07-b.jpg
+-rw-r--r--   1 runner  staff   41472 Dec 29 17:35 mid-packs-08-a.jpg
+-rw-r--r--   1 runner  staff   55854 Dec 29 17:35 mid-packs-08-b.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-09-a.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-09-b.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-10-a.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-10-b.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-11-a.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-11-b.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-12-a.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 17:35 mid-packs-12-b.jpg
+-rw-r--r--   1 runner  staff   65397 Dec 29 17:35 mid-packs-edit.jpg
+-rw-r--r--@  1 runner  staff  140133 Dec 29 17:28 probe-1.jpg
+-rw-r--r--@  1 runner  staff  139999 Dec 29 17:29 probe-2.jpg
+-rw-r--r--@  1 runner  staff  141163 Dec 29 17:29 probe-3.jpg
+-rw-r--r--@  1 runner  staff  139995 Dec 29 17:30 probe-4.jpg
+-rw-r--r--@  1 runner  staff  140035 Dec 29 17:30 probe-5.jpg
+-rw-r--r--@  1 runner  staff  139951 Dec 29 17:31 probe-6.jpg
+-rw-r--r--@  1 runner  staff  140015 Dec 29 17:31 probe-7.jpg
+-rw-r--r--@  1 runner  staff  139979 Dec 29 17:32 probe-8.jpg
+-rw-r--r--   1 runner  staff     745 Dec 29 17:35 shots.txt
+-rw-r--r--   1 runner  staff    3721 Dec 29 17:35 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 17:35 webkit.txt
