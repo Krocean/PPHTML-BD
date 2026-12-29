@@ -92,9 +92,9 @@ function ihKeys(api, send, wheel) {
     else if (host === "web" || !own) { if (link && host !== "native") { link.target = "_blank"; return; } if (navigator.userActivation?.isActive && document.hasFocus()) open(to, "_blank"); }
     e.preventDefault();
   };
-  for (const [type, what, where] of [["click", "a[href],area[href]", "href"], ["submit", "form:not([method=dialog i])", "action"]]) last(type, e => {
-    const link = !e.defaultPrevented && e.composedPath().find(x => x.matches?.(what));
-    if (link && /^(_|$)/.test(link.getAttribute("target") || "")) follow(link.getAttribute(where) || "", e, link);        // another target: a frame of the page
+  for (const [type, what, where] of [["click", "a[*|href],area[href]", "href"], ["submit", "form:not([method=dialog i])", "action"]]) last(type, e => {
+    const link = !e.defaultPrevented && !/^dialog$/i.test(e.submitter?.getAttribute("formmethod")) && e.composedPath().find(x => x.matches?.(what));
+    if (link && /^(_|$)/.test(link.getAttribute("target") || "")) follow(link.getAttribute(where) || link.getAttribute("xlink:" + where) || "", e, link);        // another target: a frame of the page
   });
   // A page in a frame or a content block cannot change its address: its history goes on without one.
   for (const k of ["pushState", "replaceState"]) { const was = history[k]; history[k] = function (state, title, url) { try { was.call(this, state, title, url); } catch { was.call(this, state, title); } }; }

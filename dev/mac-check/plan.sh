@@ -34,11 +34,15 @@ front() { osascript -e 'tell application "System Events" to name of first proces
 mid() { shot look; python3 -c "from PIL import Image; w, h = Image.open('$tmp/look.jpg').size; print(w // 2, h // 2)"; }
 # one kind of link a slide, in the middle of it: what does a click do?
 links() { local i; open_deck "$1"; sleep 8; shot full-links-edit; ui show >/dev/null; sleep 9
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do click "$(mid)"; sleep .5; shot full-links-$i-a; sleep 2.6; shot full-links-$i-b; log "link $i: in front $(front); browsers $(pgrep -lf 'Safari.app|Chrome.app|Firefox.app|Edge.app' | cut -c1-70 | head -2 | tr '\n' ' ')"; open -a "$app"; sleep 1.5
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do click "$(mid)"; sleep .5; shot full-links-$i-a; sleep 2.6; shot full-links-$i-b; log "link $i: in front $(front); browsers $(pgrep -lf 'Safari.app|Chrome.app|Firefox.app|Edge.app' | cut -c1-70 | head -2 | tr '\n' ' ')"; open -a "$app"; sleep 1.5
     [ $i = 12 ] && { key 123; sleep 3; shot full-links-$i-c; key 124; sleep 3; shot full-links-$i-d; }          # is a page that one comes back to loaded anew?
-    [ $i = 14 ] || { key 124; sleep 3; }; done
-  for i in 13 12 11 10 9 8 7 6 5 4 3 2 1; do key 123; sleep 2; case $i in 13|9|5|1) shot full-links-back-$i ;; esac; done
+    [ $i = 15 ] || { key 124; sleep 3; }; done
+  for i in 14 13 12 11 10 9 8 7 6 5 4 3 2 1; do key 123; sleep 2; case $i in 13|9|5|1) shot full-links-back-$i ;; esac; done
   key 53; sleep 2; finish; }
+goto() { osascript -e "tell application \"System Events\" to keystroke \"$1\""; key 36; }
+facts() { open_deck "$1"; sleep 6; ui show >/dev/null; sleep 12; shot full-facts-1; key 124; sleep 8; shot full-facts-2; finish; }
+wheel() { local i n g; open_deck "$1"; sleep 6; ui show >/dev/null; sleep 8; n="$(mid)"; set -- $n
+  for i in 1 2 3 4 5 6 7 8 9; do goto $i; sleep 4; cliclick "m:$(($1 + $1 / 2)),$2"; sleep .5; for g in "swipe d" "swipe d" "swipe u" "notch d"; do "$tmp/wheel" $g; sleep 3; done; shot full-wheel-$i; done; finish; }
 # a slide by its number, and clicks on its link from the first moment on: is the page still there?
 early() { local n m c; open_deck "$1"; sleep 6; ui show >/dev/null; sleep 6; m="$(mid | tr " " ,)"
   for n in 4 8 12 16 20 24; do osascript -e "tell application \"System Events\" to keystroke \"$n\""; key 36; log "slide $n"

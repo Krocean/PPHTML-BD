@@ -95,6 +95,7 @@ LINKS = {'spot': '<a id="t" href="#down">a spot of the page</a>', 'page': '<a id
          'form': '<form><input name="a" value="1"><button id="t">send</button></form>', 'save': '<a id="t" download="x.txt" href="data:text/plain,hi">save a file</a>',
          'script': """<button id="t" onclick="location.href='l-spot.html'">by a script</button>""",
          'late': """<div id="t"></div><script>document.getElementById('t').innerHTML = '<button style="width:400px;height:120px" onclick="location.href=&#39;l-spot.html&#39;">by a script, made later</button>'</script>""", 'reload': '<button id="t" onclick="location.reload()">reload</button>', 'mail': '<a id="t" href="mailto:someone@example.com">mail</a>',
+         'stopped': '<div onclick="event.stopPropagation()"><a id="t" href="l-spot.html">a page of the deck, in a box that keeps the click</a></div>',
          'asks': """<button id="t" onclick="const t0 = Date.now(); say(['alert', alert('A'), 'confirm', confirm('C'), 'prompt', prompt('P', 'x'), Date.now() - t0, 'ms'].join(' '))">alert, confirm, prompt</button>"""}
 
 def links():
@@ -103,6 +104,24 @@ def links():
     for name, target in LINKS.items():
         files.append(out / f'l-{name}.html'); files[-1].write_text(text.replace('NAME', name).replace('TARGET', target), encoding='utf-8')
     build('links', files)
+
+def facts():
+    """What PowerPoint makes of links, elements of one's own and dialogs: the pages say it."""
+    build('facts', [HERE / 'pages/facts1.html', HERE / 'pages/facts2.html'])
+
+def wheel():
+    """Two fingers and a wheel over pages that scroll: by the browser itself, and all by the script of the block ("script")."""
+    import block
+    text, real, files, long = (HERE / 'pages/wheel.html').read_text(encoding='utf-8'), block.document, [], ''.join(f'<section>{i}</section>' for i in range(1, 8))
+    snap, smooth, end = 'scroll-snap-type:y mandatory', 'scroll-behavior:smooth', "addEventListener('pptshow', () => scrollTo({ top: 1e7, behavior: 'instant' }));"
+    for n, (name, css, body, start) in enumerate((('plain', '', long, ''), ('snap', snap, long, ''), ('smooth', smooth, long, ''), ('script plain', '', long, ''), ('script snap', snap, long, ''), ('script smooth', smooth, long, ''),
+                                                  ('from its end', '', long, end), ('does not scroll', '', '', ''), ('over something fixed', '', long + '<div id="over"></div>', '')), 1):
+        files.append(out / f'w{n}.html'); files[-1].write_text(text.replace('NAME', name).replace('CSS', css).replace('BODY', body).replace('START', start), encoding='utf-8')
+    def document(doc, *more, **named):
+        whole = real(doc, *more, **named); own = re.search(r'if \(now - ours > 200 [^;]*\breturn;', whole)
+        return whole.replace(own[0], '') if '<title>script' in doc else whole
+    block.document = document
+    build('wheel', files)
 
 def early():
     """A link to the outside that is pressed again and again while its page is loaded: slides 4, 12, 20 as they are, in 8, 16, 24 without the

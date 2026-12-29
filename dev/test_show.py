@@ -54,7 +54,7 @@ addEventListener("load",()=>performance.getEntriesByType("navigation")[0].type==
 styles.forEach((n,i)=>{const s=document.importNode(n,true);s.id="dynamic-style-"+i;if(!s.media){s.media="not all";setTimeout(()=>s.removeAttribute("media"),40)}document.head.append(s)});[...styles,...scripts].forEach(n=>n.remove());
 document.getElementById("container").append(...[...page.head.childNodes,...page.body.childNodes].map(n=>document.importNode(n,true)));
 const links=(what,f)=>document.querySelectorAll(what).forEach(a=>a.addEventListener("click",e=>{e.preventDefault();f(a.getAttribute("href"))}));
-links('a[href*=":"]',()=>{});setTimeout(()=>links('a[href^="#"]:not([href="#"])',to=>document.getElementById(to.slice(1))?.scrollIntoView()),150);
+links('a[href*=":"]',()=>{});links('a[href^="#"]:not([href="#"])',to=>document.getElementById(to.slice(1))?.scrollIntoView());document.querySelectorAll('a[href*=":"]').forEach(a=>a.setAttribute("href","#"));
 scripts.forEach((n,i)=>{const s=document.createElement("script");s.id="dynamic-script-"+i;s.textContent=n.textContent;document.body.append(s)});window.written=true}))})()</script></body></html>'''
 
 SILENCE = 'data:audio/wav;base64,' + base64.b64encode(struct.pack('<4sI8sIHHIIHH4sI', b'RIFF', 8036, b'WAVEfmt ', 16, 1, 1, 8000, 8000, 1, 8, b'data', 8000) + b'\x80' * 8000).decode()

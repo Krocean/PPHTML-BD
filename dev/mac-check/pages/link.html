@@ -8,7 +8,7 @@ const from = () => (new Error().stack || '').split('\n').slice(2, 5).map(x => (x
 const spy = (o, k) => { const was = o && o[k]; if (typeof was !== 'function') return; try { o[k] = function (...a) { if (busy && told++ < 9) { say(`   ${k}(${a.map(x => typeof x === 'string' ? x.slice(0, 40) : typeof x).join()}) on ${at(this)} by ${from()}`); } return was.apply(this, a); }; } catch (e) { say('locked: ' + k); } };
 for (const [o, ks] of [[Element.prototype, 'scrollIntoView scrollTo closest querySelector'], [Document.prototype, 'getElementById querySelector getElementsByName'], [window, 'open scrollTo postMessage'], [history, 'pushState replaceState']]) ks.split(' ').forEach(k => spy(o, k));
 addEventListener('click', e => { busy = true; told = 0; say(`click, trusted ${e.isTrusted}, used before the page ${e.defaultPrevented}`);
-  try { Object.defineProperty(e, 'preventDefault', { value() { say(`   used at ${at(this.currentTarget)} phase ${this.eventPhase} by ${from()}`); real.call(this); } }); } catch (x) { say('   ' + x); }
+  const mine = e.preventDefault; try { Object.defineProperty(e, 'preventDefault', { value() { say(`   used at ${at(this.currentTarget)} phase ${this.eventPhase} by ${from()}`); mine.call(this); } }); } catch (x) { say('   ' + x); }
   setTimeout(() => { busy = false; }, 0); setTimeout(() => say(`then: scroll ${Math.round(scrollY)}, hash "${location.hash}", focus ${document.hasFocus()}, ${document.visibilityState}`), 900); }, true);
 document.addEventListener('click', e => say('   at document, down: used ' + e.defaultPrevented), true); document.addEventListener('click', e => say('   at document, up: used ' + e.defaultPrevented));
 for (const t of ['hashchange', 'popstate', 'blur', 'focus', 'pagehide', 'beforeunload', 'pptshow', 'ppthide', 'submit']) addEventListener(t, e => say(t + (e.defaultPrevented ? ' (used)' : '')));
@@ -16,5 +16,5 @@ if (window.navigation) navigation.addEventListener('navigate', e => { const p = 
 const A = HTMLAnchorElement.prototype, put = A.addEventListener; A.addEventListener = function (type, ...more) { say(`${type} listener for ${at(this)} by ${from()}`); return put.call(this, type, ...more); };
 let runs = 0; try { runs = localStorage['runs-NAME'] = +(localStorage['runs-NAME'] || 0) + 1; } catch (e) { runs = String(e); }
 </script></head><body><h1>NAME</h1>TARGET<pre id="say"></pre><div style="height:1400px"></div><h2 id="down">down here</h2><script>
-say(`run ${runs}, ${location.protocol} origin ${location.origin === 'null' ? 'null' : location.origin.replace(/\/\/.*/, '//...')} base ${document.baseURI === location.href} path ${location.pathname.length} navigation ${!!window.navigation}`);
+say(`run ${runs}, ${location.protocol} origin ${location.origin === 'null' ? 'null' : location.origin.replace(/\/\/.*/, '//...')} base ${document.baseURI === location.href} path ${location.pathname.length} navigation ${!!window.navigation}`); say(document.getElementById('t').outerHTML.slice(0, 150));
 </script></body></html>

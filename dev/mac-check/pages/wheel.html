@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>NAME</title><style>html{CSS}body{margin:0;background:#fff;color:#111}section{height:720px;font:700 120px/720px monospace;text-align:right;scroll-snap-align:start}section:nth-of-type(odd){background:#e8eefc}
+#say,h1{position:fixed;left:20px;top:70px;margin:0;font:14px/18px monospace;white-space:pre;pointer-events:none}h1{top:14px;font:700 26px/34px monospace}#over{position:fixed;left:740px;top:240px;width:400px;height:320px;background:#fed7aa}</style></head><body>
+<h1>NAME</h1><pre id="say"></pre>BODY<script>
+const out = document.getElementById('say'), L = [], say = s => { L.push(s); out.textContent = L.slice(-34).join('\n'); };
+let g = null, last = 0, from = Date.now(); const time = () => ((Date.now() - from) / 1000).toFixed(1);
+say(`${document.compatMode} ${innerWidth}x${innerHeight} snap ${getComputedStyle(document.documentElement).scrollSnapType}`);
+addEventListener('wheel', e => {
+  const now = Date.now(); if (!g || now - last > 700) { const mine = g = { n: 0, sum: 0, used: 0, modes: new Set(), y: [], t: now, at: L.push('') - 1 };
+    const tell = () => { L[mine.at] = `${((mine.t - from) / 1000).toFixed(1)}: ${mine.n} events, mode ${[...mine.modes]}, sum ${Math.round(mine.sum)}, used ${mine.used}, y ${mine.y.join(' ')}`.replace(/(.{100}\S*) /g, '$1\n      '); out.textContent = L.slice(-34).join('\n'); };
+    const t = setInterval(() => { mine.y.push(Math.round(scrollY)); tell(); if (mine.y.length > 24) clearInterval(t); }, 100); mine.y.push(Math.round(scrollY)); }
+  last = now; g.n++; g.sum += e.deltaY; g.modes.add(e.deltaMode); const mine = g; setTimeout(() => { mine.used += e.defaultPrevented; });
+}, { capture: true, passive: true });
+for (const t of ['pptshow', 'ppthide', 'focus', 'blur']) addEventListener(t, () => say(time() + ': ' + t + ' y ' + Math.round(scrollY)));
+START
+</script></body></html>

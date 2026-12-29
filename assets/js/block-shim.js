@@ -360,18 +360,26 @@
     if (left >= 0) return void setTimeout(begin, 5, -1);        // the first style counts: so do the others by then
     try { Object.defineProperty(doc, "readyState", { configurable: true, get: () => phase }); } catch {}
     sized();
+    const probe = doc.querySelector("[data-pphtml-body] a"), links = new WeakSet(doc.querySelectorAll("a[href],area[href]"));
     unpack();
     for (const t of doc.querySelectorAll("template[shadowrootmode]")) { t.parentNode.attachShadow({ mode: t.getAttribute("shadowrootmode") }).append(t.content); t.remove(); }
-    // PowerPoint has a listener on every link. For a spot of the page it goes there itself and leaves the address as it was: no
-    // hashchange, no :target. So where it does that (a link of our own tells), its preventDefault, the first on the link, does
-    // not count, and keys.js goes there. For an address outside nothing comes: the address is shown, if the page did not use the click.
-    const links = new WeakSet(doc.querySelectorAll("a[href]")), probe = root.appendChild(Object.assign(doc.createElement("a"), { href: "#-", hidden: true }));
+    // PowerPoint has a listener on the links of the markup. To a spot of the page it goes itself and leaves the address as it was: no
+    // hashchange, no :target. So there its preventDefault, the first on the link, does not count, and keys.js goes. For an address
+    // outside it does nothing: the address is shown, if the page did not use the click. (A link of the builder's tells whether
+    // there is that listener.) And up to macOS 15 a box of the page that keeps a click for itself (stopPropagation) would let the
+    // browser follow a link to another page: nothing would be left in the block.
+    let theirs = 0;
+    if (probe) add.call(probe, "click", e => { theirs = +e.defaultPrevented; e.preventDefault(); });
     add.call(window, "click", e => {
-      const link = e.composedPath().find(x => links.has(x)), to = link && link.getAttribute("href"), out = /^https?:/i.test(to), { preventDefault } = e;
-      let used = 0;
-      if (!link || !out && (!/^#./.test(to) || probe.dispatchEvent(new Event("click", { cancelable: true })))) return;
-      e.preventDefault = () => { if (used++ || out || e.currentTarget !== link) preventDefault.call(e); };
-      if (out) setTimeout(() => { if (used < 2) say(to); });
+      const link = e.composedPath().find(x => x.matches?.("a[*|href],area[href]")), { preventDefault } = e;
+      if (!link) return;
+      const to = link.getAttribute("data-pphtml-to") || link.getAttribute("href") || link.getAttribute("xlink:href") || "", spot = /^#/.test(to), out = /^(https?|mailto|tel):([^?]*)/i.exec(to);
+      let used = theirs = 0, kept = false;
+      if (probe && links.has(link) && (out || /^#./.test(to))) probe.dispatchEvent(new Event("click", { cancelable: true }));
+      const first = theirs;
+      e.preventDefault = () => { if (used++ || !first || !spot || e.currentTarget !== link) preventDefault.call(e); };
+      if (!spot && !/^(?!https?:|file:|osf:)[a-z][\w+.-]*:/i.test(to)) for (const k of ["stopPropagation", "stopImmediatePropagation"]) { const stop = e[k]; e[k] = () => { stop.call(e); preventDefault.call(e); kept = true; }; }
+      setTimeout(() => { if (used > first || !kept && !(first && out)) return; if (out) say(/^h/i.test(to) ? to : out[2]); else go(to); });
     }, true);
     paint();
     pictures = [...doc.images].filter(i => i.complete && i.naturalWidth);

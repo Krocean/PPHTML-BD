@@ -15,9 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, decks: "links early" }
-          - { os: macos-26, decks: "links early" }
-          - { os: macos-15-intel, decks: "early" }
+          - { os: macos-15, decks: "facts wheel links" }
+          - { os: macos-26, decks: "facts wheel links" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:

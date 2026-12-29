@@ -111,7 +111,10 @@ def document(doc, width, height, area, slide, deck, faces=(), state=''):
         if name in ('html', 'body'):
             own.setdefault(name, attributes(m[0]))
         tag = re.sub(r'(\son(?:click|change)\s*=\s*)("[^"]*"|\'[^\']*\')', lambda h: h[1] + h[2][0] + renamed(h[2][1:-1], True) + h[2][0], m[0], flags=re.I)
-        return tag + '<i data-pphtml-body></i>' * (name == 'body')        # where the body begins (block-shim.js)
+        to = dict(attributes(tag)).get('href', '').strip() if name in ('a', 'area') else ''
+        if re.match(r'(https?|mailto|tel):', to, re.I):        # PowerPoint for Mac does nothing for one outside: block-shim.js says where it goes
+            tag = tag[:len(name) + 1] + f' data-pphtml-to="{entities.escape(to)}"' + tag[len(name) + 1:]
+        return tag + '<i data-pphtml-body><a href="#-"></a></i>' * (name == 'body')        # where the body begins, and a link to try (block-shim.js)
     doc = TOKEN.sub(token, doc)
 
     start = asset('block-shim.js').replace('__NAMES__', NAMES.pattern).replace('__BLOCK__', js({'deck': deck, 'area': area, 'slide': slide, 'fonts': fonts}))

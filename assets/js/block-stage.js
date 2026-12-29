@@ -100,7 +100,7 @@
   // ---- A page that scrolls its document. The scale of <html> holds what is position:fixed, so a scrolled window would carry it
   // away. As soon as the page scrolls (a script, the wheel, a link), <body> scrolls instead, inside the canvas, and all that
   // tells or changes the place of the document goes to <body>. A page that never scrolls is left as it is.
-  let want = "", classes = "", seen = false, tried = 0, fixedAt = 0, hash = location.hash, goal = null, goneAt = 0;
+  let want = "", classes = "", seen = false, tried = 0, fixedAt = 0, hash = location.hash, goal = null, goneAt = 0, ground = "";
   const high = Object.getOwnPropertyDescriptor(EP, "scrollHeight").get, wide = Object.getOwnPropertyDescriptor(EP, "scrollWidth").get;
   const stage = () => sheet = sheet || [...doc.querySelectorAll("style")].find(s => s.textContent.startsWith("/* ppt-html fit stage */"));
   // what the page itself says: for a moment without the rules of the stage
@@ -168,13 +168,13 @@
   // The ground of a page that scrolls is as high as the page and goes with it, if it is a picture: the boxes behind <body> that
   // show it (block-shim.js) are only as large as the window.
   window.__pphtmlGround = () => {
-    if (timed && doc.body && !on() && wish()) enter();
-    const boxes = doc.body && doc.body.shadowRoot ? [...doc.body.shadowRoot.querySelectorAll("i")] : [], s = boxes[0] && getComputedStyle(boxes[boxes.length - 1]);
-    if (!s || s.backgroundImage === "none" || /fixed/.test(s.backgroundAttachment)) return;
+    const b = doc.body, now = () => [timed, on(), high.call(root), high.call(b), tall.call(b)].join();
+    if (!b || ground === now()) return;           // to ask the page (wish) lays it out twice
+    if ((timed || getComputedStyle(root).scrollSnapType !== "none") && !on() && wish()) enter();
+    const boxes = b.shadowRoot ? [...b.shadowRoot.querySelectorAll("i")] : [], s = boxes[0] && getComputedStyle(boxes[boxes.length - 1]);
     const size = v => boxes.forEach(box => { const by = parseFloat(box.style.top); for (const [name, value] of [["position", "absolute"], ["bottom", "auto"], ["height", v - 2 * by + "px"]]) box.style.setProperty(name, value, "important"); });
-    if (!/y/.test(on() ? want : wish())) return;
-    size(6);
-    size(Math.max(H, on() ? doc.body.scrollHeight : high.call(root)));
+    if (s && s.backgroundImage !== "none" && !/fixed/.test(s.backgroundAttachment) && /y/.test(on() ? want : wish())) { size(6); size(Math.max(H, on() ? b.scrollHeight : high.call(root))); }
+    ground = now();
   };
   // A class of <html> or <body> can change what scrolls, and a style of <body>. Only one that says so in a rule counts: to ask the
   // page (bare) ends a smooth scroll. Not at once: keys.js holds the page for a moment.
@@ -193,16 +193,19 @@
   };
   watcher.observe(root, { attributeFilter: ["class"] });
   setTimeout(watch);
-  // The wheel over something fixed does not reach <body>. Unless the page takes it or a box there scrolls, it scrolls <body>: a
-  // notch glides, several add up to one glide; the small steps of a trackpad follow the finger.
+  // The wheel: the browser scrolls <body> by itself, but not over something fixed, and not in the turn that <body> began to scroll with.
+  // Unless the page takes it or a box there scrolls, it scrolls <body> here: a notch glides, several add up to one glide; the
+  // small steps of a trackpad follow the finger.
   const inner = (e, dx, dy) => {
-    for (const free = /auto|scroll/; e && e.nodeType === 1 && e !== doc.body && e !== root; e = e.parentNode) {
+    for (const free = /auto|scroll/; e && e !== doc.body && e !== root; e = e.parentNode || e.host) {
+      if (e.nodeType !== 1) continue;
       const s = getComputedStyle(e);
       if (dy && free.test(s.overflowY) && (dy > 0 ? e.scrollTop + e.clientHeight < e.scrollHeight - 1 : e.scrollTop > 0)) return true;
       if (dx && free.test(s.overflowX) && (dx > 0 ? e.scrollLeft + e.clientWidth < e.scrollWidth - 1 : e.scrollLeft > 0)) return true;
     }
     return false;
   };
+  let ours = 0;
   const wheel = e => {
     const b = doc.body, now = Date.now(), unit = [1, 16, H][e.deltaMode];
     if (!b || e.defaultPrevented || e.ctrlKey) return;
@@ -211,11 +214,14 @@
       tried = now;
       if (!wish()) return;
       enter();
+      ours = now;
     }
+    if (now - ours > 200 && e.target !== root && !fixed(e.target)) return;
     const dx = /x/.test(want) ? e.deltaX * unit : 0, dy = /y/.test(want) ? e.deltaY * unit : 0, within = (v, most) => Math.max(0, Math.min(most, v));
-    if (!dx && !dy || inner(e.target, dx, dy)) return;
+    if (!dx && !dy || inner(e.composedPath()[0], dx, dy)) return;
     e.preventDefault();
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 50) { goal = null; b.scrollBy(dx, dy); return; }
+    ours = now;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 50) { goal = null; b.scrollBy({ left: dx, top: dy, behavior: "instant" }); return; }
     if (!goal || now - goneAt > 450) goal = { left: b.scrollLeft, top: b.scrollTop };
     goneAt = now;
     goal = { left: within(goal.left + dx, b.scrollWidth - port("Width")), top: within(goal.top + dy, b.scrollHeight - port("Height")) };

@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>facts 2</title><style>body{margin:0;background:#fff;color:#111}#say{margin:10px 20px;font:14px/18px monospace;white-space:pre-wrap;height:560px}@keyframes in{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+main{position:absolute;left:200px;top:600px;width:600px;height:80px;animation:in .2s both;background:#e8eefc}header{position:fixed;right:0;top:0;width:200px;height:60px;background:#246;z-index:10}dialog{width:400px;height:200px;box-sizing:border-box}#under{position:relative;z-index:1}</style></head><body><header></header><pre id="say"></pre>
+<main><dialog id="d1"><button>ok</button></dialog></main><div id="under"><dialog id="d2"><button>ok</button></dialog></div><x-late></x-late><x-dlg></x-dlg><script>
+const say = s => { document.getElementById('say').textContent += s + '\n'; }, box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }, wait = ms => new Promise(r => setTimeout(r, ms)), $ = s => document.querySelector(s);
+let made = 0;
+class Late extends HTMLElement { constructor() { super(); made++; this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:block;width:50vw;height:10px;background:#d97757}p{margin:0;width:25vw;height:5px;background:#111}</style><p></p>'; } }
+const see = (name, e) => say(`${name}: is one ${e.matches(':defined')} ${e instanceof Late}, root ${!!e.shadowRoot}, box ${box(e)} (640 wide), in it ${e.shadowRoot ? box(e.shadowRoot.querySelector('p')) : '-'} (320 wide)`);
+customElements.define('x-late', Late);
+customElements.define('x-dlg', class extends HTMLElement { connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: 'open' }).innerHTML = '<style>dialog{width:400px;height:200px;box-sizing:border-box}dialog::backdrop{background:rgba(255,0,0,.3)}</style><dialog><button>ok</button></dialog>'; } });
+(async () => {
+  const e = $('x-late'); see('of the markup, defined later', e); try { customElements.upgrade(e); } catch (x) { say(x); } see('  upgraded', e);
+  if (!e.shadowRoot) { const at = document.createComment(''); e.replaceWith(at); document.implementation.createHTMLDocument('').adoptNode(e); at.replaceWith(e); see('  by way of another document', e); }
+  const f = document.createElement('x-late'); document.body.append(f); see('made by a script', f); const g = document.createElement('div'); g.innerHTML = '<x-late></x-late>'; document.body.append(g); see('by innerHTML', g.firstChild);
+  await wait(700); see('700 ms later', $('x-late')); see('  made by a script', f);
+  for (const [name, get] of [['a dialog in a part that came in with an animation', () => $('#d1')], ['a dialog under a header', () => $('#d2')], ['a dialog in a root of its own', () => $('x-dlg').shadowRoot && $('x-dlg').shadowRoot.querySelector('dialog')]]) {
+    const d = get(); if (!d) { say(name + ': none'); continue; } d.showModal(); await wait(150); const top = document.elementFromPoint(1200, 20), at = document.elementFromPoint(640, 360); say(`${name}: ${box(d)} (440,260,400,200), at the header ${top && top.nodeName}, in the middle ${at && at.nodeName}`); d.close(); await wait(50); }
+  say(`visualViewport ${visualViewport.width}x${visualViewport.height}, window ${innerWidth}x${innerHeight}, ${document.compatMode}, screen ${screen.width}x${screen.height} ratio ${devicePixelRatio}`);
+  new IntersectionObserver(l => say('intersection: ' + [l[0].boundingClientRect, l[0].intersectionRect, l[0].rootBounds].map(r => r && [r.left, r.top, r.width, r.height].map(Math.round).join()).join(' | ') + ' (header 1080,0,200,60)')).observe($('header'));
+  const t = $('header').animate([{ width: '10vw' }, { width: '50vw' }], { duration: 1000, fill: 'both' }); t.finish(); await wait(50); say('animate to 50vw: ' + box($('header')) + ' (640 wide)'); t.cancel();
+  const s = document.createElement('div'); s.setAttribute('style', 'width:50vw;height:4px;background:#0a0'); document.body.append(s); say('style by setAttribute, 50vw: ' + box(s) + ' (640 wide)'); s.setAttribute('style', 'width:25vw;height:4px;background:#0a0'); await wait(50); say('  and again, 25vw: ' + box(s) + ' (320 wide)');
+  let n = 0; const t0 = performance.now(); await new Promise(r => { const f = () => { if (++n < 60) requestAnimationFrame(f); else r(); }; requestAnimationFrame(f); }); say('60 pictures in ' + Math.round(performance.now() - t0) + ' ms');
+})().catch(x => say(String(x.stack || x)));
+</script></body></html>
