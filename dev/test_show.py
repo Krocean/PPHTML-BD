@@ -706,6 +706,7 @@ class AsInABrowser(unittest.TestCase):
             tab.open()
             place = Driven()
             place.tab = tab
+            tab.run('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')      # what goes with the scroll begins with the second picture
             return place
 
         def asked(job):

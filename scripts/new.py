@@ -59,8 +59,6 @@ def main(args=None):
     parser.add_argument('--no-nav', action='store_true', help='pages without the menu at the top')
     parser.add_argument('--force', action='store_true', help='write over pages that are there')
     args = parser.parse_args(args)
-    if hasattr(sys.stdout, 'reconfigure'):
-        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     if not args.folder:
         print(__doc__)
         show()
@@ -105,7 +103,3 @@ def main(args=None):
     print('\n'.join(f'  {file}  {title}' for file, (_, title) in zip(files, plan)))
     print(f'Write the pages, then: pptm.py {folder}')
     return 0
-
-
-if __name__ == '__main__':
-    sys.exit(main())

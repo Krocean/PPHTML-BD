@@ -28,13 +28,12 @@ import time
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import fonts                                        # noqa: E402
-import page_prep                                    # noqa: E402
-import web                                          # noqa: E402
-from browser import ORIGIN, Browser, BrowserError, Tool     # noqa: E402
-from deck import ASSETS, A, P, PT, R, Deck, kid, kids       # noqa: E402
-from pages import Page                              # noqa: E402
+import fonts
+import page_prep
+import web
+from browser import ORIGIN, Browser, BrowserError, Tool
+from deck import ASSETS, A, P, PT, R, Deck, kid, kids
+from pages import Page
 
 VALUES = {'bg', 'surface', 'ink', 'accent', 'good', 'bad', 'warn', 'colors', 'display', 'body', 'displayWeight', 'strongWeight', 'tracking', 'radius', 'buttonRadius',
           'shadow', 'button', 'labelCase'}
@@ -444,8 +443,6 @@ def main(args=None):
     parser.add_argument('--name', help='the name of the theme')
     parser.add_argument('-o', '--out', help='the folder to write to')
     args = parser.parse_args(args)
-    if hasattr(sys.stdout, 'reconfigure'):
-        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     s, d, raw, notes, measured, families = {}, {}, [], [], None, [[], []]
     own = dict(v.partition('=')[::2] for v in args.set)
     first = args.reference[0] if args.reference else ''
@@ -508,7 +505,3 @@ def main(args=None):
     for n in notes:
         print('  note: ' + n)
     return 0
-
-
-if __name__ == '__main__':
-    sys.exit(main())
