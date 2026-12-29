@@ -62,7 +62,7 @@ pptHtml.keepKeys = true;                 // 키와 휠을 전부 페이지가 �
 
 - 안 되는 것: 폴더 이름조차 계산으로 만들면서 나중에야 부르는 주소와 계산한 주소의 `import()`(파일 이름을 목록으로 적어 두면 된다), Worker 안의 `importScripts`, 모듈 Worker, `import.meta.url` 로 만든 주소, (Mac 에서) 스크립트가 나중에 붙이는 `<script type="module" src>`. 실행 중에 자기 조각을 찾아 읽는 라이브러리는 한 파일로 된 것을 쓴다(mermaid 는 `mermaid.min.js`).
 - 실행 중에 서버에 묻는 것(API 호출)은 인터넷이 있는 Windows 와 웹 버전에서만 되고 Mac 에서는 막힌다. 없을 때 보일 값을 페이지에 넣어 둔다.
-- 한 장이 쓰는 것을 모두 합쳐 70MB 까지다. 큰 동영상은 짧게 줄인다.
+- 한 장이 쓰는 것을 모두 합쳐 70MB 까지다. 큰 동영상은 짧게 줄인다. Mac 의 쇼는 그림과 데이터 9MB 까지다(소리와 영상은 빼고). 넘으면 그 장은 Mac 에서 그림이고, 빌드가 알린다.
 - 서버용 `<meta http-equiv="Content-Security-Policy">` 는 빌드가 뺀다. `<base>`, `<use href="icons.svg#id">`, `srcset`, 늦게 붙는 스타일시트, UTF-8 이 아닌 파일도 알아서 맞춘다.
 
 ## 5. Mac 에서 다른 것
@@ -77,7 +77,8 @@ pptHtml.keepKeys = true;                 // 키와 휠을 전부 페이지가 �
 - `alert()` 는 화면 아래의 알림으로 나오고, `confirm()` 은 묻지 않고 "예", `prompt()` 는 빈 답이다. 물을 것이 있으면 `<dialog>` 로 묻는다.
 - "다시 시작" 단추가 `location.reload()` 면 안 된다는 안내만 나온다(빌드가 `loads itself again` 으로 알린다). 앞 장에 다녀와도 페이지는 떠날 때 그대로다. 상태를 처음으로 돌리는 함수를 페이지 안에 두면 두 곳에서 똑같이 된다.
 - 대소문자만 다른 두 클래스 이름(`.Card` 와 `.card`)은 같은 것으로 본다.
-- 페이지를 그리는 것은 그 Mac 의 WebKit 이다. macOS 15 의 것은 `animation-timeline`, `anchor-name`, `text-wrap: pretty`, `field-sizing`, `interpolate-size`, `corner-shape` 를 모른다. 없어도 읽히게 쓰고 `@supports` 로 얹는다.
+- 페이지를 그리는 것은 그 Mac 의 WebKit 이다. macOS 15 의 것은 `animation-timeline`, `anchor-name`, `text-wrap: pretty`, `field-sizing`, `interpolate-size`, `corner-shape`, `sibling-index()`, `commandfor` 를 모른다. 없어도 읽히게 쓰고 `@supports` 로 얹는다.
+- SVG 의 한 부분에 건 CSS `filter`(`circle { filter: drop-shadow(…) }`)와 캔버스의 `ctx.filter` 는 그려지지 않는다(Safari 도 같다). `<svg>` 전체에 걸거나, 그 부분에는 `<filter>` 를 만들어 `filter="url(#이름)"` 으로 건다.
 
 ## 6. 주소와 저장소
 

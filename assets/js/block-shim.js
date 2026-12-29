@@ -322,6 +322,8 @@
       if (s.wordBreak === "keep-all" && !/^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(e.nodeName) && !e.isContentEditable) texts.push(...[...e.childNodes].filter(n => n.nodeType === 3 && n.data.search(signs) >= 0));
       const item = s.display === "list-item" && drawing(e, s);
       if (item) { signed.add(item[0]); plan.push([e, sign, ...item]); }
+      // a piece that may not break stood over the end of its line, if by no more than its first blank
+      if (s.whiteSpace === "nowrap" && s.display === "inline" && /^[^ \t\n]+( [^ \t\n]+)+$/.test(e.textContent) && css(e.parentNode).whiteSpace !== "nowrap") plan.push([e, inline, "white-space", "pre"]);
       if (e.nodeName === "SUMMARY" && (item || s.display !== "list-item" || /^(none|"")$/.test(s.listStyleType))) plan.push([e, mark, "data-pphtml-bare", ""]);       // up to macOS 15 its triangle is there all the same
       if (e.firstElementChild && e instanceof HTMLElement && /^(inline|block|inline-block|table-cell|table-caption|flow-root)$/.test(s.display)) {
         const runs = [[]], at = [], text = n => n && n.nodeType === 3 && n, pre = /^(pre|break)/.test(s.whiteSpace);

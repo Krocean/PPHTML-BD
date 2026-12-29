@@ -55,7 +55,7 @@ quick() { local i k p; display 1920x1080; open_deck "$1"; sleep 9
     sleep 4; shot full-quick-$p; finish; sleep 4; done; display 1024x768; }
 walk() { local i=1; while [ $i -le $2 ]; do shot $1-$(printf %02d $i); key 124; [ $i -lt $3 ] && sleep 13 || sleep $rest; i=$((i + 1)); done; }          # NAME COUNT SLOW: the first ones need longer
 rest=$([ "$(uname -m)" = arm64 ] && echo 6 || echo 15)
-zoom() { display 1920x1080; open_deck "$1"; sleep 9; ui show >/dev/null; sleep 20; walk full-zoom-1920 23 5; finish; sleep 3; display 1344x756; ui show >/dev/null; sleep 20; walk full-zoom-1344 8 5; finish; display 1024x768; }
+zoom() { display 1920x1080; open_deck "$1"; sleep 9; ui show >/dev/null; sleep 20; walk full-zoom-1920 23 5; finish; [ $rest = 6 ] || { display 1024x768; return; }; sleep 3; display 1344x756; ui show >/dev/null; sleep 20; walk full-zoom-1344 8 5; finish; display 1024x768; }
 real() { local n=$(grep -o '^slides:.*' "$out/steps.txt" | wc -w); display 1920x1080; open_deck "$1"; sleep 12; shot mid-real-edit; ui show >/dev/null; sleep 20; walk mid-real $((n - 1)) 4; finish; display 1024x768; }
 ua() { display 1920x1080; open_deck "$1"; sleep 6; ui show >/dev/null; sleep 20; shot full-ua-1; key 124; sleep 14; shot full-ua-2; finish; display 1024x768; }
 facts() { local n; open_deck "$1"; sleep 6; shot full-facts-edit; ui show >/dev/null; sleep 10; shot full-facts-1; key 124; sleep 6; shot full-facts-2; key 124; sleep 4

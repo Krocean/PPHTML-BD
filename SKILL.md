@@ -138,6 +138,7 @@ Windows 는 `"<스킬>\scripts\pptm.cmd" …`, Mac·Linux 는 `python3 "<스킬>
 | `goes to another page by itself …` · `links to …, not in the deck` | 덱에서는 그 장에 머문다. 가려던 페이지도 함께 주거나 링크를 지운다 |
 | `no answer from the browser …` · `is N MB …, and a page can have 70` | 끝나지 않는 스크립트(그 페이지 이름이 앞에 있다) / 너무 큰 동영상을 줄인다 |
 | `has a frame (<iframe>)…` | Mac 에서는 그 장이 그림이다. `<iframe>` 없이 쓴다 |
+| `has more than PowerPoint for Mac can hold…` | 그림과 데이터가 9MB 를 넘은 장은 Mac 에서 그림이다. 그림을 줄이거나 장을 나눈다 |
 | `has sound or video…` | Mac 에서는 재생되지 않는다. `<video>` 에 `poster` 를 준다. Mac 에서 보일 수 있으면 사용자에게 알린다 |
 | `loads itself again…` | Mac 에서는 되지 않는다는 안내만 나온다. 처음 상태로 돌리는 함수를 페이지에 두고 단추가 그것을 부르게 한다 |
 | `[perf-…] …` · `SLOW …` | 끊길 수 있는 작성법 / 재 보니 끊긴다 → `references/smooth.md` |
