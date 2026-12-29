@@ -250,7 +250,7 @@ class Fonts:
                     break
                 faces = packed().get(name) or self.installed(name)
                 if not faces:
-                    if not script:      # there it may be a library that names it
+                    if not script and not re.search('emoji|symbol', name):      # in a script it may be a library that names it; every system has its own emoji
                         unknown.add(name)
                     continue
                 if name not in chosen and any(f['free'] for f in faces):

@@ -49,7 +49,8 @@ edit(){const[x,y,w,h]=ppt.area;ppt.put(x,y,x+w,y+h,1,"visible")},show(vis="visib
 ppt.put(Math.floor(x)-1,Math.floor(y)-1,Math.ceil(x+w)+1,Math.ceil(y+h)+1,Math.floor(k*100)/100,vis)},leave(){ppt.show("hidden")}}</script>'''
 POLICY = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:"
 BLOCK = f'<html class="html-style"><head><meta http-equiv="Content-Security-Policy" content="{POLICY}">' + '''<style>.parent-iframe-html-style{}.html-style{width:min-content;height:fit-content}.no-body-styles{display:block;width:fit-content}</style></head>
-<body class="no-body-styles"><div id="editor"></div><div id="root"><div id="container"></div></div><script>window.log=[];(()=>{const{Event}=window;for(const[P,k]of[[EventTarget.prototype,"addEventListener"],[HTMLScriptElement.prototype,"setAttribute"]]){const f=P[k];P[k]=function(...a){return f.apply(this,a)}}
+<body class="no-body-styles"><div id="editor"></div><div id="root"><div id="container"></div></div><script>window.log=[];window.went=[];(()=>{const{Event}=window,later=setTimeout.bind(window);
+addEventListener("keydown",e=>{const a=e.composedPath()[0],typed=a.matches&&a.matches("input,textarea,[contenteditable],[data-uses]");if(e.isTrusted&&!typed)later(()=>{if(!e.defaultPrevented)went.push(e.keyCode)})},true);for(const[P,k]of[[EventTarget.prototype,"addEventListener"],[HTMLScriptElement.prototype,"setAttribute"]]){const f=P[k];P[k]=function(...a){return f.apply(this,a)}}
 for(const[P,names]of[[Element.prototype,"setAttribute setAttributeNS removeAttribute toggleAttribute attachShadow"],[Node.prototype,"textContent nodeValue"],[HTMLElement.prototype,"click"]])for(const k of names.split(" ")){const d=Object.getOwnPropertyDescriptor(P,k);d.configurable=false;if("value"in d)d.writable=false;Object.defineProperty(P,k,d)}let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
 for(const[k,o,v]of[["visibilityState",Document.prototype,()=>state],["hidden",Document.prototype,()=>state==="hidden"],["width",screen,()=>window.parent.ppt.screen[0]],["height",screen,()=>window.parent.ppt.screen[1]],["availTop",screen,()=>25],["availHeight",screen,()=>673],
 ["width",visualViewport,()=>parseFloat(frameElement.style.width)||0]])Object.defineProperty(o,k,{get:v});
@@ -67,9 +68,9 @@ scripts.forEach((n,i)=>{const s=document.createElement("script");s.id="dynamic-s
 SILENCE = 'data:audio/wav;base64,' + base64.b64encode(struct.pack('<4sI8sIHHIIHH4sI', b'RIFF', 8036, b'WAVEfmt ', 16, 1, 1, 8000, 8000, 1, 8, b'data', 8000) + b'\x80' * 8000).decode()
 
 
-def document(body, slides=()):
+def document(body, slides=(), step=None):
     page = Page.__new__(Page)
-    page.doc, page.faces, page.slide, page.state = page_prep.whole(body), [], 1, ''
+    page.doc, page.faces, page.slide, page.state, page.step = page_prep.whole(body), [], 1, '', step
     return page.live({'id': 'test', 'total': 3, 'slides': list(slides)})
 
 
@@ -110,8 +111,8 @@ class Driven:
 class Show(Driven):
     """One page in the show."""
 
-    def __init__(self, browser, body, host=HOST, shown=True, slides=()):
-        data = document(body, slides).encode()
+    def __init__(self, browser, body, host=HOST, shown=True, slides=(), step=None):
+        data = document(body, slides, step).encode()
         self.tab = browser.tab(lambda url, _: ('text/html; charset=utf-8', data) if url == ORIGIN else None)
         self.tab.size(1280, 720, 1)
         if host:
@@ -140,16 +141,15 @@ class Mac(Driven):
     """One page in the content block of PowerPoint for Mac."""
     inside, before, most = 'f.contentWindow', '', 5200000
 
-    def __init__(self, browser, body, area=(0, 0, 960, 540), faces=(), slides=()):
+    def __init__(self, browser, body, area=(0, 0, 960, 540), faces=(), slides=(), step=None):
         deck = {'id': 'test', 'n': 1, 'total': 3, **({'slides': list(slides)} if slides else {})}
-        doc = block.document('<!DOCTYPE html>\n' + page_prep.whole(body), round(area[2] * 4 / 3), round(area[3] * 4 / 3), area, (960, 540), deck, faces)
+        doc = block.document('<!DOCTYPE html>\n' + page_prep.whole(body), round(area[2] * 4 / 3), round(area[3] * 4 / 3), area, (960, 540), deck, faces, step=step)
         frame = BLOCK.replace('PAGE', page_prep.js(block.packed(doc, round(area[3] * 4 / 3), self.most))).replace('window.log=[];', 'window.log=[];' + self.before)
         self.tab = browser.tab(lambda url, _: ('text/html; charset=utf-8', {ORIGIN: MAC, ORIGIN + 'block': frame}[url].encode()) if url in (ORIGIN, ORIGIN + 'block') else None)
         self.tab.size(1024, 576, 1)
         self.tab.open()
         self.tab.run(f'ppt.area={list(area)}')
         self.wait('window.written&&window.__ihRun')
-        self.run('window.went=[];addEventListener("keydown",e=>{const a=e.composedPath()[0],typed=a.matches&&a.matches("input,textarea,[contenteditable],[data-uses]");setTimeout(()=>{if(!e.defaultPrevented&&!typed)went.push(e.keyCode)})})')
 
     def key(self, name, shift=False):
         """What goes on to PowerPoint, said as the host on Windows is told."""
@@ -680,6 +680,36 @@ class Block(unittest.TestCase):
         time.sleep(.1)
         self.assertEqual(mac.run('again'), 2)      # built anew for another zoom: WebKit keeps the first size of an upright text there
 
+    def test_what_comes_into_sight_later(self):
+        """What a page shows without a change of its elements, by :checked, :focus, :target, an attribute, the element before it, a popover, has the lines of any browser."""
+        line = '<svg width="9" height="40"></svg>'
+        page = ('<style>body{font:16px/1.5 sans-serif}p{margin:0;border:0;padding:0}.x{display:none}#a:checked+.x,#b:focus-within .x,#c:target,#d[data-on] .x,.on+.x,#f:not(:placeholder-shown)+.x{display:block}</style>'
+                f'<input type="checkbox" id="a"><p class="x">{line}</p><div id="b" tabindex="0"><p class="x">{line}</p></div><p class="x" id="c">{line}</p><div id="d"><p class="x">{line}</p></div><b id="e">e</b><p class="x">{line}</p>'
+                f'<input id="f" placeholder=" "><p class="x">{line}</p><p id="g" popover>{line}</p>')
+        live, mac = Show(self.browser, page), Mac(self.browser, page)
+        mac.ppt('show')
+        high = '[...document.querySelectorAll("p")].map(e=>Math.round(e.getBoundingClientRect().height)).join()'
+        self.assertEqual(live.run(high), '0,0,0,0,0,0,0')
+        for t in live, mac:
+            t.run('a.click();b.focus();location.hash="c";d.dataset.on=1;e.className="on";f.value="x";f.dispatchEvent(new Event("input",{bubbles:true}));g.showPopover()')
+        time.sleep(.2)
+        self.assertEqual((mac.run(high), int(live.run(high)[:2]) > 42), (live.run(high), True))
+
+    def test_html_in_a_drawing(self):
+        """What gets a layer of its own in a <foreignObject>, WebKit paints without the scales of the drawing and of PowerPoint: it has them as its own then. Chrome is told here that it does so too; where a script finds the element stays the same."""
+        class Webkit(Mac):
+            before = 'document.elementFromPoint=()=>document.documentElement;'
+        page = ('<style>body{margin:0}svg{position:absolute;left:100px;top:50px}</style><svg viewBox="0 0 100 50" width="400" height="200"><g transform="translate(10,5)"><foreignObject x="5" y="5" width="60" height="30">'
+                '<div style="position:relative;height:12px">a<b style="position:absolute;right:0">b</b></div><div>c</div><div><i style="display:block;opacity:.5">d</i></div></foreignObject></g></svg><p style="height:2000px"></p><svg id="low" style="top:1500px" width="50" height="40"></svg>')
+        live, mac = Show(self.browser, page), Webkit(self.browser, page)
+        mac.ppt('show')
+        places = 'JSON.stringify([...document.querySelectorAll("foreignObject *,#low")].map(e=>{const r=e.getBoundingClientRect();return[r.left,r.top,r.width,r.height].map(Math.round)}))'
+        self.assertEqual((mac.run(places), mac.run('[...document.querySelectorAll("foreignObject *")].map(e=>e.style.scale).join()')), (live.run(places), '4,,,,4'))
+        for t in live, mac:
+            t.run('low.scrollIntoView({block:"center"});document.querySelector("foreignObject div").style.position="static"')
+        time.sleep(.6)
+        self.assertEqual((mac.run(places), mac.run('document.querySelector("foreignObject div").style.scale+document.querySelectorAll("body>i").length')), (live.run(places), '0'))
+
     def test_a_column_is_as_wide_as_it_says(self):
         """WebKit shares out the room of a table in another way as soon as a text breaks into lines, forgets the pixels of a column with a
         long word, and since macOS 26 PowerPoint's zoom counts twice in those of a <col>: so the cells say how wide a column is elsewhere."""
@@ -1010,8 +1040,8 @@ line.port1.onmessage=()=>Date.now()-day<200?line.port2.postMessage(0):requestAni
 const c=document.createElement("canvas").transferControlToOffscreen(),w=new Worker(URL.createObjectURL(new Blob(["onmessage=e=>e.data?postMessage('has the canvas'):requestAnimationFrame(()=>requestAnimationFrame(()=>postMessage('draws')))"])));
 w.onmessage=e=>note("worker "+e.data);w.postMessage(c,[c]);w.postMessage(0);window.Highcharts={Fx:class{startTime=+new Date;step(){if(window.seen)at.fx??=Date.now()-this.startTime<90;requestAnimationFrame(()=>this.step())}}};new Highcharts.Fx().step();
 window.jQuery={timers:[{anim:{startTime:Date.now()}}]};window.echarts={getInstanceByDom:()=>({getZr:()=>({animation:{pause:()=>note("chart stands"),resume:()=>note("chart goes")}})})};
-addEventListener("load",()=>{note("load");at.places=["q","em"].map(s=>getComputedStyle(one(s)).opacity).join();document.body.className="on"});new IntersectionObserver(l=>l.some(e=>e.isIntersecting)&&note("seen")).observe(one("b"));while(performance.now()-t0<3);</script>'''
-        want = {**dict.fromkeys(('w0', 'load', 'short timer', 'first picture', 'chart stands', 'worker has the canvas'), 'before'), 'clock': True, 'fx': True, 'sees': 'false,visible', 'places': '0.5,1', **dict.fromkeys(('worker draws', 'second picture', 'late picture', 'seen', 'long timer', 'interval', 'interval ends', 'code of a text', 'resize',
+addEventListener("load",()=>{note("load");at.places=["q","em"].map(s=>(+getComputedStyle(one(s)).opacity).toFixed(1)).join();document.body.className="on"});new IntersectionObserver(l=>l.some(e=>e.isIntersecting)&&note("seen")).observe(one("b"));while(performance.now()-t0<3);</script>'''
+        want = {**dict.fromkeys(('w0', 'load', 'short timer', 'first picture', 'chart stands', 'worker has the canvas'), 'before'), 'clock': True, 'fx': True, 'sees': 'false,visible', 'places': '0.5,1.0', **dict.fromkeys(('worker draws', 'second picture', 'late picture', 'seen', 'long timer', 'interval', 'interval ends', 'code of a text', 'resize',
                 'animation', 'animation by the clock', 'css animation', 'transition', 'slow transition', 'drawing', 'chart goes'), 'after')}
         with Browser() as browser:
             windows, web = Show(browser, page, shown=False), Web(browser, {'1.html': '<p>x</p>', '2.html': page, '3.html': '<p>y</p>'})
@@ -1027,6 +1057,32 @@ addEventListener("load",()=>{note("load");at.places=["q","em"].map(s=>getCompute
             time.sleep(1.2)
             for m in *macs, windows, web:
                 self.assertEqual(json.loads(m.run('told()')), want, type(m).__name__)
+
+    def test_one_slide_of_a_whole_deck(self):
+        """A file that holds a whole deck is a page for each of its slides (Page.split). While it waits it is the slide before its own; then it turns as
+        its author made it. The keys are the show's, and so is what leads to another of its slides."""
+        turned = '''<style>body{margin:0}section{height:720px;display:none;opacity:0;transition:opacity .3s}.on{display:block}.in{opacity:1}button{position:fixed;left:600px;top:0}</style><section id="a">1</section><section id="b">2</section>
+<section id="c">3</section><button>\u203a</button><script>let at=0,busy=true;window.low=1;const all=document.querySelectorAll("section"),come=()=>{const e=all[at];e.className="on";setTimeout(()=>{e.className="on in"},20);e.ontransitionend=()=>{busy=false}};
+come();onkeydown=e=>{if(e.key==="ArrowRight"&&!busy&&all[at+1]){busy=true;all[at++].className="";come()}};addEventListener("pptshow",function f(){if(c.offsetWidth)low=Math.min(low,getComputedStyle(c).opacity);requestAnimationFrame(f)})</script>'''
+        row = '<style>body{margin:0}section{height:720px}a{position:fixed;left:600px;top:0}</style><a href="#c">3</a><section id="a">1</section><section id="b">2</section><section id="c">3</section><script>window.low=0</script>'
+        look = '[...document.querySelectorAll("section")].filter(e=>e.checkVisibility({visibilityProperty:true})&&Math.abs(e.getBoundingClientRect().top)<2).map(e=>e.id+getComputedStyle(e).opacity).join()'
+        tip = 'document.querySelector("[data-pphtml-tip]")?.textContent.includes("Space")'
+        with Browser() as browser:
+            for kind in Show, Mac:
+                for body, step, own, told in (turned, {'key': 'ArrowRight', 'at': 2, 'click': 1}, 'c1', [['next'], ['next']]), (row, {'part': 1}, 'b1', [[], ['goto2']]):
+                    s = kind(browser, body, step=step, **{'shown': False} if kind is Show else {})
+                    if kind is Show or 'at' in step:        # a block that waits has no size, and no place in a row
+                        s.wait(look + '==="b1"')
+                    s.run('hear("show")') if kind is Show else s.ppt('show')
+                    s.wait(f'{look}==="{own}"&&low<.5')
+                    s.click(300, 500)
+                    if kind is Show:
+                        self.assertEqual([s.said(), s.click(605, 9) or s.said(), s.run('c.scrollIntoView()') or s.said(), s.key('Space')], [*told, told[1] if 'part' in step else [], ['key32']])
+                    else:
+                        self.assertEqual([bool(s.run(tip)), s.key('Space')], [bool(told[0]), ['key32']])
+                        s.click(605, 9)
+                        s.wait(tip)
+                    self.assertEqual(s.run(look), own)
 
     def test_the_web_version(self):
         browser = Browser()

@@ -57,7 +57,7 @@
   const box = (r, z = 1) => plain() && z === 1 || !(r.left || r.top || r.width || r.height) ? r : new DOMRect(even(r.left / z - X), even(r.top / z - Y), even(r.width / z), even(r.height / z));
   // One that says its place in units of its own zoom (up to macOS 15 every one, always an IntersectionObserver): in a drawing it has none (block.py)
   const zoomed = (r, x) => within(x)?.parentElement?.closest("svg") ? box(r, V) : aloft(x) ? r : box(r);
-  const page = e => e === root || e === doc.body, place = (r, e) => flat ? zoomed(r, e) : box(r);
+  const page = e => e === root || e === doc.body, place = (r, e) => unframed(flat ? zoomed(r, e) : box(r), e);
   for (const P of [EP, Range.prototype]) {
     call(P, "getBoundingClientRect", (m, e, a) => { const at = place(m.apply(e, a), e), b = doc.body; return page(e) && on() ? new DOMRect(at.left - b.scrollLeft, at.top - b.scrollTop, at.width, b.scrollHeight) : at; });
     call(P, "getClientRects", (m, e, a) => { const list = m.apply(e, a); return plain() && !flat ? list : Object.assign(Array.from(list, r => place(r, e)), { item(i) { return this[i] || null; } }); });
@@ -67,12 +67,11 @@
   for (const name of ["elementFromPoint", "elementsFromPoint", "caretRangeFromPoint", "caretPositionFromPoint"])
     call(Document.prototype, name, (m, d, [x, y, ...more]) => { const r = m.call(d, x * S + X, y * S + Y, ...more); return Array.isArray(r) ? [...new Set(r.map(dialog))] : dialog(r); });
   // WebKit scales the place of the outermost <svg> in it, but nothing else: what d3 and others take for the pointer in a chart
+  const outer = e => { while (e.ownerSVGElement) e = e.ownerSVGElement; return e; };
   call(SVGGraphicsElement.prototype, "getScreenCTM", (m, e, a) => {
     const r = m.apply(e, a);
     if (!r || plain() || aloft(e)) return r;
-    let o = e;
-    while (o.ownerSVGElement) o = o.ownerSVGElement;
-    const p = m.call(o), c = o.getCTM(), k = c && Math.abs(p.a - c.a) + Math.abs(p.b - c.b) < 1e-6 ? 1 : S;
+    const o = outer(e), p = m.call(o), c = o.getCTM(), k = c && Math.abs(p.a - c.a) + Math.abs(p.b - c.b) < 1e-6 ? 1 : S;
     return Object.assign(r, { a: r.a / k, b: r.b / k, c: r.c / k, d: r.d / k, e: (r.e - p.e) / k + (p.e - X) / S, f: (r.f - p.f) / k + (p.f - Y) / S });
   });
   // <html> says how large the window is, <body> how large the page: PowerPoint's document has it the other way round
@@ -283,7 +282,7 @@
   const watch = () => {
     const b = doc.body;
     if (b && !seen) { seen = true; watcher.observe(b, { attributeFilter: ["class", "style"] }); }
-    if (on() && said() !== classes && !rolling()) again();
+    if (on() && said() !== classes && (!rolling() || /hidden/.test(b.style.overflow))) again();
   };
   watcher.observe(root, { attributeFilter: ["class", "style"] });
   setTimeout(watch);
@@ -338,7 +337,19 @@
     for (let p = e.parentNode; p && p.nodeType === 1 && p !== doc.body; p = p.parentNode) { const s = getComputedStyle(p); if (s.overflowX !== "visible" || s.overflowY !== "visible") return false; }
     return true;
   };
-  call(EP, "scrollIntoView", (m, e, a) => { if (fixed(e)) fixedAt = Date.now(); else if (!on() && doc.body && needs(e)) enter(); rolledAt = Date.now(); return m.apply(e, a); });
+  call(EP, "scrollIntoView", (m, e, a) => {
+    if (fixed(e)) fixedAt = Date.now(); else if (!on() && doc.body && needs(e)) enter();
+    rolledAt = Date.now();
+    if (!(e instanceof SVGElement)) return m.apply(e, a);
+    // a drawing counts for smaller than it is by PowerPoint's zoom: a box in its place
+    const i = doc.createElement("i"), r = e.getBoundingClientRect();
+    i.style.cssText = `all:unset;display:block;position:relative;width:${r.width}px;height:${r.height}px;margin:0 ${-r.width}px ${-r.height}px 0;scroll-margin:${getComputedStyle(e).scrollMargin}`;
+    outer(e).before(i);
+    const { left, top } = i.getBoundingClientRect();
+    i.style.translate = `${r.left - left}px ${r.top - top}px`;
+    m.apply(i, a);
+    i.remove();
+  });
   // What gets the keyboard comes into sight in the page; the browser would bring it into the window of the block, which is another one.
   const clipped = e => {
     const r = e.getBoundingClientRect(), out = q => r.top < q.top - 1 || r.bottom > q.bottom + 1 || r.left < q.left - 1 || r.right > q.right + 1;
@@ -392,6 +403,7 @@
   // and the transitions of the page as they are. One that hangs on an anchor turns over or moves up where it would end below.
   const free = e => { laid.get(e)?.forEach(a => a.cancel()); laid.delete(e); };
   const lay = e => {
+    window.__pphtmlSeen();
     free(e);
     const more = (height() - Y) / S - H, css = more > 2 && e.matches(TOP) && e.computedStyleMap?.(), low = () => e.getBoundingClientRect().bottom - H, was = low(), mine = [];
     if (!css) return;
@@ -492,6 +504,54 @@
     return d;
   };
 
+  // ---- HTML in a drawing, <foreignObject>: a slide of Marp, the legend of ApexCharts 3. What gets a layer of its own there, by a place, an
+  // opacity, a movement, is painted by WebKit without the scales of the drawing and of PowerPoint: it gets them as a scale of its own.
+  const framed = new Map(), frames = doc.getElementsByTagName("foreignObject");
+  let lost = false, rest = 0;
+  const LAYER = ["position", "opacity", "transform", "filter", "backdropFilter", "webkitBackdropFilter", "clipPath", "maskImage", "perspective", "mixBlendMode", "isolation", "willChange", "overflowX", "overflowY"];
+  const layers = e => {                    // null: it cannot be moved by itself (in a line, or moved already), so what holds it is
+    const s = getComputedStyle(e), own = !framed.has(e) && [s.translate, s.rotate, s.scale].some(v => v && v !== "none");
+    if (s.display === "none") return [];
+    const all = own || LAYER.some(k => !/^(static|1|none|auto|normal|visible|hidden|clip|)$/.test(s[k] ?? "")) || /auto/.test(s.overflowX + s.overflowY) ? [null] : e instanceof SVGElement ? [] : [...e.children].map(layers);
+    return !all.includes(null) ? all.flat() : own || /^(inline|contents)$/.test(s.display) ? null : [e];
+  };
+  window.__pphtmlFrames = soon => {        // soon: when there is time, 1 for new elements, 2 with a frame of the page
+    const began = Date.now();
+    if (!frames.length || soon && began < rest || soon > 1 && !framed.size) return;
+    const now = lost ? [...frames].flatMap(f => [...f.children].flatMap(e => layers(e) || [])) : [], n = v => parseFloat(v) || 0;
+    const set = (e, to) => {
+      const was = e.style.transition;
+      e.style.setProperty("transition", "none", "important");
+      Object.assign(e.style, to);
+      getComputedStyle(e).scale;
+      e.style.transition = was;
+    };
+    for (const e of framed.keys()) if (!now.includes(e)) { framed.delete(e); set(e, { translate: "", rotate: "", scale: "" }); }
+    for (const e of now) {
+      const f = e.closest("foreignObject"), svg = outer(f), s = getComputedStyle(e), o = getComputedStyle(svg), base = svg.getScreenCTM(), out = /absolute|fixed/.test(s.position);
+      if (!e.getClientRects().length || !base || !(base.a * base.d - base.b * base.c)) continue;
+      if (out && o.position === "static") svg.style.position = "relative";                  // or it counts from what is further out
+      let x = 0, y = 0, z = Z;
+      for (let p = svg; p; p = p.parentElement) z *= n(getComputedStyle(p).zoom) || 1;
+      for (let p = e; p && p !== f; p = p.offsetParent) { x += p.offsetLeft + (p !== e && p.clientLeft); y += p.offsetTop + (p !== e && p.clientTop); }
+      const m = svg.getCTM().multiply(base.inverse()).multiply(f.getScreenCTM()), [left, top] = [f.x, f.y].map(v => v.baseVal.value), [px, py] = [left + x, top + y], [ox, oy] = s.transformOrigin.split(" ").map(n);
+      // where its corner is to be, and where it is
+      const tx = z * (m.a * px + m.c * py + m.e + n(o.borderLeftWidth) + n(o.paddingLeft)) - (out ? x : (flat ? Math.round(left) : left) + x), ty = z * (m.b * px + m.d * py + m.f + n(o.borderTopWidth) + n(o.paddingTop)) - (out ? y : (flat ? Math.round(top) : top) + y);
+      const kx = z * Math.hypot(m.a, m.b), ky = z * z * (m.a * m.d - m.b * m.c) / kx, to = {
+        translate: `${tx + z * (m.a * ox + m.c * oy) - ox}px ${ty + z * (m.b * ox + m.d * oy) - oy}px`, rotate: Math.atan2(m.b, m.a) + "rad", scale: `${kx} ${ky}` }, key = Object.values(to).join();
+      if (framed.get(e)?.key !== key || !e.style.scale) set(e, to);
+      framed.set(e, { key, px, py, tx, ty, kx, ky });
+    }
+    rest = 6 * Date.now() - 5 * began;
+  };
+  // the place of what is in one of them, as it would be without that
+  const unframed = (r, x) => {
+    const at = framed.size && within(x), e = at && [...framed.keys()].find(e => e.contains(at));
+    if (!e) return r;
+    const { px, py, tx, ty, kx, ky } = framed.get(e), m = e.closest("foreignObject").getScreenCTM(), left = m.a * px + m.c * py + m.e, top = m.b * px + m.d * py + m.f;
+    return new DOMRect(left + (r.x - left - m.a * tx - m.c * ty) / kx, top + (r.y - top - m.b * tx - m.d * ty) / ky, r.width / kx, r.height / ky);
+  };
+
   // PowerPoint's own zoom of the block, by which it is as large as its place on the screen: a box is wide by whole 1/64 of a pixel after it.
   // Up to now it counts twice in what CSS says in pixels inside a drawing (V): what is in an <svg> gets that much less zoom (block.py).
   const zoom = () => {
@@ -503,6 +563,10 @@
     V = !m || Math.abs(m.e - 16) < .1 ? 1 : Z;
     is(20, "zoom:.5");
     flat = i.getBoundingClientRect().width > 15;
+    is(40, "left:0;top:0;height:40px;z-index:2147483647");
+    i.innerHTML = '<svg width="40" height="40" viewBox="0 0 1 1" style="all:unset;display:block;width:40px;height:40px"><foreignObject width="1" height="1"><b style="display:block;position:relative;width:1px;height:1px"/></foreignObject></svg>';
+    const at = i.getBoundingClientRect(), hit = doc.elementFromPoint(at.x + 30, at.y + 30);
+    lost = hit ? hit.nodeName !== "B" : /Apple/.test(navigator.vendor);
     i.remove();
   };
   // ---- The scale (block-shim.js). PowerPoint for Mac reports a window taller than what is seen of it (967 x 742 for 1024 x 576 on
@@ -521,9 +585,10 @@
     const rules = { width: W + "px", height: H + "px", "min-width": "0", "max-width": "none", "min-height": "0", "max-height": "none", margin: "0", overflow: "hidden", "transform-origin": "0 0", transform, "--pphtml-s": S, "--pphtml-v": V, "--pphtml-i": flat ? V : 1 };
     for (const k in rules) style.setProperty(k, rules[k], "important");
     doc.querySelectorAll(TOP).forEach(lay);
+    __pphtmlFrames();
   };
   fit();
   addEventListener("resize", fit, true);
   if (window.visualViewport) visualViewport.addEventListener("resize", fit);
-  setInterval(() => { fit(); watch(); moor(); __pphtmlGround(); for (const d of [...open.keys()]) if (!d.open || !d.isConnected) close(d); }, 500);
+  setInterval(() => { fit(); watch(); moor(); __pphtmlGround(); __pphtmlFrames(); for (const d of [...open.keys()]) if (!d.open || !d.isConnected) close(d); }, 500);
 })(__SIZE__,__OWN__);

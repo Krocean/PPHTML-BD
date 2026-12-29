@@ -49,6 +49,7 @@ button,input:is([type=button],[type=submit],[type=reset]){align-items:normal;pad
 ::placeholder{color:#757575;opacity:1}
 textarea,input:not([type=search],[type=color],[type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=image]){box-sizing:content-box}
 [data-pphtml-auto]{height:var(--pphtml-tall)}
+foreignObject{display:flow-root}
 dialog[data-pphtml-modal]{position:fixed;inset-block:0;max-width:calc(100% - 6px - 2em);max-height:calc(100% - 6px - 2em);overflow:auto}
 [data-pphtml-backdrop]{background:rgba(0,0,0,.1)}}
 html[data-pphtml-handed] body{overflow:visible!important}
@@ -69,6 +70,7 @@ dialog[data-pphtml-modal]{z-index:2147483647!important}
 :is(dialog:modal,:popover-open) :is(dialog:modal,:popover-open){zoom:1!important}
 svg:not(svg svg)>*{zoom:calc(1/var(--pphtml-v,1))!important}
 :is(dialog:modal,:popover-open) svg:not(svg svg)>*{zoom:calc(1/var(--pphtml-v,1)/var(--pphtml-s))!important}
+svg[data-marpit-svg]>foreignObject>section{transform:none!important}
 [data-pphtml-line~=before]::before,[data-pphtml-line~=after]::after{all:unset!important;content:""!important;padding-left:.02px!important;margin-left:-.02px!important}
 [data-pphtml-spot]{position:fixed!important;left:-60px;top:0;width:10px;height:4px;visibility:hidden;pointer-events:none}
 [data-pphtml-backdrop]{position:fixed!important;inset:0!important;display:block!important;margin:0!important;padding:0!important;border:0!important;z-index:2147483646!important}

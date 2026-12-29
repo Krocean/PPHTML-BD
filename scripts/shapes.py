@@ -375,7 +375,7 @@ class Drawing:
                 raise ValueError('a picture needs src (data:image/...) or file')
             kind = {'jpeg': 'jpg', 'pjpeg': 'jpg', 'svg+xml': 'svg'}.get(kind, kind)
             if kind not in ('png', 'jpg', 'gif', 'bmp'):
-                styled = re.sub(rb'<svg\b[^>]*[^>/]>', lambda m: m[0] + b'<style>' + self.style + b'</style>', data, 1) if kind == 'svg' and b'<text' in data else data
+                styled = re.sub(rb'<svg\b[^>]*[^>/]>', lambda m: m[0] + b'<style>' + self.style + b'</style>', data, count=1) if kind == 'svg' and b'<text' in data else data
                 plain = self.png(styled, kind, item['w'], item['h'])
                 if kind == 'svg':       # newer versions draw the drawing itself (and turn it into shapes: Graphics Format > Convert to Shape)
                     more = f'<a:extLst><a:ext uri="{{96DAC541-7B7A-43D3-8B79-37D633B846F1}}"><asvg:svgBlip xmlns:asvg="{SVG}" r:embed="{self.store(data, "svg")}"/></a:ext></a:extLst>'

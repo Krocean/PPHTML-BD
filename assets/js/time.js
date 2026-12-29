@@ -66,12 +66,14 @@ const ihTime = ask => {
     then: f => waits ? later(f) : f(),
     jump(ms) {
       const end = now + ms, slow = clock() + 20;          // pictures without an end are left out then
+      const drawn = () => document.getAnimations();        // the look so far: a transition begins only from one that has been
       while (now < end) {
         const by = clock() < slow ? Math.min(end - now, 16) : end - now;
         now += by;
         ago = Math.max(0, ago - by);
         // a longer one turns the deck by itself or drives a clock
-        for (const [n, t] of [...line].filter(([, t]) => t.due <= now && t.ms <= (t.every ? 900 : 2000)).sort((a, b) => a[1].due - b[1].due)) if (line.has(n)) { if (t.every) t.due = now + t.ms; else line.delete(n); attempt(t.go); }
+        for (const [n, t] of [...line].filter(([, t]) => t.due <= now && t.ms <= (t.every ? 900 : 2000)).sort((a, b) => a[1].due - b[1].due)) if (line.has(n)) { if (t.every) t.due = now + t.ms; else line.delete(n); drawn(); attempt(t.go); }
+        drawn();
         frames(now);
       }
     },

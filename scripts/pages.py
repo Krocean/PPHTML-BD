@@ -90,16 +90,18 @@ class Page:
             if page.external:
                 self.notes.append('cannot be had from the internet: ' + ', '.join(page.external[:5]))
             self.notes += heavy(self.doc)
+            said = {}
         else:
             self.step = json.loads((re.search(r'window\.__ihStep=(\{[^}]*\});', self.doc) or ['', 'null'])[1])
             deck = json.loads((re.search(r'window\.__ihDeck=(\{.*?\});</script>', self.doc) or ['', '{}'])[1])
-            self.link = next((s.get('file', '') for s in deck.get('slides', ()) if s.get('n') == deck['n']), '')
+            said = next((s for s in deck.get('slides', ()) if s.get('n') == deck['n']), {})
+            self.link = said.get('file', '')
             self.doc = page_prep.strip_harness(self.doc)
         if len(self.doc) > 70 << 20:
             raise ValueError(f'{self.name}: is {len(self.doc) >> 20} MB with all that it uses, and a page can have 70. Make its videos shorter or smaller')
         self.doc = page_prep.new_kit(self.doc)
         title = re.search(r'<title[^>]*>([\s\S]*?)</title>', self.doc, re.I)
-        self.title = normalize('NFC', ' '.join(unescape(title[1]).split())) if title else ''
+        self.title = said.get('title') or normalize('NFC', ' '.join(unescape(title[1]).split()) if title else '')
 
     def dress(self, maker, tool):
         """The fonts go in, large pictures get the size that a slide can show."""
@@ -123,9 +125,12 @@ class Page:
         if not self.doc or self.part or not self.deck and ('ppthtml' in own.lower() or not KEYS.search(own) and (len(ROW.findall(own)) < 2 or CUT.search(own) and not ROLL.search(own))):
             return [self]
         self.step, large = {'at': 200}, set(re.findall(r'data:image/[^"\')\s]{20000,}', self.doc))
-        with self.tab(browser, deck) as tab:
-            found = tab.run(f'({page_prep.asset("find-slides.js")})({js(bool(large))})', 60) or {'slides': ()}
-        self.step, pages, slides = None, [], found['slides']
+        try:
+            with self.tab(browser, deck) as tab:
+                found = tab.run(f'({page_prep.asset("find-slides.js")})({js(bool(large))})', 120)
+        except BrowserError as error:
+            found = self.notes.append(f'could not be looked through for slides: {error}')
+        self.step, pages, slides = None, [], found['slides'] if found else ()
         shown = {pic for slide in slides for pic in slide['pics']}
         for n, slide in enumerate(slides):
             page = copy.copy(self)

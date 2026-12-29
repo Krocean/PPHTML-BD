@@ -89,7 +89,7 @@
     const off = t - even - step;
     return even = Math.abs(off) > step * .6 ? Math.max(even, t) : even + step + off * .1;
   };
-  const serve = () => { if (live()) time.serve(stamp(clock())); };
+  const serve = () => { if (live()) { time.serve(stamp(clock())); __pphtmlFrames(2); } };
   const run = () => {
     if (!time.wants() || !live()) return;
     if (!office) port.port2.postMessage(0);
@@ -237,7 +237,7 @@
   const css = window.getComputedStyle, off = /absolute|fixed/, range = doc.createRange();
   const inline = (e, name, value) => { const now = () => e.style.getPropertyValue(name), was = now(); e.style.setProperty(name, value); value = now(); return () => now() === value && e.style.setProperty(name, was); };
   const mark = (e, name, value) => { e.setAttribute(name, value); return () => e.removeAttribute(name); };
-  const upright = new Set(), shown = new WeakMap(), flat = /^(inline|ruby)/;
+  const upright = new Set(), shown = new WeakMap(), unseen = new Set(), flat = /^(inline|ruby)/;
   // a box in an inline element parts its line
   const parted = e => e instanceof HTMLElement && css(e).display === "inline" && [...e.children].some(c => { const s = css(c); return s.display !== "none" && s.float === "none" && !off.test(s.position) && (!flat.test(s.display) || parted(c)); });
   // The sign of a list item is drawn as other browsers draw it, in the ::before of the box with its first line. WebKit has another space
@@ -321,6 +321,7 @@
     for (const e of list) {
       const s = css(e);
       if (e.style?.display || shown.has(e)) shown.set(e, e.style.display);
+      if (s.display === "none" && !/^(SCRIPT|STYLE|TEMPLATE|OPTION)$/.test(e.nodeName)) unseen.add(e);
       // up to macOS 15 the spaces between letters that a drawing takes over count twice with PowerPoint's zoom
       if (e instanceof SVGSVGElement && !e.ownerSVGElement) for (const k of ["letter-spacing", "word-spacing"]) if (parseFloat(s.getPropertyValue(k))) plan.push([e, inline, k, `calc(${s.getPropertyValue(k)}/var(--pphtml-i,1))`]);
       if (e instanceof SVGElement && !(e instanceof SVGSVGElement)) {
@@ -401,7 +402,7 @@
   const all = e => [e, ...e.querySelectorAll("*")].filter(e => !(e instanceof SVGElement) || e instanceof SVGSVGElement || /^(text|tspan)$/.test(e.nodeName));
   const read = Element.prototype.getAttribute;              // a script that breaks a label into lines reads its dy
   Element.prototype.getAttribute = function (name) { const v = read.call(this, name), was = this.__pphtmlWas?.[name]; return was && was[0] === v ? was[1] : v; };
-  const parts = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open", "style", "stroke-width"] };
+  const parts = { subtree: true, childList: true, characterData: true, attributeFilter: ["class", "hidden", "open", "style", "stroke-width"] };
   // what an element says of the window, and what is in a root of its own
   const tend = e => {
     __pphtmlWritten(e);
@@ -413,13 +414,14 @@
   let news = [], took = 0, tookAt = 0, later = 0;
   const changed = more => {
     // of a style only the display, of lines only those of a whole drawing
-    more = more.filter(({ attributeName: a, target: e }) => a === "style" ? (shown.get(e) || "") !== e.style.display : a !== "stroke-width" || e instanceof SVGSVGElement);
+    more = more.filter(({ attributeName: a, target: e }) => a === "style" ? (shown.get(e) || "") !== e.style.display : !a || /^(class|hidden|open)$/.test(a) || !(e instanceof SVGElement) || e instanceof SVGSVGElement);
     if (!more.length) return;
+    __pphtmlFrames(1);
     news = news.concat(more);
     if (took < 4 || performance.now() - tookAt > 200 || more.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && n.nodeName !== "STYLE"))) mended(); else later = later || setTimeout(mended, 150);
   };
   const mended = () => {
-    const from = performance.now(), now = news, calm = now.every(m => m.type !== "attributes" && ![...m.addedNodes].some(n => n.nodeType === 1));
+    const from = performance.now(), now = news, come = [...unseen].filter(e => css(e).display !== "none"), calm = !come.length && now.every(m => m.type !== "attributes" && ![...m.addedNodes].some(n => n.nodeType === 1));
     const due = new Set(now.some(m => [m.target, ...m.addedNodes, ...m.removedNodes || []].some(n => n === root || n.nodeName === "STYLE" && !n.__pphtml)) ? all(doc.body) : []);
     clearTimeout(later);
     later = 0; news = [];
@@ -427,12 +429,16 @@
       const e = m.target.nodeType === 1 ? m.target : m.target.parentElement, own = m.type === "attributes", up = own && e !== doc.body && e.parentElement;
       for (const x of [e, up, ...m.addedNodes]) if (x && x !== root && x.nodeType === 1 && x.isConnected) (x === up || x === e && !own ? [x] : all(x)).forEach(x => due.add(x));
     }
+    come.forEach(e => { unseen.delete(e); if (e.isConnected) [e.parentElement, ...all(e)].forEach(x => due.add(x)); });
     due.forEach(tend);
     mend([...due].filter(e => doc.contains(e)), calm);
     tookAt = performance.now();
     took = tookAt - from;
   };
   const watch = new MutationObserver(changed);
+  // what comes into sight without a change of the document: a tab by :checked, a tip by :hover, a popover (block-stage.js)
+  window.__pphtmlSeen = () => { if ([...unseen].some(e => css(e).display !== "none")) mended(); };
+  for (const type of ["change", "input", "hashchange"]) add.call(window, type, __pphtmlSeen);
   const mending = () => {
     if (!quirks) return;
     const i = (style, more = "") => `<i style="all:unset;display:block;${style}">${more}</i>`, test = root.appendChild(doc.createElement("i"));
@@ -444,9 +450,12 @@
     bodyless = low === "auto" || rootless && /%/.test(low);
     mend(all(doc.body));
     doc.querySelectorAll("*").forEach(e => { if (e.nodeName === "STYLE" || e.shadowRoot) tend(e); });
+    const says = [...doc.querySelectorAll("style")].map(s => s.textContent).join();
     // a tip of the page that comes with the pointer or the keyboard needs the place of such a letter
-    if (/:(?:hover|focus)[^{}]*:(?:before|after)\b/.test([...doc.querySelectorAll("style")].map(s => s.textContent).join())) for (const type of ["pointerover", "pointerout", "focusin", "focusout"])
-      add.call(doc.body, type, e => changed([...watch.takeRecords(), ...e.composedPath().filter(x => x.firstElementChild && doc.body.contains(x)).map(target => ({ target, addedNodes: [] }))]));
+    const tips = /:(?:hover|focus)[^{}]*:(?:before|after)\b/.test(says);
+    if (tips || /:(?:hover|focus)[^{}]*\{[^}]*\bdisplay\b/.test(says)) for (const type of ["pointerover", "pointerout", "focusin", "focusout"])
+      add.call(doc.body, type, e => tips ? changed([...watch.takeRecords(), ...e.composedPath().filter(x => x.firstElementChild && doc.body.contains(x)).map(target => ({ target, addedNodes: [] }))]) : __pphtmlSeen());
+    parts.attributeFilter.push(...new Set(Array.from(says.matchAll(/\[\s*((?!data-pphtml)[\w-]+)/g), m => m[1])));
     watch.observe(root, { attributeFilter: ["class"] });
     watch.observe(doc.head, { subtree: true, childList: true });
     watch.observe(doc.body, parts);
@@ -557,6 +566,7 @@
     window.__ihRun = (...a) => put(doc.currentScript, ...a);       // one that a script of the page brings in later
     mending();
     __pphtmlGround();
+    __pphtmlFrames();
     loaded();
     const come = () => { begun = true; look(); };
     if (!inner) { doc.fonts.ready.then(() => setTimeout(time.ready)); return come(); }

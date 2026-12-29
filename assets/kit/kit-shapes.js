@@ -219,8 +219,9 @@
   // the box of an element as it is before it is turned (what it takes up on the page: bounds)
   function rectOf(el, ctx) {
     const b = rect(el.getBoundingClientRect());
-    if (abs(ctx.rot) < 0.5 || !el.offsetWidth) return b;
-    const w = el.offsetWidth * ctx.sc, h = el.offsetHeight * ctx.sc;
+    if (abs(ctx.rot) < 0.5) return b;
+    const s = getComputedStyle(el), w = (el.offsetWidth ?? el.clientWidth + num(s.borderLeftWidth) + num(s.borderRightWidth)) * ctx.sc, h = (el.offsetHeight ?? el.clientHeight + num(s.borderTopWidth) + num(s.borderBottomWidth)) * ctx.sc;
+    if (!w) return b;
     return { x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) / 2, w, h, rot: R(ctx.rot), around: b };
   }
   const bounds = r => r.around || r;
@@ -341,14 +342,31 @@
       if (pics.page) piece("page", b, ctx, out); else note("picture from another site");
     }
   }
-  const SVGPROPS = ("fill fill-opacity fill-rule stroke stroke-width stroke-opacity stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset opacity visibility color stop-color stop-opacity " +
-    "font-family font-size font-weight font-style text-anchor dominant-baseline letter-spacing clip-rule paint-order").split(" ");
-  // a part of a drawing, with the look it has on the page written into its copy
+  const LOOKS = "fill fill-opacity fill-rule stroke stroke-width stroke-opacity stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset opacity visibility clip-rule paint-order clip-path marker-start marker-mid marker-end ";
+  const LETTERS = LOOKS + "font-family font-size font-weight font-style text-anchor dominant-baseline letter-spacing";
+  // A part of a drawing, with the look it has on the page written into its copy: what a style sheet says of its colours, its place and its
+  // shape too. PowerPoint knows neither a colour that is see-through nor one of the newer kinds: #rrggbb and an opacity.
   function svgStyle(a, b) {
-    const cs = getComputedStyle(a), hidden = cs.display === "none" && !a.closest("defs,symbol,clipPath,mask,marker,pattern,linearGradient,radialGradient");
-    b.setAttribute("style", SVGPROPS.filter(p => cs.getPropertyValue(p)).map(p => `${p}:${cs.getPropertyValue(p)};`).join("") + (hidden ? "display:none;" : ""));
+    const cs = getComputedStyle(a), set = {}, tag = a.localName, hidden = cs.display === "none" && !a.closest("defs,symbol,clipPath,mask,marker,pattern,linearGradient,radialGradient"), up = tag !== "svg" && a.getScreenCTM && a.parentNode.getScreenCTM?.();
+    for (const p of words(tag === "stop" ? "stop-color stop-opacity" : /^t(ext|span|extPath)$/.test(tag) ? LETTERS : LOOKS.trim())) {
+      const v = cs.getPropertyValue(p);
+      if (v && (v !== "none" || !/^(clip-path|marker)/.test(p) || b.hasAttribute(p))) set[p] = v.replace(/url\("(#[^"]*)"\)/g, "url($1)");
+    }
+    for (const [p, o] of [["fill", "fill-opacity"], ["stroke", "stroke-opacity"], ["stop-color", "stop-opacity"]]) {
+      if (!set[p] || /^(none|url|context)/.test(set[p])) continue;
+      const c = color(set[p]), k = c || p === "stop-color" && color(set[p].replace(/[,/] *0\)$/, ")"));
+      set[p] = k ? k.c : "none";
+      if (k) set[o] = R(num(set[o]) * (c ? c.o : 0));
+    }
+    b.setAttribute("style", Object.keys(set).map(p => `${p}:${set[p]};`).join("") + (hidden ? "display:none;" : ""));
     b.removeAttribute("class");
-    if (a.localName === "circle") arc(a, b, cs);
+    if (up && up.a * up.d - up.b * up.c) {
+      const m = up.inverse().multiply(a.getScreenCTM()), all = [m.a, m.b, m.c, m.d, m.e, m.f].map(v => round(v * 1e5) / 1e5);
+      if (all.join() === "1,0,0,1,0,0") b.removeAttribute("transform"); else b.setAttribute("transform", `matrix(${all.join(" ")})`);
+    }
+    if (/^(rect|circle|ellipse|image)$/.test(tag)) for (const p of ["x", "y", "width", "height", "cx", "cy", "r", "rx", "ry"]) if (a[p] && /^[-\d.e]+(px|%)$/.test(cs.getPropertyValue(p))) b.setAttribute(p, cs.getPropertyValue(p).replace("px", ""));
+    if (tag === "path" && own(cs.d)) b.setAttribute("d", cs.d.slice(6, -2));
+    if (tag === "circle") arc(a, b, cs);
   }
   // a part of a ring that is a circle with one long dash (the charts of the kit and of many pages): as an arc, which every program
   // draws alike and PowerPoint can turn into a shape
@@ -362,10 +380,23 @@
     if (turn) p.setAttribute("transform", turn);
     b.replaceWith(p);
   }
-  // a drawing (<svg>) as a picture file of its own
+  // a drawing (<svg>) as a picture file of its own; view: what it shows, where that is not its own viewBox
   function svgData(el, w, h, view) {
     const seen = new Set(), xml = () => new XMLSerializer().serializeToString(clone);
-    const copy = from => { const to = from.cloneNode(true), parts = to.querySelectorAll("*"); svgStyle(from, to); from.querySelectorAll("*").forEach((e, i) => svgStyle(e, parts[i])); return to; }, clone = copy(el);
+    const copy = from => {
+      const to = from.cloneNode(true), parts = to.querySelectorAll("*");
+      svgStyle(from, to);
+      from.querySelectorAll("*").forEach((e, i) => svgStyle(e, parts[i]));
+      to.querySelectorAll("foreignObject,script,style").forEach(e => e.remove());
+      // an outline under its letters (a halo) as a part of its own: not every program knows this order
+      for (const e of parts) if (e.localName !== "tspan" && /^stroke/.test(e.style.paintOrder) && own(e.style.stroke) && own(e.style.fill)) {
+        const under = e.cloneNode(true);
+        for (const [part, k] of [[under, "fill"], [e, "stroke"]]) for (const x of [part, ...part.querySelectorAll("*")]) x.style[k] = "none";
+        e.before(under);
+      }
+      return to;
+    }, clone = copy(el);
+    clone.style.opacity = "";
     for (let turn = 0; turn < 4; turn++) {      // parts it points to that lie elsewhere on the page (symbols, gradients) come along
       for (const [, a, b] of xml().matchAll(/url\((?:&quot;|["'])?#([^"')&]+)|href="#([^"]+)"/g)) {
         const part = !seen.has(a || b) && seen.add(a || b) && !clone.querySelector(`[id="${a || b}"]`) && doc.getElementById(a || b);
@@ -376,24 +407,37 @@
     }
     if (/href="(?!#)[^"]+#/.test(xml())) return "";        // a part in another file
     if (view) { clone.setAttribute("viewBox", view.join(" ")); clone.setAttribute("preserveAspectRatio", "none"); }
-    else if (!clone.getAttribute("viewBox")) clone.setAttribute("viewBox", `0 0 ${num(el.getAttribute("width")) || el.clientWidth} ${num(el.getAttribute("height")) || el.clientHeight}`);
     clone.setAttribute("width", R(w)); clone.setAttribute("height", R(h));
     const text = xml();
     return text.length > 3000000 ? "" : "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(text)));
   }
+  // what a program that shows it might not know
+  const odd = e => { const s = getComputedStyle(e); return /^(filter|mask|image|pattern|animate|animateTransform|animateMotion|set)$/.test(e.localName) || [s.filter, s.maskImage, s.vectorEffect].some(own) || s.mixBlendMode !== "normal" || /^(?!url)\w+\(/.test(s.clipPath); };
   function svgPicture(el, cs, r, ctx, out) {
-    let b = bounds(r), view;
-    const st = clipped(b, ctx.clip), hard = st === 1 && !ctx.clip.soft, m = el.getScreenCTM();
+    let b = bounds(r), view = el.getAttribute("viewBox") ? null : [0, 0, 1, 1];
+    const st = clipped(b, ctx.clip), hard = st === 1 && !ctx.clip.soft, m = el.getScreenCTM(), all = [...el.querySelectorAll("*")].filter(e => !el.contains(e.closest("foreignObject")));
     if (ctx.textOnly || r.w < 1 || r.h < 1 || st === 2) return;
+    const L = look(el, cs, r.w, r.h, ctx.sc);
+    if (L.any && (ctx.textOnly = box(el, cs, r, ctx, out, L) === "page") || !all.some(e => e instanceof SVGGeometryElement || /^(text|use|image)$/.test(e.localName))) return;
+    r = { ...r, ...inner(r, cs, ctx.sc) };
+    if (view) view = [0, 0, r.w / ctx.sc, r.h / ctx.sc];
     if (!r.rot && !hard && cs.overflow === "visible" && m && m.a > 0 && m.d > 0) {        // what sticks out of its box (labels of an axis) belongs to it
       const g = el.getBBox(), x = min(r.x, m.a * g.x + m.e), y = min(r.y, m.d * g.y + m.f);
       b = r = { x, y, w: max(r.x + r.w, m.a * (g.x + g.width) + m.e) - x, h: max(r.y + r.h, m.d * (g.y + g.height) + m.f) - y };
       view = [(x - m.e) / m.a, (y - m.f) / m.d, r.w / m.a, r.h / m.d];
     }
-    const odd = hard || el.querySelector("foreignObject,filter,mask,image,pattern,animate,animateTransform,animateMotion,set") || el.getElementsByTagName("*").length > 2500, src = pics.page && odd ? "" : svgData(el, r.w, r.h, view);
+    const src = pics.page && (hard || all.length > 2500 || all.some(odd)) ? "" : svgData(el, r.w, r.h, view);
     if (src) { out.push(dim({ t: "img", ...inside(r, r), src }, "op", ctx.op)); notes.pictures++; }
-    else if (pics.page) piece("page", b, ctx, out);
+    else if (pics.page) ctx.textOnly = !!piece("page", b, ctx, out);        // the boxes of the HTML in it are in this picture too
     else note("drawing");
+  }
+  // HTML in a drawing (the words of a Mermaid chart, a slide of Marp) is read like any other, over the drawing
+  function svgHtml(el, ctx) {
+    return [...el.querySelectorAll("foreignObject")].filter(f => !el.contains(f.parentNode.closest("foreignObject")) && f.getClientRects().length).flatMap(f => {
+      const m = f.getScreenCTM(), n = { ...ctx, sc: hypot(m.a, m.b), rot: atan2(m.b, m.a) * 180 / PI };
+      for (let e = f; (e = e.parentNode) !== el;) n.op *= num(getComputedStyle(e).opacity);
+      return context(f, getComputedStyle(f), n);
+    });
   }
   // a canvas, a video, a frame: as the browser shows it right now
   function embedded(el, r, ctx, out) {
@@ -575,7 +619,9 @@
       const list = L.seen ? slice(runs, L.at, L.end, text) : [];
       if (list.length) { out.push({ t: "text", ...at(L.box), wrap: false, ...foot(L), runs: gradRuns(list, L.box), ...(how !== "l" && { al: how }), ...(lh && { lh }) }); notes.texts++; }
     };
-    const sideOf = L => flexy ? gaps(L, q) : q.w > L.box.w + 3 ? al : gaps(L, inner(rect(host.parentNode.getBoundingClientRect()), getComputedStyle(host.parentNode), sc));
+    // text right behind something in the same row (the dot of a legend, the icon of a button) keeps its distance from that
+    const before = flexy && parts[0].n?.previousElementSibling?.getBoundingClientRect(), follows = L => before && L.x1 > before.right - 1 && L.x1 - before.right < 1.5 * L.bz && L.y1 < before.bottom && L.y2 > before.top;
+    const sideOf = L => flexy ? follows(L) ? "l" : gaps(L, q) : q.w > L.box.w + 3 ? al : gaps(L, inner(rect(host.parentNode.getBoundingClientRect()), getComputedStyle(host.parentNode), sc));
     // A width with which PowerPoint breaks the text where the browser did, though its letters may be a little wider or narrower:
     // more than the longest line has, less than any line has together with the first word of the next. 0: none.
     const freely = () => {
@@ -743,13 +789,19 @@
   // Enters an element: draws its own box (or the whole of it, when it is a picture, a field, a table). Returns what holds for its
   // content, or null when there is nothing more to read in it.
   function enter(el, cs, ctx, out) {
-    const tag = el.localName, n = { ...ctx, op: ctx.op * num(cs.opacity) }, m = matrix(cs), seen = cs.visibility === "visible", as = why => { if (seen && pics.full) piece("full", rect(el.getBoundingClientRect()), n, out); else if (seen) note(why); return null; };
-    if (num(cs.opacity) < 0.01 || m.flat) return null;
+    const tag = el.localName, html = tag === "foreignObject", n = { ...ctx, op: ctx.op * num(cs.opacity) }, m = html ? { rot: 0, sc: 1 } : matrix(cs), seen = cs.visibility === "visible", as = why => { if (seen && pics.full) piece("full", rect(el.getBoundingClientRect()), n, out); else if (seen) note(why); return null; };
+    const [top, right, bottom, left] = /absolute|fixed/.test(cs.position) && cs.clip.match(/-?[\d.]+(?=px)/g) || [];
+    if (num(cs.opacity) < 0.01 || m.flat || right - left < 2 || bottom - top < 2) return null;        // clip: rect(...): words for screen readers only
     if (m.odd) return as("transform");        // skewed or turned in space: PowerPoint has nothing like it - the picture of it, as it is
     n.rot += m.rot; n.sc *= m.sc;
     if (abs(n.rot) > 180) n.rot -= 360 * Math.sign(n.rot);
     const r = rectOf(el, n), b = bounds(r);
-    if (el.namespaceURI === SVGNS) { if (tag === "svg" && seen) svgPicture(el, cs, r, n, out); return null; }
+    if (el.namespaceURI === SVGNS && !html) {
+      if (tag !== "svg") return null;
+      if (seen) svgPicture(el, cs, r, n, out);
+      out.push(...svgHtml(el, n));
+      return null;
+    }
     if (el.getAttribute("data-shape") === "picture" || !/^horizontal/.test(cs.writingMode)) return as("picture of an element");        // asked for as a picture, or text that runs from top to bottom
     if (tag === "a" && el.href) n.link = el.href;
     if (seen) {
@@ -847,6 +899,20 @@
   }
   function materialise() {
     const list = [];
+    // <use>: a copy of the part it shows, which takes its colours from there
+    for (let turn = 0; turn < 4; turn++) for (const el of doc.body.querySelectorAll("svg use:not(defs *,symbol *)")) {
+      const of = el.href.baseVal, from = of[0] === "#" && doc.getElementById(of.slice(1)), node = doc.createElementNS(SVGNS, "g"), [x, y, w, h] = [el.x, el.y, el.width, el.height].map(v => v.baseVal.value);
+      if (!from || from.contains(el)) continue;
+      const own = /^(symbol|svg)$/.test(from.localName), to = doc.createElementNS(SVGNS, own ? "svg" : "g"), copy = from.cloneNode(true);
+      if (own) for (const { name, value } of from.attributes) to.setAttribute(name, value);
+      for (const [name, value] of Object.entries(own ? { x, y, width: w || "100%", height: h || "100%" } : { transform: `translate(${x} ${y})` })) to.setAttribute(name, value);
+      to.append(...own ? copy.childNodes : [copy]);
+      svgStyle(el, node);
+      node.style.color = getComputedStyle(el).color;
+      node.append(to);
+      el.replaceWith(node);
+      made.push({ el, node });
+    }
     for (const el of doc.body.querySelectorAll("*")) {
       if (el.namespaceURI !== XHTML || NOPSEUDO.has(el.localName) || SKIP.has(el.localName)) continue;
       for (const which of ["before", "after"]) {
@@ -867,10 +933,10 @@
     const css = doc.head.appendChild(doc.createElement("style"));
     css.textContent = "[data-ph-nb]::before{content:none !important;display:none !important}[data-ph-na]::after{content:none !important;display:none !important}";
     for (const { el, which, node } of list) { el.setAttribute("data-ph-n" + which[0], ""); el[which === "after" ? "append" : "prepend"](node); }
-    made = [...list, { el: css, which: "", node: css }];
+    made.push(...list, { el: css, which: "", node: css });
   }
   function dematerialise() {
-    for (const { el, which, node } of made) { node.remove(); el.removeAttribute("data-ph-n" + which[0]); }
+    for (const { el, which, node } of made.reverse()) if (which === undefined) node.replaceWith(el); else { node.remove(); el.removeAttribute("data-ph-n" + which[0]); }
     made = [];
   }
 

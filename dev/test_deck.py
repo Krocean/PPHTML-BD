@@ -261,6 +261,29 @@ class Decks(unittest.TestCase):
         self.build(self.folder / 'odd.html')
         self.assertIn('has a picture of 0 MB that no browser can show', self.said)
 
+    def test_a_whole_deck_in_one_file(self):
+        """Each slide that its keys turn, or that it scrolls to, becomes a slide: where that file is the only one, or its job says so."""
+        turned, row, many = (self.folder / f'{name}.html' for name in ('turned', 'row', 'many'))
+        parts = ''.join(f'<section><h1>{name}</h1>words of slide {n}</section>' for n, name in enumerate(('one', 'two', 'three'), 1))
+        turned.write_text(f'<style>section{{display:none}}.on{{display:block}}</style>{parts}<script>let at=0;const all=document.querySelectorAll("section"),go=n=>{{all[at].className="";all[at=Math.max(0,Math.min(2,at+n))].className="on"}};go(0);'
+                          'addEventListener("keydown",e=>{if(e.key==="ArrowRight")go(1);if(e.key==="ArrowLeft")go(-1)})</script>', encoding='utf-8')
+        row.write_text(f'<style>body{{margin:0}}section{{height:100vh;overflow:hidden}}</style>{parts}', encoding='utf-8')
+        titles = lambda deck: [re.search('descr="(\\w*)', self.slide(deck, n))[1] for n in range(1, len(deck.slides) + 1)]
+        for file in turned, row:
+            deck = Deck(self.build(file))
+            self.assertEqual((titles(deck), sorted(deck.pages())), (['one', 'two', 'three'], [1, 2, 3]))
+            self.assertIn('holds a whole deck: slides 1 to 3 here', self.said)
+        again = Deck(self.build(self.folder / 'row.pptm'))         # made anew it stays as it is
+        self.assertEqual((titles(again), ['"part": 1' in p['html'] for p in again.pages().values()]), (['one', 'two', 'three'], [False, True, False]))
+        self.assertEqual([Deck(self.build(turned, way='shapes')).text(n) for n in (1, 2, 3)], ['one words of slide 1', 'two words of slide 2', 'three words of slide 3'])
+        self.pages('a')
+        self.assertEqual(len(Deck(self.build(turned, self.folder / 'a.html')).slides), 2)
+        many.with_suffix('.json').write_text(json.dumps({'pages': [{'html': 'turned.html', 'split': True}, {'html': 'a.html', 'split': True}, 'row.html']}), encoding='utf-8')
+        self.assertEqual(titles(Deck(self.build(many.with_suffix('.json')))), ['one', 'two', 'three', 'a', 'row'])
+        self.assertIn('no slides were found in it: it stays one page', self.said)
+        many.with_suffix('.json').write_text(json.dumps({'pages': [{'html': 'turned.html', 'split': False}]}), encoding='utf-8')
+        self.assertEqual(len(Deck(self.build(many.with_suffix('.json'))).slides), 1)
+
     def test_a_deck_of_an_earlier_build_is_made_anew(self):
         out = self.build(*self.pages('a', 'b'))
         deck = Deck(out)
@@ -435,6 +458,19 @@ fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"styleshe
         text = deck.text(1)
         for piece in ('그라데이션 글자', '양쪽 맞춤 문단은', '저절로 줄이 바뀝니다', '번호 둘', '연남점', '7,210'):
             self.assertIn(piece, text)
+
+    def test_a_drawing_as_shapes(self):
+        """What it holds in HTML are words and boxes of the slide; the rest says how it looks in the words that every program knows."""
+        (self.folder / 'draw.html').write_text('''<body style="margin:0"><svg width="0" height="0"><symbol id="i" viewBox="0 0 10 10"><path d="M0 0h10v10z" fill="currentColor"/></symbol></svg>
+<svg id="a" width="400" height="200" viewBox="0 0 100 50" style="background:#00f"><rect width="20" height="20" style="fill:rgba(255,0,0,.25);transform:rotate(90deg);transform-origin:10px 10px"/><foreignObject x="30" width="60" height="20"><div style="font-size:5px">\uc548\ucabd \uae00</div></foreignObject>
+<text x="5" y="45" style="paint-order:stroke;stroke:oklch(1 0 0);stroke-width:3px">out</text></svg><svg id="u" width="20" height="20" style="color:#0a0"><use href="#i"/></svg>''', encoding='utf-8')
+        out = self.build(self.folder / 'draw.html', way='shapes')
+        self.assertIn('\uc548\ucabd \uae00', Deck(out).text(1))
+        with ZipFile(out) as z:
+            first, icon = sorted((z.read(n).decode('utf-8') for n in z.namelist() if n.endswith('.svg')), key=len, reverse=True)
+        for piece in ('fill:#ff0000;fill-opacity:0.25', 'transform="matrix(0 1 -1 0 20 0)"', 'stroke: rgb(255, 255, 255)'):
+            self.assertIn(piece, first)
+        self.assertEqual((first.count('<text'), 'foreignObject' in first, 'fill:#00aa00' in icon), (2, False, True))
 
     def test_shapes_beside_live_pages(self):
         self.pages('a')

@@ -58,7 +58,7 @@ const ihStep = (S, time) => {
     return n >= 0 && n !== S.part && (pptHtml.gotoSlide(pptHtml.deck.n + n - S.part), true);
   }, { scrollIntoView } = Element.prototype;
   Element.prototype.scrollIntoView = function (how) { if (!turn(this)) scrollIntoView.call(this, how); };
-  return {
+  return window.__ihGo = {
     press, pass, parts, turn,
     async walk() { if (!S.at) return roll(); await pass(); for (let n = 1; S.key && n < S.at; n++) { press(); await pass(); } },
     begin() { if (on) return; on = true; delete document.startViewTransition; if (S.at) press(); else roll(); }
