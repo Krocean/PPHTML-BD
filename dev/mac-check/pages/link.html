@@ -13,6 +13,7 @@ addEventListener('click', e => { busy = true; told = 0; say(`click, trusted ${e.
 document.addEventListener('click', e => say('   at document, down: used ' + e.defaultPrevented), true); document.addEventListener('click', e => say('   at document, up: used ' + e.defaultPrevented));
 for (const t of ['hashchange', 'popstate', 'blur', 'focus', 'pagehide', 'beforeunload', 'pptshow', 'ppthide', 'submit']) addEventListener(t, e => say(t + (e.defaultPrevented ? ' (used)' : '')));
 if (window.navigation) navigation.addEventListener('navigate', e => { const p = e.destination.url.split('/'); say(`navigate ${e.navigationType}, may be stopped ${e.cancelable}, to ${p[0]}//.../${p.pop().slice(0, 60)}`); setTimeout(() => say('   stopped ' + e.defaultPrevented)); });
+const A = HTMLAnchorElement.prototype, put = A.addEventListener; A.addEventListener = function (type, ...more) { say(`${type} listener for ${at(this)} by ${from()}`); return put.call(this, type, ...more); };
 let runs = 0; try { runs = localStorage['runs-NAME'] = +(localStorage['runs-NAME'] || 0) + 1; } catch (e) { runs = String(e); }
 </script></head><body><h1>NAME</h1>TARGET<pre id="say"></pre><div style="height:1400px"></div><h2 id="down">down here</h2><script>
 say(`run ${runs}, ${location.protocol} origin ${location.origin === 'null' ? 'null' : location.origin.replace(/\/\/.*/, '//...')} base ${document.baseURI === location.href} path ${location.pathname.length} navigation ${!!window.navigation}`);

@@ -83,12 +83,11 @@ function ihKeys(api, send, wheel) {
     const n = deck?.slides?.find(s => s.file === file)?.n, here = !at || at === bare(location.href) || at === bare(document.baseURI) || n && n === deck.n;
     if (here && spot !== undefined) {
       if (!at && /^p/.test(host)) return;       // a browser goes there by itself, a content block does not
-      let there;
-      try { location.hash = spot; there = spot && (document.getElementById(decodeURIComponent(spot)) || document.getElementsByName(spot)[0]); } catch {}
-      if (host === "native") if (there) there.scrollIntoView(); else if (/^(top)?$/i.test(spot)) page().scrollTo(0, 0);
+      try { location.hash = spot; } catch {}
+      window.__pphtmlSpot?.();
     } else if (here) { if (e.type !== "submit" && !to.includes("?") && navigator.userActivation?.isActive) again(); }       // once more from the beginning
     else if (n || own && /\.html?$/i.test(file) && host === "native") api.gotoSlide(n);
-    else if (host === "web" || !own) { if (link) { link.target = "_blank"; return; } if (navigator.userActivation?.isActive && document.hasFocus()) open(to, "_blank"); }
+    else if (host === "web" || !own) { if (link && host !== "native") { link.target = "_blank"; return; } if (navigator.userActivation?.isActive && document.hasFocus()) open(to, "_blank"); }
     e.preventDefault();
   };
   for (const [type, what, where] of [["click", "a[href],area[href]", "href"], ["submit", "form:not([method=dialog i])", "action"]]) last(type, e => {

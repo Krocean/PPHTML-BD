@@ -122,13 +122,13 @@ class Decks(unittest.TestCase):
     def test_what_a_mac_does_not_show(self):
         """A page with a frame has no block, which would say an error in its place; of sound and video the build tells."""
         film = f'src="data:video/mp4;base64,{"A" * 4000}"'
-        for name, more in ('frame', '<iframe srcdoc="x"></iframe>'), ('video', f'<video {film}></video>'):
+        for name, more in ('frame', '<iframe srcdoc="x"></iframe>'), ('video', f'<video {film}></video><button onclick="location.reload()">again</button>'):
             (self.folder / f'{name}.html').write_text(PAGE.format(name).replace('<h1', more + '<h1'), encoding='utf-8')
         deck = Deck(self.build(self.folder / 'frame.html', self.folder / 'video.html'))
         self.assertEqual([[piece in self.slide(deck, n) for piece in ('we:webextension', 'htmlArea')] for n in (1, 2)], [[False, True], [True, True]])
         self.assertIn(film, deck.pages()[2]['html'])
         self.assertNotIn('A' * 4000, deck.read(next(n for n in deck.info if b'contentBlockHtml' in deck.read(n))).decode())
-        self.assertRegex(self.said, r'slide 1 frame.html: has a frame[\s\S]*slide 2 video.html: has sound or video')
+        self.assertRegex(self.said, r'slide 1 frame.html: has a frame[\s\S]*slide 2 video.html: has sound or video[\s\S]*slide 2 video.html: loads itself again')
 
     def test_where_the_file_goes(self):
         page, = self.pages('v1.2 a')

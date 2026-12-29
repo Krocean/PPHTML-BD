@@ -124,6 +124,8 @@ class Page:
             return None
         if re.search(r'<(?:audio|video)\b|data:(?:audio|video)/', self.doc):
             self.notes.append('has sound or video, which PowerPoint for Mac does not play: give a <video> a poster')
+        if re.search(r'\blocation\.reload\(|\bhistory\.go\(0?\)', self.doc):
+            self.notes.append('loads itself again (location.reload()), which PowerPoint for Mac does not do: let a function of the page set it back')
         return block.document('<!DOCTYPE html>\n' + page_prep.whole(self.doc), self.width, self.height, self.box, slide, {'id': deck['id'], 'n': self.slide, 'total': deck['total']}, self.faces, self.state)
 
     @contextmanager

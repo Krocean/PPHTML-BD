@@ -184,13 +184,13 @@
     sayBox.lastChild.textContent = small;
     sayBox.style.opacity = 1;
     clearTimeout(sayTime);
-    sayTime = setTimeout(() => { sayBox.style.opacity = 0; }, 2600 + 50 * (small ? 0 : text.length));
+    sayTime = setTimeout(() => { sayBox.style.opacity = 0; }, 2000 + 50 * (text + small).length);
   };
-  // A block cannot change the slide, nor load itself again (it stays empty): a button of the page that wants to says how it is
-  // done instead. The windows of alert and confirm do not come there: the one is a note, the other is answered with yes.
+  // A block cannot change the slide, nor load itself again (it stays empty): a note says so. No window comes there: alert is a
+  // note, confirm is answered with yes, and of what would open the address is shown.
   const tip = () => say("스페이스바나 → 키로 넘기세요", "Press Space or → to change slides");
-  window.__ihAgain = () => say("← 를 눌렀다가 → 로 돌아오면 처음부터 나옵니다", "Press ← and then → to start again");
-  if (!office) { window.alert = text => say(String(text ?? "")); window.confirm = () => true; }
+  window.__ihAgain = () => say("PowerPoint for Mac 에서는 이 페이지를 다시 시작할 수 없습니다", "This page cannot start again in PowerPoint for Mac");
+  if (!office) { window.alert = text => say(String(text ?? "")); window.confirm = () => true; window.open = to => { say(String(to)); return null; }; }
   window.pptHtml = {
     host: "native", engine: "modern", keepKeys: false, deck: B.deck, next: tip, prev: tip, gotoSlide: tip, addShapes: () => false,
     saveState(x) { state0 = String(x || ""); try { store().setItem(key, state0 || "-"); } catch {} },
@@ -362,9 +362,17 @@
     sized();
     unpack();
     for (const t of doc.querySelectorAll("template[shadowrootmode]")) { t.parentNode.attachShadow({ mode: t.getAttribute("shadowrootmode") }).append(t.content); t.remove(); }
-    // PowerPoint goes to a spot of the page itself and leaves the address as it was: no hashchange, no :target. A copy of the
-    // link has no listener of PowerPoint's (keys.js does it).
-    doc.querySelectorAll('a[href^="#"]').forEach(a => a.replaceWith(a.cloneNode(true)));
+    // PowerPoint has a listener on every link. For a spot of the page it goes there itself and leaves the address as it was: no
+    // hashchange, no :target. So where it does that (a link of our own tells), its preventDefault, the first on the link, does
+    // not count, and keys.js goes there. For an address outside nothing comes: the address is shown, if the page did not use the click.
+    const links = new WeakSet(doc.querySelectorAll("a[href]")), probe = root.appendChild(Object.assign(doc.createElement("a"), { href: "#-", hidden: true }));
+    add.call(window, "click", e => {
+      const link = e.composedPath().find(x => links.has(x)), to = link && link.getAttribute("href"), out = /^https?:/i.test(to), { preventDefault } = e;
+      let used = 0;
+      if (!link || !out && (!/^#./.test(to) || probe.dispatchEvent(new Event("click", { cancelable: true })))) return;
+      e.preventDefault = () => { if (used++ || out || e.currentTarget !== link) preventDefault.call(e); };
+      if (out) setTimeout(() => { if (used < 2) say(to); });
+    }, true);
     paint();
     pictures = [...doc.images].filter(i => i.complete && i.naturalWidth);
     // What the page does not use goes on to PowerPoint, which turns the slide for Space and Enter. The keyboard follows

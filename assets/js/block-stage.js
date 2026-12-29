@@ -250,7 +250,14 @@
     return true;
   };
   call(EP, "scrollIntoView", (m, e, a) => { if (fixed(e)) fixedAt = Date.now(); else if (!on() && doc.body && needs(e)) enter(); return m.apply(e, a); });
-  const named = to => { try { return doc.getElementById(decodeURIComponent(to.slice(1))); } catch { return null; } };
+  // to the spot of the page that its address names (keys.js too)
+  window.__pphtmlSpot = () => {
+    const how = { behavior: getComputedStyle(root).scrollBehavior === "smooth" ? "smooth" : "auto" };
+    let to = null;
+    hash = location.hash;
+    try { const name = decodeURIComponent(hash.slice(1)); to = doc.getElementById(name) || doc.getElementsByName(name)[0]; } catch {}
+    if (to) to.scrollIntoView(how); else if (/^(#top)?$/i.test(hash)) window.scrollTo({ left: 0, top: 0, ...how });
+  };
   // The size of what scrolls, as a browser says it. In quirks mode that of <html> is in canvas px; that of the window is in px
   // of the block and at least as large as it, so a short page is measured by its <body>.
   const size = (name, canvas, edge) => get(EP, name, (v, e) => {
@@ -267,10 +274,11 @@
     const b = doc.body, x = scrolledX(), y = scrolledY();
     if (e.target !== doc || !b || !x && !y) return;
     if (x + y < 3 || fixed(doc.activeElement) || Date.now() - fixedAt < 1000) return home();
-    const to = location.hash !== hash && named(hash = location.hash);
     if (on()) { home(); b.scrollLeft += x / S; b.scrollTop += y / S; } else enter();
-    if (to) to.scrollIntoView({ behavior: getComputedStyle(root).scrollBehavior === "smooth" ? "smooth" : "auto" });
+    if (location.hash !== hash) __pphtmlSpot();
   }, true);
+  // PowerPoint for Mac only writes the address
+  addEventListener("hashchange", () => setTimeout(() => { if (location.hash !== hash) __pphtmlSpot(); }, 50));
 
   // ---- <dialog>.showModal(). What a browser puts on top of everything is drawn outside the scale of <html>, in another size.
   // So the dialog opens in the canvas, with an element after it for its ::backdrop; the rules of the page for :modal and

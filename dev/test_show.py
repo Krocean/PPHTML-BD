@@ -53,7 +53,8 @@ for(const e of["pptshow","ppthide"])addEventListener(e,()=>log.push(e));addEvent
 addEventListener("load",()=>performance.getEntriesByType("navigation")[0].type==="reload"||setTimeout(()=>{const page=new DOMParser().parseFromString(PAGE,"text/html"),styles=[...page.querySelectorAll("style")],scripts=[...page.scripts];
 styles.forEach((n,i)=>{const s=document.importNode(n,true);s.id="dynamic-style-"+i;if(!s.media){s.media="not all";setTimeout(()=>s.removeAttribute("media"),40)}document.head.append(s)});[...styles,...scripts].forEach(n=>n.remove());
 document.getElementById("container").append(...[...page.head.childNodes,...page.body.childNodes].map(n=>document.importNode(n,true)));
-document.querySelectorAll("a").forEach(a=>a.addEventListener("click",e=>{const h=a.getAttribute("href");if(/^(#.|[a-z][\\w+.-]*:)/i.test(h))e.preventDefault();if(/^#./.test(h))document.getElementById(h.slice(1))?.scrollIntoView()}));
+const links=(what,f)=>document.querySelectorAll(what).forEach(a=>a.addEventListener("click",e=>{e.preventDefault();f(a.getAttribute("href"))}));
+links('a[href*=":"]',()=>{});setTimeout(()=>links('a[href^="#"]:not([href="#"])',to=>document.getElementById(to.slice(1))?.scrollIntoView()),150);
 scripts.forEach((n,i)=>{const s=document.createElement("script");s.id="dynamic-script-"+i;s.textContent=n.textContent;document.body.append(s)});window.written=true}))})()</script></body></html>'''
 
 SILENCE = 'data:audio/wav;base64,' + base64.b64encode(struct.pack('<4sI8sIHHIIHH4sI', b'RIFF', 8036, b'WAVEfmt ', 16, 1, 1, 8000, 8000, 1, 8, b'data', 8000) + b'\x80' * 8000).decode()
@@ -271,6 +272,10 @@ class Keys(unittest.TestCase):
             s.run('g.click()')                                          # a page that shows its parts itself
             self.assertEqual((s.still(), s.run('window.went')), (top, '#/part%'))
             s.run('b.click()')
+            self.assertEqual(s.still(), 0)
+            s.run('location.hash="z"')
+            self.assertEqual(s.still(), top)
+            s.run('location.hash=""')
             self.assertEqual(s.still(), 0)
             for way in ('d.click()', 'f.requestSubmit()'):              # a file that is not in the deck, a form for no server: the page stays
                 s.run(way)
@@ -653,11 +658,13 @@ class Block(unittest.TestCase):
             self.assertEqual(json.loads(mac.run(behind)), want)
 
     def test_what_a_block_cannot_do_is_said(self):
-        """Loading itself again leaves it empty and no window of alert or confirm comes: a note of the page tells."""
-        mac = self.mac('<button onclick="location.reload()">1</button><button onclick="alert(\'a &lt;b&gt;\\nc\')">2</button><a href="">3</a><button onclick="history.go(0)">4</button><script>window.first=1;window.note=()=>document.querySelector("[data-pphtml-tip]")?.textContent</script>')
+        """Loading itself again leaves it empty, and no window comes: neither that of alert or confirm nor one for a link. A note tells."""
+        mac = self.mac('<button onclick="location.reload()">1</button><button onclick="alert(\'a &lt;b&gt;\\nc\')">2</button><a href="">3</a><button onclick="history.go(0)">4</button><a href="https://example.com/a">5</a>'
+                       '<button onclick="window.open(\'https://example.com/b\')">6</button><p id="late"></p><a href="https://example.com/d" onclick="event.preventDefault()">8</a><script>late.innerHTML=\'<a href="https://example.com/c">7</a>\';window.first=1;window.note=()=>document.querySelector("[data-pphtml-tip]")?.textContent</script>')
         mac.ppt('show')
-        again = '← 를 눌렀다가 → 로 돌아오면 처음부터 나옵니다Press ← and then → to start again'
-        for n, text in enumerate((again, 'a <b>\nc', again, again)):
+        mac.tab.run('f.focus()')
+        again = 'PowerPoint for Mac 에서는 이 페이지를 다시 시작할 수 없습니다This page cannot start again in PowerPoint for Mac'
+        for n, text in enumerate((again, 'a <b>\nc', again, again, 'https://example.com/a', 'https://example.com/b', 'https://example.com/c', '')):
             mac.run(f'note()&&(document.querySelector("[data-pphtml-tip]").firstChild.data="");document.querySelectorAll("button,a")[{n}].click()')
             time.sleep(.15)
             self.assertEqual(mac.run('[window.first,note()].join()'), '1,' + text)
