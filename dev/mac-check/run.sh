@@ -17,7 +17,7 @@ ready() { local calm=0 i state said; for i in $(seq 1 30); do state="$(ui state)
       *AXStandardWindow*) calm=$((calm + 1)); [ $calm -ge 2 ] && return ;; *) calm=0 ;; esac; sleep 1.2; done; log "not calm: $state"; }
 open_deck() { open -a "$app" "$1"; sleep 5; ready; sleep 2; }
 close_deck() { osascript -e 'tell application "System Events" to keystroke "w" using command down'; sleep 2; case "$(ui state)" in dialog*) log "closing: $(ui dump | tr '\n' ' ' | cut -c1-300)"; osascript -e 'tell application "System Events" to keystroke "d" using command down'; sleep 1.5 ;; esac; }
-log "macOS $(sw_vers -productVersion) $(uname -m)"
+log "macOS $(sw_vers -productVersion) $(uname -m), WebKit $(defaults read /System/Library/Frameworks/WebKit.framework/Resources/Info CFBundleVersion)"
 (brew install --cask microsoft-powerpoint; brew install cliclick displayplacer) >"$tmp/brew.txt" 2>&1 & a=$!
 python3 -m pip install -q --break-system-packages pillow 2>/dev/null || python3 -m pip install -q pillow
 mkdir -p ~/Library/Fonts; cp "$here/../../assets/fonts/NotoSansKR-VF.subset.ttf" ~/Library/Fonts/

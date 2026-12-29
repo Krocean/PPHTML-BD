@@ -657,6 +657,13 @@ class Block(unittest.TestCase):
             time.sleep(.1)
             same(change)
 
+    def test_a_column_is_as_wide_as_it_says(self):
+        """Since macOS 26 PowerPoint's zoom counts twice in the pixels of a <col>. Here a page says so of the table that block-shim.js measures it with."""
+        mac = Mac(self.browser, '<table><col style="width:153px"><col width="306"><col style="width:20%"><tr><td>a<td>b<td>c</table><table style="table-layout:fixed"><col width="99"><tr><td>d</table><script>'
+                                'const wide=Object.getOwnPropertyDescriptor(HTMLElement.prototype,"offsetWidth").get;Object.defineProperty(HTMLElement.prototype,"offsetWidth",{get(){return this.getRootNode().host&&this.nodeName==="TD"?15300:wide.call(this)}})</script>')
+        mac.ppt('show')
+        self.assertEqual(mac.run('[...document.querySelectorAll("col")].map(c=>c.style.width).join()'), '100px,200px,20%,')
+
     def test_an_element_looks_by_itself_as_in_chrome(self):
         """What block.py lays below the page is what Chrome does by itself, WebKit and the old mode not: in Chrome nothing may change."""
         page = '''<style>#b{border:1px solid red;color:blue}#b tr{border-bottom:2px solid}ol ol{color:red}</style><section><h1>1</h1><article><h1>1</h1><h2>2</h2><h5>5</h5><h6>6</h6></article></section><h3>3</h3><h4>4</h4><p>p<a href="#">a</a></p>
@@ -677,7 +684,7 @@ return e.nodeName+" "+(e.type||e.id)+at+" "+[...s].filter(k=>!/^--/.test(k)).map
         """With "keep-all" WebKit breaks a line at blanks only. What block-shim.js puts into a text is where every other browser breaks it."""
         rule = re.search(r'const signs = (.*);', page_prep.asset('block-shim.js').split(' const mend ')[0])[1]
         page = Show(self.browser, '<p id="p" style="word-break:keep-all;width:1px">')
-        self.assertEqual(json.loads(page.run('JSON.stringify((()=>{const r=document.createRange(),odd=[];for(const x of "·()[]{}“”.,/~:;!?%+−=×→←↔⇒&@#*|_•※★○●■▲▼℃°₩$「」《》…㎡、。・，（）😀")for(const[a,b]of x<"—"?["가나","1나","A나","가2"]:["가나"]){const t=a+x+b;p.textContent=t;'
+        self.assertEqual(json.loads(page.run('JSON.stringify((()=>{const r=document.createRange(),odd=[];for(const x of "·()[]{}「」『』《》〈〉【】“”‘’\\x22\\x27,./-–—~…:;!?%‰+−±=×÷→←↔⇒&@#*|_•※★☆○●■□▲▼▶◀♥℃°㎡㈜①§©®₩$€、。・〜！？，．（）／：％😀")for(const[a,b]of["가나","A나","가B","1나","가2","ab","12"]){const t=a+x+b;p.textContent=t;'
             'const n=p.firstChild;let s="",last=null;for(let i=0;i<t.length;i++){if(t.charCodeAt(i)>>10!==55){r.setStart(n,i-(t.charCodeAt(i)>>10===55?1:0));r.setEnd(n,i+1);const y=r.getBoundingClientRect().top;if(last!==null&&y-last>5)s+="|";last=y}s+=t[i]}'
             'const mine=t.replace(' + rule + ',"$&|");if(mine!==s)odd.push(mine+" "+s)}return odd})())')), [])
 
