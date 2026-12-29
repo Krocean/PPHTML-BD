@@ -43,14 +43,16 @@
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () { if (live()) return play.call(this); if (!held.includes(this)) held.push(this); return Promise.resolve(); };
 
-  // Where a page of W px stands in its block: [left, top, scale]. In a show that fills the screen (z: pixels per point) the block
-  // reaches over its area: each edge goes out to a whole pixel and by one more, in units of PowerPoint's zoom, of which two
-  // digits count. Where the sum is another, what the block has more than its area is on both sides alike.
-  window.__pphtmlPlace = W => {
-    const [left, top, wide] = B.area, [sw, sh] = B.slide, z = Math.min(screen.width / sw, screen.height / sh), zoom = Math.floor(z * 100 + 1e-6) / 100;
+  // Where a page of W x H px stands in its block: [left, top, scale]. In a show that fills the screen (z: pixels per point) the
+  // block reaches over its area: each edge goes out to a whole pixel and by one more, in units of PowerPoint's zoom, of which
+  // two digits count. Where the sum is another, what the block has more than its area is on both sides alike. WebKit cuts a box
+  // to whole (Retina: half) pixels before it scales it, 720 px at a zoom of 1.06 to 763: that still has to reach the edge.
+  window.__pphtmlPlace = (W, H) => {
+    const [left, top, wide, high] = B.area, [sw, sh] = B.slide, z = Math.min(screen.width / sw, screen.height / sh), zoom = Math.floor(z * 100 + 1e-6) / 100;
     const x = (screen.width - sw * z) / 2 + left * z, y = (screen.height - sh * z) / 2 + top * z, over = v => v - Math.floor(v + 1e-6) + 1;
     const more = width() * zoom - wide * z, exact = Math.abs(more - over(x) - over(-x - wide * z)) < .05;
-    return office || more < .5 || more > 5 ? [0, 0, width() / W] : [exact ? over(x) : more / 2, exact ? over(y) : more / 2, wide * z / W].map(v => v / zoom);
+    const cut = v => Math.floor(2 * v * zoom + 1e-6) / 2;
+    return office || more < .5 || more > 5 ? [0, 0, width() / W] : [(exact ? over(x) : more / 2) / zoom, (exact ? over(y) : more / 2) / zoom, Math.max(wide * z / cut(W), high * z / cut(H))];
   };
 
   // A page that is busy in the moment it first comes to the screen may never get a picture: WebKit drops the first signal
@@ -97,9 +99,6 @@
     spot.style.width = 10 + next + "px";
   };
 
-  // a page without a background is white, as in a browser; what lies under the block is not to shine through
-  const bare = e => { const s = getComputedStyle(e); return s.backgroundImage === "none" && /^transparent$|, 0\)$/.test(s.backgroundColor); };
-  const paper = () => { if (doc.body && bare(root) && bare(doc.body)) root.style.backgroundColor = "#fff"; };
   const fire = (hook, name) => { try { if (typeof window[hook] === "function") window[hook](); } catch (e) { console.error(e); } window.dispatchEvent(new Event(name)); };
   const nap = () => {
     clearTimeout(idle);
@@ -116,7 +115,6 @@
       if (again) { const off = sheet("animation:none"); root.getBoundingClientRect(); off.remove(); }     // the entrance once more, for the audience
       wake();
       loaded();
-      paper();
       started = true;
       fire("pptHtmlOnShow", "pptshow");
       run();
@@ -324,12 +322,15 @@
     mark.remove();
   };
   // WebKit paints the background of a page (that of <html>, or else of <body>) as wide as the window of the block and not as the
-  // page, which is scaled: a quarter was left white. A box behind everything shows it whole; that of <body> is in its shadow,
-  // where no selector and no script of the page finds it.
+  // page, which is scaled: a quarter was left white. A box behind everything shows it whole, over a blank one as in a browser: the
+  // slide is not to shine through, and half a colour not to count twice. A picture can end a pixel before its box: there is a
+  // larger one below. Those of <body> are in its shadow, where no selector and no script of the page finds them.
   const paint = () => {
-    const back = '<i style="all:unset;position:fixed;inset:0;z-index:-2147483648;background:inherit;pointer-events:none"></i>';
-    if (bare(root)) doc.body.attachShadow({ mode: "open" }).innerHTML = "<slot></slot>" + back;
-    root.insertAdjacentHTML("beforeend", back);
+    const bare = e => { const s = getComputedStyle(e); return s.backgroundImage === "none" && /^transparent$|, 0\)$/.test(s.backgroundColor); };
+    const box = (inset, ground = "inherit") => `<i style="all:unset;position:fixed;inset:${inset}px;z-index:-2147483648;background:${ground};pointer-events:none"></i>`;
+    const all = (/url\(/.test(getComputedStyle(bare(root) ? doc.body : root).backgroundImage) ? box(-3) + box(2, "canvas") : box(0, "canvas")) + box(0);
+    if (bare(root)) doc.body.attachShadow({ mode: "open" }).innerHTML = "<slot></slot>" + all;
+    root.insertAdjacentHTML("beforeend", bare(root) ? box(0) : all);
   };
   const begin = left => {
     const there = doc.readyState === "complete";        // PowerPoint for Windows loads the page as any other
@@ -345,7 +346,6 @@
     ihKeys(window.pptHtml, key => { if (/^key(13|32)$/.test(key)) setTimeout(() => parent.focus()); return false; }, false);
     mending();
     if (aware) loaded();
-    paper();
     begun = true;
     look();
   };

@@ -252,7 +252,7 @@
     const h = height();
     for (const s of doc.querySelectorAll("style")) if (!s.disabled && s.textContent.includes(".parent-iframe-html-style")) s.disabled = true;
     if (!width()) return;
-    [X, Y, S] = __pphtmlPlace(W);
+    [X, Y, S] = __pphtmlPlace(W, H);
     if (h && h < H * S - 1) [X, S] = [X + (W * S - W * h / H) / 2, h / H];
     const transform = `translate(${X}px,${Y}px) scale(${S})`;
     if (transform === last && style.getPropertyPriority("transform")) return;

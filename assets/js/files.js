@@ -191,6 +191,8 @@
   };
   const watch = where => { watcher.observe(where, { childList: true, subtree: true, attributeFilter: watched }); where.addEventListener("error", failed, true); };
   watch(doc);
+  const { createElement } = doc;
+  doc.createElement = function (...a) { const e = createElement.apply(doc, a); if (tag(e) === "img") watch(e); return e; };     // it loads outside of the page too
   EP.attachShadow = function (how) { const inside = attachShadow.call(this, how); watch(inside); return inside; };
 
   // ---- A worker starts from a blob of its file. In PowerPoint for Mac the file runs in the page, behind the same two ends: it

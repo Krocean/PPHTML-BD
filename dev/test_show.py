@@ -353,8 +353,8 @@ class Block(unittest.TestCase):
                 place = m.tab.run('(()=>{const f=document.getElementById("f"),k=new DOMMatrix(getComputedStyle(f).transform).a,b=f.getBoundingClientRect(),m=new DOMMatrix(f.contentWindow.getComputedStyle(f.contentDocument.documentElement).transform);'
                                   f'return[b.left+m.e*k,b.top+m.f*k,b.left+(m.e+{wide}*m.a)*k]}})()')
                 k = 1 if state == 'edit' else screen[0] / 960
-                for is_, want in zip(place, (area[0] * k, area[1] * k, (area[0] + area[2]) * k)):
-                    self.assertAlmostEqual(is_, want, delta=.02, msg=f'{state} {screen} {area}')
+                for is_, want, more in zip(place, (area[0] * k, area[1] * k, (area[0] + area[2]) * k), (0, 0, .5)):       # to the edge, also when WebKit cuts it to whole pixels
+                    self.assertTrue(want - .02 < is_ < want + .02 + more, f'{state} {screen} {area}: {is_} for {want}')
                 self.assertEqual(m.run('[innerWidth,innerHeight,document.querySelector("i").getBoundingClientRect().width].map(Math.round).join()'), f'{wide},{tall},{wide}')
                 if screen[0] == 1024:
                     m.click((area[0] + area[2] * .5) * k, (area[1] + area[3] * .5) * k)
@@ -477,11 +477,15 @@ class Block(unittest.TestCase):
 
     def test_the_background_is_as_large_as_the_page(self):
         """WebKit paints that of a scaled page only as wide as the window; a box behind the page has it too."""
-        behind = 'JSON.stringify([document.documentElement,document.body.shadowRoot].map(x=>{const i=x&&x.querySelector(":scope>i:last-of-type,:host>i")||x&&x.querySelector("i"),r=i&&i.getBoundingClientRect();return i&&[getComputedStyle(i).backgroundColor,Math.round(r.width),Math.round(r.height)].join(" ")}))'
-        for css, want in (('body{background:#123}', [None, 'rgb(17, 34, 51) 1280 720']), ('html{background:#123}body{background:#fff;width:300px}', ['rgb(17, 34, 51) 1280 720', None])):
-            mac = Mac(self.browser, f'<style>{css}</style><p>x</p>')
+        behind = ('JSON.stringify([document.body.shadowRoot,document.documentElement].flatMap(x=>x?[...x.children]:[]).filter(e=>getComputedStyle(e).zIndex<-9).map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();'
+                  'return[s.backgroundImage==="none"?s.backgroundColor:"picture",Math.round(r.width),Math.round(r.height)].join(" ")}).filter(x=>!x.startsWith("rgba(0, 0, 0, 0)")))')
+        white, whole = 'rgb(255, 255, 255)', ' 1280 720'
+        for css, want in (('body{background:#123}', [white + whole, 'rgb(17, 34, 51)' + whole]), ('html{background:#123}body{background:#fff;width:300px}', [white + whole, 'rgb(17, 34, 51)' + whole]),
+                          ('body{background:rgba(0,0,255,.5)}', [white + whole, 'rgba(0, 0, 255, 0.5)' + whole]), ('p{color:red}', [white + whole]),
+                          ('body{background:url(data:image/gif;base64,R0lGODlhAQABAAAAACw=)}', ['picture 1286 726', white + ' 1276 716', 'picture' + whole])):
+            mac = self.mac(f'<style>{css}</style><p>x</p>')
             mac.ppt('show')
-            self.assertEqual([a for a in json.loads(mac.run(behind)) if a and not a.startswith('rgba(0, 0, 0, 0)')], [w for w in want if w])
+            self.assertEqual(json.loads(mac.run(behind)), want)
 
     def test_dialogs_sizes_and_the_wheel_belong_to_the_canvas(self):
         m = self.mac('<style>#g{box-sizing:border-box;padding:0;border:0;width:400px;height:200px}#g::backdrop{background:rgb(1,2,3)}p{height:400px;margin:0 0 20px}'
