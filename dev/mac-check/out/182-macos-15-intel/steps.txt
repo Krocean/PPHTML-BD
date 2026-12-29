@@ -1,0 +1,65 @@
+[27:08.682] macOS 15.8.3 x86_64, WebKit 20621.3.11.11.3
+[27:16.325] building: Python 3.14.7
+  slide 2 facts10.html: the lower edge of the slide cuts through a line of text: 다
+  slide 6 paint1.html: [perf-backdrop-filter] backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour
+  slide 6 paint1.html: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+  slide 21 s13.html: has sound or video, which PowerPoint for Mac does not play: give a <video> a poster
+/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.grG5P66x3L/decks/zoom.pptm
+23 slides, 23 live, 5.5 MB, 124.4 s. One file for PowerPoint on Windows and on Mac.
+Traceback (most recent call last):
+  File "/Users/runner/work/PPHTML-BD/PPHTML-BD/dev/mac-check/decks.py", line 246, in <module>
+    globals()[name]()
+    ~~~~~~~~~~~~~~~^^
+  File "/Users/runner/work/PPHTML-BD/PPHTML-BD/dev/mac-check/decks.py", line 155, in real
+    pages = Deck(data).pages()
+            ~~~~^^^^^^
+  File "/Users/runner/work/PPHTML-BD/PPHTML-BD/scripts/deck.py", line 148, in __init__
+    self.path = Path(path)
+                ~~~~^^^^^^
+  File "/usr/local/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 150, in __init__
+    raise TypeError(
+    ...<2 lines>...
+        f"not {type(path).__name__!r}")
+TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'BytesIO'
+[32:07.617] PowerPoint 16.115.3
+[32:09.631] screen: displayplacer "id:19A6386A-27BA-6496-91F4-71DB1BBB8F8F res:1920x1080 hz:30 color_depth:4 enabled:true scaling:off origin:(0,0) degree:0"
+[33:05.243] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[33:13.767] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[33:21.198] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[33:26.939] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[33:39.550] probe 1: 6 % yellow
+[33:42.288] == zoom
+[41:19.067] == real
+[42:24.126] lost first signals: 0
+total 4120
+drwxr-xr-x  31 runner  staff     992 Dec 29 16:42 .
+drwxr-xr-x  38 runner  staff    1216 Dec 29 16:27 ..
+-rw-r--r--   1 runner  staff    1263 Dec 29 16:42 displays.txt
+-rw-r--r--   1 runner  staff   97171 Dec 29 16:42 full-zoom-1920-01.jpg
+-rw-r--r--   1 runner  staff   67296 Dec 29 16:42 full-zoom-1920-02.jpg
+-rw-r--r--   1 runner  staff   33967 Dec 29 16:42 full-zoom-1920-03.jpg
+-rw-r--r--   1 runner  staff  169999 Dec 29 16:42 full-zoom-1920-04.jpg
+-rw-r--r--   1 runner  staff   75470 Dec 29 16:42 full-zoom-1920-05.jpg
+-rw-r--r--   1 runner  staff   97629 Dec 29 16:42 full-zoom-1920-06.jpg
+-rw-r--r--   1 runner  staff   55077 Dec 29 16:42 full-zoom-1920-07.jpg
+-rw-r--r--   1 runner  staff   66776 Dec 29 16:42 full-zoom-1920-08.jpg
+-rw-r--r--   1 runner  staff   39630 Dec 29 16:42 full-zoom-1920-09.jpg
+-rw-r--r--   1 runner  staff   39193 Dec 29 16:42 full-zoom-1920-10.jpg
+-rw-r--r--   1 runner  staff   40062 Dec 29 16:42 full-zoom-1920-11.jpg
+-rw-r--r--   1 runner  staff   33967 Dec 29 16:42 full-zoom-1920-12.jpg
+-rw-r--r--   1 runner  staff   39722 Dec 29 16:42 full-zoom-1920-13.jpg
+-rw-r--r--   1 runner  staff   39168 Dec 29 16:42 full-zoom-1920-14.jpg
+-rw-r--r--   1 runner  staff   38697 Dec 29 16:42 full-zoom-1920-15.jpg
+-rw-r--r--   1 runner  staff   38320 Dec 29 16:42 full-zoom-1920-16.jpg
+-rw-r--r--   1 runner  staff   38359 Dec 29 16:42 full-zoom-1920-17.jpg
+-rw-r--r--   1 runner  staff   33967 Dec 29 16:42 full-zoom-1920-18.jpg
+-rw-r--r--   1 runner  staff   39683 Dec 29 16:42 full-zoom-1920-19.jpg
+-rw-r--r--   1 runner  staff   40366 Dec 29 16:42 full-zoom-1920-20.jpg
+-rw-r--r--   1 runner  staff   39665 Dec 29 16:42 full-zoom-1920-21.jpg
+-rw-r--r--   1 runner  staff   39434 Dec 29 16:42 full-zoom-1920-22.jpg
+-rw-r--r--   1 runner  staff   38033 Dec 29 16:42 full-zoom-1920-23.jpg
+-rw-r--r--   1 runner  staff   59945 Dec 29 16:42 mid-real-edit.jpg
+-rw-r--r--@  1 runner  staff  748900 Dec 29 16:33 probe-1.jpg
+-rw-r--r--   1 runner  staff     683 Dec 29 16:41 shots.txt
+-rw-r--r--   1 runner  staff    3510 Dec 29 16:42 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 16:42 webkit.txt
