@@ -1,7 +1,7 @@
 /* The end of every page: talks to its host, which is the VBA module modInline in PowerPoint for Windows (WebView2
    messages) or the viewer around the page in the web version. */
 (() => {
-  const { Event, CustomEvent, __ihTime: time } = window, { setTimeout, setInterval, clearTimeout, requestAnimationFrame } = window.__ihOwn, wv = window.__ihWv, up = window.__ihUp, web = !wv && up !== window, api = window.pptHtml, root = document.documentElement;
+  const { Event, CustomEvent, __ihTime: time, __ihGo: step } = window, { setTimeout, setInterval, clearTimeout, requestAnimationFrame } = window.__ihOwn, wv = window.__ihWv, up = window.__ihUp, web = !wv && up !== window, api = window.pptHtml, root = document.documentElement;
   document.currentScript?.remove();             // the last element of the page is one of its own
   const send = window.__ihSend = (c, more) => {
     try { if (wv) wv.postMessage(more === undefined ? c : c + "\n" + more); else if (web) up.postMessage({ ppthtml: 1, cmd: c }, "*"); } catch {}
@@ -75,15 +75,16 @@
     window.__ihOn = true;
     time?.begin();
     draws(true);
+    step?.begin();
     for (const m of media()) if (m.__ihResume) { m.__ihResume = false; m.play()?.catch(() => {}); }
     fire("pptHtmlOnShow", "pptshow");
   };
   const onHide = () => { fire("pptHtmlOnHide", "ppthide"); quiet(); draws(false); };        // what the page stops itself it starts itself
   if (!window.__ihOn) quiet();
   window.__ihReplay = () => fire("pptHtmlOnShow", "pptshow");
+  let shown = false;
   const hear = c => {
-    if (c === "show") onShow();
-    else if (c === "hide") onHide();
+    if (/^(show|hide)$/.test(c)) { shown = c === "show"; if (!step) shown ? onShow() : onHide(); else there.then(() => { if (window.__ihOn !== shown) shown ? onShow() : onHide(); }); }
     else if (typeof c !== "string") return;
     else if (c.startsWith("over:")) over(c.slice(5));
     else if (c.startsWith("shapes:")) window.dispatchEvent(new CustomEvent("pptshapes", { detail: { ok: c.startsWith("shapes:ok"), text: c.slice(7) } }));
@@ -113,8 +114,10 @@
     // a page that loads itself again on its slide (a button "once more") gets no second "show" from PowerPoint
     if (wv && !time.hidden() && performance.getEntriesByType("navigation")[0]?.type === "reload") onShow();
   };
-  late = setTimeout(ready, 900);
+  late = setTimeout(ready, step ? 9000 : 900);
   const read = Promise.all([...document.fonts || []].map(f => f.load().catch(() => {})));
-  read.then(ready);
-  if (time) addEventListener("load", () => read.then(() => setTimeout(time.ready)));
+  // one slide of a whole deck goes there first (step.js)
+  const there = !step ? read : new Promise(done => addEventListener("load", () => read.then(() => setTimeout(() => step.walk().then(done)))));
+  there.then(ready);
+  if (time) addEventListener("load", () => there.then(() => setTimeout(time.ready)));
 })();

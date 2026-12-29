@@ -69,7 +69,7 @@
   // A block nobody has clicked gets every second picture only; a ResizeObserver is served with every one, so an element out of
   // sight changes its width each time. Should that ever stop, the slow way goes on.
   let last = 0, even = 0, step = 16.7, watched = false, seen = 0, next = 0, beating = false;
-  const time = ihTime(() => run());
+  const time = ihTime(() => run()), inner = window.__ihStep && ihStep(window.__ihStep, time);
   Object.assign(window, { requestIhAnimationFrame: time.request, cancelIhAnimationFrame: time.cancel, setIhTimeout: time.setTimeout, setIhInterval: time.setInterval, clearIhTimeout: time.clear, clearIhInterval: time.clear });
   const port = new MessageChannel(), spot = root.appendChild(doc.createElement("i"));
   spot.setAttribute("data-pphtml-spot", "");
@@ -124,6 +124,7 @@
       wake();
       time.begin();
       run();
+      inner?.begin();
       started = true;
       fire("pptHtmlOnShow", "pptshow");
       __pphtmlGround();
@@ -557,9 +558,10 @@
     mending();
     __pphtmlGround();
     loaded();
-    doc.fonts.ready.then(() => setTimeout(time.ready));
-    begun = true;
-    look();
+    const come = () => { begun = true; look(); };
+    if (!inner) { doc.fonts.ready.then(() => setTimeout(time.ready)); return come(); }
+    root.style.setProperty("opacity", 0, "important");          // it is not there yet (step.js): the picture behind the block is seen
+    doc.fonts.ready.then(inner.walk).then(() => { time.ready(); root.style.removeProperty("opacity"); come(); });
   };
   setTimeout(begin, 0, 300);
 })(__BLOCK__);

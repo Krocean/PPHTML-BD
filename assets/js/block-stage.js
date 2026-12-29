@@ -339,6 +339,13 @@
     return true;
   };
   call(EP, "scrollIntoView", (m, e, a) => { if (fixed(e)) fixedAt = Date.now(); else if (!on() && doc.body && needs(e)) enter(); rolledAt = Date.now(); return m.apply(e, a); });
+  // What gets the keyboard comes into sight in the page; the browser would bring it into the window of the block, which is another one.
+  const clipped = e => {
+    const r = e.getBoundingClientRect(), out = q => r.top < q.top - 1 || r.bottom > q.bottom + 1 || r.left < q.left - 1 || r.right > q.right + 1;
+    for (let p = e.parentElement; p && p !== doc.body; p = p.parentElement) { const s = getComputedStyle(p); if (s.overflowX + s.overflowY !== "visiblevisible" && out(p.getBoundingClientRect())) return true; }
+    return out({ top: 0, bottom: H, left: 0, right: W });
+  };
+  call(HTMLElement.prototype, "focus", (m, e, [how]) => { m.call(e, { ...how, preventScroll: true }); if (!how?.preventScroll && clipped(e)) e.scrollIntoView({ block: "center", inline: "nearest" }); });
   // to the spot of the page that its address names (keys.js too)
   window.__pphtmlSpot = () => {
     const how = { behavior: getComputedStyle(root).scrollBehavior === "smooth" ? "smooth" : "auto" };

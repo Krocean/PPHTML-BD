@@ -57,6 +57,7 @@
     };
     window.IntersectionObserver = class extends IntersectionObserver { constructor(f, how) { super((...a) => time.then(() => f.apply(a[1], a)), how); } };
     window.__ihDraws = on => { draws = on; ask(); };
+    window.__ihGo = window.__ihStep && ihStep(window.__ihStep, time);
     addEventListener("DOMContentLoaded", time.settle, { once: true, capture: true });
   }
   ihKeys(window.pptHtml, say, !!host || alone);

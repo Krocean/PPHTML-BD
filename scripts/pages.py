@@ -1,6 +1,7 @@
 """One page of a deck: from the HTML file to its documents (Windows and web, Mac) and the pictures of its slide."""
 
 import base64
+import copy
 import json
 import re
 from contextlib import contextmanager
@@ -23,7 +24,7 @@ window.setTimeout=(f,ms,...a)=>{const id=T(()=>{due.delete(id);typeof f==="funct
 window.clearTimeout=id=>{due.delete(id);C(id)};
 let away="";navigation.addEventListener("navigate",e=>{if(!e.destination.sameDocument&&/push|replace/.test(e.navigationType))away=e.destination.url});
 const until=(ok,ms)=>new Promise(r=>{const t0=performance.now();(function f(){const t=performance.now()-t0;if(ok(t)||t>ms)r(Math.round(t));else T(f,30)})()});
-window.__look={show:()=>host.hear&&host.hear({data:"show"}),ready:()=>until(()=>said.includes("ready"),4000).then(()=>new Promise(r=>R(()=>R(r)))),
+window.__look={show:()=>host.hear&&host.hear({data:"show"}),ready:()=>until(()=>said.includes("ready"),9000).then(()=>new Promise(r=>R(()=>R(r)))),
 settle(ms,whole){__look.show();let last=performance.now();
 new MutationObserver(()=>last=performance.now()).observe(document,{subtree:true,childList:true,attributes:true,characterData:true});
 const drawn=whole||!!document.querySelector("canvas,video,iframe"),moving=()=>document.getAnimations().some(a=>a.playState==="running"&&a.effect.getComputedTiming().endTime<1e5);
@@ -35,7 +36,8 @@ const all=[b,...b.querySelectorAll(":scope>*,:scope>*>*")].filter(e=>at(e).width
 set=e=>["height","min-height"].some(k=>/px/.test(e.computedStyleMap().get(k))),
 fits=e=>{const r=at(e),[w,h]=flat(e),k=w/W;return Math.abs(r.width/W-1)>.02&&Math.abs(h/H/k-1)<.01&&(k>1.02&&k<3.1||k>.3&&k<.98&&set(e)&&(e===b||r.x<9&&r.y<9&&all.every(x=>x.contains(e)||e.contains(x))))&&(most(e)||!/absolute|fixed/.test(getComputedStyle(e).position))},
 least=e=>[Math.min(at(e).width,flat(e)[0]),Math.min(at(e).height,flat(e)[1])],one=(f,g)=>{const e=all.find(f);return e?g(e).map(Math.round):null},
-found={fits:one(fits,flat),over:one(e=>set(e)&&most(e)&&!fits(e)&&(least(e)[0]>W+2||least(e)[1]>H+2),least)};s.remove();return found},
+stack=window.__ihGo?.parts()[0],
+found={fits:one(fits,flat)||stack&&Math.abs(stack.offsetWidth/W-1)>.02&&flat(stack)||null,over:one(e=>set(e)&&most(e)&&!fits(e)&&(least(e)[0]>W+2||least(e)[1]>H+2),least)};s.remove();return found},
 cut(){const H=innerHeight,w=document.createTreeWalker(document.body,4),r=document.createRange();for(let n,p;n=w.nextNode();)if(n.data.trim()){p=n.parentElement;r.selectNodeContents(n);
 if([...r.getClientRects()].some(q=>Math.min(q.bottom-H,H-q.top)>q.height/4&&document.elementFromPoint((Math.max(q.left,0)+Math.min(q.right,innerWidth))/2,H-1)===p)&&p.checkVisibility({opacityProperty:true}))return n.data.trim().slice(0,40)}return null},
 info(){const e=document.documentElement,b=document.body,bg=x=>{const c=new OffscreenCanvas(1,1).getContext("2d");c.fillStyle=getComputedStyle(x).backgroundColor;c.fillRect(0,0,1,1);const[r,g,b,a]=c.getImageData(0,0,1,1).data;return a>127?r|g<<8|b<<16:null},
@@ -43,6 +45,11 @@ s=getComputedStyle(e).overflowY+getComputedStyle(b).overflowY;
 return{away,over:__look.own().over,line:__look.cut(),errors:window.__ihErr,bg:bg(b)??bg(e)??16777215,tall:e.scrollHeight,wide:e.scrollWidth,cut:/hidden|clip/.test(s),text:(b.innerText||"").replace(/\\s+/g," ").trim().slice(0,240),
 frames:[...document.querySelectorAll("iframe,object,embed")].length}}}})()'''
 
+# A file may hold a whole deck when a script of it listens to keys, or when it has screens in a row and something that scrolls.
+KEYS = re.compile(r'\bkey(?:down|up|press)\b|\bonkey|scroll-snap-type|\bReveal\.initialize|\bimpress\(\)|\bfullpage\(|\bkeyboard\s*:', re.I)
+ROW = re.compile(r'<(?:section|article)\b|<\w+\b[^>]*\bclass\s*=\s*["\'](?:[^"\']*\s)?(?:slide|page|screen|panel|frame)s?(?:-?\d+)?[\s"\']', re.I)
+CUT = re.compile(r'(?:^|[}\s,;/])(?:html|body)\b[^{}<>]*\{[^{}]*overflow(?:-y)?\s*:\s*(?:hidden|clip)', re.I)
+ROLL = re.compile(r'overflow(?:-[xy])?\s*:\s*(?:auto|scroll)|overflow-[xy]-(?:auto|scroll)', re.I)
 
 # What may stutter on a 4K screen: found in the page as it is written, not measured. (name, in the styles, what to do instead)
 HEAVY = (('perf-backdrop-filter', r'backdrop-filter\s*:[^;}]*blur\(\s*(?!0(?:px)?\s*\))', 'backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour'),
@@ -64,10 +71,11 @@ def heavy(doc):
 class Page:
     """slide: its number in the deck; box: its place on the slide (left, top, width, height in points); way: "live", "shapes"
     or "text" (shapes.py)."""
+    step = None         # which slide of a file that holds a whole deck (split)
 
-    def __init__(self, name, slide, box, file=None, doc='', state='', settle=None, way='live'):
+    def __init__(self, name, slide, box, file=None, doc='', state='', settle=None, way='live', deck=False):
         self.name = normalize('NFC', name)          # a Mac hands over the names of files with their Hangul in pieces
-        self.slide, self.box, self.file, self.doc, self.state, self.way = slide, box, file, doc, state, way
+        self.slide, self.box, self.file, self.doc, self.state, self.way, self.deck = slide, box, file, doc, state, way, deck          # deck: it is to be divided (split); None: find out
         self.width, self.height, self.sharp = round(box[2] * 4 / 3), round(box[3] * 4 / 3), 2
         self.link = normalize('NFC', file.name) if file else ''         # what links of the other pages call it
         self.settle, self.notes, self.errors, self.title, self.faces, self.before, self.used, self.prep = settle, [], [], '', [], None, None, page_prep.Prep('')
@@ -83,6 +91,7 @@ class Page:
                 self.notes.append('cannot be had from the internet: ' + ', '.join(page.external[:5]))
             self.notes += heavy(self.doc)
         else:
+            self.step = json.loads((re.search(r'window\.__ihStep=(\{[^}]*\});', self.doc) or ['', 'null'])[1])
             deck = json.loads((re.search(r'window\.__ihDeck=(\{.*?\});</script>', self.doc) or ['', '{}'])[1])
             self.link = next((s.get('file', '') for s in deck.get('slides', ()) if s.get('n') == deck['n']), '')
             self.doc = page_prep.strip_harness(self.doc)
@@ -108,10 +117,40 @@ class Page:
             return 'data:image/webp;base64,' + small[m[0]] if small[m[0]] else m[0]
         self.doc = re.sub(r'data:image/(?:png|jpeg|bmp);base64,([A-Za-z0-9+/=]+)', picture, self.doc)
 
+    def split(self, browser, deck):
+        """A page for each slide of a file that holds a whole deck; of every other one, and of one made for this tool, that page alone."""
+        own = self.own() if self.deck is None else ''
+        if not self.doc or self.part or not self.deck and ('ppthtml' in own.lower() or not KEYS.search(own) and (len(ROW.findall(own)) < 2 or CUT.search(own) and not ROLL.search(own))):
+            return [self]
+        self.step, large = {'at': 200}, set(re.findall(r'data:image/[^"\')\s]{20000,}', self.doc))
+        with self.tab(browser, deck) as tab:
+            found = tab.run(f'({page_prep.asset("find-slides.js")})({js(bool(large))})', 60) or {'slides': ()}
+        self.step, pages, slides = None, [], found['slides']
+        shown = {pic for slide in slides for pic in slide['pics']}
+        for n, slide in enumerate(slides):
+            page = copy.copy(self)
+            page.title, page.step = slide['title'] or self.title, {'key': found['key'], 'at': n, 'click': found['click']} if 'key' in found else {'part': n}
+            if n:
+                page.notes, page.errors, page.link = [], [], ''
+            away = shown - {pic for near in slides[max(0, n - ('key' in found)):n + 1] for pic in near['pics']}
+            for pic in large:           # a large picture of another slide: an empty one of its size stands in its place
+                size = found['sizes'][name] if (name := f'{len(pic)}{pic[-40:]}') in away else None
+                if size:
+                    page.doc = page.doc.replace(pic, 'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22{}%22%20height=%22{}%22/%3E'.format(*size))
+            pages.append(page)
+        if self.deck and not pages:
+            self.notes.append('"split": true, but no slides were found in it: it stays one page')
+        return pages or [self]
+
+    def own(self):
+        """The page without its data and its libraries."""
+        return re.sub(r'<script\b[^>]*>([\s\S]*?)</script>', lambda m: m[0] if len(m[1]) < 50000 else '', re.sub(r'data:[\w/+.;=-]+,[^"\')\s]{200,}', '', self.doc))
+
     def live(self, deck, state=False):
         """The document for PowerPoint for Windows and for the web version. deck: what the page learns about its deck."""
         root = 'history.replaceState(null,"","/");' if 'pushState' in self.doc else ''       # where a router looks for its first page
-        start = f'<script>(()=>{{{page_prep.asset("time.js")} {page_prep.asset("keys.js")} {page_prep.asset("page-head.js")}}})();{root}window.__ihDeck={js(dict(deck, n=self.slide))};</script>'
+        step = [f'window.__ihStep={js(self.step)};', page_prep.asset('step.js') + ' '] if self.step else ['', '']
+        start = f'<script>{step[0]}(()=>{{{page_prep.asset("time.js")} {page_prep.asset("keys.js")} {step[1]}{page_prep.asset("page-head.js")}}})();{root}window.__ihDeck={js(dict(deck, n=self.slide))};</script>'
         doc = page_prep.finish(self.doc, start, f'<script>{page_prep.asset("page-tail.js")}</script>', fonts.css(self.faces))
         if state and self.state:
             doc = doc.replace(page_prep.HEAD_CLOSE, f'{page_prep.HEAD_CLOSE}<script>window.__ihState={js(self.state)};</script>', 1)
@@ -122,12 +161,12 @@ class Page:
         if self.frames:
             self.notes.append('has a frame (<iframe>): PowerPoint for Mac shows its picture only')
             return None
-        if re.search(r'<(?:audio|video)\b|data:(?:audio|video)/[\w.;=+/,-]{999}', self.doc):
+        own = self.own()
+        if re.search(r'<(?:audio|video)\b', own) or re.search(r'data:(?:audio|video)/[\w.;=+/,-]{999}', self.doc):
             self.notes.append('has sound or video, which PowerPoint for Mac does not play: give a <video> a poster')
-        own = re.sub(r'<script\b[^>]*>([\s\S]*?)</script>', lambda m: m[0] if len(m[1]) < 50000 else '', self.doc)         # without the libraries
         if re.search(r'\blocation\.reload\(|\bhistory\.go\(0?\)', own):
             self.notes.append('loads itself again (location.reload()), which PowerPoint for Mac does not do: let a function of the page set it back')
-        doc = block.packed(block.document('<!DOCTYPE html>\n' + page_prep.whole(self.doc), self.width, self.height, self.box, slide, {'id': deck['id'], 'n': self.slide, 'total': deck['total']}, self.faces, self.state), self.height)
+        doc = block.packed(block.document('<!DOCTYPE html>\n' + page_prep.whole(self.doc), self.width, self.height, self.box, slide, {'id': deck['id'], 'n': self.slide, 'total': deck['total']}, self.faces, self.state, self.step), self.height)
         if not doc:
             self.notes.append('has more than PowerPoint for Mac can hold in one page (9 MB of pictures and data): it shows its picture only')
         return doc
@@ -203,7 +242,7 @@ class Page:
         if lost:
             self.notes.append(f'links to {", ".join(sorted(lost)[:5])}, not in the deck: a click on it does nothing (one to a page of the deck turns to its slide, one to the internet opens a window)')
         if info['cut']:
-            if info['over']:
+            if info['over'] and not self.step:
                 wide, tall = info['over']
                 self.notes.append(f'is {wide} x {tall} px on a slide of {self.width} x {self.height} px, and hides what does not fit (overflow: hidden). "slideSize": "{wide * .75:g}x{tall * .75:g}" in a job file makes slides of its size')
             elif info['line']:

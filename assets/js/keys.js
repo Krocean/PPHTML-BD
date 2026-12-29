@@ -1,9 +1,11 @@
 /* The keys, the wheel and the links of a slide show, in a page that has the keyboard, from its first moment on. Space, PageDown
    and the down arrow go through a page that scrolls and at its end on to the next slide. send(command) reaches the show:
    "key<code>", "next", "prev" (false: it did not). A link never takes a page off its slide: to a page of the deck it turns
-   there, to another address it opens a window. Returns what a script calls in place of setting the address (block-shim.js). */
+   there, to another address it opens a window. One slide of a file that holds a whole deck (step.js) hears nothing of the keys and the
+   wheel, which would turn it once more, and its own buttons for that turn the show, as a click does where it turned the deck. Returns
+   what a script calls in place of setting the address (block-shim.js). */
 function ihKeys(api, send, wheel) {
-  const { Map, open } = window, root = document.documentElement, page = () => document.scrollingElement || root;
+  const { Map, open, __ihStep: step } = window, root = document.documentElement, page = () => document.scrollingElement || root;
   let field = null;              // where somebody types: one in a closed root says no more than that
   const typed = el => el === field || el.isContentEditable || /^(textarea|select)$/i.test(el.tagName) ||
     el.tagName === "INPUT" && !/^(button|checkbox|radio|range|submit|reset|image|file|color)$/.test(el.type);
@@ -27,6 +29,7 @@ function ihKeys(api, send, wheel) {
   const held = new Map();
   // the last listener of all: what the page uses itself (preventDefault) stays with the page
   const last = (type, f) => {
+    if (step && /^(key|wheel)/.test(type)) return addEventListener(type, e => { if (e.isTrusted) { if (!typed(e.composedPath()[0])) e.stopImmediatePropagation(); f(e); } }, { capture: true, passive: false });
     const on = () => { removeEventListener(type, f); addEventListener(type, f, { passive: false }); };
     on();
     addEventListener(type, on, { capture: true, passive: true });
@@ -67,7 +70,8 @@ function ihKeys(api, send, wheel) {
       setTimeout(() => { held.forEach((was, x) => { x.style.cssText = was; }); held.clear(); });
     }
   });
-  if (wheel) last("wheel", e => {
+  if (wheel || step) last("wheel", e => {
+    if (!wheel) return;
     if (e.ctrlKey) return e.preventDefault();
     const now = Date.now(), fresh = now - turned > 500, dir = Math.sign(e.deltaY), boxes = [...up(e.target)];
     turned = now;
@@ -76,6 +80,17 @@ function ihKeys(api, send, wheel) {
     sent = now;
     if (dir < 0 || !more()) send(dir > 0 ? "next" : "prev");
   });
+  if (step) {
+    last("keyup", () => {});
+    addEventListener("click", e => {
+      if (!e.isTrusted) return;
+      const to = e.target.closest?.('a[href^="#"]')?.hash.slice(1);
+      if (to && window.__ihGo.turn(document.getElementById(decodeURIComponent(to)))) { e.stopImmediatePropagation(); return e.preventDefault(); }
+      const b = e.target.closest?.(step.own), text = b && [b.id, b.className, b.ariaLabel, b.title, b.getAttribute("onclick"), b.textContent.trim()].join("|");
+      const way = !b ? step.click && (step.click > 1 && e.clientX < innerWidth / 3 ? "prev" : "next") : /next|(\||^)(다음|[→›»▶❯])$/i.test(text) ? "next" : /prev|(\||^)(이전|[←‹«◀❮])$/i.test(text) && "prev";
+      if (way) { e.stopImmediatePropagation(); e.preventDefault(); api[way](); }
+    }, true);
+  }
   const again = () => window.__ihAgain ? __ihAgain() : location.reload();         // a content block cannot (block-shim.js)
   const follow = (to, e, link) => {
     // where the page lives: https://ppt-html.example/, file:, and osf: in a content block

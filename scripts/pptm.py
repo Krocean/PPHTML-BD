@@ -50,7 +50,7 @@ PLACE = re.compile(r'-?[\d.]+%?')
 JOB = {**{k: (has(str), 'a name') for k in ('deck', 'out', 'htmlDir', 'fonts')}, 'pages': (has(list, type(None)), 'a list'), 'web': (has(bool, int), 'true or false'), 'settleMs': (has(int, float), 'a number'),
        'slideSize': (lambda v: str(v).lower() in SIZES or re.fullmatch(r'[\d.]+[x×][\d.]+', str(v)), '"16:9", "4:3", "16:10", "A4", or points like "1080x1080"'),
        'testClicks': (lambda v: isinstance(v, list) and all(isinstance(s, dict) for s in v), 'a list like [{"click": "#more"}]')}
-PAGE = {'html': (has(str), 'the name of a page'), 'slide': (lambda v: v == 'new' or str(v).isdigit(), 'a number or "new"'), 'as': (lambda v: v in ('live', 'shapes', 'text'), '"live", "shapes" or "text"'),
+PAGE = {'html': (has(str), 'the name of a page'), 'split': (has(bool), 'true or false'), 'slide': (lambda v: v == 'new' or str(v).isdigit(), 'a number or "new"'), 'as': (lambda v: v in ('live', 'shapes', 'text'), '"live", "shapes" or "text"'),
         'area': (lambda v: v in ('full', 'marker') or isinstance(v, dict) and all(k in ('left', 'top', 'width', 'height') and PLACE.fullmatch(str(x)) for k, x in v.items()),
                  '"full", "marker" or {"left", "top", "width", "height"} in points or like "35%"')}
 
@@ -147,7 +147,7 @@ def assign(job, deck, new, way='live'):
         if area == 'marker' and not there:
             raise ValueError(f'{file.name}: slide {slide} has no shape with {{{{html:...}}}}')
         taken[slide] = file.name
-        rows.append((slide, box, file, '', '', 'shapes' if file.suffix.lower() == '.json' else entry.get('as', way)))
+        rows.append((slide, box, file, '', '', 'shapes' if file.suffix.lower() == '.json' else entry.get('as', way), entry.get('split', None if len(job['pages']) == 1 else False)))
     for n, mark in marks.items():
         if mark and n not in taken:
             taken[n] = mark[0]
@@ -158,7 +158,7 @@ def assign(job, deck, new, way='live'):
             tags = deck.tags(deck.slides[n - 1])
             state = ''.join(tags.get(f'HTMLSTATE{i}', '') for i in range(1, int(tags.get('HTMLSTATE0') or 0) + 1))
             rows.append((n, spots[n][0][1], None, old['html'], state, way))
-    pages = [Page(file.name if file else deck.title(n) or f'slide {n}', n, box, file, doc, state, job.get('settleMs'), way) for n, box, file, doc, state, way in sorted(rows, key=lambda r: r[0])]
+    pages = [Page(file.name if file else deck.title(n) or f'slide {n}', n, box, file, doc, state, job.get('settleMs'), *more) for n, box, file, doc, state, *more in sorted(rows, key=lambda r: r[0])]
     homes = [page.file.parent for page in pages if page.file]
     for page in pages:
         if page.file and len({p.drive for p in homes}) == 1:        # what links of the other pages call it: each folder of a site has an index.html
@@ -203,8 +203,7 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
             say(f'{out}\n{len(deck.slides)} slides for browsers, {out.stat().st_size / 1048576:.1f} MB')
             return out, 0
         raise ValueError('no page to put in: give HTML files, or a presentation with shapes that say {{html:file.html}}')
-    live, fixed = ([p for p in pages if (p.way == 'live') == on] for on in (True, False))
-    kind = '.pptm' if live else '.pptx'         # without a live page there is no macro in the file
+    kind = '.pptm' if any(p.way == 'live' for p in pages) else '.pptx'         # without a live page there is no macro in the file
     home, name = (pages[0].file.parent, len(pages) > 1 and pages[0].file.parent.name or pages[0].file.stem) if new else \
         (job['deck'].parent, job['deck'].stem + ('' if deck.ours() and job['deck'].suffix == '.pptm' == kind else '_HTML'))
     out = target(job, home, name, kind)
@@ -213,14 +212,29 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
         out = out.with_name(out.stem + '_HTML' + kind)
     if not check:
         out.parent.mkdir(parents=True, exist_ok=True)
+
+    def room(page, count):      # its other screens or slides get slides of their own
+        for n in range(1, count):
+            deck.add_slide(page.slide + n - 1)
+        for other in pages:
+            other.slide += (count - 1) * (other.slide > page.slide)
     with Browser() as browser, ThreadPoolExecutor(8) as pool:
         list(pool.map(Page.read, pages))
         tool = Tool(browser)
         maker = Fonts(tool) if job.get('fonts', 'auto') != 'off' else None
-        names, about = maker.every() if fixed and maker else [], {'id': uuid.uuid4().hex[:12]}
+        about = {'id': uuid.uuid4().hex[:12]}
+        list(pool.map(lambda page: page.dress(maker, tool), pages))
+        for page, its in zip(list(pages), list(pool.map(lambda page: page.split(browser, about), pages))):
+            if len(its) > 1:        # a file that holds a whole deck
+                room(page, len(its))
+                pages[pages.index(page):pages.index(page) + 1] = its
+                for n, one in enumerate(its, page.slide):
+                    one.slide = n
+                its[0].notes.append(f'holds a whole deck: slides {page.slide} to {n} here. ("split": false in a job file keeps it one page)')
+        live, fixed = ([p for p in pages if (p.way == 'live') == on] for on in (True, False))
+        names = maker.every() if fixed and maker else []
 
         def work(page):
-            page.dress(maker, tool)
             if page in fixed and not check:
                 shapes.read(page, browser, about, names)
             if page in live or page.doc and (web or pictures or check):
@@ -233,10 +247,7 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
             about.update(total=len(deck.slides), slides=[{'n': n, **(there.get(n) or {'title': deck.title(n)})} for n in range(1, len(deck.slides) + 1)])
             list(pool.map(work, some))
             for page in some if some is fixed and not check else ():
-                for n in range(1, len(page.screens)):       # a tall page: its other screens on slides of their own
-                    deck.add_slide(page.slide + n - 1)
-                for other in pages:
-                    other.slide += (len(page.screens) - 1) * (other.slide > page.slide)
+                room(page, len(page.screens))
         bad = 0
         for page in pages if smooth else ():        # one after the other: each has the computer to itself
             text, fine = test.smooth(page, browser, about)
