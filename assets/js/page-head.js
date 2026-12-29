@@ -21,16 +21,32 @@
     saveState() {}, addShapes() { return false; },
     next() { say("next"); }, prev() { say("prev"); }, gotoSlide(n) { n = parseInt(n, 10); if (n > 0) say("goto" + n); }
   };
-  // sound and video of a page that waits for its slide wait with it
-  const play = HTMLMediaElement.prototype.play, loose = window.__ihLoose = new Set();
-  window.__ihOn = !host && window.parent === window;
+  // A page that waits for its slide is still (page-tail.js lets it go): its sound and video, and until it is on screen for the first
+  // time its CSS animations, also in the root of an element.
+  const alone = window.__ihOn = !host && window.parent === window, { play } = HTMLMediaElement.prototype, { attachShadow } = Element.prototype;
+  const loose = new Set(), roots = [], parts = () => [document, ...roots.map(r => r.deref()).filter(Boolean)];
+  let hold = null;
+  window.__ihMedia = () => [...parts().flatMap(r => [...r.querySelectorAll("video,audio")]), ...loose];
   HTMLMediaElement.prototype.play = function () { if (!this.isConnected) loose.add(this); if (window.__ihOn) return play.call(this); this.__ihResume = true; return Promise.resolve(); };
-  // in the slide show the CSS animations of a page wait until its slide is on screen for the first time
-  if (host) {
-    const hold = new CSSStyleSheet(), free = window.__ihFree = () => { document.adoptedStyleSheets = [...document.adoptedStyleSheets].filter(s => s !== hold); };
+  Element.prototype.attachShadow = function (how) { const r = attachShadow.call(this, how); roots.push(new WeakRef(r)); if (hold) r.adoptedStyleSheets = []; return r; };
+  if (!alone && "adoptedStyleSheets" in document) {
+    hold = new CSSStyleSheet();
     hold.replaceSync("*,*::before,*::after{animation-play-state:paused!important}");
-    document.adoptedStyleSheets = [hold];
-    setTimeout(free, 20000);
+    for (const P of [Document.prototype, ShadowRoot.prototype]) {
+      const p = Object.getOwnPropertyDescriptor(P, "adoptedStyleSheets");
+      Object.defineProperty(P, "adoptedStyleSheets", { ...p, set(list) { p.set.call(this, hold ? [...list, hold] : list); } });
+    }
+    document.adoptedStyleSheets = [];
   }
-  ihKeys(window.pptHtml, say, !!host || window.parent === window);
+  window.__ihFree = () => { const s = hold; hold = null; if (s) for (const r of parts()) r.adoptedStyleSheets = [...r.adoptedStyleSheets].filter(x => x !== s); };
+  // The web version keeps the next slide and those that have been in hidden frames, which would go on drawing and take the time of
+  // the one on screen. As in PowerPoint they get no pictures.
+  if (!host && !alone) {
+    const { requestAnimationFrame: ask, cancelAnimationFrame: drop } = window, line = new Map();
+    let id = 1e9, draws = true;
+    window.requestAnimationFrame = f => draws ? ask(f) : (line.set(++id, f), id);
+    window.cancelAnimationFrame = n => { if (!line.delete(n)) drop(n); };
+    window.__ihDraws = on => { draws = on; if (on) ask(t => { for (const [n, f] of line) if (draws && line.delete(n)) try { f(t); } catch (e) { reportError(e); } }); };
+  }
+  ihKeys(window.pptHtml, say, !!host || alone);
 })();

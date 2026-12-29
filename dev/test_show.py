@@ -32,8 +32,9 @@ TALL = '<style>body{margin:0}section{height:720px}</style><section>1</section><s
 
 # PowerPoint for Mac around a content block: the page is written into a document that is there already: its styles into <head>, what
 # else it has into an element inside another one of <body>, beside a third, each script made anew behind them and run before a style
-# counts. The block has no size at first and is hidden; its fonts have no address; every second picture until somebody clicks. Links to
-# a spot of the page and to the internet have a listener of PowerPoint's; a block that loads itself again stays empty.
+# counts. The block has no size at first and is hidden; its fonts have no address; every second picture until somebody clicks. Some
+# functions cannot be replaced; links to a spot of the page and to the internet have a listener of PowerPoint's; a block that loads
+# itself again stays empty.
 # ppt.edit() and ppt.show() put it where it was measured to be in the editing view and in a show on five displays (ppt.screen):
 # in the show the edges of its area go outward to whole pixels and by one more. #slide is the slide.
 MAC = '''<!DOCTYPE html><style>body{margin:0;overflow:hidden;background:#000}#slide{position:absolute;left:0;top:0;width:1024px;height:576px}
@@ -44,14 +45,15 @@ edit(){const[x,y,w,h]=ppt.area;ppt.put(x,y,x+w,y+h,1,"visible")},show(vis="visib
 ppt.put(Math.floor(x)-1,Math.floor(y)-1,Math.ceil(x+w)+1,Math.ceil(y+h)+1,Math.floor(k*100)/100,vis)},leave(){ppt.show("hidden")}}</script>'''
 POLICY = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:"
 BLOCK = f'<html class="html-style"><head><meta http-equiv="Content-Security-Policy" content="{POLICY}">' + '''<style>.parent-iframe-html-style{}.html-style{width:min-content;height:fit-content}.no-body-styles{display:block;width:fit-content}</style></head>
-<body class="no-body-styles"><div id="editor"></div><div id="root"><div id="container"></div></div><script>window.log=[];(()=>{const{Event}=window;for(const[P,k]of[[EventTarget.prototype,"addEventListener"],[HTMLScriptElement.prototype,"setAttribute"]]){const f=P[k];P[k]=function(...a){return f.apply(this,a)}}let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
+<body class="no-body-styles"><div id="editor"></div><div id="root"><div id="container"></div></div><script>window.log=[];(()=>{const{Event}=window;for(const[P,k]of[[EventTarget.prototype,"addEventListener"],[HTMLScriptElement.prototype,"setAttribute"]]){const f=P[k];P[k]=function(...a){return f.apply(this,a)}}
+for(const[P,names]of[[Element.prototype,"setAttribute setAttributeNS removeAttribute toggleAttribute attachShadow"],[Node.prototype,"textContent nodeValue"],[HTMLElement.prototype,"click"]])for(const k of names.split(" ")){const d=Object.getOwnPropertyDescriptor(P,k);d.configurable=false;if("value"in d)d.writable=false;Object.defineProperty(P,k,d)}let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
 for(const[k,o,v]of[["visibilityState",document,()=>state],["hidden",document,()=>state==="hidden"],["width",screen,()=>window.parent.ppt.screen[0]],["height",screen,()=>window.parent.ppt.screen[1]],["availTop",screen,()=>25],["availHeight",screen,()=>673],
 ["width",visualViewport,()=>parseFloat(frameElement.style.width)||0]])Object.defineProperty(o,k,{get:v});
 Object.defineProperty(window,"requestAnimationFrame",{value:f=>state==="hidden"?waiting.push(f):slow?raf(()=>raf(f)):raf(f)});
 window.vis=v=>{if(v!==state){state=v;document.dispatchEvent(new Event("visibilitychange"));if(v==="visible")waiting.splice(0).forEach(f=>requestAnimationFrame(f))}};
 for(const e of["pptshow","ppthide"])addEventListener(e,()=>log.push(e));addEventListener("error",e=>log.push(e.message));
 addEventListener("load",()=>performance.getEntriesByType("navigation")[0].type==="reload"||setTimeout(()=>{const page=new DOMParser().parseFromString(PAGE,"text/html"),styles=[...page.querySelectorAll("style")],scripts=[...page.scripts];
-styles.forEach((n,i)=>{const s=document.importNode(n,true);s.id="dynamic-style-"+i;if(!s.media){s.media="not all";setTimeout(()=>s.removeAttribute("media"),40)}document.head.append(s)});[...styles,...scripts].forEach(n=>n.remove());
+const late=styles.map((n,i)=>{const s=document.importNode(n,true);s.id="dynamic-style-"+i;document.head.append(s);return s}).filter(s=>!s.media);late.forEach(s=>s.media="not all");setTimeout(()=>late.forEach(s=>s.removeAttribute("media")),40);[...styles,...scripts].forEach(n=>n.remove());
 document.getElementById("container").append(...[...page.head.childNodes,...page.body.childNodes].map(n=>document.importNode(n,true)));
 const links=(what,f)=>document.querySelectorAll(what).forEach(a=>a.addEventListener("click",e=>{e.preventDefault();f(a.getAttribute("href"))}));
 links('a[href*=":"]',()=>{});links('a[href^="#"]:not([href="#"])',to=>document.getElementById(to.slice(1))?.scrollIntoView());document.querySelectorAll('a[href*=":"]').forEach(a=>a.setAttribute("href","#"));
@@ -119,8 +121,8 @@ class Show(Driven):
         super().key(name, shift)
         return self.said()
 
-    def wheel(self, dy, x=600, y=300):
-        self.tab.call('Input.dispatchMouseEvent', {'type': 'mouseWheel', 'x': x, 'y': y, 'deltaX': 0, 'deltaY': dy})
+    def wheel(self, dy, dx=0):
+        self.tab.call('Input.dispatchMouseEvent', {'type': 'mouseWheel', 'x': 600, 'y': 300, 'deltaX': dx, 'deltaY': dy})
         time.sleep(.06)
         return self.said()
 
@@ -142,7 +144,7 @@ class Mac(Driven):
         self.tab.open()
         self.tab.run(f'ppt.area={list(area)}')
         self.wait('window.written')
-        self.run('window.went=[];addEventListener("keydown",e=>{const a=e.composedPath()[0],typed=a.matches&&a.matches("input,textarea,[contenteditable]");setTimeout(()=>{if(!e.defaultPrevented&&!typed)went.push(e.keyCode)})})')
+        self.run('window.went=[];addEventListener("keydown",e=>{const a=e.composedPath()[0],typed=a.matches&&a.matches("input,textarea,[contenteditable],[data-uses]");setTimeout(()=>{if(!e.defaultPrevented&&!typed)went.push(e.keyCode)})})')
 
     def key(self, name, shift=False):
         """What goes on to PowerPoint, said as the host on Windows is told."""
@@ -260,6 +262,12 @@ class Keys(unittest.TestCase):
                 self.assertEqual((s.key('Escape'), s.run('g.open||p.matches(":popover-open")')), ([], False), way)
             self.assertEqual(s.key('Escape'), ['key27'])
 
+    def test_enter_is_for_the_dialog_that_a_click_has_opened(self):
+        for s in self.both('<button style="position:fixed;left:0;top:0;width:90px;height:60px" onclick="d.showModal()">open</button><dialog id="d"><button data-uses onclick="window.yes=1;d.close()">yes</button></dialog>'):
+            s.click(40, 30)
+            self.assertEqual((s.run('d.open'), s.key('Enter'), s.run('[d.open,window.yes].join()')), (True, [], 'false,1'))
+            self.assertEqual(s.key('Space'), ['key32'])
+
     def test_links(self):
         body = ('<style>body{margin:0}</style><script>location.href="x.pdf";location.replace("https://example.com/")</script><a id="a" href="#z">1</a><a id="b" href="#">2</a><a id="c" href="next%20page.html">3</a><a id="d" href="x.pdf">4</a><a id="e" href="https://example.com/">5</a><a id="g" href="#/part%">6</a><form id="f"><input name="q"></form>'
                 '<div style="height:1000px"></div><h2 id="z" style="margin:0">z</h2><div style="height:1000px"></div><script>window.hinted=()=>!!document.querySelector("[data-pphtml-tip]");addEventListener("hashchange",()=>{window.went=location.hash})</script>')
@@ -342,8 +350,11 @@ class Keys(unittest.TestCase):
             self.assertEqual((s.key('Space'), s.run('[window.hit,shown].join()')), (['key32'], ',1'))
 
     def test_what_is_in_a_root_of_its_own(self):
-        body = '<div id="a"></div><script>const r=a.attachShadow({mode:"open"});r.innerHTML="<input><div style=\'width:300px;height:100px;overflow:auto\' tabindex=0><p style=\'height:400px\'>x</p></div>"</script>'
+        body = ('<div id="a"></div><div id="b" data-uses></div><script>const r=a.attachShadow({mode:"open"});r.innerHTML="<input><div style=\'width:300px;height:100px;overflow:auto\' tabindex=0><p style=\'height:400px\'>x</p></div>";'
+                'const c=b.attachShadow({mode:"closed"});c.innerHTML="<input>";window.inner=c.firstChild</script>')
         for s in self.both(body):
+            s.run('inner.focus()')
+            self.assertEqual([s.key('KeyA'), s.key('Space'), s.key('ArrowRight'), s.run('inner.value')], [[], [], [], 'a '])
             s.run('a.shadowRoot.querySelector("input").focus()')
             self.assertEqual([s.key('KeyA'), s.key('Space'), s.key('ArrowRight'), s.key('KeyA')], [[]] * 4)
             self.assertEqual(s.run('a.shadowRoot.querySelector("input").value'), 'a a')
@@ -419,24 +430,31 @@ class Keys(unittest.TestCase):
         time.sleep(.6)
         said = [c for _ in range(30) for c in s.wheel(8)]               # one push on a trackpad goes on for two seconds
         self.assertIn(said, (['next'], ['next'] * 2))
+        time.sleep(1.6)
+        self.assertEqual([c for _ in range(9) for c in s.wheel(10, 60)], [])        # two fingers that go to the side
 
     def test_show_and_hide(self):
-        s = self.show('<style>@keyframes a{to{opacity:.5}}p{animation:a 9s}</style><p>x</p><script>window.log=[];addEventListener("pptshow",()=>log.push("show"));'
-                      'addEventListener("ppthide",()=>log.push("hide"));log.push(getComputedStyle(document.querySelector("p")).animationPlayState)</script>')
-        self.assertEqual(s.run('log.join()'), 'paused,show')
-        self.assertEqual(s.run('getComputedStyle(document.querySelector("p")).animationPlayState'), 'running')
+        style = '<style>@keyframes a{to{opacity:.5}}p{animation:a 9s}</style><p>x</p>'
+        s = self.show(style + '<div id="r"></div><script>document.adoptedStyleSheets=[new CSSStyleSheet()];r.attachShadow({mode:"open"}).innerHTML=%s;window.log=[];addEventListener("pptshow",()=>log.push("show"));'
+                      'addEventListener("ppthide",()=>log.push("hide"));window.look=()=>[document,r.shadowRoot].map(x=>getComputedStyle(x.querySelector("p")).animationPlayState).join();log.push(look())</script>' % json.dumps(style))
+        self.assertEqual(s.run('log.join()'), 'paused,paused,show')
+        self.assertEqual(s.run('look()+document.adoptedStyleSheets.length'), 'running,running1')
         s.run('hear("hide")')
-        self.assertEqual(s.run('log.join()'), 'paused,show,hide')
+        self.assertEqual(s.run('log.join()'), 'paused,paused,show,hide')
         s.run('hear("warm")')
         s.wait('said.includes("warm")')
 
     def test_sound_waits_for_its_slide(self):
-        show = self.show(f'<audio id="a" autoplay loop src="{SILENCE}"></audio><audio id="b" loop src="{SILENCE}"></audio><script>b.play();window.c=new Audio(b.src);c.loop=true;c.play()</script>', shown=False)
+        show = self.show(f'<audio id="a" autoplay loop src="{SILENCE}"></audio><audio id="b" loop src="{SILENCE}"></audio><p id="r"></p><script>b.play();window.c=new Audio(b.src);c.loop=true;c.play();'
+                         'const s=r.attachShadow({mode:"closed"});s.append(a.cloneNode());window.all=[a,b,c,s.firstChild];window.own=b.cloneNode();addEventListener("ppthide",()=>own.pause())</script>', shown=False)
         time.sleep(.4)
-        for _ in range(2):
-            self.assertEqual(show.run('[a.paused,b.paused,c.paused].join()'), 'true,true,true')
+        for own in ('true', 'false', 'true'):
+            self.assertEqual(show.run('all.map(m=>m.paused).join()'), 'true,true,true,true')
             show.run('hear("show")')
-            show.wait('!a.paused&&!b.paused&&!c.paused')
+            show.wait('all.every(m=>!m.paused)')
+            if own == 'false':
+                show.run('own.play()')
+            self.assertEqual(show.run('own.paused+""'), own)            # what the page has stopped itself it starts itself
             show.run('hear("hide")')
 
     def test_a_page_of_the_kit_waits_as_its_entrance_begins(self):
@@ -532,6 +550,7 @@ class Block(unittest.TestCase):
         self.assertLess(native, 40)
         m.run('stop()')
         self.assertLess(m.run(count)[0], 2)
+        self.assertEqual(m.run('new Promise(r=>{let b;window.ran="";requestIhFrame(()=>{ran+="a";cancelIhFrame(b)});b=requestIhFrame(()=>{ran+="b"});setTimeout(()=>r(ran),200)})'), 'a')     # taken back in the same moment
 
     def test_life_of_a_page(self):
         m = self.mac('<style>@keyframes a{to{opacity:.5}}p{animation:a 99s}</style><p>x</p><script>log.push(getComputedStyle(document.querySelector("p")).animationPlayState);'
@@ -600,6 +619,7 @@ class Block(unittest.TestCase):
         """The builder and the block find the same places, and leave alone what is a text or may be a variable of the page."""
         texts = {'location.href="a.html"': '__ihAt(location).href="a.html"', 'window.location.href = x': '__ihAt(window.location).href = x', 'top.location=u': '__ihAt(top.location).href=u', 'location.assign(u);location.reload()': '__ihAt(location).assign(u);__ihAt(location).reload()',
                  'location.replace(u)': '__ihAt(location).replace(u)', 'document.location =u': '__ihAt(document.location).href =u', 'cancelAnimationFrame(requestAnimationFrame(f))': 'cancelIhFrame(requestIhFrame(f))',
+                 **{t + 'requestAnimationFrame(f)': t + 'requestIhFrame(f)' for t in ('x=/"/.test(a);', "// it's\n", '/* "a */', 'return/[/\'"]/g;', 'a="\\"";', "s.split(/'/),")},
                  **{t: t for t in ('location="a"', 'a.location.href=1', 'location.href==1', 'x=location.href', '"location.href=1"', "'requestAnimationFrame'", 'my_location.href=2', 'const location=1', 'x=>location=>1')}}
         mac = self.mac('<p>x</p>')
         self.assertEqual([[block.renamed(t) for t in texts], json.loads(mac.run(f'JSON.stringify({json.dumps(list(texts))}.map(t=>__ihCode(t)))'))], [list(texts.values())] * 2)
@@ -686,6 +706,7 @@ class Block(unittest.TestCase):
         m = self.mac('<style>#g{box-sizing:border-box;padding:0;border:0;width:400px;height:200px}#g::backdrop{background:rgb(1,2,3)}p{height:400px;margin:0 0 20px}'
                      '@media (max-width:1000px){p{color:red}}@media (min-width:1200px){p{opacity:.5}}</style>' + '<p>x</p>' * 5 + '<dialog id="g"><button>ok</button></dialog>')
         m.ppt('show')
+        self.assertRegex(m.run('document.documentElement.getAttribute("data-pphtml-scroll")'), '^on y')       # PowerPoint hands the wheel only to a box that scrolls
         self.assertEqual(m.run('(s=>s.color+s.opacity+matchMedia("(min-width:1200px)").matches)(getComputedStyle(document.querySelector("p")))'), 'rgb(0, 0, 0)0.5true')
         self.assertEqual(m.run('g.showModal();(b=>[b.left,b.top].map(Math.round)+getComputedStyle(document.querySelector("[data-pphtml-backdrop]")).backgroundColor+(document.elementFromPoint(10,10)===g))(g.getBoundingClientRect())'),
                          '440,260rgb(1, 2, 3)true')
@@ -765,11 +786,23 @@ class AsInABrowser(unittest.TestCase):
         'parts that all stand by themselves': moved('body{margin:0}div{position:absolute;left:0;width:200px;height:100px}', '<div style="top:0">a</div><div id="z" style="top:1500px">b</div>', 'div', '#z'),
         'what a script measures of a page that scrolls': (page('body{margin:0}section{height:720px}', PARTS), ['scrollTo({top:300,behavior:"instant"})', 'const b=document.body,h=document.documentElement;return[innerHeight+scrollY>=b.offsetHeight,'
             'b.offsetHeight,b.scrollHeight,h.offsetHeight,h.scrollHeight,b.clientHeight,h.clientHeight,document.scrollingElement===h].join()+[b,h].map(e=>e.getBoundingClientRect()).map(r=>[r.left,r.top,r.width,r.height])']),
+        'what a script measures before the slide comes up': (page('#a{position:fixed;inset:0}#b{position:absolute;width:50%;height:100%}',
+            '<i id="a"></i><i id="b"></i><script>window.n=[a,b].map(e=>[e.offsetWidth,e.getBoundingClientRect().height])+" "+[innerWidth,innerHeight]</script>'), ['return n']),
+        **{'a page with a height of its own, ' + css: (page('body{margin:0;position:relative}#z{position:absolute;bottom:0;left:0;width:90px;height:60px}' + css, '<div>x</div><b id="z"></b>'), [boxes('#z'), 'scrollTo({top:1e6,behavior:"instant"})', boxes('#z') + '+Math.round(scrollY)'])
+           for css in ('body{height:3000px}', 'body{min-height:300vh}', 'html{height:3000px}')},
+        'what reaches to the end of a page': (page('body{margin:0;position:relative}section{height:720px}#a{position:absolute;top:0;bottom:0;left:50%;width:3px}#b{position:absolute;bottom:20px;height:10%;left:0;width:9px}body::before{content:"";position:absolute;inset:0}',
+            PARTS, '<i id="a"></i><i id="b"></i>'), [boxes('#a', '#b'), 'scrollTo({top:300,behavior:"instant"});document.querySelector("section").remove()', '', '', boxes('#a', '#b') + '+scrollY+getComputedStyle(document.body,"::before").height']),
+        'heights in per cent in a body without one': (page('body{margin:0}img,svg{display:block}#a,#c{height:50%}#b{min-height:50%}', f'<div id="a"><p>1</p></div><div id="b">2</div><img id="c" src="{DOT.format(40, 30)}"><svg id="d" viewBox="0 0 300 10" width="100%" height="100%"></svg>'), [boxes('#a', '#b', '#c', '#d')]),
+        'dialogs in all places': (page('dialog{box-sizing:border-box;width:400px;height:200px}header{position:relative;z-index:1;height:50px}#m{transform:translate(0)}main{position:relative;z-index:2;height:600px}',
+            '<header><div id="m"><dialog id="a">1</dialog></div></header><main>x</main><div id="h"><template shadowrootmode="open"><style>dialog{box-sizing:border-box;width:50vw;height:10vh}</style><dialog>2</dialog></template></div>'),
+            ['a.showModal()', boxes('#a') + '+(document.elementFromPoint(640,360)===a)', 'a.close()', 'const d=h.shadowRoot.querySelector("dialog");d.showModal();const r=d.getBoundingClientRect();return[r.left,r.top,r.width,r.height]+""+(document.elementFromPoint(640,360)===h)']),
+        'the window as other functions say it': (page('body{margin:0}#a{position:absolute;left:0;top:300px;width:50vw;height:100px}', '<div id="a"></div><script>new IntersectionObserver(([r])=>{window.n=[r.boundingClientRect,r.intersectionRect].map(r=>[r.x,r.y,r.width,r.height])}).observe(a)</script>'),
+            ['a.animate([{width:"10vw"},{width:"25vw"}],{duration:1,fill:"forwards"});const v=visualViewport;return[v.width,v.height,v.pageTop]+" "+n', boxes('#a')]),
         'a page that is locked for a while': (page('body{margin:0}section{height:720px}.lock{overflow:hidden}', PARTS), ['scrollTo({top:500,behavior:"instant"})', Y, 'document.body.classList.add("lock")', 'scrollTo({top:600,behavior:"instant"})', Y,
             'document.body.classList.remove("lock")', Y, 'document.body.style.overflow="hidden"', Y, 'document.body.style.overflow=""', 'scrollTo({top:1e6,behavior:"instant"})', Y]),
         'a class that comes with the scroll': (page('body{margin:0}section{height:720px}.s section{opacity:.9}', PARTS, '<script>addEventListener("scroll",()=>document.body.classList.toggle("s",scrollY>50))</script>'), ['scrollTo({top:900,behavior:"smooth"})', '', '', '', Y]),
-        'an animation that goes with the scroll': (page('body{margin:0}section{height:720px}@keyframes g{from{transform:scaleX(0)}}i{position:fixed;left:0;top:0;width:1000px;height:4px;transform-origin:0 0;animation:g linear;animation-timeline:scroll(root)}', '<i></i>', PARTS),
-            [boxes('i'), 'scrollTo({top:720,behavior:"instant"})', boxes('i')]),
+        'an animation that goes with the scroll': (page('body{margin:0}section{height:720px}@keyframes g{from{transform:scaleX(0)}}i{position:fixed;left:0;top:0;width:1000px;height:4px;transform-origin:0 0;animation:g linear;animation-timeline:scroll(root)}#n{animation-timeline:scroll()}', '<i></i><i id="n"></i>', PARTS),
+            [boxes('i', '#n'), 'scrollTo({top:720,behavior:"instant"})', '', boxes('i', '#n')]),
         'pictures that fade in, the last moments of loading': (page('img{opacity:0}.in{opacity:1}', f'<img id="i" src="{DOT.format(4, 3)}"><script>window.n=[];i.addEventListener("load",()=>i.classList.add("in"));document.addEventListener("readystatechange",()=>n.push(document.readyState));'
             'for(const[o,e]of[[document,"DOMContentLoaded"],[window,"load"]])o.addEventListener(e,()=>n.push(e))</script>'), ['return i.className+n']),
         'document.write': (page('', '<p>© <script>document.write(2026)</script> we</p><script>document.write("<table>");for(let i=0;i<3;i++)document.write("<tr><td>"+i+"</td></tr>");document.write("</table>")</script><p>after</p>'),
@@ -782,7 +815,7 @@ class AsInABrowser(unittest.TestCase):
             ['return[container.textContent,root.dataset.x,editor.style.color]+[...document.querySelectorAll("#editor")].filter(e=>getComputedStyle(e).visibility==="visible"&&e.offsetWidth>100).length']),
         'what is there for a page without scripts': (page('p{color:#000}', '<noscript><style>p{color:red}</style><p>no</p></noscript><p>b</p>'), ['return[...document.querySelectorAll("p")].map(p=>getComputedStyle(p).color).join()']),
         'a margin that a later style takes away': (page('', '<h1 id="a">A</h1><script>const s=document.createElement("style");s.textContent="h1{margin:0}";document.head.append(s)</script>'), [boxes('h1')]),
-        'the roots of parts': (page('', '<div id="a"><template shadowrootmode="open"><style>p{color:red}</style><p>1</p><slot></slot></template><b>2</b></div>'), ['return[a.shadowRoot&&getComputedStyle(a.shadowRoot.querySelector("p")).color,a.innerText.trim(),a.children.length].join()']),
+        'the roots of parts': (page('', '<div id="a"><template shadowrootmode="open"><style>p{color:red;width:50vw}</style><p>1</p><slot></slot></template><b>2</b></div>'), ['return[a.shadowRoot&&(s=>s.color+s.width)(getComputedStyle(a.shadowRoot.querySelector("p"))),a.innerText.trim(),a.children.length].join()']),
     }
 
     def test_every_page(self):
@@ -856,6 +889,33 @@ class Browsers(unittest.TestCase):
         w.at(3)
         w.run('window.end=[...document.querySelectorAll("iframe")].find(f=>f.contentWindow.n===3);end.contentWindow.first=1;end.contentWindow.location.reload()')       # a button "once more"
         w.wait('!end.contentWindow.first&&end.contentWindow.on')
+
+    def test_a_slide_that_waits_is_still(self):
+        """In the web version the next slide is there before its time: it takes no keys, draws nothing, and its entrance has not begun."""
+        browser = Browser()
+        self.addCleanup(browser.close)
+        mark = '<h1>x</h1><script>window.on=false;addEventListener("pptshow",()=>{on=true});window.n=%d</script>'
+        busy = '<style>@keyframes in{from{opacity:0}}h1{animation:in 9s both}</style><input id="i"><script>i.focus();window.d=0;(function f(){d++;requestAnimationFrame(f)})()</script>'
+        w = Web(browser, {'1.html': mark % 1, '2.html': busy + mark % 2, '3.html': mark % 3})
+        two = '[...document.querySelectorAll("iframe")].find(f=>f.contentWindow.n===2).contentWindow.'
+        look = lambda: [float(v) for v in w.run(f'[{two}d,{two}document.getAnimations()[0].currentTime].join()').split(',')]
+        w.at(1)
+        w.wait('[...document.querySelectorAll("iframe")].some(f=>f.contentWindow.n===2&&f.contentDocument.body.hasAttribute("data-ih-ready"))')
+        time.sleep(.4)
+        before = look()
+        time.sleep(.3)
+        self.assertEqual((look(), before[0] < 9, before[1]), (before, True, 0))
+        w.key('Space')
+        w.at(2)
+        w.key('KeyA')
+        time.sleep(.3)
+        self.assertEqual((w.run(two + 'i.value'), look()[0] > before[0] + 5, 0 < look()[1] < 3000), ('a', True, True))
+        w.run('prev.click()')
+        w.at(1)
+        time.sleep(.1)                                                  # a picture that was asked for already
+        before = look()
+        time.sleep(.3)
+        self.assertEqual(look()[0], before[0])
 
 
 if __name__ == '__main__':

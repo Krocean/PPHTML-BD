@@ -107,20 +107,21 @@ def links():
 
 def facts():
     """What PowerPoint makes of links, elements of one's own and dialogs: the pages say it."""
-    build('facts', [HERE / 'pages/facts1.html', HERE / 'pages/facts2.html'])
+    build('facts', [HERE / f'pages/facts{n}.html' for n in (1, 2, 3)])
 
 def wheel():
-    """Two fingers and a wheel over pages that scroll: by the browser itself, and all by the script of the block ("script")."""
-    import block
-    text, real, files, long = (HERE / 'pages/wheel.html').read_text(encoding='utf-8'), block.document, [], ''.join(f'<section>{i}</section>' for i in range(1, 8))
-    snap, smooth, end = 'scroll-snap-type:y mandatory', 'scroll-behavior:smooth', "addEventListener('pptshow', () => scrollTo({ top: 1e7, behavior: 'instant' }));"
-    for n, (name, css, body, start) in enumerate((('plain', '', long, ''), ('snap', snap, long, ''), ('smooth', smooth, long, ''), ('script plain', '', long, ''), ('script snap', snap, long, ''), ('script smooth', smooth, long, ''),
-                                                  ('from its end', '', long, end), ('does not scroll', '', '', ''), ('over something fixed', '', long + '<div id="over"></div>', '')), 1):
-        files.append(out / f'w{n}.html'); files[-1].write_text(text.replace('NAME', name).replace('CSS', css).replace('BODY', body).replace('START', start), encoding='utf-8')
-    def document(doc, *more, **named):
-        whole = real(doc, *more, **named); own = re.search(r'if \(now - ours > 200 [^;]*\breturn;', whole)
-        return whole.replace(own[0], '') if '<title>script' in doc else whole
-    block.document = document
+    """Two fingers and a wheel over pages that scroll, and over some that do not but listen, as a map or a chart does: what reaches them?"""
+    text, files, long = (HERE / 'pages/wheel.html').read_text(encoding='utf-8'), [], ''.join(f'<section>{i}</section>' for i in range(1, 8))
+    on, box = "document.documentElement.setAttribute('data-pphtml-scroll', 'on y');", '<div style="position:fixed;left:{}px;top:200px;width:{}px;height:300px;overflow:auto;background:#fed7aa"><div style="height:900px">box</div></div>'
+    also = "addEventListener('wheel', e => (window.heard = (window.heard || 0) + 1) % 22 === 1 && say(time() + ': the {} hears number ' + heard), {{ passive: false }})"
+    for n, (name, css, body, start) in enumerate((
+            ('plain', '', long, ''), ('snap', 'scroll-snap-type:y mandatory', long, ''), ('smooth', 'scroll-behavior:smooth', long, ''),
+            ('from its end', '', long, "addEventListener('pptshow', () => scrollTo({ top: 1e7, behavior: 'instant' }));"), ('over something fixed', '', long + '<div id="over"></div>', ''),
+            ('short', '', '', ''), ('short, body may scroll', '', '', on), ('short, body one pixel longer', '', '<i style="position:absolute;left:0;top:0;width:1px;height:721px"></i>', on),
+            ('short, a box that scrolls under the pointer', '', box.format(700, 500), ''), ('short, a box that scrolls elsewhere', '', box.format(100, 200), ''),
+            ('short, a layer', '', '<div style="position:fixed;inset:0;will-change:transform"></div>', ''), ('short, listeners that come later', '', '', "addEventListener('pptshow', () => setTimeout(() => " + also.format('window') + ', 500));'),
+            ('short, an element listens', '', '<div id="over" style="left:600px;width:600px"></div>', "document.getElementById('over')." + also.format('element') + ';')), 1):
+        files.append(out / f'w{n:02}.html'); files[-1].write_text(text.replace('NAME', name).replace('CSS', css).replace('BODY', body).replace('START', start), encoding='utf-8')
     build('wheel', files)
 
 def early():

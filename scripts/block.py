@@ -13,8 +13,11 @@ TOKEN = re.compile(r'<!--[\s\S]*?(?:-->|$)|(<(script|style|textarea|title|xmp|no
                    r'|<([a-zA-Z][\w:-]*)(?:"[^"]*"|\'[^\']*\'|[^\'">])*>', re.I)
 ATTRIBUTE = re.compile(r'([^\s"\'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+)))?')
 # What a script of the page calls by another name there (block-shim.js, which has this pattern too): the clock, which PowerPoint has
-# nailed down in its document, and the address where it is set. A bare "location =" may be a variable of the page.
-NAMES = re.compile(r'''"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(request|cancel)AnimationFrame\b'''
+# nailed down in its document, and the address where it is set. A bare "location =" may be a variable of the page. Comments, regular
+# expressions and strings come first: a quote in one of them would turn the rest of a line, which may be a whole library, inside out.
+NAMES = re.compile(r'''\/\*[\s\S]*?\*\/|(?<!:)\/\/[^\n]{0,300}'''
+                   r'''|(?:(?<=[=(,:;!&|?{}[+>\n])|(?<=[=(,:;!&|?{}[+>] )|(?<=return)|(?<=return ))\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^\/\\\[\n])+\/'''
+                   r'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(request|cancel)AnimationFrame(?![\w$])'''
                    r'''|(?<![\w$.])((?:(?:window|self|document|top|parent|globalThis)\.)*)location(?=\.href\s*=(?![=>])|\.(?:assign|reload|replace)\(|(\s*=(?![=>])))''')
 # The rules in the layer are weaker than every rule of the page: what PowerPoint's document (quirks mode) has other than a page's own
 STAGE = ('<style>/* ppt-html fit stage */' + re.sub(r'\s*\n\s*', '', '''
@@ -38,7 +41,11 @@ html[data-pphtml-scroll~=y] body{overflow-y:auto!important}
 html[data-pphtml-scroll~=rel] body{position:relative!important}
 html[data-pphtml-scroll~=col] body>*{flex-shrink:0!important}
 html[data-pphtml-scroll] body::-webkit-scrollbar{display:none}
+html[data-pphtml-scroll~="::before"] body::before,html[data-pphtml-scroll~="::after"] body::after{top:0!important;bottom:calc(0px - var(--pphtml-more))!important;height:auto!important}
 dialog[data-pphtml-modal]{z-index:2147483647!important}
+[data-pphtml-under]{z-index:2147483646!important}
+[data-pphtml-under~=rel]{position:relative!important}
+[data-pphtml-under~=still]{transform:none!important;will-change:auto!important}
 [data-pphtml-line~=before]::before,[data-pphtml-line~=after]::after{all:unset!important;content:""!important;padding-left:.02px!important;margin-left:-.02px!important}
 [data-pphtml-spot]{position:fixed!important;left:-60px;top:0;width:10px;height:4px;visibility:hidden;pointer-events:none}
 [data-pphtml-backdrop]{position:fixed!important;inset:0!important;display:block!important;margin:0!important;padding:0!important;border:0!important;z-index:2147483646!important}

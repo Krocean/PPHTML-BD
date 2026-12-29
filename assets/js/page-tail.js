@@ -66,15 +66,18 @@
     if ([114, 116, 118, 123].includes(k) || e.ctrlKey && [48, 70, 71, 72, 74, 79, 80, 82, 83, 85, 107, 109, 187, 189].includes(k) || e.altKey && (k === 37 || k === 39)) e.preventDefault();
   }, true);
   const fire = (hook, name) => { try { if (typeof window[hook] === "function") window[hook](); } catch {} window.dispatchEvent(new Event(name)); };
-  const media = () => [...document.querySelectorAll("video,audio"), ...window.__ihLoose];
+  const { __ihFree: free, __ihMedia: media, __ihDraws: draws = () => {} } = window, drawn = then => { let n = 0; (function f() { if (++n > 3) then(); else requestAnimationFrame(f); })(); };
   const quiet = () => { window.__ihOn = false; for (const m of media()) if (!m.paused || m.autoplay) { m.__ihResume = true; m.autoplay = false; m.pause(); } };
+  let first = null;
   const onShow = () => {
-    window.__ihFree?.();
+    first?.focus(); first = null;
+    free();
     window.__ihOn = true;
+    draws(true);
     for (const m of media()) if (m.__ihResume) { m.__ihResume = false; m.play()?.catch(() => {}); }
     fire("pptHtmlOnShow", "pptshow");
   };
-  const onHide = () => { quiet(); fire("pptHtmlOnHide", "ppthide"); };
+  const onHide = () => { fire("pptHtmlOnHide", "ppthide"); quiet(); draws(false); };        // what the page stops itself it starts itself
   if (!window.__ihOn) quiet();
   window.__ihReplay = () => fire("pptHtmlOnShow", "pptshow");
   const hear = c => {
@@ -83,8 +86,7 @@
     else if (typeof c !== "string") return;
     else if (c.startsWith("over:")) over(c.slice(5));
     else if (c.startsWith("shapes:")) window.dispatchEvent(new CustomEvent("pptshapes", { detail: { ok: c.startsWith("shapes:ok"), text: c.slice(7) } }));
-    // the view was just made visible beside the slide: it says so once it has drawn (three frames)
-    else if (c === "warm") { let n = 0; (function f() { if (++n > 3) send("warm"); else requestAnimationFrame(f); })(); }
+    else if (c === "warm") drawn(() => send("warm"));       // the view was just made visible beside the slide: it says so once it has drawn
   };
   if (wv) {
     wv.addEventListener("message", e => hear(e.data));
@@ -92,7 +94,14 @@
     addEventListener("resize", vp);
     setInterval(() => send("tick"), 400);
     vp();
-  } else if (web) addEventListener("message", e => { if (e.data && e.data.ppthtml === 1) hear(e.data.cmd); });
+  } else if (web) {
+    addEventListener("message", e => { if (e.data && e.data.ppthtml === 1) hear(e.data.cmd); });
+    addEventListener("load", () => drawn(() => window.__ihOn || draws(false)));
+    // a page that waits does not take the keyboard from the slide on screen: the viewer gives it back
+    const mine = () => { if (!window.__ihOn && document.hasFocus()) { first = document.activeElement; send("focus"); } };
+    addEventListener("focusin", mine, true);
+    mine();
+  }
   document.body.setAttribute("data-ih-ready", "1");
   if (window.__ihErr.length) tellErr();
   // The fonts in the page are read before it says that it is ready: a view that is not on screen lays nothing out, so

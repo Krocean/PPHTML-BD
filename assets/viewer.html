@@ -136,6 +136,7 @@ const DECK = /*__DECK__*/null;
     const d = e.data, c = d && d.ppthtml === 1 && String(d.cmd), f = [...frames.values()].find(x => x.el.contentWindow === e.source);
     if (!c) return;
     if (c === "ready" && f) { f.done(); if (f.el.style.visibility === "visible") tell(f, "show"); }        // it has loaded itself again
+    else if (c === "focus" && f && f !== front) (front ? front.el.contentWindow : window).focus();
     else if (f && f !== front) return;
     else if (c === "next") next();
     else if (c === "prev") prev();

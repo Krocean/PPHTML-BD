@@ -5,8 +5,8 @@ const out = document.getElementById('say'), L = [], say = s => { L.push(s); out.
 let g = null, last = 0, from = Date.now(); const time = () => ((Date.now() - from) / 1000).toFixed(1);
 say(`${document.compatMode} ${innerWidth}x${innerHeight} snap ${getComputedStyle(document.documentElement).scrollSnapType}`);
 addEventListener('wheel', e => {
-  const now = Date.now(); if (!g || now - last > 700) { const mine = g = { n: 0, sum: 0, used: 0, modes: new Set(), y: [], t: now, at: L.push('') - 1 };
-    const tell = () => { L[mine.at] = `${((mine.t - from) / 1000).toFixed(1)}: ${mine.n} events, mode ${[...mine.modes]}, sum ${Math.round(mine.sum)}, used ${mine.used}, y ${mine.y.join(' ')}`.replace(/(.{100}\S*) /g, '$1\n      '); out.textContent = L.slice(-34).join('\n'); };
+  const now = Date.now(); if (!g || now - last > 700) { const mine = g = { to: e.target.nodeName + (e.isTrusted ? '' : ' (made)'), n: 0, sum: 0, used: 0, modes: new Set(), y: [], t: now, at: L.push('') - 1 };
+    const tell = () => { L[mine.at] = `${((mine.t - from) / 1000).toFixed(1)}: ${mine.n} events for ${mine.to}, mode ${[...mine.modes]}, sum ${Math.round(mine.sum)}, used ${mine.used}, y ${mine.y.join(' ')}`.replace(/(.{100}\S*) /g, '$1\n      '); out.textContent = L.slice(-34).join('\n'); };
     const t = setInterval(() => { mine.y.push(Math.round(scrollY)); tell(); if (mine.y.length > 24) clearInterval(t); }, 100); mine.y.push(Math.round(scrollY)); }
   last = now; g.n++; g.sum += e.deltaY; g.modes.add(e.deltaMode); const mine = g; setTimeout(() => { mine.used += e.defaultPrevented; });
 }, { capture: true, passive: true });

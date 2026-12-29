@@ -6,7 +6,7 @@
   const { screen, performance, parent, Event, Map, Set } = window, doc = document, root = doc.documentElement, native = window.requestAnimationFrame.bind(window), hidden = () => doc.visibilityState === "hidden";
   const office = !!(window.chrome && chrome.webview) && /\.resources\.office\.net$/i.test(location.hostname);
   const wide = Object.getOwnPropertyDescriptor(window, "innerWidth") || Object.getOwnPropertyDescriptor(Window.prototype, "innerWidth");
-  const width = () => { const w = wide.get.call(window), v = window.visualViewport; return v && Math.abs(v.scale - 1) < .001 && Math.abs(v.width - w) < 1.5 ? v.width : w; };
+  const v = window.visualViewport, width = () => { const w = wide.get.call(window); return v && Math.abs(v.scale - 1) < .001 && Math.abs(v.width - w) < 1.5 ? v.width : w; };
 
   // The policy of the block refuses every font with an address, also one inside the page. A font made of its bytes has none:
   // those the builder has found, one that a script makes, and those in a style that comes later.
@@ -68,12 +68,12 @@
   // every one, so an element out of sight changes its width each time. Should that ever stop, the slow way goes on.
   // PowerPoint has nailed down the function of that name in its document: the scripts of the page call this one instead
   // (scripts/block.py and __ihCode write the other name into them, and __ihAt(location) where they set the address).
-  let list = new Map(), id = 1e6, last = 0, even = 0, step = 16.7, watched = false, seen = 0, next = 0, beating = false;
+  let list = new Map(), served = list, id = 1e6, last = 0, even = 0, step = 16.7, watched = false, seen = 0, next = 0, beating = false;
   const port = new MessageChannel(), spot = root.appendChild(doc.createElement("i"));
   spot.setAttribute("data-pphtml-spot", "");
   window.__ihCode = (text, bare) => text.replace(/__NAMES__/g, (all, kind, of, set) => kind ? kind + "IhFrame" : of === undefined || set && !of && !bare ? all : `__ihAt(${all})${set ? ".href" : ""}`);
   window.requestIhFrame = f => { list.set(++id, f); if (list.size === 1) run(); return id; };
-  window.cancelIhFrame = n => { if (!list.delete(n)) cancelAnimationFrame(n); };
+  window.cancelIhFrame = n => { if (!list.delete(n) && !served.delete(n)) cancelAnimationFrame(n); };
   // the clock of a page there counts whole milliseconds: the pictures come at even steps all the same
   const stamp = t => {
     const d = t - last;
@@ -84,9 +84,10 @@
   };
   const serve = () => {
     if (!live()) return;
-    const t = stamp(performance.now()), all = list;
+    const t = stamp(performance.now());
+    served = list;
     list = new Map();
-    all.forEach(f => { try { f(t); } catch (e) { setTimeout(() => { throw e; }); } });
+    served.forEach(f => { try { f(t); } catch (e) { setTimeout(() => { throw e; }); } });
   };
   const run = () => {
     if (!list.size || !live()) return;
@@ -117,6 +118,7 @@
       loaded();
       started = true;
       fire("pptHtmlOnShow", "pptshow");
+      __pphtmlGround();
       run();
     });
     nap();
@@ -212,7 +214,7 @@
   const rim = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"], sum = (style, names) => names.reduce((n, k) => n + (parseFloat(style[k]) || 0), 0);
   const undo = new Map(), kin = new Map(), tall = box => box.offsetHeight - sum(getComputedStyle(box), rim);
   const grown = new ResizeObserver(list => mend(list.map(x => x.target).filter(box => tall(box) !== kin.get(box)[0]).flatMap(box => [...kin.get(box)[1]].filter(e => e.isConnected))));
-  let older = false, rootless = false;
+  let older = false, rootless = false, bodyless = false;     // <html>, <body> without a height of their own: one in % in them is none
   const mend = list => {
     const css = getComputedStyle, off = /absolute|fixed/, plan = [], ratios = [], pictures = [];
     const up = e => { do e = e.parentElement; while (e && css(e).display === "contents"); return e; };
@@ -252,7 +254,9 @@
       if (!keys.length || e === doc.body) continue;
       let box = up(e);
       while (css(box).display === "inline") box = up(box);
+      const none = () => keys.forEach(k => plan.push([e, inline, k, k === "max-height" ? "none" : "auto"]));
       const b = css(box), o = css(up(box)), full = /^(normal|stretch)$/.test(b.alignSelf === "auto" ? o.alignItems : b.alignSelf), grid = /grid/.test(o.display), flex = /flex/.test(o.display) && o.flexDirection, row = full && /^row/.test(flex);
+      if (box === doc.body && bodyless && !/grid/.test(b.display)) none();
       if (box === doc.body || String(box.computedStyleMap().get("height")) !== "auto" || off.test(b.position) || !/^(block|inline-block|list-item|flow-root)$/.test(b.display) || !older && row) continue;
       const border = b.boxSizing === "border-box", ratio = /\d/.test(b.aspectRatio) && b.aspectRatio.match(/[\d.]+/g);
       if (!row && (!box.hasAttribute("data-pphtml-auto") || undo.get(box) === undefined)) {
@@ -262,7 +266,7 @@
         undo.set(box, []);
       }
       if (!row && !/^(img|video|canvas|svg|object)$/i.test(e.nodeName)) continue;
-      keys.forEach(k => plan.push([e, inline, k, k === "max-height" ? "none" : "auto"]));
+      none();
       if (ratio || grid && full || flex) pictures.push([e, box, keys.map(k => [k, String(says.get(k))])]);
     }
     const act = ([e, f, ...more]) => undo.set(e, [f(e, ...more), ...undo.get(e) || []]);
@@ -274,14 +278,32 @@
   };
   const asks = e => { for (const k of ["onclick", "onchange"]) if (/\blocation\b/.test(e.getAttribute(k))) e.setAttribute(k, __ihCode(e.getAttribute(k), true)); };
   const all = e => [e, ...e.querySelectorAll("*")].filter(e => !(e instanceof SVGElement) || e instanceof SVGSVGElement);
-  const changed = news => {
-    const due = new Set();
-    for (const m of news) {
+  const parts = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open"] };
+  // what an element says of the window, and what is in a root of its own
+  const tend = e => {
+    __pphtmlWritten(e);
+    asks(e);
+    if (e.nodeName === "STYLE") faces(e);
+    if (e.shadowRoot && e !== doc.body) { watch.observe(e.shadowRoot, parts); e.shadowRoot.querySelectorAll("*").forEach(tend); }
+  };
+  // a page that changes hundreds of classes or numbers with every picture is not measured each time
+  let news = [], took = 0, tookAt = 0, later = 0;
+  const changed = more => {
+    news = news.concat(more);
+    if (took < 4 || performance.now() - tookAt > 200 || more.some(m => [...m.addedNodes].some(n => n.nodeType === 1))) mended(); else later = later || setTimeout(mended, 150);
+  };
+  const mended = () => {
+    const from = performance.now(), due = new Set(), now = news;
+    clearTimeout(later);
+    later = 0; news = [];
+    for (const m of now) {
       const e = m.target.nodeType === 1 ? m.target : m.target.parentElement;
       for (const x of [e, ...m.addedNodes]) if (x && x.nodeType === 1 && x.isConnected) (x === e && m.type !== "attributes" ? [e] : all(x)).forEach(x => due.add(x));
     }
-    due.forEach(x => { __pphtmlWritten(x); asks(x); if (x.nodeName === "STYLE") faces(x); });
-    mend([...due]);
+    due.forEach(tend);
+    mend([...due].filter(e => doc.contains(e)));
+    tookAt = performance.now();
+    took = tookAt - from;
   };
   const watch = new MutationObserver(changed);
   const mending = () => {
@@ -290,14 +312,16 @@
     test.innerHTML = i("position:fixed;display:flex;height:9px", i("padding:1px", i("height:100%")));
     older = test.querySelector("i i i").offsetHeight > 7;
     test.remove();
-    rootless = __pphtmlAuto();
+    const [high, low] = __pphtmlSays();
+    rootless = high === "auto";
+    bodyless = low === "auto" || rootless && /%/.test(low);
     mend(all(doc.body));
-    doc.querySelectorAll("style").forEach(faces);
+    doc.querySelectorAll("*").forEach(e => { if (e.nodeName === "STYLE" || e.shadowRoot) tend(e); });
     // a tip of the page that comes with the pointer or the keyboard needs the place of such a letter
     if (/:(?:hover|focus)[^{}]*:(?:before|after)\b/.test([...doc.querySelectorAll("style")].map(s => s.textContent).join())) for (const type of ["pointerover", "pointerout", "focusin", "focusout"])
       add.call(doc.body, type, e => changed([...watch.takeRecords(), ...e.composedPath().filter(x => x.firstElementChild && doc.body.contains(x)).map(target => ({ target, addedNodes: [] }))]));
     watch.observe(doc.head, { subtree: true, childList: true });
-    watch.observe(doc.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open"] });
+    watch.observe(doc.body, parts);
   };
 
   rest();
@@ -351,8 +375,9 @@
     const bare = e => { const s = getComputedStyle(e); return s.backgroundImage === "none" && /^transparent$|, 0\)$/.test(s.backgroundColor); };
     const box = (inset, ground = "inherit") => `<i style="all:unset;position:fixed;inset:${inset}px;z-index:-2147483648;background:${ground};pointer-events:none"></i>`;
     const all = (/url\(/.test(getComputedStyle(bare(root) ? doc.body : root).backgroundImage) ? box(-3) + box(2, "canvas") : box(0, "canvas")) + box(0);
-    if (bare(root)) doc.body.attachShadow({ mode: "open" }).innerHTML = "<slot></slot>" + all;
-    root.insertAdjacentHTML("beforeend", bare(root) ? box(0) : all);
+    const own = '<b style="all:unset;position:absolute;top:0;left:0;width:1px;height:var(--pphtml-own,0);visibility:hidden;pointer-events:none"></b>', mine = bare(root);
+    doc.body.attachShadow({ mode: "open" }).innerHTML = "<slot></slot>" + own + (mine ? all : "");
+    root.insertAdjacentHTML("beforeend", mine ? box(0) : all);
   };
   const begin = left => {
     const there = doc.readyState === "complete";        // PowerPoint for Windows loads the page as any other

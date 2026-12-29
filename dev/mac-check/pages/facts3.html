@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>facts 3</title><style>body{margin:0;position:relative;height:400vh;background:#fff;color:#111}#say{position:fixed;left:20px;top:10px;margin:0;font:14px/20px monospace;white-space:pre-wrap;width:1000px}
+#foot{position:absolute;bottom:0;left:0;right:0;height:60px;background:#fed7aa}#line{position:absolute;top:0;bottom:0;right:100px;width:4px;background:#d97757}#full{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}svg{display:block}</style></head><body>
+<svg id="s" viewBox="0 0 300 10" width="100%" height="100%"><rect width="300" height="10" fill="#e8eefc"/></svg><canvas id="full"></canvas><pre id="say"></pre><div id="line"></div><div id="foot">foot</div><script>
+const $ = s => document.getElementById(s), say = s => { $('say').textContent += s + '\n'; }, box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }, wait = ms => new Promise(r => setTimeout(r, ms));
+say(`when the scripts run: a canvas over the window ${$('full').offsetWidth}x${$('full').offsetHeight}, ${box($('full'))} (0,0,1280,720), window ${innerWidth}x${innerHeight}, ${document.visibilityState}, <html> ${document.documentElement.getAttribute('data-pphtml-scroll')}`);
+const see = (what, want) => say(`${what}: y ${Math.round(scrollY)} of ${document.documentElement.scrollHeight}, foot ${box($('foot'))}, line ${box($('line'))}\n   ${' '.repeat(what.length - 2)}${want}`), end = () => scrollTo({ top: 1e7, behavior: 'instant' });
+addEventListener('pptshow', async () => {
+  say(`its slide is there: canvas ${box($('full'))}, svg ${box($('s'))} (0,0,1280,2880), <html> ${document.documentElement.getAttribute('data-pphtml-scroll')}`);
+  see('at first', 'y 0 of 2880, foot 0,2820,1280,60, line 1176,0,4,2880'); end(); await wait(300); see('at the end', 'y 2160 of 2880, foot 0,660,1280,60, line 1176,-2160,4,2880');
+  const s = document.createElement('style'); s.textContent = 'body{max-width:800px;margin:40px auto 0}'; document.head.append(s); await wait(1200); see('a style that comes later', 'y 2160 of 2920, foot 240,700,800,60, line 936,-2120,4,2880');
+  s.remove(); await wait(1200); see('and goes', 'y 2160 of 2880, foot 0,660,1280,60, line 1176,-2160,4,2880');
+  document.body.style.height = '200vh'; await wait(1200); see('a page that gets shorter', 'y 720 of 1440, foot 0,660,1280,60, line 1176,-720,4,1440');
+}, { once: true });
+</script></body></html>

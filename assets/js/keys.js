@@ -4,7 +4,8 @@
    there, to another address it opens a window. Returns what a script calls in place of setting the address (block-shim.js). */
 function ihKeys(api, send, wheel) {
   const { Map, open } = window, root = document.documentElement, page = () => document.scrollingElement || root;
-  const typed = el => el.isContentEditable || /^(textarea|select)$/i.test(el.tagName) ||
+  let field = null;              // where somebody types: one in a closed root says no more than that
+  const typed = el => el === field || el.isContentEditable || /^(textarea|select)$/i.test(el.tagName) ||
     el.tagName === "INPUT" && !/^(button|checkbox|radio|range|submit|reset|image|file|color)$/.test(el.type);
   // what an element can still scroll that way (1 down, -1 up); a page whose overflow is hidden only looks taller
   const moves = (el, dir) => {
@@ -20,8 +21,9 @@ function ihKeys(api, send, wheel) {
   const fills = x => x.clientWidth > innerWidth / 2 && x.clientHeight > innerHeight / 2;
   const mover = (el, dir) => [...up(el)].find(x => moves(x, dir)) || el === document.body && [...up(document.elementFromPoint(innerWidth / 2, innerHeight / 2))].find(x => fills(x) && moves(x, dir));
   const more = () => window.PH && PH.beforeNext && PH.beforeNext();       // parts of the page that come one after another (kit-deck.js)
-  // a button that got the focus from the mouse does not keep Space and Enter for itself; one reached with Tab does
-  let tabbed = false, sent = 0, turned = 0;
+  // a button that got the focus from the mouse does not keep Space and Enter for itself, nor one that gets it back when something
+  // closes; one reached with Tab does
+  let tabbed = false, sent = 0, turned = 0, key = 0;
   const held = new Map();
   // the last listener of all: what the page uses itself (preventDefault) stays with the page
   const last = (type, f) => {
@@ -29,7 +31,9 @@ function ihKeys(api, send, wheel) {
     on();
     addEventListener(type, on, { capture: true, passive: true });
   };
-  addEventListener("focusin", e => { try { tabbed = e.target.matches(":focus-visible"); } catch { tabbed = false; } }, true);
+  addEventListener("beforeinput", e => { field = e.target; }, true);
+  addEventListener("keydown", e => { key = e.keyCode; }, true);
+  addEventListener("focusin", e => { try { tabbed = ![13, 27, 32].includes(key) && e.target.matches(":focus-visible"); } catch { tabbed = false; } }, true);
   last("keydown", e => {
     const k = e.keyCode, at = e.composedPath()[0], el = at.nodeType === 1 ? at : root, go = k === 32 || k === 13;
     if (k === 27 && !e.defaultPrevented) {      // what is open on the page takes it
@@ -40,7 +44,7 @@ function ihKeys(api, send, wheel) {
     }
     if (api.keepKeys || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
     if (typed(el) && !(go && !tabbed && el.tagName === "SELECT")) { if (k === 27) el.blur(); return; }
-    if (go ? /^(video|audio)$/i.test(el.tagName) || tabbed && el.matches("button,a[href],summary,input,select,[role]") : tabbed && k > 32 && k < 41 && /^(range|radio)$/.test(el.type)) return;
+    if (go ? /^(video|audio)$/i.test(el.tagName) || (tabbed || el.closest("dialog[open],[role$=dialog]")) && el.matches("button,a[href],summary,input,select,[role]") : tabbed && k > 32 && k < 41 && /^(range|radio)$/.test(el.type)) return;
     const dir = k === 32 ? (e.shiftKey ? -1 : 1) : k === 34 || k === 40 || k === 13 ? 1 : k === 33 || k === 38 ? -1 : 0;
     const box = k === 13 ? null : dir ? mover(el, dir) : (k === 35 || k === 36) && (mover(el, 1) || mover(el, -1));
     if (box) {
@@ -67,7 +71,7 @@ function ihKeys(api, send, wheel) {
     if (e.ctrlKey) return e.preventDefault();
     const now = Date.now(), fresh = now - turned > 500, dir = Math.sign(e.deltaY), boxes = [...up(e.target)];
     turned = now;
-    if (api.keepKeys || e.defaultPrevented || Math.abs(e.deltaY) < 8 || boxes.some(x => moves(x, 1) || moves(x, -1)) &&
+    if (api.keepKeys || e.defaultPrevented || Math.abs(e.deltaY) < 8 || Math.abs(e.deltaX) > Math.abs(e.deltaY) || boxes.some(x => moves(x, 1) || moves(x, -1)) &&
       (!fresh || boxes.some(x => moves(x, dir)) || boxes.some(x => !fills(x) && moves(x, -dir))) || now - sent < (fresh ? 350 : 1500)) return;
     sent = now;
     if (dir < 0 || !more()) send(dir > 0 ? "next" : "prev");
