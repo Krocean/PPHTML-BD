@@ -1,0 +1,112 @@
+[14:27.945] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[14:35.263] building: Python 3.15.3
+  slide 3 facts10.html: the lower edge of the slide cuts through a line of text: 다
+  slide 7 paint1.html: [perf-backdrop-filter] backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour
+  slide 7 paint1.html: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+  slide 22 s13.html: has sound or video, which PowerPoint for Mac does not play: give a <video> a poster
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.oytHPzWhuQ/decks/zoom.pptm
+24 slides, 24 live, 7.3 MB, 109.1 s. One file for PowerPoint on Windows and on Mac.
+  slide 10 027-01.html: is 12320 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 18, 41: font of Windows only: consolas. The other system draws its own; Pretendard, Noto Sans KR or another font of assets/fonts looks the same on both
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.oytHPzWhuQ/decks/real.pptm
+43 slides, 43 live, 52.7 MB, 56.3 s. One file for PowerPoint on Windows and on Mac.
+ppt/webextensions/webextension1.xml 3180602 letters
+ppt/webextensions/webextension2.xml 5123537 letters
+slides: big1 big2 051-04 010-05 094-04 095-03 028-03 028-04 028-09 027-01 039-03 024-02 024-05 059-04 059-08 087-02 088-03 071-05 081-04 005-01 007-06 032-05 040-09 056-07 057-03 063-02 030-03 044-03 046-05 018-05 068-03 016-02 076-02 084-05 037-01 002-09 019-05 043-07 043-15 003-11 022-06 075-03 100-10
+[17:39.318] PowerPoint 16.115.3
+[17:43.614] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[18:23.121] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[18:34.467] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[18:37.704] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[18:41.471] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[18:44.859] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[18:48.386] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[18:51.615] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[19:09.215] probe 1: 5 % yellow
+[19:11.497] == zoom
+[25:12.853] == real
+[31:40.195] lost first signals: 0
+total 12560
+drwxr-xr-x  83 runner  staff    2656 Dec 29 18:31 .
+drwxr-xr-x  48 runner  staff    1536 Dec 29 18:14 ..
+-rw-r--r--   1 runner  staff    1164 Dec 29 18:17 displays.txt
+-rw-r--r--   1 runner  staff   51197 Dec 29 18:31 full-zoom-1344-01.jpg
+-rw-r--r--   1 runner  staff  122111 Dec 29 18:31 full-zoom-1344-02.jpg
+-rw-r--r--   1 runner  staff   33700 Dec 29 18:31 full-zoom-1344-03.jpg
+-rw-r--r--   1 runner  staff   68462 Dec 29 18:31 full-zoom-1344-04.jpg
+-rw-r--r--   1 runner  staff   97274 Dec 29 18:31 full-zoom-1344-05.jpg
+-rw-r--r--   1 runner  staff   43216 Dec 29 18:31 full-zoom-1344-06.jpg
+-rw-r--r--   1 runner  staff   58038 Dec 29 18:31 full-zoom-1344-07.jpg
+-rw-r--r--   1 runner  staff   31839 Dec 29 18:31 full-zoom-1344-08.jpg
+-rw-r--r--   1 runner  staff   90976 Dec 29 18:31 full-zoom-1920-01.jpg
+-rw-r--r--   1 runner  staff  204971 Dec 29 18:31 full-zoom-1920-02.jpg
+-rw-r--r--   1 runner  staff   59838 Dec 29 18:31 full-zoom-1920-03.jpg
+-rw-r--r--   1 runner  staff  119652 Dec 29 18:31 full-zoom-1920-04.jpg
+-rw-r--r--   1 runner  staff  168747 Dec 29 18:31 full-zoom-1920-05.jpg
+-rw-r--r--   1 runner  staff   74890 Dec 29 18:31 full-zoom-1920-06.jpg
+-rw-r--r--   1 runner  staff   98119 Dec 29 18:31 full-zoom-1920-07.jpg
+-rw-r--r--   1 runner  staff   55174 Dec 29 18:31 full-zoom-1920-08.jpg
+-rw-r--r--   1 runner  staff   66278 Dec 29 18:31 full-zoom-1920-09.jpg
+-rw-r--r--   1 runner  staff   44187 Dec 29 18:31 full-zoom-1920-10.jpg
+-rw-r--r--   1 runner  staff   44651 Dec 29 18:31 full-zoom-1920-11.jpg
+-rw-r--r--   1 runner  staff   44909 Dec 29 18:31 full-zoom-1920-12.jpg
+-rw-r--r--   1 runner  staff   44965 Dec 29 18:31 full-zoom-1920-13.jpg
+-rw-r--r--   1 runner  staff   47159 Dec 29 18:31 full-zoom-1920-14.jpg
+-rw-r--r--   1 runner  staff   53378 Dec 29 18:31 full-zoom-1920-15.jpg
+-rw-r--r--   1 runner  staff   45884 Dec 29 18:31 full-zoom-1920-16.jpg
+-rw-r--r--   1 runner  staff   44195 Dec 29 18:31 full-zoom-1920-17.jpg
+-rw-r--r--   1 runner  staff   47425 Dec 29 18:31 full-zoom-1920-18.jpg
+-rw-r--r--   1 runner  staff   44187 Dec 29 18:31 full-zoom-1920-19.jpg
+-rw-r--r--   1 runner  staff   44187 Dec 29 18:31 full-zoom-1920-20.jpg
+-rw-r--r--   1 runner  staff   45988 Dec 29 18:31 full-zoom-1920-21.jpg
+-rw-r--r--   1 runner  staff   53823 Dec 29 18:31 full-zoom-1920-22.jpg
+-rw-r--r--   1 runner  staff   69195 Dec 29 18:31 full-zoom-1920-23.jpg
+-rw-r--r--   1 runner  staff   48583 Dec 29 18:31 full-zoom-1920-24.jpg
+-rw-r--r--   1 runner  staff  104967 Dec 29 18:31 mid-real-01.jpg
+-rw-r--r--   1 runner  staff   79092 Dec 29 18:31 mid-real-02.jpg
+-rw-r--r--   1 runner  staff   68517 Dec 29 18:31 mid-real-03.jpg
+-rw-r--r--   1 runner  staff   89620 Dec 29 18:31 mid-real-04.jpg
+-rw-r--r--   1 runner  staff   80159 Dec 29 18:31 mid-real-05.jpg
+-rw-r--r--   1 runner  staff  116572 Dec 29 18:31 mid-real-06.jpg
+-rw-r--r--   1 runner  staff   48354 Dec 29 18:31 mid-real-07.jpg
+-rw-r--r--   1 runner  staff   66855 Dec 29 18:31 mid-real-08.jpg
+-rw-r--r--   1 runner  staff   57003 Dec 29 18:31 mid-real-09.jpg
+-rw-r--r--   1 runner  staff   55566 Dec 29 18:31 mid-real-10.jpg
+-rw-r--r--   1 runner  staff   69928 Dec 29 18:31 mid-real-11.jpg
+-rw-r--r--   1 runner  staff   82524 Dec 29 18:31 mid-real-12.jpg
+-rw-r--r--   1 runner  staff   82518 Dec 29 18:31 mid-real-13.jpg
+-rw-r--r--   1 runner  staff   92026 Dec 29 18:31 mid-real-14.jpg
+-rw-r--r--   1 runner  staff   97003 Dec 29 18:31 mid-real-15.jpg
+-rw-r--r--   1 runner  staff   78696 Dec 29 18:31 mid-real-16.jpg
+-rw-r--r--   1 runner  staff  107214 Dec 29 18:31 mid-real-17.jpg
+-rw-r--r--   1 runner  staff   56415 Dec 29 18:31 mid-real-18.jpg
+-rw-r--r--   1 runner  staff  116243 Dec 29 18:31 mid-real-19.jpg
+-rw-r--r--   1 runner  staff   62737 Dec 29 18:31 mid-real-20.jpg
+-rw-r--r--   1 runner  staff   67028 Dec 29 18:31 mid-real-21.jpg
+-rw-r--r--   1 runner  staff  110249 Dec 29 18:31 mid-real-22.jpg
+-rw-r--r--   1 runner  staff  116976 Dec 29 18:31 mid-real-23.jpg
+-rw-r--r--   1 runner  staff   70780 Dec 29 18:31 mid-real-24.jpg
+-rw-r--r--   1 runner  staff  113550 Dec 29 18:31 mid-real-25.jpg
+-rw-r--r--   1 runner  staff   92716 Dec 29 18:31 mid-real-26.jpg
+-rw-r--r--   1 runner  staff   95891 Dec 29 18:31 mid-real-27.jpg
+-rw-r--r--   1 runner  staff   93761 Dec 29 18:31 mid-real-28.jpg
+-rw-r--r--   1 runner  staff   82085 Dec 29 18:31 mid-real-29.jpg
+-rw-r--r--   1 runner  staff  116102 Dec 29 18:31 mid-real-30.jpg
+-rw-r--r--   1 runner  staff   80599 Dec 29 18:31 mid-real-31.jpg
+-rw-r--r--   1 runner  staff   69556 Dec 29 18:31 mid-real-32.jpg
+-rw-r--r--   1 runner  staff  101008 Dec 29 18:31 mid-real-33.jpg
+-rw-r--r--   1 runner  staff  111979 Dec 29 18:31 mid-real-34.jpg
+-rw-r--r--   1 runner  staff   67672 Dec 29 18:31 mid-real-35.jpg
+-rw-r--r--   1 runner  staff   81723 Dec 29 18:31 mid-real-36.jpg
+-rw-r--r--   1 runner  staff   86867 Dec 29 18:31 mid-real-37.jpg
+-rw-r--r--   1 runner  staff  100344 Dec 29 18:31 mid-real-38.jpg
+-rw-r--r--   1 runner  staff  112299 Dec 29 18:31 mid-real-39.jpg
+-rw-r--r--   1 runner  staff  118374 Dec 29 18:31 mid-real-40.jpg
+-rw-r--r--   1 runner  staff   98738 Dec 29 18:31 mid-real-41.jpg
+-rw-r--r--   1 runner  staff  118151 Dec 29 18:31 mid-real-42.jpg
+-rw-r--r--   1 runner  staff  116874 Dec 29 18:31 mid-real-43.jpg
+-rw-r--r--   1 runner  staff   87145 Dec 29 18:31 mid-real-edit.jpg
+-rw-r--r--@  1 runner  staff  173850 Dec 29 18:19 probe-1.jpg
+-rw-r--r--   1 runner  staff    1881 Dec 29 18:31 shots.txt
+-rw-r--r--   1 runner  staff    4826 Dec 29 18:31 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 18:31 webkit.txt

@@ -1,0 +1,93 @@
+[14:25.810] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[14:31.420] building: Python 3.15.3
+  slide 7, 8: the lower edge of the slide cuts through a line of text: 가나다라마바사아자차카타파하 가나다라마바사아자차카타파하 가나다라마바사아자차
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.AE1eIan1yn/decks/stops.pptm
+12 slides, 12 live, 6.4 MB, 26.7 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.AE1eIan1yn/decks/packs.pptm
+7 slides, 7 live, 75.1 MB, 35.8 s. One file for PowerPoint on Windows and on Mac.
+webextension1.xml 31248 letters, 31262 in the file
+webextension2.xml 1605546 letters, 1605560 in the file
+webextension3.xml 3179866 letters, 3179880 in the file
+webextension4.xml 3180818 letters, 3180875 in the file
+webextension5.xml 5069282 letters, 5069296 in the file
+webextension6.xml 3590370 letters, 3590384 in the file
+webextension7.xml 5533465 letters, 6295429 in the file
+[15:44.378] PowerPoint 16.115.3
+[16:18.744] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[16:57.961] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[17:09.285] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[17:12.450] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[17:16.217] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[17:19.669] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[17:23.007] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[17:26.145] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[17:40.455] probe 1: 5 % yellow
+[17:42.722] == stops
+[20:10.339] == packs
+[22:17.483] lost first signals: 0
+total 7456
+drwxr-xr-x  65 runner  staff    2080 Dec 29 18:22 .
+drwxr-xr-x  48 runner  staff    1536 Dec 29 18:14 ..
+-rw-r--r--   1 runner  staff    1164 Dec 29 18:16 displays.txt
+-rw-r--r--   1 runner  staff   22336 Dec 29 18:22 mid-packs-01-0.jpg
+-rw-r--r--   1 runner  staff   22369 Dec 29 18:22 mid-packs-01-a.jpg
+-rw-r--r--   1 runner  staff   22336 Dec 29 18:22 mid-packs-01-b.jpg
+-rw-r--r--   1 runner  staff   35973 Dec 29 18:22 mid-packs-02-0.jpg
+-rw-r--r--   1 runner  staff   35344 Dec 29 18:22 mid-packs-02-a.jpg
+-rw-r--r--   1 runner  staff   35344 Dec 29 18:22 mid-packs-02-b.jpg
+-rw-r--r--   1 runner  staff   52477 Dec 29 18:22 mid-packs-03-0.jpg
+-rw-r--r--   1 runner  staff   47624 Dec 29 18:22 mid-packs-03-a.jpg
+-rw-r--r--   1 runner  staff   47624 Dec 29 18:22 mid-packs-03-b.jpg
+-rw-r--r--   1 runner  staff   47668 Dec 29 18:22 mid-packs-04-0.jpg
+-rw-r--r--   1 runner  staff   53884 Dec 29 18:22 mid-packs-04-a.jpg
+-rw-r--r--   1 runner  staff   53884 Dec 29 18:22 mid-packs-04-b.jpg
+-rw-r--r--   1 runner  staff   69157 Dec 29 18:22 mid-packs-05-0.jpg
+-rw-r--r--   1 runner  staff   63110 Dec 29 18:22 mid-packs-05-a.jpg
+-rw-r--r--   1 runner  staff   63110 Dec 29 18:22 mid-packs-05-b.jpg
+-rw-r--r--   1 runner  staff   33494 Dec 29 18:22 mid-packs-06-0.jpg
+-rw-r--r--   1 runner  staff   34385 Dec 29 18:22 mid-packs-06-a.jpg
+-rw-r--r--   1 runner  staff   34385 Dec 29 18:22 mid-packs-06-b.jpg
+-rw-r--r--   1 runner  staff   34407 Dec 29 18:22 mid-packs-07-0.jpg
+-rw-r--r--   1 runner  staff   15657 Dec 29 18:22 mid-packs-07-a.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 18:22 mid-packs-07-b.jpg
+-rw-r--r--   1 runner  staff   60513 Dec 29 18:22 mid-packs-edit.jpg
+-rw-r--r--   1 runner  staff   79502 Dec 29 18:22 mid-stops-01.jpg
+-rw-r--r--   1 runner  staff   57403 Dec 29 18:22 mid-stops-02-1.jpg
+-rw-r--r--   1 runner  staff   79946 Dec 29 18:22 mid-stops-02-10.jpg
+-rw-r--r--   1 runner  staff   79990 Dec 29 18:22 mid-stops-02-11.jpg
+-rw-r--r--   1 runner  staff   80015 Dec 29 18:22 mid-stops-02-12.jpg
+-rw-r--r--   1 runner  staff   79942 Dec 29 18:22 mid-stops-02-13.jpg
+-rw-r--r--   1 runner  staff   79992 Dec 29 18:22 mid-stops-02-14.jpg
+-rw-r--r--   1 runner  staff   57410 Dec 29 18:22 mid-stops-02-2.jpg
+-rw-r--r--   1 runner  staff   57432 Dec 29 18:22 mid-stops-02-3.jpg
+-rw-r--r--   1 runner  staff   57424 Dec 29 18:22 mid-stops-02-4.jpg
+-rw-r--r--   1 runner  staff   57374 Dec 29 18:22 mid-stops-02-5.jpg
+-rw-r--r--   1 runner  staff   80004 Dec 29 18:22 mid-stops-02-6.jpg
+-rw-r--r--   1 runner  staff   79924 Dec 29 18:22 mid-stops-02-7.jpg
+-rw-r--r--   1 runner  staff   79914 Dec 29 18:22 mid-stops-02-8.jpg
+-rw-r--r--   1 runner  staff   80032 Dec 29 18:22 mid-stops-02-9.jpg
+-rw-r--r--   1 runner  staff   58332 Dec 29 18:22 mid-stops-03-a.jpg
+-rw-r--r--   1 runner  staff   81653 Dec 29 18:22 mid-stops-03-b.jpg
+-rw-r--r--   1 runner  staff   56994 Dec 29 18:22 mid-stops-04-a.jpg
+-rw-r--r--   1 runner  staff   79197 Dec 29 18:22 mid-stops-04-b.jpg
+-rw-r--r--   1 runner  staff   58009 Dec 29 18:22 mid-stops-05-a.jpg
+-rw-r--r--   1 runner  staff   80753 Dec 29 18:22 mid-stops-05-b.jpg
+-rw-r--r--   1 runner  staff   20235 Dec 29 18:22 mid-stops-06-a.jpg
+-rw-r--r--   1 runner  staff   38010 Dec 29 18:22 mid-stops-06-b.jpg
+-rw-r--r--   1 runner  staff   15697 Dec 29 18:22 mid-stops-07-a.jpg
+-rw-r--r--   1 runner  staff  173970 Dec 29 18:22 mid-stops-07-b.jpg
+-rw-r--r--   1 runner  staff   15697 Dec 29 18:22 mid-stops-08-a.jpg
+-rw-r--r--   1 runner  staff  175523 Dec 29 18:22 mid-stops-08-b.jpg
+-rw-r--r--   1 runner  staff   56847 Dec 29 18:22 mid-stops-09-a.jpg
+-rw-r--r--   1 runner  staff   82613 Dec 29 18:22 mid-stops-09-b.jpg
+-rw-r--r--   1 runner  staff   57696 Dec 29 18:22 mid-stops-10-a.jpg
+-rw-r--r--   1 runner  staff   83249 Dec 29 18:22 mid-stops-10-b.jpg
+-rw-r--r--   1 runner  staff   57160 Dec 29 18:22 mid-stops-11-a.jpg
+-rw-r--r--   1 runner  staff   80238 Dec 29 18:22 mid-stops-11-b.jpg
+-rw-r--r--   1 runner  staff   56635 Dec 29 18:22 mid-stops-12-a.jpg
+-rw-r--r--   1 runner  staff   80356 Dec 29 18:22 mid-stops-12-b.jpg
+-rw-r--r--   1 runner  staff   89129 Dec 29 18:22 mid-stops-edit.jpg
+-rw-r--r--@  1 runner  staff  199583 Dec 29 18:17 probe-1.jpg
+-rw-r--r--   1 runner  staff    1468 Dec 29 18:22 shots.txt
+-rw-r--r--   1 runner  staff    4247 Dec 29 18:22 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 18:22 webkit.txt

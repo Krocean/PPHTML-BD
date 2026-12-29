@@ -1,0 +1,56 @@
+[10:18.755] macOS 15.8.3 arm64, WebKit 20621.3.11.11.3
+[10:25.646] building: Python 3.15.3
+  slide 7, 8: the lower edge of the slide cuts through a line of text: 가나다라마바사아자차카타파하 가나다라마바사아자차카타파하 가나다라마바사아자차
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.PkFrmLFy2n/decks/stops.pptm
+12 slides, 12 live, 6.3 MB, 27.7 s. One file for PowerPoint on Windows and on Mac.
+[11:23.270] PowerPoint 16.115.3
+[11:27.045] screen: displayplacer "id:4CEC42C5-A2BF-4028-BA53-9EDD5ED3D71B res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[12:01.541] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[12:04.683] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[12:07.593] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[12:10.371] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[12:17.538] probe 1: 5 % yellow
+[12:19.709] == stops
+[16:37.451] lost first signals: 0
+total 5984
+drwxr-xr-x  41 runner  staff    1312 Dec 29 18:16 .
+drwxr-xr-x  48 runner  staff    1536 Dec 29 18:10 ..
+-rw-r--r--   1 runner  staff    1164 Dec 29 18:11 displays.txt
+-rw-r--r--   1 runner  staff   78792 Dec 29 18:16 mid-stops-01.jpg
+-rw-r--r--   1 runner  staff   57519 Dec 29 18:16 mid-stops-02-1.jpg
+-rw-r--r--   1 runner  staff   79063 Dec 29 18:16 mid-stops-02-10.jpg
+-rw-r--r--   1 runner  staff   79032 Dec 29 18:16 mid-stops-02-11.jpg
+-rw-r--r--   1 runner  staff   79046 Dec 29 18:16 mid-stops-02-12.jpg
+-rw-r--r--   1 runner  staff   78970 Dec 29 18:16 mid-stops-02-13.jpg
+-rw-r--r--   1 runner  staff   78915 Dec 29 18:16 mid-stops-02-14.jpg
+-rw-r--r--   1 runner  staff   57386 Dec 29 18:16 mid-stops-02-2.jpg
+-rw-r--r--   1 runner  staff   57356 Dec 29 18:16 mid-stops-02-3.jpg
+-rw-r--r--   1 runner  staff   57373 Dec 29 18:16 mid-stops-02-4.jpg
+-rw-r--r--   1 runner  staff   57366 Dec 29 18:16 mid-stops-02-5.jpg
+-rw-r--r--   1 runner  staff   57406 Dec 29 18:16 mid-stops-02-6.jpg
+-rw-r--r--   1 runner  staff   79043 Dec 29 18:16 mid-stops-02-7.jpg
+-rw-r--r--   1 runner  staff   78967 Dec 29 18:16 mid-stops-02-8.jpg
+-rw-r--r--   1 runner  staff   79043 Dec 29 18:16 mid-stops-02-9.jpg
+-rw-r--r--   1 runner  staff   58285 Dec 29 18:16 mid-stops-03-a.jpg
+-rw-r--r--   1 runner  staff   80404 Dec 29 18:16 mid-stops-03-b.jpg
+-rw-r--r--   1 runner  staff   58746 Dec 29 18:16 mid-stops-04-a.jpg
+-rw-r--r--   1 runner  staff   75989 Dec 29 18:16 mid-stops-04-b.jpg
+-rw-r--r--   1 runner  staff   53607 Dec 29 18:16 mid-stops-05-a.jpg
+-rw-r--r--   1 runner  staff   78370 Dec 29 18:16 mid-stops-05-b.jpg
+-rw-r--r--   1 runner  staff   19432 Dec 29 18:16 mid-stops-06-a.jpg
+-rw-r--r--   1 runner  staff   40957 Dec 29 18:16 mid-stops-06-b.jpg
+-rw-r--r--   1 runner  staff   15696 Dec 29 18:16 mid-stops-07-a.jpg
+-rw-r--r--   1 runner  staff  173178 Dec 29 18:16 mid-stops-07-b.jpg
+-rw-r--r--   1 runner  staff   28347 Dec 29 18:16 mid-stops-08-a.jpg
+-rw-r--r--   1 runner  staff  174414 Dec 29 18:16 mid-stops-08-b.jpg
+-rw-r--r--   1 runner  staff   57106 Dec 29 18:16 mid-stops-09-a.jpg
+-rw-r--r--   1 runner  staff   80879 Dec 29 18:16 mid-stops-09-b.jpg
+-rw-r--r--   1 runner  staff   57520 Dec 29 18:16 mid-stops-10-a.jpg
+-rw-r--r--   1 runner  staff   83923 Dec 29 18:16 mid-stops-10-b.jpg
+-rw-r--r--   1 runner  staff   57882 Dec 29 18:16 mid-stops-11-a.jpg
+-rw-r--r--   1 runner  staff   82559 Dec 29 18:16 mid-stops-11-b.jpg
+-rw-r--r--   1 runner  staff   85731 Dec 29 18:16 mid-stops-edit.jpg
+-rw-r--r--@  1 runner  staff  543409 Dec 29 18:12 probe-1.jpg
+-rw-r--r--   1 runner  staff     918 Dec 29 18:16 shots.txt
+-rw-r--r--   1 runner  staff    2412 Dec 29 18:16 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 18:16 webkit.txt
