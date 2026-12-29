@@ -29,3 +29,8 @@ memory() { log "$1: $(ps -axo rss=,comm= | awk '/PowerPoint|WebKit/ { s += $1; n
 # 69 slides: the first ones, then by its number the 60th and those after it
 long() { local i; open_deck "$1"; sleep 12; memory opened; ui show >/dev/null; sleep 6; shot long-01; for i in 02 03 04 05; do key 124; sleep .25; shot long-$i-a; sleep .2; shot long-$i-b; sleep 1.6; done; memory "slide 5"
   osascript -e 'tell application "System Events" to keystroke "60"'; key 36; sleep 3; shot long-60; for i in 61 62 63 64 65 66; do key 124; sleep .25; shot long-$i-a; sleep .2; shot long-$i-b; sleep 1.6; done; memory "slide 66"; finish; }
+front() { osascript -e 'tell application "System Events" to name of first process whose frontmost is true'; }
+# the links stand side by side at the top of the page: 200 px wide, 10 px apart, half the height 40 px
+last() { local i; open_deck "$1"; sleep 8; shot full-last-edit; ui show >/dev/null; sleep 9; shot full-last-1; key 124; sleep 3; shot full-last-2
+  for i in 0 1 2 3 4 5; do click $((88 + i * 168)) 128; sleep 2.5; shot full-last-2-$((i + 1)); log "link $((i + 1)): in front $(front) | $(ui focus)"; done
+  open -a "$app"; sleep 2; shot full-last-2-7; key 124; sleep .6; shot full-last-3-1; sleep 3; shot full-last-3-2; key 49; sleep 2; shot full-last-3-3; log "in front $(front)"; finish; }

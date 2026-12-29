@@ -82,6 +82,13 @@ def free():
     assert pptm.main([*map(str, files), '--pictures', str(out), '-o', str(out / 'free.pptm')]) == 0
     beside(len(files), 'free')
 
+def last():
+    """What a page of one's own does in the block: checks.html says it itself, the links are clicked, parts come one after another."""
+    frag = out / 'frag.html'
+    frag.write_text(f'''<!doctype html><meta charset="utf-8"><title>parts</title><link rel="stylesheet" href="{ROOT / 'assets/kit/kit.css'}"><style>body{{margin:0;height:720px;overflow:hidden;font:40px/60px monospace}}p{{margin:40px}}</style>
+<p>parts</p><p class="ph-frag">one</p><p class="ph-frag">two</p><p class="ph-frag">three</p><script src="{ROOT / 'assets/kit/kit.js'}"></script><script src="{ROOT / 'assets/kit/kit-deck.js'}"></script>''', encoding='utf-8')
+    build('last', [HERE / 'pages/checks.html', HERE / 'pages/links.html', frag])
+
 def ruler(name='ruler', size='16:9'):
     page = str(HERE / 'pages' / 'ruler.html')
     job = {'slideSize': size, 'out': f'{name}.pptm', 'pages': [page, {'html': page, 'area': {'left': 101.3, 'top': 57.7, 'width': 655.5, 'height': 397.3}}]}

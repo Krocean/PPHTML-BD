@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>checks</title>
+<script>var states = [document.readyState], errors = []; addEventListener("error", e => errors.push(e.message));
+document.write('<style>#written{color:rgb(1,2,3)}</style>');
+document.addEventListener("readystatechange", () => states.push(document.readyState)); document.addEventListener("DOMContentLoaded", () => states.push("content")); addEventListener("load", () => states.push("load"));
+location.href = "nowhere.html"; location.replace("https://example.com/");</script>
+<style>body{margin:0;height:720px;overflow:hidden;background:#fff;color:#111;font:15px/21px monospace}pre{position:absolute;left:40px;top:300px;margin:0;font:inherit;white-space:pre-wrap;width:1200px}
+#v,#m,#s,#film,#shade,#written,#bar,#roll,#top{position:absolute}#v{left:40px;top:20px;width:25vw;height:10vh;background:#cde}#m{left:400px;top:20px;width:55px;height:50px;background:#fc0}
+@media (min-width:1200px){#m{width:77px}}@media (max-height:700px){#m{height:99px}}#s{left:500px;top:20px;background:#0a7}#film{left:760px;top:20px;width:200px;height:100px;background:#eee}
+#shade{left:1000px;top:20px}#written{left:40px;top:110px}dialog{width:300px;height:100px;border:2px solid #111;padding:10px}dialog::backdrop{background:rgba(0,80,160,.35)}
+#roll{left:40px;top:150px;width:300px;height:100px;overflow:auto;background:#eee}#roll p{height:900px;margin:0}#bar{left:40px;top:260px;width:300px;height:10px;background:#e11d48;transform-origin:0 0;transform:scaleX(.1)}
+@supports (animation-timeline:scroll()){#roll{scroll-timeline:--roll y}body{timeline-scope:--roll}#bar{animation:grow linear both;animation-timeline:--roll}}@keyframes grow{to{transform:none}}
+#top{left:400px;top:150px;width:60px;height:60px;background:#fb7;opacity:0;transition:opacity .2s;@starting-style{opacity:0}}#top.on{opacity:1}</style></head>
+<body><div id="v"></div><div id="m"></div><svg id="s" width="15vw" height="50"></svg><video id="film" poster="ways/img/a.png" src="ways/snd/clip.mp4"></video>
+<div id="shade"><template shadowrootmode="open"><style>b{color:rgb(4,5,6)}</style><b>shadow</b> <slot></slot></template>light</div><script>document.write('<b id="written">written</b>')</script>
+<div id="roll"><p>roll</p></div><div id="bar"></div><i id="top"></i><dialog id="d">a dialog</dialog><pre id="say">...</pre><script>
+const $ = id => document.getElementById(id), box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }, wait = ms => new Promise(r => setTimeout(r, ms));
+const checks = [["states", () => states.join(), "loading,interactive,content,complete,load"], ["written", () => $("written") && getComputedStyle($("written")).color, "rgb(1, 2, 3)"], ["vw vh", () => box($("v")), "40,20,320,72"],
+  ["@media", () => box($("m")), "400,20,77,50"], ["svg vw", () => box($("s")), "500,20,192,50"], ["window", () => [innerWidth, innerHeight, document.documentElement.clientWidth, matchMedia("(min-width:1200px)").matches].join(), "1280,720,1280,true"],
+  ["style.width", () => { $("v").style.width = "50vw"; return box($("v")); }, "40,20,640,72"], ["cssText", () => { $("v").style.cssText = "width:10vw"; return box($("v")); }, "40,20,128,72"],
+  ["style element", async () => { const s = document.createElement("style"); s.textContent = "#v{height:20vh}@media (max-width:1000px){#v{height:9px}}"; document.head.append(s); await wait(60); return box($("v")); }, "40,20,128,144"],
+  ["sheet", () => { document.styleSheets[1].insertRule("#v{left:5vw!important}", 0); return box($("v")); }, "64,20,128,144"],
+  ["shadow", () => $("shade").shadowRoot && getComputedStyle($("shade").shadowRoot.querySelector("b")).color, "rgb(4, 5, 6)"], ["dialog", () => { $("d").showModal(); return box($("d")) + " " + $("d").open; }, "478,298,324,124 true"],
+  ["from point", () => document.elementFromPoint(640, 360) === $("d"), true], ["behind it", () => document.elementFromPoint(100, 600) === $("d"), true], ["closed", () => { $("d").close("x"); return $("d").open + $("d").returnValue; }, "falsex"],
+  ["roll", async () => { if (!CSS.supports("animation-timeline:--x")) return "yes"; $("roll").scrollTop = 800; await wait(200); return getComputedStyle($("bar")).transform.startsWith("matrix(1,") ? "yes" : getComputedStyle($("bar")).transform; }, "yes"],
+  ["class", async () => { $("top").className = "on"; await wait(500); return getComputedStyle($("top")).opacity; }, "1"], ["frames", async () => { let n = 0, t = performance.now(); await new Promise(r => (function f() { n++; performance.now() - t < 500 ? requestAnimationFrame(f) : r(); })()); return n > 12; }, true],
+  ["errors", () => errors.join(), ""], ["still here", () => !!location.href, true]];
+addEventListener("load", async () => {
+  await wait(300);
+  const wrong = [];
+  for (const [name, f, want] of checks) { let got; try { got = await f(); } catch (e) { got = "! " + e; } if (String(got) !== String(want)) wrong.push(name + ": " + got + "  <>  " + want); }
+  const has = "text-wrap:pretty animation-timeline:scroll() anchor-name:--a corner-shape:squircle field-sizing:content interpolate-size:allow-keywords width:stretch".split(" ").map(s => s + " " + CSS.supports(s)).join("   ");
+  $("say").textContent = `${checks.length - wrong.length} of ${checks.length} as in a browser\n${wrong.join("\n")}\n\n${has}\n${navigator.userAgent}   navigation ${!!window.navigation}   ratio ${devicePixelRatio}   screen ${screen.width}x${screen.height}`;
+  $("d").showModal();
+});</script></body></html>
