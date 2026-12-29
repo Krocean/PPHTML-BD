@@ -5,14 +5,14 @@ import subprocess
 import sys
 from pathlib import Path
 out = Path(sys.argv[1]); lib = out / 'lib'; lib.mkdir(parents=True, exist_ok=True); npm = out / 'npm'; npm.mkdir()
-WANTS = """@highlightjs/cdn-assets@11.11.1 alpinejs@3.14.9 anime4@npm:animejs@4.0.2 apexcharts@4.7.0 chart.js@4.5.0 d3@7.9.0 echarts@5.6.0 gsap@3.13.0 jquery@3.7.1 katex@0.16.22 leaflet@1.9.4 lottie-web@5.12.2 mermaid@11.6.0 motion@12.10.0 odometer@0.4.8 p5@1.11.5 particles.js@2.0.0 pixi.js@8.9.1 plotly.js-basic-dist-min@2.35.3 prismjs@1.30.0 react-dom@18.3.1 react@18.3.1 rough-notation@0.5.1 scrollreveal@4.0.9 swiper@11.2.6 three@0.160.1 typed.js@2.1.0 vivus@0.4.6 vue@3.5.13"""
+WANTS = """@highlightjs/cdn-assets@11.11.1 alpinejs@3.14.9 anime4@npm:animejs@4.0.2 apexcharts@4.7.0 chart.js@4.5.0 d3@7.9.0 echarts@5.6.0 gsap@3.13.0 jquery@3.7.1 katex@0.16.22 leaflet@1.9.4 lottie-web@5.12.2 mermaid@11.6.0 motion@12.10.0 odometer@0.4.8 p5@1.11.5 particles.js@2.0.0 pixi.js@8.9.1 plotly.js-basic-dist-min@2.35.3 prismjs@1.30.0 react-dom@18.3.1 react@18.3.1 rough-notation@0.5.1 scrollreveal@4.0.9 swiper@11.2.6 three@0.160.1 typed.js@2.1.0 vivus@0.4.6 vue@3.5.13 lucide@1.96.0 bootstrap-icons@1.13.2 @tailwindcss/browser@4.3.5 canvas-confetti@1.9.4 highcharts@13.1.1"""
 subprocess.run(['npm', 'install', '--prefix', str(npm), '--no-audit', '--no-fund', '--silent', '--ignore-scripts', *WANTS.split()], check=True)
 
 def f(path, name=None):
     p = npm / 'node_modules' / path; n = name or p.name
-    shutil.copy(p, lib / n)
-    if n == 'katex.min.css':
-        shutil.copytree(p.parent / 'fonts', lib / 'fonts', dirs_exist_ok=True)
+    (lib / n).parent.mkdir(exist_ok=True); shutil.copy(p, lib / n)
+    if n.endswith(('katex.min.css', 'bootstrap-icons.min.css')):
+        shutil.copytree(p.parent / 'fonts', (lib / n).parent / 'fonts', dirs_exist_ok=True)
     return ('<link rel="stylesheet" href="lib/%s">' if n.endswith('.css') else '<script src="lib/%s"></script>') % n
 
 A = 'apexcharts/dist/apexcharts.min.js'; H = '@highlightjs/cdn-assets/'
@@ -55,6 +55,12 @@ P = {
  'leaflet': (f('leaflet/dist/leaflet.css') + f('leaflet/dist/leaflet.js'), '<div id="m" style="height:700px"></div>', 'const m=L.map("m",{zoomControl:false}).setView([37.56,126.97],11);L.circle([37.56,126.97],{radius:6000,color:"#ef4444"}).addTo(m);L.polyline([[37.5,126.8],[37.6,127.1]]).addTo(m);'),
  'alpine': (f('alpinejs/dist/cdn.min.js').replace('<script', '<script defer'), '<div x-data="{on:false,n:0}" x-init="setTimeout(()=>on=true,100);let i=setInterval(()=>{if(++n>=25)clearInterval(i)},40)"><h1 x-show="on" x-transition.opacity.duration.800ms>알파인</h1><b style="font-size:160px" x-text="n"></b></div>', ''),
  'gsap-dcl': (f('gsap/dist/gsap.min.js'), cards, 'document.addEventListener("DOMContentLoaded",()=>{gsap.from(".r",{opacity:0,y:40,duration:.8,stagger:.1})});'),
+ 'lucide': (f('lucide/dist/umd/lucide.min.js'), '<h1><i data-lucide="activity"></i> 아이콘</h1><div class="g">' + ''.join(f'<section><i data-lucide="{n}" style="width:64px;height:64px;color:#2563eb"></i><p>{n}</p></section>' for n in ('heart', 'camera', 'calendar', 'chart-column', 'users', 'zap')) + '</div>', 'lucide.createIcons();'),
+ 'lucide-thin': (f('lucide/dist/umd/lucide.min.js'), '<style>.lucide{width:72px;height:72px;stroke-width:1.25px}</style><h1>얇은 아이콘</h1><div class="g">' + ''.join(f'<section><i data-lucide="{n}"></i><p>{n}</p></section>' for n in ('leaf', 'globe', 'shield', 'rocket', 'cpu', 'map')) + '</div>', 'document.addEventListener("DOMContentLoaded",()=>lucide.createIcons({attrs:{"stroke-width":1.5}}));'),
+ 'bootstrap-icons': (f('bootstrap-icons/font/bootstrap-icons.min.css', 'css/bootstrap-icons.min.css'), '<h1><i class="bi bi-alarm"></i> 부트스트랩 아이콘</h1><div class="g">' + ''.join(f'<section><i class="bi bi-{n}" style="font-size:60px"></i><p>{n}</p></section>' for n in ('bar-chart', 'bell-fill', 'camera', 'cloud-sun', 'cpu', 'gear-wide')) + '</div>', ''),
+ 'tailwind4': (f('@tailwindcss/browser/dist/index.global.js', 'tailwind.js'), '''<div class="min-h-screen bg-slate-900 text-white p-12"><h1 class="text-5xl font-bold bg-gradient-to-r from-sky-400 to-violet-500 bg-clip-text text-transparent">테일윈드 제목</h1><div class="grid grid-cols-3 gap-6 mt-10">''' + ''.join(f'<div class="rounded-2xl bg-white/10 p-6 shadow-xl ring-1 ring-white/20 backdrop-blur"><div class="text-4xl font-extrabold">{i * 24}%</div><p class="mt-2 text-slate-300 leading-relaxed">지표 {i}의 설명 글입니다.</p><svg class="size-10 stroke-2 stroke-sky-400 fill-none mt-4" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg><div class="mt-4 h-2 w-full rounded-full bg-white/10"><div class="h-2 rounded-full bg-sky-400" style="width:{i * 24}%"></div></div></div>' for i in (1, 2, 3)) + '</div></div>', ''),
+ 'confetti': (f('canvas-confetti/dist/confetti.browser.js'), '<h1 style="font-size:90px;margin:240px">축하합니다</h1>', 'confetti({particleCount:150,spread:90,origin:{y:.7}});'),
+ 'highcharts': (f('highcharts/highcharts.js'), box, 'Highcharts.chart("c",{chart:{type:"column"},title:{text:"매출"},xAxis:{categories:["1분기","2분기","3분기","4분기"]},yAxis:{title:{text:"억 원"}},series:[{name:"매출",data:[12,19,8,15]},{name:"비용",data:[9,11,7,10]}],credits:{enabled:false}});'),
  'preloader': ('', '<div id="l" style="position:fixed;inset:0;background:#0f172a;color:#fff;font-size:60px;padding:200px;transition:opacity .4s;z-index:9">불러오는 중</div>' + cards, 'addEventListener("load",()=>setTimeout(()=>{l.style.opacity=0;setTimeout(()=>l.remove(),400)},600));'),
  'progress': ('<style>.b{height:40px;background:#e2e8f0;margin:30px 60px}.b i{display:block;height:100%;width:0;background:#2563eb;transition:width 1s ease}</style>', '<h1>막대</h1>' + '<div class="b"><i></i></div>' * 4, 'setTimeout(()=>document.querySelectorAll(".b i").forEach((e,i)=>e.style.width=[80,55,92,34][i]+"%"),200);'),
  'canvas-loop': ('', '<canvas id="v" width="1280" height="720"></canvas>', 'const x=v.getContext("2d"),t0=Date.now();(function f(){const p=Math.min(1,(Date.now()-t0)/1500);x.fillStyle="#0f172a";x.fillRect(0,0,1280,720);x.fillStyle="#38bdf8";x.fillRect(100,300,p*1000,100);requestAnimationFrame(f)})();'),

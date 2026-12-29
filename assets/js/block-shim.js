@@ -3,7 +3,7 @@
    B: { deck (id, n, total), area (left, top, width, height) and slide (width, height) in points, fonts } */
 (B => {
   if (window.pptHtml) return;
-  const { screen, performance, parent, Event, Map, Set } = window, clock = performance.now.bind(performance), doc = document, root = doc.documentElement, native = window.requestAnimationFrame.bind(window), hidden = () => doc.visibilityState === "hidden";
+  const { screen, performance, parent, Event, Map, Set } = window, clock = performance.now.bind(performance), doc = document, root = doc.documentElement, native = window.requestAnimationFrame.bind(window), hidden = Object.getOwnPropertyDescriptor(Document.prototype, "hidden").get.bind(doc);
   const quirks = doc.compatMode === "BackCompat", office = !!(window.chrome && chrome.webview) && /\.resources\.office\.net$/i.test(location.hostname);
   const wide = Object.getOwnPropertyDescriptor(window, "innerWidth") || Object.getOwnPropertyDescriptor(Window.prototype, "innerWidth");
   const v = window.visualViewport, width = () => { const w = wide.get.call(window); return v && Math.abs(v.scale - 1) < .001 && Math.abs(v.width - w) < 1.5 ? v.width : w; };
@@ -308,7 +308,7 @@
     list = [...new Set([...list, ...tables])];
     const up = e => { do e = e.parentElement; while (e && css(e).display === "contents"); return e; };
     const attribute = (e, name, value) => { const was = e.getAttribute(name), were = e.__pphtmlWas ||= {}; e.setAttribute(name, value); were[name] = [value, was]; return () => { delete were[name]; if (e.getAttribute(name) === value) e.setAttribute(name, was); }; };
-    const letter = (_, n) => { const t = doc.createTextNode("\uFEFF"); n.after(t); return () => t.remove(); };
+    const letter = (e, n) => { const t = doc.createTextNode("\uFEFF"); n ? n.after(t) : e.append(t); return () => t.remove(); };
     const act = ([e, f, ...more]) => undo.set(e, [f(e, ...more), ...undo.get(e) || []]);
     const lines = text => { range.selectNodeContents(text); return [...range.getClientRects()].map(b => Math.round(b.width)).join(); };
     list.forEach(e => { (undo.get(e) || []).forEach(f => f()); undo.delete(e); });
@@ -346,7 +346,7 @@
           else if (!text(z) && i === last && /^(none|normal)$/.test(css(e, "::after").content)) at.push("after");
         });
         if (at.length) plan.push([e, mark, "data-pphtml-line", at.join(" ")]);
-      }
+      } else if (!e.firstChild && s.display === "inline" && ["::before", "::after"].some(at => /^inline-/.test(css(e, at).display) && !/^(none|normal)$/.test(css(e, at).content))) plan.push([e, letter]);       // an icon
       const says = !off.test(s.position) && e.computedStyleMap && e.computedStyleMap(), keys = ["height", "min-height", "max-height"].filter(k => says && /%/.test(says.get(k)));
       if (says && /^T[DH]$/.test(e.nodeName) && s.boxSizing !== "border-box" && /^[\d.]+px$/.test(says.get("height"))) plan.push([e, inline, "height", parseFloat(says.get("height")) + flesh(s, rim) + "px"]);
       if (says && /px$/.test(s.flexBasis)) {
@@ -410,15 +410,16 @@
     more = more.filter(({ attributeName: a, target: e }) => a === "style" ? (shown.get(e) || "") !== e.style.display : a !== "stroke-width" || e instanceof SVGSVGElement);
     if (!more.length) return;
     news = news.concat(more);
-    if (took < 4 || performance.now() - tookAt > 200 || more.some(m => [...m.addedNodes].some(n => n.nodeType === 1))) mended(); else later = later || setTimeout(mended, 150);
+    if (took < 4 || performance.now() - tookAt > 200 || more.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && n.nodeName !== "STYLE"))) mended(); else later = later || setTimeout(mended, 150);
   };
   const mended = () => {
-    const from = performance.now(), due = new Set(), now = news, calm = now.every(m => m.type !== "attributes" && ![...m.addedNodes].some(n => n.nodeType === 1));
+    const from = performance.now(), now = news, calm = now.every(m => m.type !== "attributes" && ![...m.addedNodes].some(n => n.nodeType === 1));
+    const due = new Set(now.some(m => [m.target, ...m.addedNodes, ...m.removedNodes || []].some(n => n === root || n.nodeName === "STYLE" && !n.__pphtml)) ? all(doc.body) : []);
     clearTimeout(later);
     later = 0; news = [];
     for (const m of now) {
       const e = m.target.nodeType === 1 ? m.target : m.target.parentElement, own = m.type === "attributes", up = own && e !== doc.body && e.parentElement;
-      for (const x of [e, up, ...m.addedNodes]) if (x && x.nodeType === 1 && x.isConnected) (x === up || x === e && !own ? [x] : all(x)).forEach(x => due.add(x));
+      for (const x of [e, up, ...m.addedNodes]) if (x && x !== root && x.nodeType === 1 && x.isConnected) (x === up || x === e && !own ? [x] : all(x)).forEach(x => due.add(x));
     }
     due.forEach(tend);
     mend([...due].filter(e => doc.contains(e)), calm);
@@ -440,6 +441,7 @@
     // a tip of the page that comes with the pointer or the keyboard needs the place of such a letter
     if (/:(?:hover|focus)[^{}]*:(?:before|after)\b/.test([...doc.querySelectorAll("style")].map(s => s.textContent).join())) for (const type of ["pointerover", "pointerout", "focusin", "focusout"])
       add.call(doc.body, type, e => changed([...watch.takeRecords(), ...e.composedPath().filter(x => x.firstElementChild && doc.body.contains(x)).map(target => ({ target, addedNodes: [] }))]));
+    watch.observe(root, { attributeFilter: ["class"] });
     watch.observe(doc.head, { subtree: true, childList: true });
     watch.observe(doc.body, parts);
   };

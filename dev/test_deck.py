@@ -125,13 +125,15 @@ class Decks(unittest.TestCase):
     def test_what_a_mac_does_not_show(self):
         """A page with a frame has no block, which would say an error in its place; of sound and video the build tells."""
         film = f'src="data:video/mp4;base64,{"A" * 4000}"'
-        for name, more in ('frame', '<iframe srcdoc="x"></iframe>'), ('video', f'<video {film}></video><button onclick="location.reload()">again</button>'):
+        library = f'<script>if (window.x) location.reload(); /*{"x" * 50000}*/</script>'
+        for name, more in ('frame', '<iframe srcdoc="x"></iframe>'), ('video', f'<video {film}></video><button onclick="location.reload()">again</button>'), ('library', library):
             (self.folder / f'{name}.html').write_text(PAGE.format(name).replace('<h1', more + '<h1'), encoding='utf-8')
-        deck = Deck(self.build(self.folder / 'frame.html', self.folder / 'video.html'))
+        deck = Deck(self.build(*(self.folder / f'{name}.html' for name in ('frame', 'video', 'library'))))
         self.assertEqual([[piece in self.slide(deck, n) for piece in ('we:webextension', 'htmlArea')] for n in (1, 2)], [[False, True], [True, True]])
         self.assertIn(film, deck.pages()[2]['html'])
         self.assertNotIn('A' * 4000, deck.read(next(n for n in deck.info if b'contentBlockHtml' in deck.read(n))).decode())
         self.assertRegex(self.said, r'slide 1 frame.html: has a frame[\s\S]*slide 2 video.html: has sound or video[\s\S]*slide 2 video.html: loads itself again')
+        self.assertNotIn('library.html:', self.said)
 
     def test_a_page_with_more_letters_than_a_mac_takes(self):
         """A block with more than 5 x 1024 x 1024 letters stays white there: it is packed, or the slide shows its picture."""

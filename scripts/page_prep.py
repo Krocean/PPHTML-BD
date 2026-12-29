@@ -637,8 +637,8 @@ class Prep:
         for s in out:
             if s.kind == 2:
                 self.search(s.text)
-            elif s.kind == 0:       # data-src="img/a.png", data-list='["a.json"]', onclick="big.src = 'img/b.png'"
-                for m in re.finditer(r'''\s(?:data-|on)[\w-]+\s*=\s*(?:"([^"]{2,})"|'([^']{2,})')''', s.text, IC):
+            elif s.kind == 0:       # data-src="img/a.png", data-list='["a.json"]', onclick="big.src = 'img/b.png'", hx-get="part.html"
+                for m in re.finditer(r'''\s(?:data-|hx-|on)[\w-]+\s*=\s*(?:"([^"]{2,})"|'([^']{2,})')''', s.text, IC):
                     value = decode_attr(first(m, 1, 2))
                     self.asked(value)
                     self.search(value)

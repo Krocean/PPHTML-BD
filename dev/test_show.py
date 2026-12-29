@@ -25,7 +25,9 @@ import pptm                             # noqa: E402
 from browser import ORIGIN, Browser     # noqa: E402
 from pages import Page                  # noqa: E402
 
-HOST = '''window.said=[];window.chrome={webview:{postMessage:m=>said.push(String(m)),addEventListener:(t,f)=>{if(t==="message")window.hear=c=>f({data:c})}}}'''
+HOST = '''window.said=[];{let seen=performance.getEntriesByType("navigation")[0].type==="reload";const{Event}=window;for(const[k,get]of[["hidden",()=>!seen],["visibilityState",()=>seen?"visible":"hidden"]])Object.defineProperty(Document.prototype,k,{get});
+window.chrome={webview:{postMessage:m=>said.push(String(m)),addEventListener:(t,f)=>{if(t==="message")window.hear=c=>{
+if(seen!==(seen=c!=="hide"&&(seen||/warm|show/.test(c))))document.dispatchEvent(new Event("visibilitychange"));f({data:c})}}}}}'''
 KEYS = {'Space': (32, ' '), 'ArrowRight': (39, ''), 'ArrowLeft': (37, ''), 'ArrowDown': (40, ''), 'ArrowUp': (38, ''), 'PageDown': (34, ''), 'PageUp': (33, ''),
         'Home': (36, ''), 'End': (35, ''), 'Enter': (13, '\r'), 'Escape': (27, ''), 'Tab': (9, ''), 'KeyA': (65, 'a')}
 TALL = '<style>body{margin:0}section{height:720px}</style><section>1</section><section>2</section><section>3</section>'
@@ -49,7 +51,7 @@ POLICY = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-sr
 BLOCK = f'<html class="html-style"><head><meta http-equiv="Content-Security-Policy" content="{POLICY}">' + '''<style>.parent-iframe-html-style{}.html-style{width:min-content;height:fit-content}.no-body-styles{display:block;width:fit-content}</style></head>
 <body class="no-body-styles"><div id="editor"></div><div id="root"><div id="container"></div></div><script>window.log=[];(()=>{const{Event}=window;for(const[P,k]of[[EventTarget.prototype,"addEventListener"],[HTMLScriptElement.prototype,"setAttribute"]]){const f=P[k];P[k]=function(...a){return f.apply(this,a)}}
 for(const[P,names]of[[Element.prototype,"setAttribute setAttributeNS removeAttribute toggleAttribute attachShadow"],[Node.prototype,"textContent nodeValue"],[HTMLElement.prototype,"click"]])for(const k of names.split(" ")){const d=Object.getOwnPropertyDescriptor(P,k);d.configurable=false;if("value"in d)d.writable=false;Object.defineProperty(P,k,d)}let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
-for(const[k,o,v]of[["visibilityState",document,()=>state],["hidden",document,()=>state==="hidden"],["width",screen,()=>window.parent.ppt.screen[0]],["height",screen,()=>window.parent.ppt.screen[1]],["availTop",screen,()=>25],["availHeight",screen,()=>673],
+for(const[k,o,v]of[["visibilityState",Document.prototype,()=>state],["hidden",Document.prototype,()=>state==="hidden"],["width",screen,()=>window.parent.ppt.screen[0]],["height",screen,()=>window.parent.ppt.screen[1]],["availTop",screen,()=>25],["availHeight",screen,()=>673],
 ["width",visualViewport,()=>parseFloat(frameElement.style.width)||0]])Object.defineProperty(o,k,{get:v});
 for(const k of["deltaX","deltaY"]){const p=WheelEvent.prototype,{get}=Object.getOwnPropertyDescriptor(p,k);Object.defineProperty(p,k,{configurable:true,get(){return get.call(this)*(frameElement.style.zoom||1)}})}
 Object.defineProperty(window,"requestAnimationFrame",{value:f=>state==="hidden"?waiting.push(f):slow?raf(()=>raf(f)):raf(f)});
@@ -643,7 +645,7 @@ class Block(unittest.TestCase):
         page = '''<style>@layer base{table{font-size:20px;color:red}}td,th{border:1px solid;padding:6px}.high td{height:40px}.wide20 input,.wide20 textarea{width:200px;height:30px}</style><!-- --><div><h1>First</h1></div>
 <table><tr><td><p>p</p></td><th><h3>h3</h3><p>last</p></th><td><ul><li>li</li></ul></td></tr></table><table class="high" style="border-collapse:collapse"><tr><td>a</td></tr></table><div class="wide20"><input><input type="search"><textarea></textarea></div>
 <style>body{margin:0;font:16px/1.6 sans-serif}#a{display:grid;grid-template-columns:1fr 1fr;height:200px}#a>*,#b>*{padding:10px}#a .in,.box .in,.box img{height:100%}
-#b{display:flex;flex-direction:column;height:150px}#b>*{flex:1}small{font-size:9px}.wide{aspect-ratio:16/9;width:160px}b.t{display:block}input{padding:5px}</style>
+#b{display:flex;flex-direction:column;height:150px}#b>*{flex:1}small{font-size:9px}.icon i{font-size:60px}.icon i::before{content:"i";display:inline-block;line-height:1}.dark .fact{height:40%}.wide{aspect-ratio:16/9;width:160px}b.t{display:block}input{padding:5px}</style>
 <div id="a"><div><div class="in">1</div></div><div><div><div class="in">2</div></div></div></div><div id="b"><div><div class="in" style="height:100%">3</div></div></div>
 <div class="box"><div class="in">4</div><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'/%3E"></div><div class="wide box"><div class="in">5</div></div>
 <div class="fact"><b class="t">Title</b> <small>small</small></div><p><small>
@@ -651,7 +653,7 @@ class Block(unittest.TestCase):
 <table style="width:400px"><tr><th style="width:90px">a</th><th>b</th></tr><tr><td class="longer">more words than there is room for</td><td>b</td></tr></table><div style="width:90px"><b class="t">1</b> <button style="width:99px;height:30px">2</button> <b class="t">3</b></div>
 <p>line<br></p><p><small>one</small><br><small>two</small><br>\n<small>three</small><!-- --> </p><div><b class="t">1</b><small>no blank</small><b class="t">2</b><small>end</small></div>
 <div style="position:absolute;top:0;right:0;display:flex"><span style="display:flex"><i style="flex:0 0 60px">x</i><i>y</i></span></div><div style="position:absolute;top:99px;right:0;display:flex"><span>an empty end <b>1</b> / 9 <i></i></span></div>
-<p>a <b class="whole" style="white-space:nowrap">piece in one</b> line</p><div style="display:flex;flex-direction:column"><div class="grid" style="display:grid;flex:0 0 99px"><i>1</i></div></div><div class="stand" style="display:flex"><i style="writing-mode:vertical-rl">upright</i></div>'''
+<p>a <b class="whole" style="white-space:nowrap">piece in one</b> line</p><div style="display:flex;flex-direction:column"><div class="grid" style="display:grid;flex:0 0 99px"><i>1</i></div></div><div class="stand" style="display:flex"><i style="writing-mode:vertical-rl">upright</i></div><div class="icon"><i></i></div>'''
         places = 'JSON.stringify([...document.body.querySelectorAll("*")].filter(e=>!/^(SCRIPT|STYLE|BR)$/.test(e.nodeName)).map(e=>{const r=e.getBoundingClientRect();return[e.nodeName+"."+e.className,r.left,r.top,r.width,r.height]}))'
 
         def same(change=''):
@@ -663,9 +665,10 @@ class Block(unittest.TestCase):
         self.assertEqual((live.run('document.compatMode'), mac.run('Object.getOwnPropertyDescriptor(Document.prototype,"compatMode").get.call(document)')), ('CSS1Compat', 'BackCompat'))
         same()
         self.assertEqual(mac.run('[...document.querySelectorAll(".longer,span>i,.whole,.grid")].map(e=>e.style.width||e.style.height||e.style.whiteSpace).join()'), '90px,60px,,,pre,99px')      # what WebKit does not count in that mode, or at all
-        for change in ('document.querySelector(".fact").innerHTML="<b class=t>2</b><small>x</small>"', 'document.querySelector(".dot").className="box in"', 'document.querySelector("#a").className="off";document.querySelector("p").append(" text")'):
+        for change in ('document.querySelector(".fact").innerHTML="<b class=t>2</b><small>x</small>"', 'document.querySelector(".dot").className="box in"', 'document.querySelector("#a").className="off";document.querySelector("p").append(" text")',
+                       'document.head.append(Object.assign(document.createElement("style"),{id:"late",textContent:"form{height:50%}"}))', 'late.textContent="ul,.fact{height:30%}"', 'late.remove()', 'document.documentElement.className="dark"'):
             live.run(change), mac.run(change)
-            time.sleep(.1)
+            time.sleep(.2)
             same(change)
         mac.run('again=0;new MutationObserver(r=>{again+=r.length}).observe(document.querySelector(".stand"),{attributes:true});dispatchEvent(new Event("resize"))')
         time.sleep(.1)
@@ -991,23 +994,25 @@ class Browsers(unittest.TestCase):
         page = '''<style>b,i{opacity:0}b,q{transition:opacity .3s}.on b{opacity:1}@keyframes c{to{opacity:1}}i{animation:c .3s both}em{transition:opacity .6s}</style><b>b</b><i>i</i><u>u</u><s>s</s><q>q</q><em>e</em>
 <svg><rect width="9" height="9"><animate attributeName="x" to="90" dur=".3s" fill="freeze"/></rect></svg><div _echarts_instance_="1"></div><script>
 const at={},t0=performance.now(),note=k=>at[k]??=window.seen?"after":"before",one=s=>document.querySelector(s);let n=0;window.told=()=>JSON.stringify(at);
-note("w"+document.body.offsetWidth*0);one("q").style.opacity=one("em").style.opacity=.5;one("em").ontransitionend=()=>note("slow transition");setTimeout(()=>note("short timer"),5);setTimeout(()=>note("long timer"),120);clearTimeout(setTimeout(()=>note("taken back"),60));
+at.sees=[document.hidden,document.visibilityState]+"";note("w"+document.body.offsetWidth*0);one("q").style.opacity=one("em").style.opacity=.5;one("em").ontransitionend=()=>note("slow transition");setTimeout(()=>note("short timer"),5);setTimeout(()=>note("long timer"),120);clearTimeout(setTimeout(()=>note("taken back"),60));
 const id=setInterval(()=>{note("interval");if(++n>3){clearInterval(id);note("interval ends")}},20);
 requestAnimationFrame(()=>{note("first picture");requestAnimationFrame(t=>{note("second picture");at.clock=[t,performance.now(),document.timeline.currentTime,new Event("x").timeStamp].every(t=>Math.abs(t-t0)<90)})});
 one("u").animate([{opacity:0},{opacity:1}],300).onfinish=()=>note("animation");one("i").onanimationend=()=>note("css animation");one("b").ontransitionend=()=>note("transition");
 const own=one("s").animate([{opacity:0},{opacity:1}],300),line=new MessageChannel,day=Date.now();own.startTime=performance.now();own.onfinish=()=>note("animation by the clock");one("animate").addEventListener("endEvent",()=>one("svg").getCurrentTime()>.2&&note("drawing"));
 new Function("f","setTimeout(f,120)")(()=>note("code of a text"));addEventListener("resize",e=>note(e.isTrusted?"window":"resize"));setTimeout(()=>dispatchEvent(new Event("resize")),120);
 line.port1.onmessage=()=>Date.now()-day<200?line.port2.postMessage(0):requestAnimationFrame(()=>requestAnimationFrame(()=>note("late picture")));line.port2.postMessage(0);
+const c=document.createElement("canvas").transferControlToOffscreen(),w=new Worker(URL.createObjectURL(new Blob(["onmessage=e=>e.data?postMessage('has the canvas'):requestAnimationFrame(()=>requestAnimationFrame(()=>postMessage('draws')))"])));
+w.onmessage=e=>note("worker "+e.data);w.postMessage(c,[c]);w.postMessage(0);window.Highcharts={Fx:class{startTime=+new Date;step(){if(window.seen)at.fx??=Date.now()-this.startTime<90;requestAnimationFrame(()=>this.step())}}};new Highcharts.Fx().step();
 window.echarts={getInstanceByDom:()=>({getZr:()=>({animation:{pause:()=>note("chart stands"),resume:()=>note("chart goes")}})})};
 addEventListener("load",()=>{note("load");at.places=["q","em"].map(s=>getComputedStyle(one(s)).opacity).join();document.body.className="on"});new IntersectionObserver(l=>l.some(e=>e.isIntersecting)&&note("seen")).observe(one("b"));while(performance.now()-t0<3);</script>'''
-        want = {**dict.fromkeys(('w0', 'load', 'short timer', 'first picture', 'chart stands'), 'before'), 'clock': True, 'places': '0.5,1', **dict.fromkeys(('second picture', 'late picture', 'seen', 'long timer', 'interval', 'interval ends', 'code of a text', 'resize',
+        want = {**dict.fromkeys(('w0', 'load', 'short timer', 'first picture', 'chart stands', 'worker has the canvas'), 'before'), 'clock': True, 'fx': True, 'sees': 'false,visible', 'places': '0.5,1', **dict.fromkeys(('worker draws', 'second picture', 'late picture', 'seen', 'long timer', 'interval', 'interval ends', 'code of a text', 'resize',
                 'animation', 'animation by the clock', 'css animation', 'transition', 'slow transition', 'drawing', 'chart goes'), 'after')}
         with Browser() as browser:
             windows, web = Show(browser, page, shown=False), Web(browser, {'1.html': '<p>x</p>', '2.html': page, '3.html': '<p>y</p>'})
             inside = '[...document.querySelectorAll("iframe")].map(f=>f.contentWindow).find(w=>w.told)'
             web.wait(inside)
             web.inside = inside
-            macs = [kind(browser, page) for kind in (Mac, OlderMac, LargeMac)]
+            macs = [kind(browser, page_prep.file_table({}, True) + page) for kind in (Mac, OlderMac, LargeMac)]
             time.sleep(1)
             for m, show in *((m, lambda m=m: m.ppt('show')) for m in macs), (windows, lambda: windows.run('hear("show")')), (web, lambda: web.key('ArrowRight')):
                 self.assertEqual({k for k, v in json.loads(m.run('told()')).items() if v == 'before'}, {k for k, v in want.items() if v == 'before'}, type(m).__name__)

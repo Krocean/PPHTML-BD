@@ -92,4 +92,4 @@ filmed() { local n i cap names count secs f; (sleep 600; log "still at the film"
   for n in 1 2; do f="$tmp/$1$n.mov"; log "film $n: $(ffprobe -v error -select_streams v -show_entries stream=avg_frame_rate,nb_frames,width,height -of csv=p=0 "$f")"; python3 "$here/film.py" "$f" "$out/$1$n.jpg" $names 2>&1 | tee "$out/$1$n.txt"
     ffmpeg -y -v error -i "$f" -vf scale=640:-2,fps=30 -c:v libx264 -crf 30 -pix_fmt yuv420p "$out/$1$n.mp4"; log "read"; done; kill $watch; display 1024x768; }
 # every page some seconds after it came
-libs() { local i; display 1920x1080; open_deck "$1"; sleep 12; ui show >/dev/null; sleep 9; for i in $(seq -w 1 38); do shot mid-libs-$i; key 124; sleep 5.5; done; finish; display 1024x768; }
+libs() { local i; display 1920x1080; open_deck "$1"; sleep 12; ui show >/dev/null; sleep 9; for i in $(seq -w 1 44); do shot mid-libs-$i; key 124; sleep 5.5; done; finish; display 1024x768; }

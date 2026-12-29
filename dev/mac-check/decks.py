@@ -262,10 +262,10 @@ def libs():
     build('libs', [HERE / 'pages/time.html', *sorted((out / 'l').glob('*.html')), HERE / 'pages/lines.html'])
 
 def flibs():
-    """What comes in on fifteen of them, for a film."""
+    """What comes in on some of them, for a film."""
     if not (out / 'l').is_dir():
         subprocess.run([sys.executable, str(HERE / 'libs.py'), str(out / 'l')], check=True)
-    names, files = 'preloader echarts-dcl chartjs-dcl gsap-dcl jquery lottie motion-inview anime4 apexcharts d3-inline react vue alpine typed progress'.split(), []
+    names, files = 'preloader echarts-dcl chartjs-dcl gsap-dcl jquery lottie motion-inview anime4 apexcharts d3-inline react vue alpine typed progress confetti highcharts'.split(), []
     for n, name in enumerate(names, 1):
         files.append(out / 'l' / f'f{n:02d}-{name}.html'); files[-1].write_text((out / 'l' / f'{name}.html').read_text(encoding='utf-8').replace('<body>', '<body>' + marks(n), 1), encoding='utf-8')
     (out / 'flibs.names').write_text(' '.join(names)); build('flibs', files)

@@ -111,7 +111,7 @@
     if (!late) return;
     clearTimeout(late); late = 0; send("ready");
     // a page that loads itself again on its slide (a button "once more") gets no second "show" from PowerPoint
-    if (wv && document.visibilityState === "visible" && performance.getEntriesByType("navigation")[0]?.type === "reload") onShow();
+    if (wv && !time.hidden() && performance.getEntriesByType("navigation")[0]?.type === "reload") onShow();
   };
   late = setTimeout(ready, 900);
   const read = Promise.all([...document.fonts || []].map(f => f.load().catch(() => {})));

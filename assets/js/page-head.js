@@ -47,6 +47,14 @@
     let draws = false, asked = false;
     const ask = () => { if (draws && !asked && time.wants()) { asked = true; requestAnimationFrame(t => { asked = false; if (draws) time.serve(t); }); } }, time = window.__ihTime = ihTime(ask);
     Object.assign(window, { setTimeout: time.setTimeout, setInterval: time.setInterval, clearTimeout: time.clear, clearInterval: time.clear, requestAnimationFrame: time.request, cancelAnimationFrame: time.cancel });
+    // A worker that has a canvas of the page draws by pictures of its own (confetti!): what it is told after it got the canvas waits for the slide.
+    const { postMessage } = Worker.prototype, painters = new WeakSet();
+    Worker.prototype.postMessage = function (...a) {
+      const tell = () => postMessage.apply(this, a);
+      if (painters.has(this)) return time.then(tell);
+      if ([a[1]?.transfer || a[1]].flat().some(x => x instanceof OffscreenCanvas)) painters.add(this);
+      tell();
+    };
     window.IntersectionObserver = class extends IntersectionObserver { constructor(f, how) { super((...a) => time.then(() => f.apply(a[1], a)), how); } };
     window.__ihDraws = on => { draws = on; ask(); };
     addEventListener("DOMContentLoaded", time.settle, { once: true, capture: true });
