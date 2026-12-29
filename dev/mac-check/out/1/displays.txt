@@ -1,4 +1,4 @@
-Persistent screen id: 4CEC42C5-A2BF-4028-BA53-9EDD5ED3D71B
+Persistent screen id: 0CAA0ABA-31E7-4FE2-A435-31BB30957F40
 Contextual screen id: 1
 Serial screen id: s305419896
 Type: 31 inch external screen
@@ -25,4 +25,4 @@ Resolutions for rotation 0:
 
 Execute the command below to set your screens to the current arrangement. If screen ids are switching, please run `displayplacer --help` for info on using contextual or serial ids instead of persistent ids.
 
-displayplacer "id:4CEC42C5-A2BF-4028-BA53-9EDD5ED3D71B res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
