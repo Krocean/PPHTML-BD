@@ -115,7 +115,7 @@
   const Scroll = window.ScrollTimeline;
   for (const name of ["ScrollTimeline", "ViewTimeline"]) { const T = window[name]; if (T) window[name] = class extends T { constructor(o = {}) { super(name[0] === "S" && (!o.source || o.source === root) ? { ...o, source: doc.body } : o); timed = true; } }; }
   window.__pphtmlWritten = e => {
-    const css = /^style$/i.test(e.nodeName) && e.textContent, change = (name, f) => { const was = e.getAttribute(name), now = was && f(was); if (now !== was) if (name === "style") e.style.cssText = now; else e.setAttribute(name, now); };
+    const css = /^style$/i.test(e.nodeName) && !e.__pphtml && e.textContent, change = (name, f) => { const was = e.getAttribute(name), now = was && f(was); if (now !== was) if (name === "style") e.style.cssText = now; else e.setAttribute(name, now); };
     if (css && css !== e.__pphtmlSaid) { stale = true; e.__pphtmlSaid = written(css); if (css !== e.__pphtmlSaid) e.textContent = e.__pphtmlSaid; }
     change("style", written);
     change("media", asked);
@@ -157,7 +157,8 @@
   };
   // which ways a reader could scroll the document in a browser: " x", " y"
   const wish = () => !doc.body || !stage() ? "" : bare(["overflow", "transform", "height"], () => {
-    const free = /auto|scroll|visible/, a = getComputedStyle(root), o = a.overflowX === "visible" && a.overflowY === "visible" ? getComputedStyle(doc.body) : a;
+    const free = /auto|scroll|visible/, a = getComputedStyle(root), none = a.overflowX === "visible" && a.overflowY === "visible", o = none ? getComputedStyle(doc.body) : a;
+    root.toggleAttribute("data-pphtml-handed", none);           // what <body> says about it is then said of the window: margins still go through <body>
     return (free.test(o.overflowX) && wide.call(root) > W + 1 ? " x" : "") + (free.test(o.overflowY) && (high.call(root) > (quirks() ? H : Math.max(H, height())) + 1 || high.call(doc.body) > Math.max(H, height()) + 1) ? " y" : "");
   });
   // the heights of <html> and <body> as the page says them (block-shim.js)
@@ -260,7 +261,7 @@
   };
   // A class of <html> or <body> can change what scrolls and where the page stands, their styles, and a dialog that opens. Only a class that
   // says so in a rule counts: to ask the page (bare) ends a smooth scroll. Not at once: keys.js holds the page for a moment.
-  const rolling = () => Date.now() - rolledAt < 200;
+  const rolling = () => Date.now() - Math.max(rolledAt, goneAt) < 200;
   const locks = new Map(), lock = name => {
     const rule = new RegExp("\\." + name.replace(/[^\w-]/g, "\\\\?\\$&") + "(?![\\w-])(?:[^{}]*\\{[^}]*overflow|[^\\s>+~{},]*\\s*(?:,[^{}]*)?\\{[^}]*(?:margin|padding|width|height|display|position|flex|grid|align|justify))");
     if (!locks.has(name)) locks.set(name, [...doc.querySelectorAll("style")].some(s => rule.test(s.textContent)));
@@ -305,7 +306,7 @@
     if (type === "wheel" && f !== wheel) { window.removeEventListener("wheel", wheel); listen(); }
   };
   const far = (x, y) => x && typeof x === "object" ? !!(+x.top || +x.left) : !!(+x || +y);
-  const pass = (o, name, is) => call(o, name, (m, e, a) => doc.body && is(e) && (on() || far(...a) && enter()) ? doc.body[name](...a) : m.apply(e, a));
+  const pass = (o, name, is) => call(o, name, (m, e, a) => doc.body && is(e) && (on() || far(...a) && enter()) ? (rolledAt = Date.now(), doc.body[name](...a)) : m.apply(e, a));
   for (const name of ["scrollTo", "scroll"]) {
     pass(window, name, () => true);
     pass(EP, name, e => e === root || e === doc.body && quirks() && !on());
@@ -326,7 +327,7 @@
     for (let p = e.parentNode; p && p.nodeType === 1 && p !== doc.body; p = p.parentNode) { const s = getComputedStyle(p); if (s.overflowX !== "visible" || s.overflowY !== "visible") return false; }
     return true;
   };
-  call(EP, "scrollIntoView", (m, e, a) => { if (fixed(e)) fixedAt = Date.now(); else if (!on() && doc.body && needs(e)) enter(); return m.apply(e, a); });
+  call(EP, "scrollIntoView", (m, e, a) => { if (fixed(e)) fixedAt = Date.now(); else if (!on() && doc.body && needs(e)) enter(); rolledAt = Date.now(); return m.apply(e, a); });
   // to the spot of the page that its address names (keys.js too)
   window.__pphtmlSpot = () => {
     const how = { behavior: getComputedStyle(root).scrollBehavior === "smooth" ? "smooth" : "auto" };

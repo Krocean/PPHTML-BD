@@ -929,6 +929,8 @@ class AsInABrowser(unittest.TestCase):
             'document.head.append(Object.assign(document.createElement("style"),{textContent:":root{--c:red;--w:3px}#a{text-decoration:underline 4px #e11;user-select:none}#b{text-decoration:var(--c) dotted overline line-through var(--w)!important}#c{text-decoration:underline rgb(1 2 3 / 50%) wavy calc(1px + .1em);-webkit-box-decoration-break:clone}'
             'details:open{color:rgb(4,5,6)}"}));d.style.textDecoration="overline 5px blue";d.style.userSelect="all"</script>'),
             ['return[a,b,c,d,e].map(e=>getComputedStyle(e)).map(s=>[s.textDecorationLine,s.textDecorationStyle,s.textDecorationColor,s.textDecorationThickness,s.userSelect]).join(" ")+getComputedStyle(document.querySelector("details")).color+d.style.userSelect']),
+        **{f'a margin that goes through the body, or does not ({html or "body"} hides)': (page(f'{html}body{{margin:0;position:relative;overflow:hidden;background:#eee}}h1{{margin:40px 0}}i{{position:absolute;left:0;top:0;width:9px;height:9px}}', '<h1>t</h1><i></i>'),
+            [boxes('body', 'h1', 'i'), 'document.body.style.overflow="clip"', '', boxes('body', 'h1', 'i')]) for html in ('', 'html,')},
         'the roots of parts': (page('', '<div id="a"><template shadowrootmode="open"><style>p{color:red;width:50vw}</style><p>1</p><slot></slot></template><b>2</b></div>'), ['return[a.shadowRoot&&(s=>s.color+s.width)(getComputedStyle(a.shadowRoot.querySelector("p"))),a.innerText.trim(),a.children.length].join()']),
     }
 

@@ -232,13 +232,14 @@ class Decks(unittest.TestCase):
                 self.assertLessEqual(int(x) + int(w), deck.width + 2, part)
 
     def test_a_page_written_for_another_size_fits_its_slide(self):
-        for name, css, more in (('cut', 'html,body{margin:0;width:1920px;height:1080px;overflow:hidden}', ''), ('small', 'body{margin:0;width:960px;height:540px}', ''), ('wide', 'body{margin:0;width:2000px;height:900px;overflow:hidden}', ''),
+        zoom = '@keyframes z{from{transform:scale(1.08)}}body{animation:z 2s both}'         # as it comes: that is not its size
+        for name, css, more in (('cut', 'html,body{margin:0;width:1920px;height:1080px;overflow:hidden}' + zoom, ''), ('zoom', 'body{margin:0;width:1280px;height:720px}' + zoom, ''), ('small', 'body{margin:0;width:960px;height:540px}', ''), ('wide', 'body{margin:0;width:2000px;height:900px;overflow:hidden}', ''),
                                 ('own', 'body{margin:0;width:1920px;height:1080px;transform-origin:0 0}', '<script>document.body.style.transform=`scale(${innerWidth/1920})`</script>')):
             (self.folder / f'{name}.html').write_text(f'<!DOCTYPE html><style>{css}</style><h1>{name}</h1><p>words on the page</p>{more}', encoding='utf-8')
         pages = Deck(self.build(self.folder, web=True)).pages()
-        self.assertEqual({re.search('<h1>(.*?)</h1>', p['html'])[1]: (p['w'], p['h']) for p in pages.values()}, {'cut': (1920, 1080), 'small': (960, 540), 'wide': (1280, 720), 'own': (1280, 720)})
+        self.assertEqual({re.search('<h1>(.*?)</h1>', p['html'])[1]: (p['w'], p['h']) for p in pages.values()}, {'cut': (1920, 1080), 'small': (960, 540), 'wide': (1280, 720), 'own': (1280, 720), 'zoom': (1280, 720)})
         self.assertRegex(self.said, r'cut.html: is written for 1920 x 1080 px[\s\S]*small.html: is written for 960 x 540 px[\s\S]*wide.html: is 2000 x 900 px on a slide of 1280 x 720 px')
-        self.assertEqual(re.findall(r'"size": \[(\d+), (\d+)\]', next(self.folder.glob('*_web.html'), self.folder / f'{self.folder.name}.html').read_text(encoding='utf-8'))[1:], [('1920', '1080'), ('1280', '720'), ('960', '540'), ('1280', '720')])
+        self.assertEqual(re.findall(r'"size": \[(\d+), (\d+)\]', next(self.folder.glob('*_web.html'), self.folder / f'{self.folder.name}.html').read_text(encoding='utf-8'))[1:], [('1920', '1080'), ('1280', '720'), ('960', '540'), ('1280', '720'), ('1280', '720')])
 
     def test_a_page_stays_on_its_slide(self):
         """What its links name is known to the page, also after a renewal; it does not go away by itself."""

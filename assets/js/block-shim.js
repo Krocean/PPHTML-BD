@@ -39,7 +39,7 @@
     held.forEach(a => a.pause());
     doc.querySelectorAll("video,audio").forEach(m => { if (!m.paused || m.autoplay) { m.autoplay = false; m.pause(); held.push(m); } });
   };
-  const wake = () => { if (hold) hold.remove(); hold = null; held.splice(0).forEach(x => { try { x.play()?.catch?.(() => {}); } catch {} }); };
+  const wake = () => { if (hold) hold.remove(); hold = null; held.splice(0).forEach(x => { try { if (x.playState !== "idle") x.play()?.catch?.(() => {}); } catch {} }); };
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () { if (live()) return play.call(this); if (!held.includes(this)) held.push(this); return Promise.resolve(); };
 
@@ -110,7 +110,7 @@
     idle = setTimeout(() => { asleep = true; rest(); }, 5000);
   };
   const enter = to => {
-    const again = state === "edit";
+    const again = state === "edit", first = !started;
     state = to;
     asleep = false;
     quiet(() => {
@@ -122,6 +122,11 @@
       fire("pptHtmlOnShow", "pptshow");
       __pphtmlGround();
       run();
+      // WebKit stands still while it paints for the first time what comes in, .1 to .7 s: until then that waits in its first moment, or it would be over
+      if (!first || office) return;
+      rest();
+      for (const a of doc.getAnimations()) if (a.timeline === doc.timeline && a.currentTime < 17) a.currentTime += 17;
+      native(() => native(() => native(() => live() && wake())));
     });
     nap();
   };

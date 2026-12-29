@@ -51,6 +51,7 @@ textarea,input:not([type=search],[type=color],[type=checkbox],[type=radio],[type
 [data-pphtml-auto]{height:var(--pphtml-tall)}
 dialog[data-pphtml-modal]{position:fixed;inset-block:0;max-width:calc(100% - 6px - 2em);max-height:calc(100% - 6px - 2em);overflow:auto}
 [data-pphtml-backdrop]{background:rgba(0,0,0,.1)}}
+html[data-pphtml-handed] body{overflow:visible!important}
 html[data-pphtml-scroll] body{height:calc(%Hpx - var(--pphtml-mv,0px))!important;min-height:0!important;max-height:none!important;box-sizing:border-box!important;
 overflow:hidden!important;scrollbar-width:none;overscroll-behavior:none!important;scroll-behavior:inherit!important;scroll-snap-type:inherit!important;scroll-padding:inherit!important;
 scroll-timeline:--pphtml-y y,--pphtml-x x}

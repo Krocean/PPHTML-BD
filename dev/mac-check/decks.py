@@ -249,6 +249,44 @@ body{{margin:0;height:720px;overflow:hidden;background:#dbeafe;font:24px/1.4 "No
     build('stops', files)
     block.document = normal
 
+def film():
+    """What is seen on the screen from the key on: does an entrance come whole, although the page stands still while it is painted for the first time?
+    now: as it was; hold: what comes in waits in its first moment for three pictures. film.py reads the four squares at the bottom of a page."""
+    import block
+    normal = block.document
+    def document(doc, *a, **k):
+        done = normal(doc, *a, **k)
+        if 'name="now"' not in doc: return done
+        old = 'if (!first || office) return;'
+        assert done.count(old) == 1, 'block-shim.js has changed'
+        return done.replace(old, 'return;')
+    block.document = document
+    marks = lambda n: '<div style="all:initial;position:absolute;left:600px;top:676px;z-index:99">' + ''.join(f'<i style="position:absolute;left:{k * 44}px;width:40px;height:40px;background:{"#000" if n >> k & 1 else "#fff"}"></i>' for k in range(4)) + """<i id="_c" style="position:absolute;left:220px;width:40px;height:40px;background:#fff"></i><i id="_l" style="position:absolute;left:264px;width:40px;height:40px;background:#fff"></i></div>
+<script>(()=>{let n=0;addEventListener("pptshow",()=>{if(window.pptHtml&&/native|web/.test(pptHtml.host))_l.style.background="#000";(function f(){_c.style.background=`rgb(${[0,1,2].map(()=>n%8*30)})`;n++;requestAnimationFrame(f)})()})})()</script>"""        # noqa: E731
+    cards = lambda count, more='': '<h1 class="r" style="--i:0">%s</h1><div class="g">' + ''.join(f'<section class="r" style="--i:{i}"><b>{i * 137}</b><p>첫 화면에 들어오는 조각 {i}. A piece that comes in, with some words of text in it.</p></section>' for i in range(1, count + 1)) + '</div>'        # noqa: E731
+    rise = '@keyframes r{from{opacity:0;transform:translateY(40px)}}.r{animation:r .8s cubic-bezier(.2,.7,.2,1) calc(var(--i)*%s) both}'
+    late = '.r{opacity:0;transform:translateY(40px);transition:opacity .8s calc(var(--i)*30ms),transform .8s calc(var(--i)*30ms)}.in .r{opacity:1;transform:none}'
+    by = 'addEventListener("pptshow",()=>document.body.classList.add("in"));'
+    raf = 'const R=[...document.querySelectorAll(".r")],T=performance.now();(function f(){const t=performance.now()-T;let more=0;R.forEach((e,i)=>{const p=Math.min(1,Math.max(0,(t-i*80)/800)),q=1-(1-p)**3;more|=p<1;e.style.opacity=q;e.style.transform=`translateY(${40-40*q}px)`});if(more)requestAnimationFrame(f)})();'
+    gl = """const c=document.querySelector("canvas"),g=c.getContext("webgl"),s=(k,x)=>{const o=g.createShader(k);g.shaderSource(o,x);g.compileShader(o);return o},P=g.createProgram();
+g.attachShader(P,s(g.VERTEX_SHADER,"attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));g.attachShader(P,s(g.FRAGMENT_SHADER,"precision mediump float;uniform float t;void main(){vec2 u=gl_FragCoord.xy/vec2(1280.,720.);gl_FragColor=vec4(.55+.3*sin(t+u.x*7.),.62+.25*sin(t*1.3+u.y*5.),.85,1.);}"));
+g.linkProgram(P);g.useProgram(P);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+const U=g.getUniformLocation(P,"t");(function f(){g.uniform1f(U,performance.now()/300);g.drawArrays(g.TRIANGLES,0,3);requestAnimationFrame(f)})();"""
+    drift = '@keyframes d{from{transform:scale(1)}to{transform:scale(1.08) translate(-20px,-10px)}}body{animation:d 9s ease-in-out infinite alternate}'
+    files, few, many = [], cards(9), cards(66)
+    for n, (name, css, body, script) in enumerate((('start', '', few, ''), ('few-now', rise % '80ms', few, ''), ('few-hold', rise % '80ms', few, ''), ('many-hold', rise % '15ms', many, ''), ('many-now', rise % '15ms', many, ''),
+            ('class-now', late, cards(27), by), ('class-hold', late, cards(27), by), ('kpi-hold', '', '', ''), ('kpi-now', '', '', ''), ('raf-now', '', few, raf), ('raf-hold', '', few, raf),
+            ('body-gl', drift, '<canvas width="1280" height="720"></canvas>' + few, gl), ('body-js', '', few, '(function f(){document.body.style.transform=`scale(${1.04+.04*Math.sin(performance.now()/1500)})`;requestAnimationFrame(f)})();')), 1):
+        files.append(out / f'{n:02d}-{name}.html'); now = '<meta name="now" content="1">' if name.endswith('now') else ''; size = 'grid-template-columns:repeat(3,1fr);gap:16px;font-size:20px' if body in (few, '') or 'canvas' in body else 'grid-template-columns:repeat(9,1fr);gap:8px;font-size:11px'
+        if name.startswith('kpi'):
+            text = (T / 'kpi.html').read_text(encoding='utf-8').replace('../kit/', f'{T.parent}/kit/').replace('<title>', now + '<title>', 1).replace('</body>', marks(n) + '</body>')
+        else:
+            text = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">{now}<title>{name}</title><style>body{{margin:0;width:1280px;height:720px;overflow:hidden;background:#fff;color:#0f172a;font-family:"Noto Sans KR",sans-serif}}canvas{{position:absolute;inset:0;z-index:-1}}
+h1{{margin:16px 40px 12px;font-size:40px;line-height:50px}}.g{{display:grid;margin:0 40px;height:560px;{size}}}section{{background:#1e3a8a;color:#fff;border-radius:12px;padding:.5em .8em;overflow:hidden}}section b{{font-size:1.8em;line-height:1.3}}p{{margin:0;line-height:1.45}}{css}</style></head><body>{body.replace("%s", f"{n:02d} {name}")}{marks(n)}<script>{script}</script></body></html>"""
+        files[-1].write_text(text, encoding='utf-8')
+    build('film', files)
+    block.document = normal
+
 def quick():
     flash('quick', (('f1', ''), ('f2', ''), ('f3', ''), ('f2', 'green'), ('f3', 'green'), ('f4', ''), ('f3', 'green'), ('f2', '')))
 

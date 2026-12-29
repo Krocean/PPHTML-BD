@@ -81,3 +81,9 @@ packs() { local i n; display 1920x1080; open_deck "$1"; sleep 12; shot mid-packs
 # a page in its first seconds; the second one soon after the start of the show, a photograph every second
 stops() { local n k; display 1920x1080; open_deck "$1"; sleep 9; shot mid-stops-edit; ui show >/dev/null; sleep 8; shot mid-stops-01; key 124; for k in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do shot mid-stops-02-$k; sleep .6; done
   for n in 03 04 05 06 07 08 09 10 11 12; do key 124; sleep 1; shot mid-stops-$n-a; sleep 6.5; [ $rest = 6 ] || sleep 5; shot mid-stops-$n-b; done; finish; display 1024x768; }
+# two shows of the deck are filmed while the slides turn; film.py reads from the films what was seen
+film() { local n i cap names; command -v ffmpeg >/dev/null || brew install ffmpeg >"$tmp/brew2.txt" 2>&1; command -v ffmpeg >/dev/null || { log "no ffmpeg: $(tail -2 "$tmp/brew2.txt" | tr '\n' ' ')"; return; }
+  names="$(cd "$tmp/decks" && ls [01][0-9]-*.html | sed 's/^..-//; s/.html//' | tr '\n' ' ')"; display 1280x720; open_deck "$1"; sleep 9
+  for n in 1 2; do screencapture -x -v -V 100 "$tmp/film$n.mov" & cap=$!; sleep 3; ui show >/dev/null; sleep 11; for i in 2 3 4 5 6 7 8 9 10 11 12 13; do key 124; sleep 6; done; finish; wait $cap; done
+  for n in 1 2; do log "film $n: $(ls -la "$tmp/film$n.mov" | awk '{print $5}') $(ffprobe -v error -select_streams v -show_entries stream=avg_frame_rate,nb_frames,width,height -of csv=p=0 "$tmp/film$n.mov")"; python3 "$here/film.py" "$tmp/film$n.mov" "$out/film$n.jpg" $names 2>&1 | tee "$out/film$n.txt" | grep -v '^   ' | tee -a "$out/steps.txt"
+    ffmpeg -y -v error -i "$tmp/film$n.mov" -vf scale=640:-2,fps=30 -c:v libx264 -crf 30 -pix_fmt yuv420p "$out/film$n.mp4"; done; display 1024x768; }
