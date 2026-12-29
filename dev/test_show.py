@@ -587,9 +587,15 @@ class Block(unittest.TestCase):
         running = 'document.getAnimations().filter(a=>a.playState==="running").length'
         self.assertGreater(m.run(running), 0)
         m.wait(running + '===0', 7)
-        m.ppt('show')                                                   # its entrance plays anew for the audience
-        self.assertEqual(m.run('log.join()'), 'pptshow,pptshow')
-        self.assertGreater(m.run(running), 0)
+        entrance = 'document.querySelector("p").getAnimations().length'
+        m.ppt('show', .1)                                               # its entrance plays anew for the audience
+        self.assertEqual(m.run('log.join()+' + entrance), 'pptshow,pptshow1')
+        for editing, plays in ((False, 0), (True, 1)):                  # back in the same show it does not; in the next one, after a look at another slide in the editing view, it does
+            time.sleep(.4)
+            m.ppt('leave')
+            m.run(f'{str(editing).lower()}&&localStorage.setItem("ppthtml:test",Date.now())')
+            m.ppt('show', .1)
+            self.assertEqual(m.run(entrance), plays)
 
     def test_keys_go_on_to_powerpoint(self):
         m = self.mac(TALL + '<script>addEventListener("keydown",e=>setTimeout(()=>(window.kept=window.kept||[]).push(e.defaultPrevented||!document.hasFocus())))</script>')
@@ -993,17 +999,17 @@ class Browsers(unittest.TestCase):
         long the page has waited, all of that is seen from its beginning. What gets the page ready has run by then."""
         page = '''<style>b,i{opacity:0}b,q{transition:opacity .3s}.on b{opacity:1}@keyframes c{to{opacity:1}}i{animation:c .3s both}em{transition:opacity .6s}</style><b>b</b><i>i</i><u>u</u><s>s</s><q>q</q><em>e</em>
 <svg><rect width="9" height="9"><animate attributeName="x" to="90" dur=".3s" fill="freeze"/></rect></svg><div _echarts_instance_="1"></div><script>
-const at={},t0=performance.now(),note=k=>at[k]??=window.seen?"after":"before",one=s=>document.querySelector(s);let n=0;window.told=()=>JSON.stringify(at);
+const {now}=Date,gsap=now(),at={},t0=performance.now(),note=k=>at[k]??=window.seen?"after":"before",one=s=>document.querySelector(s);let n=0;window.told=()=>JSON.stringify(at);
 at.sees=[document.hidden,document.visibilityState]+"";note("w"+document.body.offsetWidth*0);one("q").style.opacity=one("em").style.opacity=.5;one("em").ontransitionend=()=>note("slow transition");setTimeout(()=>note("short timer"),5);setTimeout(()=>note("long timer"),120);clearTimeout(setTimeout(()=>note("taken back"),60));
 const id=setInterval(()=>{note("interval");if(++n>3){clearInterval(id);note("interval ends")}},20);
-requestAnimationFrame(()=>{note("first picture");requestAnimationFrame(t=>{note("second picture");at.clock=[t,performance.now(),document.timeline.currentTime,new Event("x").timeStamp].every(t=>Math.abs(t-t0)<90)})});
+requestAnimationFrame(()=>{note("first picture");requestAnimationFrame(t=>{note("second picture");at.clock=[t,performance.now(),document.timeline.currentTime,new Event("x").timeStamp].every(t=>Math.abs(t-t0)<90)&&Math.max(now()-gsap,Date.now()-jQuery.timers[0].anim.startTime)<90})});
 one("u").animate([{opacity:0},{opacity:1}],300).onfinish=()=>note("animation");one("i").onanimationend=()=>note("css animation");one("b").ontransitionend=()=>note("transition");
 const own=one("s").animate([{opacity:0},{opacity:1}],300),line=new MessageChannel,day=Date.now();own.startTime=performance.now();own.onfinish=()=>note("animation by the clock");one("animate").addEventListener("endEvent",()=>one("svg").getCurrentTime()>.2&&note("drawing"));
 new Function("f","setTimeout(f,120)")(()=>note("code of a text"));addEventListener("resize",e=>note(e.isTrusted?"window":"resize"));setTimeout(()=>dispatchEvent(new Event("resize")),120);
 line.port1.onmessage=()=>Date.now()-day<200?line.port2.postMessage(0):requestAnimationFrame(()=>requestAnimationFrame(()=>note("late picture")));line.port2.postMessage(0);
 const c=document.createElement("canvas").transferControlToOffscreen(),w=new Worker(URL.createObjectURL(new Blob(["onmessage=e=>e.data?postMessage('has the canvas'):requestAnimationFrame(()=>requestAnimationFrame(()=>postMessage('draws')))"])));
 w.onmessage=e=>note("worker "+e.data);w.postMessage(c,[c]);w.postMessage(0);window.Highcharts={Fx:class{startTime=+new Date;step(){if(window.seen)at.fx??=Date.now()-this.startTime<90;requestAnimationFrame(()=>this.step())}}};new Highcharts.Fx().step();
-window.echarts={getInstanceByDom:()=>({getZr:()=>({animation:{pause:()=>note("chart stands"),resume:()=>note("chart goes")}})})};
+window.jQuery={timers:[{anim:{startTime:Date.now()}}]};window.echarts={getInstanceByDom:()=>({getZr:()=>({animation:{pause:()=>note("chart stands"),resume:()=>note("chart goes")}})})};
 addEventListener("load",()=>{note("load");at.places=["q","em"].map(s=>getComputedStyle(one(s)).opacity).join();document.body.className="on"});new IntersectionObserver(l=>l.some(e=>e.isIntersecting)&&note("seen")).observe(one("b"));while(performance.now()-t0<3);</script>'''
         want = {**dict.fromkeys(('w0', 'load', 'short timer', 'first picture', 'chart stands', 'worker has the canvas'), 'before'), 'clock': True, 'fx': True, 'sees': 'false,visible', 'places': '0.5,1', **dict.fromkeys(('worker draws', 'second picture', 'late picture', 'seen', 'long timer', 'interval', 'interval ends', 'code of a text', 'resize',
                 'animation', 'animation by the clock', 'css animation', 'transition', 'slow transition', 'drawing', 'chart goes'), 'after')}

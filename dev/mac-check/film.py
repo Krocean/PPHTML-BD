@@ -5,18 +5,19 @@ import subprocess
 import sys
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 W, H = 320, 180
+RATE = int(sys.argv.pop(1)) if sys.argv[1].isdigit() else 60          # pictures a second: each stands as long as it stood on the screen
 film, sheet, names = sys.argv[1], sys.argv[2], sys.argv[3:]
-said = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', film], capture_output=True, text=True).stdout
-times = sorted(float(x) for x in said.replace(',', ' ').split() if x[0].isdigit())
-pipe = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', film, '-fps_mode', 'passthrough', '-vf', f'scale={W}:{H}:flags=area', '-pix_fmt', 'gray', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE)
+pipe = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', film, '-vf', f'fps={RATE},scale={W}:{H}:flags=area', '-pix_fmt', 'gray', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE)
 frames = []
 while len(data := pipe.stdout.read(W * H)) == W * H:
     frames.append(Image.frombytes('L', (W, H), data))
-print(f'{len(frames)} pictures, {len(times)} times, {times[0]:.2f} to {times[-1]:.2f} s')
+times = [i / RATE for i in range(len(frames))]
+print(f'{len(frames)} pictures, {times[-1]:.2f} s')
 square = lambda im, x: ImageStat.Stat(im.crop((x // 4 + 2, 171, x // 4 + 8, 177))).mean[0]        # noqa: E731
 number = lambda im: sum((square(im, 600 + 44 * k) < 110) << k for k in range(4))        # noqa: E731
 apart = lambda a, b: ImageStat.Stat(ImageChops.difference(a, b)).mean[0]        # noqa: E731
 rows, at = [], [number(im) for im in frames]
+begin = next((i for i in range(len(at)) if at[i:i + 9] == [1] * 9), 0); at = [0] * begin + at[begin:]          # before that: PowerPoint's window
 for n, name in enumerate(names, 1):
     mine = [i for i, m in enumerate(at) if m == n]
     if not mine:

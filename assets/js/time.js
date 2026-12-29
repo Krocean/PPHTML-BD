@@ -19,6 +19,9 @@ const ihTime = ask => {
   // The clock moves with every look: a script may wait for it. The Web Animations and the events tell their times by the same one.
   // Nobody sees the page yet; it hears that it is seen: Highcharts and others would leave out what moves.
   performance.now = () => waits ? now += .01 : clock() - lost;
+  // Date.now() is the time of day; who has taken this function out of Date (GSAP) counts with it how long something lasts.
+  const { Date } = window, today = Date.now, born = today() - clock();
+  Date.now = function () { "use strict"; return this === Date ? today() : Math.floor(born + performance.now()); };
   for (const [{ prototype: P }, name] of [[AnimationTimeline, "currentTime"], [Animation, "startTime"], [Event, "timeStamp"], [Document, "hidden"], [Document, "visibilityState"]]) try {
     const p = Object.getOwnPropertyDescriptor(P, name), by = (v, n) => typeof v === "number" ? v + n * (waits ? clock() - now : lost) : !waits ? v : v === true ? false : v === "hidden" ? "visible" : v;
     Object.defineProperty(P, name, { ...p, get() { return by(p.get.call(this), -1); }, ...p.set && { set(v) { p.set.call(this, by(v, 1)); } } });

@@ -108,20 +108,25 @@
     if (asleep) { asleep = false; wake(); run(); }
     idle = setTimeout(() => { asleep = true; rest(); }, 5000);
   };
+  // PowerPoint keeps the pages for the next show. One after a look at the editing view, at whichever slide, is a new one.
+  let edited = 0, played = 0;
   const enter = to => {
-    const again = state === "edit", first = !started;
+    const all = "ppthtml:" + B.deck.id, now = Date.now();
+    if (to === "edit") edited = now;
+    try { if (to === "edit") store().setItem(all, now); else edited = Math.max(edited, store().getItem(all)); } catch {}
+    const again = started && to === "show" && edited > played;
+    if (to === "show") played = now;
     state = to;
     asleep = false;
     quiet(() => {
       if (state !== to) return;
       if (again) { const off = sheet("animation:none"); root.getBoundingClientRect(); off.remove(); }     // the entrance once more, for the audience
-      const go = () => { if (state === to) { wake(); time.begin(); run(); } };
-      if (!first || office) go();
+      wake();
+      time.begin();
+      run();
       started = true;
       fire("pptHtmlOnShow", "pptshow");
       __pphtmlGround();
-      // WebKit stands still while it paints for the first time what comes in, .1 to .7 s: its time begins after that, or it would be over
-      if (first && !office) { time.ready(); native(() => { time.ready(); native(() => { time.ready(); native(go); }); }); }
     });
     nap();
   };
