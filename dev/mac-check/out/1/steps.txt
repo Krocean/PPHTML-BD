@@ -1,0 +1,69 @@
+[53:21.378] macOS 15.8.3 x86_64
+[53:27.215] building: Python 3.14.7
+  slide 5 k5.html: is 3000 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.2r1Dw20KYi/decks/keys.pptm
+6 slides, 6 live, 2.1 MB, 34.6 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.2r1Dw20KYi/decks/nine.pptm
+9 slides, 9 live, 3.9 MB, 36.9 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.2r1Dw20KYi/decks/long.pptm
+69 slides, 69 live, 26.7 MB, 216.6 s. One file for PowerPoint on Windows and on Mac.
+  slide 1 s1.html: font of Mac only: apple sd gothic neo. The other system draws its own; Pretendard, Noto Sans KR or another font of assets/fonts looks the same on both
+  slide 1 s1.html: 8 texts, 8 boxes
+  slide 2 s2.html: 56 texts, 56 boxes
+  slide 3 shapes-page.html: 13 texts, 9 boxes, 4 pictures, 1 table
+  slide 4 kpi.html: 25 texts, 15 boxes, 2 pictures
+  slide 5 pricing.html: 29 texts, 28 boxes
+  slide 6 table.html: 56 texts, 35 boxes, 1 picture
+pictures: /private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.2r1Dw20KYi/decks
+/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.2r1Dw20KYi/decks/shapes.pptx
+6 slides, 0 live, 1.6 MB, 37.4 s. One file for PowerPoint on Windows and on Mac.
+its text needs these fonts on every computer that shows it: Apple SD Gothic Neo, Noto Sans KR, Noto Sans KR Black
+[59:45.899] PowerPoint 16.115.3
+[59:47.164] screen: displayplacer "id:19A6386A-27BA-6496-91F4-71DB1BBB8F8F res:1920x1080 hz:30 color_depth:4 enabled:true scaling:off origin:(0,0) degree:0"
+[00:37.833] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[00:46.597] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[00:55.161] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[01:04.425] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[01:15.447] probe 1: 249 250 252
+[01:17.850] == keys
+[02:47.828] no-click: 49>0 123>0 121>0 116>0 125>0 126>0 36>0 123>0 | AXLayoutArea Slide 1 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[03:18.119] space-left: c640,300 49>0 123>0 124>0 49>0 | no focus
+[03:58.593] space-space: c640,300 49>0 49>0 123>0 123>0 | AXLayoutArea Slide 1 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[04:40.528] return-left: c640,300 36>0 123>0 124>0 | AXLayoutArea Slide 2 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[05:24.731] space-page: c640,300 49>0 121>0 116>0 125>0 126>0 | AXLayoutArea Slide 2
+[06:00.269] click-click: c640,300 49>0 c640,300 49>0 c640,300 123>0 123>0 | no focus
+[06:40.863] page: c640,300 121>0 49>0 121>0 116>0 | AXLayoutArea Slide 1 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[07:16.261] field: 124>0 124>0 c420,580 124>0 123>0 49>0 123>0 | no focus
+[08:13.990] scroll: 124>0 124>0 124>0 124>0 c640,300 49>0 49>0 49>0 49>0 49>0 49>0 123>0 123>0 | AXLayoutArea Slide Editor Pane, Slide 4 of 6 Slides < AXScrollArea < AXSplitGroup < AXSplitGroup < AXGroup AXHostingView
+[09:03.750] scroll-page: 124>0 124>0 124>0 124>0 c640,300 121>0 121>0 116>0 126>0 125>0 124>0 | AXLayoutArea Slide 6 < AXWindow AXUnknown PowerPoint Slide Show - [keys] < AXApplication PowerPoint
+[09:08.724] == nine
+[10:26.813] == long
+[10:51.084] opened: 666 MB in 4 processes
+[11:14.952] slide 5: 1176 MB in 8 processes
+[11:44.662] slide 66: 2481 MB in 16 processes
+[12:02.373] == shapes
+[12:58.925] lost first signals: 0
+total 3184
+drwxr-xr-x  23 runner  staff     736 Dec 29 02:13 .
+drwxr-xr-x   9 runner  staff     288 Dec 29 01:53 ..
+-rw-r--r--   1 runner  staff    1155 Dec 29 02:12 displays.txt
+-rw-r--r--   1 runner  staff  148155 Dec 29 02:12 full-shapes-1.jpg
+-rw-r--r--   1 runner  staff  151316 Dec 29 02:12 full-shapes-2.jpg
+-rw-r--r--   1 runner  staff  104846 Dec 29 02:12 full-shapes-3.jpg
+-rw-r--r--   1 runner  staff   76161 Dec 29 02:12 full-shapes-4.jpg
+-rw-r--r--   1 runner  staff   82270 Dec 29 02:12 full-shapes-5.jpg
+-rw-r--r--   1 runner  staff   81111 Dec 29 02:12 full-shapes-6.jpg
+-rw-r--r--   1 runner  staff   61162 Dec 29 02:12 full-shapes-browser-1.jpg
+-rw-r--r--   1 runner  staff   69146 Dec 29 02:12 full-shapes-browser-2.jpg
+-rw-r--r--   1 runner  staff   44529 Dec 29 02:12 full-shapes-browser-3.jpg
+-rw-r--r--   1 runner  staff   34679 Dec 29 02:12 full-shapes-browser-4.jpg
+-rw-r--r--   1 runner  staff   36255 Dec 29 02:12 full-shapes-browser-5.jpg
+-rw-r--r--   1 runner  staff   35707 Dec 29 02:12 full-shapes-browser-6.jpg
+-rw-r--r--   1 runner  staff  178211 Dec 29 02:13 sheet-1.jpg
+-rw-r--r--   1 runner  staff  164914 Dec 29 02:13 sheet-2.jpg
+-rw-r--r--   1 runner  staff  160127 Dec 29 02:13 sheet-3.jpg
+-rw-r--r--   1 runner  staff  139086 Dec 29 02:13 sheet-4.jpg
+-rw-r--r--   1 runner  staff   17195 Dec 29 02:13 sheet-5.jpg
+-rw-r--r--   1 runner  staff    3509 Dec 29 02:12 shots.txt
+-rw-r--r--   1 runner  staff    5023 Dec 29 02:12 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 02:12 webkit.txt
