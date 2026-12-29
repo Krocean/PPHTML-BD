@@ -15,31 +15,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, what: final }
-          - { os: macos-26, what: final }
-          - { os: macos-15, what: small }
-          - { os: macos-26, what: small }
+          - { os: macos-15, what: fields }
+          - { os: macos-26, what: fields }
+          - { os: windows-latest, what: browser }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v5
-      - name: Decks in PowerPoint
-        if: matrix.what == 'final'
+      - name: What the browsers say
+        continue-on-error: true
+        timeout-minutes: 5
+        run: py=python3; command -v python3 >/dev/null || py=python; $py dev/mac-check/fields.py dev/mac-check/pages/fields2.html
+      - name: PowerPoint
+        if: matrix.what == 'fields'
         continue-on-error: true
         timeout-minutes: 35
-        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ github.run_number }}-${{ strategy.job-index }}" final
-      - name: The small check
-        if: matrix.what == 'small'
-        continue-on-error: true
-        timeout-minutes: 35
-        run: bash dev/mac-check.sh out $PAGES
-        env: { PAGES: assets/templates }
-      - uses: actions/upload-artifact@v5
-        if: always() && matrix.what == 'small'
-        continue-on-error: true
-        with: { name: "pictures-${{ matrix.os }}", path: out }
+        run: bash dev/mac-check.sh out dev/mac-check/pages/fields2.html; cp out/00-window.jpg out/full-window.jpg; cp out/001.jpg out/full-fields.jpg
       - name: Bring the pictures back
-        if: always()
+        if: always() && matrix.what == 'fields'
         run: |
           killall 'Microsoft PowerPoint' || true
           to="dev/mac-check/out/${{ github.run_number }}-${{ strategy.job-index }}"; mkdir -p "$to"
