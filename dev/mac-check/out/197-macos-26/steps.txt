@@ -1,0 +1,39 @@
+[23:21.218] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[23:25.823] building: Python 3.15.3
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.BRzfxkPQVk/decks/film.pptm
+13 slides, 13 live, 8.0 MB, 23.6 s. One file for PowerPoint on Windows and on Mac.
+[24:24.841] PowerPoint 16.115.3
+[25:11.446] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[25:48.612] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[25:58.214] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[26:01.365] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[26:04.998] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[26:08.328] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[26:11.675] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[26:14.709] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[26:26.677] probe 1: 5 % yellow
+[26:28.921] == film
+[26:50.479] ffmpeg is there;       13 slides, 94 s
+[28:44.993] show 1 is over
+[28:49.943] film 1: 62251037
+[30:19.569] show 2 is over
+[30:24.495] film 2: 54424088
+[30:24.764] film 1: 1280,720,2370/47,4740
+[30:41.126] read
+[30:41.176] film 2: 1280,720,4839/94,4839
+[30:57.084] read
+[31:06.025] lost first signals: 0
+total 9256
+drwxr-xr-x  13 runner  staff      416 Dec 29 21:31 .
+drwxr-xr-x  53 runner  staff     1696 Dec 29 21:23 ..
+-rw-r--r--   1 runner  staff     1573 Dec 29 21:30 displays.txt
+-rw-r--r--   1 runner  staff   498508 Dec 29 21:30 film1.jpg
+-rw-r--r--   1 runner  staff  1207066 Dec 29 21:30 film1.mp4
+-rw-r--r--   1 runner  staff     6384 Dec 29 21:30 film1.txt
+-rw-r--r--   1 runner  staff   825980 Dec 29 21:30 film2.jpg
+-rw-r--r--   1 runner  staff  1008038 Dec 29 21:30 film2.mp4
+-rw-r--r--   1 runner  staff     4860 Dec 29 21:30 film2.txt
+-rw-r--r--@  1 runner  staff   234192 Dec 29 21:26 probe-1.jpg
+-rw-r--r--   1 runner  staff       15 Dec 29 21:26 shots.txt
+-rw-r--r--   1 runner  staff     3765 Dec 29 21:31 steps.txt
+-rw-r--r--   1 runner  staff        0 Dec 29 21:31 webkit.txt
