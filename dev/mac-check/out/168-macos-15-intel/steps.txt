@@ -1,0 +1,62 @@
+[36:56.925] macOS 15.8.3 x86_64
+[37:11.833] building: Python 3.14.7
+/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.Jznfij1Qd8/decks/quick.pptm
+8 slides, 8 live, 10.7 MB, 86.0 s. One file for PowerPoint on Windows and on Mac.
+  slide 1 same.html: script error: Uncaught ReferenceError: __pphtmlPlace is not defined (line 27)
+/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.Jznfij1Qd8/decks/same.pptm
+9 slides, 9 live, 8.1 MB, 38.2 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp.Jznfij1Qd8/decks/ua.pptm
+2 slides, 2 live, 0.8 MB, 10.2 s. One file for PowerPoint on Windows and on Mac.
+[40:59.985] PowerPoint 16.115.3
+[41:01.246] screen: displayplacer "id:19A6386A-27BA-6496-91F4-71DB1BBB8F8F res:1920x1080 hz:30 color_depth:4 enabled:true scaling:off origin:(0,0) degree:0"
+[41:45.732] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[41:50.997] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[41:56.907] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[42:03.578] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[42:13.641] probe 1: 7 % yellow
+[42:16.062] == quick
+[43:02.933] a: key to 2
+[43:07.614] a: key to 3
+[43:10.990] a: key to 4
+[43:21.769] a: key to 5
+[43:33.782] a: key to 6
+[43:41.901] a: key to 7
+[43:48.385] a: key to 8
+[44:27.455] b: key to 2
+[44:28.772] b: key to 3
+[44:30.277] b: key to 4
+[44:31.275] b: key to 5
+[44:33.013] b: key to 6
+[44:34.103] b: key to 7
+[44:36.265] b: key to 8
+[45:02.781] == same
+[48:22.409] == ua
+[49:34.594] lost first signals: 0
+total 12000
+drwxr-xr-x  27 runner  staff      864 Dec 29 12:49 .
+drwxr-xr-x  31 runner  staff      992 Dec 29 12:36 ..
+-rw-r--r--   1 runner  staff     1371 Dec 29 12:49 displays.txt
+-rw-r--r--   1 runner  staff   234683 Dec 29 12:49 full-quick-a.jpg
+-rw-r--r--   1 runner  staff   239606 Dec 29 12:49 full-quick-b.jpg
+-rw-r--r--   1 runner  staff    69499 Dec 29 12:49 full-same-1.jpg
+-rw-r--r--   1 runner  staff   170692 Dec 29 12:49 full-same-2.jpg
+-rw-r--r--   1 runner  staff   220608 Dec 29 12:49 full-same-3.jpg
+-rw-r--r--   1 runner  staff   197367 Dec 29 12:49 full-same-4.jpg
+-rw-r--r--   1 runner  staff   144184 Dec 29 12:49 full-same-5.jpg
+-rw-r--r--   1 runner  staff   176008 Dec 29 12:49 full-same-6.jpg
+-rw-r--r--   1 runner  staff   203935 Dec 29 12:49 full-same-7.jpg
+-rw-r--r--   1 runner  staff   160078 Dec 29 12:49 full-same-8.jpg
+-rw-r--r--   1 runner  staff   182301 Dec 29 12:49 full-same-9.jpg
+-rw-r--r--   1 runner  staff   157388 Dec 29 12:49 full-same-edit.jpg
+-rw-r--r--   1 runner  staff   408514 Dec 29 12:49 full-ua-1.jpg
+-rw-r--r--   1 runner  staff   109649 Dec 29 12:49 full-ua-2.jpg
+-rw-r--r--@  1 runner  staff  1126422 Dec 29 12:42 probe-1.jpg
+-rw-r--r--   1 runner  staff   456524 Dec 29 12:49 sheet-1.jpg
+-rw-r--r--   1 runner  staff   444685 Dec 29 12:49 sheet-2.jpg
+-rw-r--r--   1 runner  staff   421024 Dec 29 12:49 sheet-3.jpg
+-rw-r--r--   1 runner  staff   482505 Dec 29 12:49 sheet-4.jpg
+-rw-r--r--   1 runner  staff   434840 Dec 29 12:49 sheet-5.jpg
+-rw-r--r--   1 runner  staff    53187 Dec 29 12:49 sheet-6.jpg
+-rw-r--r--   1 runner  staff     2210 Dec 29 12:49 shots.txt
+-rw-r--r--   1 runner  staff     3010 Dec 29 12:49 steps.txt
+-rw-r--r--   1 runner  staff        0 Dec 29 12:49 webkit.txt
