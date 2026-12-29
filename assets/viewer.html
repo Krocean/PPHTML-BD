@@ -59,9 +59,9 @@ const DECK = /*__DECK__*/null;
     if (!s || !s.page) return null;
     let f = frames.get(n);
     if (!f) {
-      f = { el: at(make("iframe", { title: s.title || "HTML", srcdoc: s.page }), s.area) };
+      f = { el: at(make("iframe", { title: s.title || "HTML", srcdoc: s.page }), [s.area[0], s.area[1], ...s.size]) };
       f.ready = new Promise(done => { f.done = done; f.el.onload = () => setTimeout(done, 1500); });
-      f.el.style.cssText += ";visibility:hidden;background:" + s.bg;
+      f.el.style.cssText += `;visibility:hidden;background:${s.bg};transform-origin:0 0;transform:scale(${s.area[2] / s.size[0]},${s.area[3] / s.size[1]})`;
       stage.append(f.el);
     }
     frames.delete(n);

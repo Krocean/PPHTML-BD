@@ -44,7 +44,7 @@ PML = 'application/vnd.openxmlformats-officedocument.presentationml.'
 DECLARE = ' '.join(f'xmlns:{k}="{v}"' for k, v in (('mc', MC), ('we', WE), ('pca', PCA), ('new', NEW), ('p', P), ('a', A), ('r', R)))
 AREA, OWN = 'htmlArea', ('htmlArea', 'htmlStill', 'htmlCue')
 MARK = re.compile(r'\s*(?:\{\{|\[\[)\s*html\s*:\s*(.+?)\s*(?:\}\}|\]\])\s*$', re.I | re.S)
-NOT_XML = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]')
+NOT_XML = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]')
 PT = 12700      # drawing units per point
 
 
@@ -479,9 +479,12 @@ class Deck:
         rel = self.rel(part, found[-1]) if found else None      # the topmost one is the finished look
         return self.read(self.target(part, rel)) if rel else None
 
+    def ours(self):
+        """Has this tool written the deck, now or in an earlier version?"""
+        return self.tags(self.main).get('INLINEHTML') == '1'
+
     def foreign_macros(self):
-        """True when the deck has macros that are not ours."""
-        return bool(self.linked(self.main, VBA)) and self.tags(self.main).get('INLINEHTML') != '1'
+        return bool(self.linked(self.main, VBA)) and not self.ours()
 
     def host(self, pages):
         """The host and its pages: {slide number: {html, w, h, settle, bg}}. Without pages it leaves the file."""

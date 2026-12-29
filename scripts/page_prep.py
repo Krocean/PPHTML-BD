@@ -19,6 +19,7 @@ import re
 import ssl
 import threading
 from http.client import HTTPException
+from unicodedata import normalize
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
 from urllib.request import Request, urlopen
@@ -192,6 +193,11 @@ def locate(url, base):
             tries.append(os.path.abspath(u))
             return next((t for t in tries if os.path.isfile(t)), tries[0])
         path = os.path.abspath(os.path.join(base, u))
+        if not os.path.isfile(path):        # a .zip made on a Mac has the Hangul of its names in pieces
+            at = base
+            for part in os.path.relpath(path, base).split(os.sep):
+                at = next((p for p in (os.path.join(at, normalize(form, part)) for form in ('NFC', 'NFD')) if os.path.exists(p)), os.path.join(at, part))
+            path = os.path.abspath(at)
         own = os.path.join(ASSETS, 'kit', os.path.basename(path))       # a page taken out of assets/templates finds the kit from everywhere
         return own if '/kit/' in '/' + u and os.path.isfile(own) and not os.path.isfile(path) else path
     except (ValueError, OSError):
@@ -292,11 +298,15 @@ def asset(name):
 
 # a comment, a font, an @import (its address, what follows it), url(...), a string: a comment and a string name no file
 _CSS = re.compile(r'/\*[\s\S]*?\*/|(@font-face\s*\{[^}]*\})'
-                  r'''|@import\s+(?:url\(\s*)?(?:"([^"]+)"|'([^']+)'|([^"')\s;]+))\s*\)?([^;]*);'''
+                  r'''|@import\s+(?:url\(\s*)?(?:"([^"]+)"|'([^']+)'|([^"')\s]+))\s*\)?([^;]*);'''
                   r'''|url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"']*))\s*\)'''
                   r'''|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*\'''', IC)
 _URL = re.compile(r'''url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"']*))\s*\)''', IC)
-_TEXTS = re.compile(r'''"([^"\\\n]{0,260})"|'([^'\\\n]{0,260})'|`([^`\\\n]{0,260})`''')
+# a text in quotes, from every quote on: one in a comment or a pattern before it does not count then
+_TEXTS = re.compile(r'''(?="([^"\\\n]*(?:\\.[^"\\\n]*)*)"|'([^'\\\n]*(?:\\.[^'\\\n]*)*)'|`([^`\\\n]*(?:\\.[^`\\\n]*)*)`)''')
+_ESCAPED = re.compile(r'\\(?:u([\da-fA-F]{4})|x([\da-fA-F]{2})|(.))')
+# a tag, and which of those that name a file; a quote is one only behind "="
+_TAG = re.compile(r'''<(?:(link|base|use|iframe|img|source|video|audio|input|image|embed|track|object)\b|[a-z/])[^>=]*(?:=(?:\s*"[^"]*"|\s*'[^']*'|(?!\s*["']))[^>=]*)*>''', IC)
 _WITHIN = re.compile(r'''(?:=\s*\\?["']|\b(?:src|href|poster|data)\s*=|\burl\(\s*\\?["']?)(?=([^"'`\s<>\\():]{2,260}))''', IC)      # in markup and styles that a script writes
 _IMPORTS = [re.compile(r'''(?<![\w$.])((?:import|export)(?:[\w$*{},\s]|//.*|/\*[\s\S]*?\*/)*?\bfrom\s*|import\s*)(["'])([^"'\n]+)\2'''),
             re.compile(r'''(?<![\w$.])(import\s*\(\s*(?:/\*[\s\S]*?\*/\s*)*)(["'`])([^"'`\n$]+)\2(?=\s*[,)])''')]
@@ -448,11 +458,8 @@ class Prep:
             if done == plain:
                 return m[0]
             return m[1] + q + (encode_attr(done).replace("'", '&#39;') if '&' in inner else done) + q
-        text = re.sub(r'<link\b[^>]*>', link, text, flags=IC)
-        text = re.sub(r'<base\b[^>]*>', '', text, flags=IC)
-        text = re.sub(r'<use\b[^>]*>', use, text, flags=IC)
-        text = re.sub(r'<iframe\b[^>]*>', frame, text, flags=IC)
-        text = re.sub(r'<(img|source|video|audio|input|image|embed|track|object)\b[^>]*>', media, text, flags=IC)
+        do = {'link': link, 'base': lambda m: '', 'use': use, 'iframe': frame}
+        text = _TAG.sub(lambda m: do.get(m[1].lower(), media)(m) if m[1] else m[0], text)
         return re.sub(r'''(\sstyle\s*=\s*)("[^"]*"|'[^']*')''', style, text, flags=IC)
 
     # -------------------------------------------- modules
@@ -494,8 +501,8 @@ class Prep:
             text = text_of(data, web(path)[1] if is_web(path) else None, self.fallback)
             if text is not None:        # what is text in no encoding goes in as it is
                 text = self.css(text, folder(path)) if kind == 'text/css' else self.linked(text, folder(path)) if kind == 'text/javascript' else text
-                if not is_web(path):
-                    self.search(text)       # a list of pictures names files too
+                if not is_web(path) and not re.match(r'\s*<(?:!doctype\s+)?html\b', text, IC):
+                    self.search(text)       # a list of pictures names files too; a whole page is another slide, with files of its own
                 data, kind = text.encode('utf-8', 'replace'), kind + ';charset=utf-8'
         return f'data:{kind};base64,{b64(data)}'
 
@@ -503,13 +510,15 @@ class Prep:
         """Finds the files that a script (or what it reads) names: in quotes, `img/${name}.png`, <img src=...>, url(...)."""
         for pattern in (_TEXTS, _WITHIN):
             for m in pattern.finditer(text):
-                start, more, _ = m[m.lastindex].partition('${')
-                self.asked(start, bool(more))
+                name = m[m.lastindex]
+                if 1 < len(name) < 261 and ('.' in name or '/' in name):
+                    start, more, _ = (_ESCAPED.sub(lambda e: e[3] or chr(int(e[1] or e[2], 16)), name) if '\\' in name else name).partition('${')
+                    self.asked(start, bool(more))
 
     def asked(self, name, start_only=False):
         """name: a text in quotes that may be the address of a file, or the start of one ("icons/" + name + ".png")."""
         name, base = re.split(r'[?#]', name.strip())[0].replace('\\', '/'), self.base
-        if self.inner or not base or is_web(base) or len(name) < 2 or name in self.tried or name.startswith('//') or not re.search(r'[./]', name) or re.search(r'''[<>"'|*:;{}\t=,()]''', name):
+        if self.inner or not base or is_web(base) or len(name) < 2 or name in self.tried or name.startswith('//') or not re.search(r'[./]', name) or re.search(r'[<>"|*:{}\t]', name):
             return
         self.tried.add(name)
         try:
@@ -524,7 +533,7 @@ class Prep:
             if not below.startswith(home.rstrip(os.sep) + os.sep) or not os.path.isdir(below):
                 return
             left = 0
-            for file in sorted((f for f in os.scandir(folder(locate(where + '/x', base))) if f.is_file() and f.name.lower().startswith(begins) and kind_of(f.name)), key=lambda f: f.name.lower()):
+            for file in sorted((f for f in os.scandir(folder(locate(where + '/x', base))) if f.is_file() and self.key(f.name).lower().startswith(self.key(begins)) and kind_of(f.name)), key=lambda f: f.name.lower()):
                 key, size = self.key(f'{where}/{file.name}'), file.stat().st_size
                 if key in self.files:
                     continue
@@ -561,7 +570,7 @@ class Prep:
                 parts.pop()
             elif part not in ('.', ''):
                 parts.append(part)
-        return '/'.join(parts)
+        return normalize('NFC', '/'.join(parts))
 
     # -------------------------------------------- the whole page
 
@@ -593,7 +602,7 @@ class Prep:
                     late = script and kind != 'module' and has_flag(s.open, 'defer')
                     path = self.have(src, base, 'script')
                     if path:
-                        s.text = '\n' + re.sub('</script', r'<\\/script', self.linked(self.text(path, attr(s.open, 'charset')), folder(path)), flags=IC) + '\n'
+                        s.text = '\n' + within(self.linked(self.text(path, attr(s.open, 'charset')), folder(path))) + '\n'
                         s.open = drop_attr(s.open, 'src', 'charset', 'integrity', 'crossorigin', 'async')
                     if late:
                         s.open = drop_attr(s.open, 'defer')
@@ -643,6 +652,12 @@ class Prep:
     @staticmethod
     def _type(seg):
         return (attr(seg.open, 'type') or '').strip().lower() if seg.kind == 2 else None
+
+
+def within(code):
+    """The text of a script file as it can stand in a page, where </script> ends it and <!-- before <script> hides its end."""
+    code = re.sub('</script', r'<\\/script', re.sub(r'\A\s*<!--', '//', code), flags=IC)
+    return code.replace('<!--', r'\x3C!--') if re.search(r'<!--[\s\S]*<script', code, IC) else code
 
 
 def file_table(files, blobs=False):

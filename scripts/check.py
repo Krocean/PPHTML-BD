@@ -68,7 +68,11 @@ def use(page, chrome, deck, steps):
             tab.call('Input.dispatchMouseEvent', {'type': kind, 'x': x, 'y': y, **more})
         for step in steps:
             if 'click' in step:
-                step = dict(step, **dict(zip('xy', tab.run(f'(e=>{{e.scrollIntoView({{block:"nearest"}});const r=e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]}})(document.querySelector({js(step["click"])}))'))))
+                spot = tab.run(f'(e=>{{if(!e)return null;e.scrollIntoView({{block:"nearest"}});const r=e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]}})(document.querySelector({js(step["click"])}))')
+                if not spot:
+                    page.errors.append(f'testClicks: nothing in the page is {step["click"]}')
+                    break
+                step = dict(step, x=spot[0], y=spot[1])
             if 'x' in step:
                 x, y, button = step['x'], step['y'], {'button': 'left', 'buttons': 1, 'clickCount': 1}
                 mouse('mouseMoved', x, y)
@@ -106,7 +110,7 @@ def smooth(page, chrome, deck):
     """A line on how smoothly the page moves on a 4K screen, and whether it does."""
     doc = page.live(deck, state=True).encode('utf-8', 'replace')
     with chrome.tab(lambda url, _: ('text/html; charset=utf-8', doc) if url == browser.ORIGIN else None) as tab:
-        tab.size(page.width, page.height, 3)
+        tab.size(page.width, page.height, 1.5 * page.sharp)
         tab.call('Page.addScriptToEvaluateOnNewDocument', {'source': pages.PROBE})
         tab.open(seconds=20)
         tab.run('__look.ready()')

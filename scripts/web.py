@@ -15,16 +15,32 @@ def natural(path):
     return [int(t) if t.isdigit() else t.casefold() for t in re.split(r'(\d+)', Path(path).name)]
 
 
+def ours(file):
+    """Is this a web version, of this tool or of an earlier one, and not a page of a person?"""
+    return b'<button id="bGrid" title=' in file.read_bytes()
+
+
+def beside(out):
+    """Where the web version of a deck goes: never over a page that somebody wrote."""
+    page = out.with_suffix('.html')
+    while page.is_file() and not ours(page):
+        page = page.with_name(page.stem + '_web.html')
+    return page
+
+
 def pictures(deck, folder=None):
     """The slides as PowerPoint draws them: {number: data URI}. folder: where a person has exported them to (File > Export);
     without one PowerPoint for Windows does it, and where that is not at hand there are none."""
     if folder:
         found = sorted((p for p in Path(folder).iterdir() if p.suffix.lower() in ('.png', '.jpg', '.jpeg')), key=natural)
-        return {n: f'data:image/{"png" if p.suffix.lower() == ".png" else "jpeg"};base64,{b64(p.read_bytes())}' for n, p in enumerate(found, 1)}
+        numbers = [int(re.findall(r'\d+', '0' + p.stem)[-1]) for p in found]       # Slide7.PNG: also when only some slides are there
+        if len(set(numbers)) < len(numbers) or found and not 1 <= min(numbers) <= max(numbers) <= len(deck.slides):
+            numbers = range(1, len(found) + 1)
+        return {n: f'data:image/{"png" if p.suffix.lower() == ".png" else "jpeg"};base64,{b64(p.read_bytes())}' for n, p in zip(numbers, found)}
     if sys.platform != 'win32':
         return {}
     with tempfile.TemporaryDirectory(prefix='ppt-html-') as folder:
-        run = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(Path(__file__).with_name('slides.ps1')), '-Deck', str(deck), '-OutDir', folder],
+        run = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(Path(__file__).with_name('slides.ps1')), '-Deck', str(deck.path), '-OutDir', folder],
                              capture_output=True, text=True, encoding='utf-8', errors='replace')
         if run.returncode or not any(Path(folder).iterdir()):
             raise ValueError('PowerPoint did not hand over the slides: ' + (run.stdout + run.stderr).strip()[-600:])
@@ -44,7 +60,7 @@ def write(out, deck, about, pages, shots):
         if shot and not (page and tuple(page.box) == full):
             slide['image'] = shot
         if page:
-            slide.update(page=page.live(about, state=True), area=[round(v * k) for v in page.box], bg='#%02X%02X%02X' % (page.bg & 255, page.bg >> 8 & 255, page.bg >> 16),
+            slide.update(page=page.live(about, state=True), area=[round(v * k) for v in page.box], size=[page.width, page.height], bg='#%02X%02X%02X' % (page.bg & 255, page.bg >> 8 & 255, page.bg >> 16),
                          still='data:image/jpeg;base64,' + b64(page.still), thumb=page.thumb, text=slide['text'] or page.text)
         slides.append(slide)
     text = (ASSETS / 'viewer.html').read_text(encoding='utf-8').replace('__TITLE__', escape(out.stem))

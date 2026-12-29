@@ -26,7 +26,7 @@
     }
     const parts = [];
     for (const p of u.split("/")) if (p === ".." && parts.length && parts.at(-1) !== "..") parts.pop(); else if (p && p !== ".") parts.push(p);
-    u = parts.join("/");
+    u = parts.join("/").normalize();
     return has(u) ? u : small.get(u.toLowerCase()) ?? null;
   };
   const bytes = k => {              // k: a name, or a data: address

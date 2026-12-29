@@ -81,7 +81,7 @@ class Documents(unittest.TestCase):
         self.assertEqual(wrong, [])
 
     def test_the_options_and_keys_they_name(self):
-        self.assertEqual(set(re.findall(r'(?m)^\| `(\w+)` \|', text('references/job-file.md').split('## 페이지 하나')[0])), pptm.JOB)
+        self.assertEqual(set(re.findall(r'(?m)^\| `(\w+)` \|', text('references/job-file.md').split('## 페이지 하나')[0])), set(pptm.JOB))
         self.assertEqual(set(re.findall(r'`(perf-[\w-]+)`', text('references/smooth.md'))), {name for name, *_ in pages.HEAVY})
         shown = subprocess.run([sys.executable, '-B', str(ROOT / 'scripts/pptm.py'), '--help'], capture_output=True, text=True, encoding='utf-8', env={**os.environ, 'PYTHONUTF8': '1'}).stdout
         for path in SHOWN:

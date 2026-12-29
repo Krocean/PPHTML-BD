@@ -385,9 +385,9 @@ def from_deck(path, out, s, d, raw, notes):
              M_RADIUS=top(count['radius'], 4), M_SHADOW=f'{100 * shadows // max(1, boxes)}%', M_BORDER=top(count['line'], 3), M_VIEW=f'{deck.width / PT:.0f} x {deck.height / PT:.0f} pt ({len(deck.slides)} slides)')
     raw += ['theme colours    ' + ', '.join(f'{k} {v}' for k, v in scheme.items()), 'theme fonts      ' + ', '.join(f'{k} {v}' for k, v in given.items() if v)]
     raw += [f'{k:<16} {top(v, 10)}' for k, v in count.items()]
-    shots = web.pictures(path)
+    shots = web.pictures(deck)
     for n in sorted(shots)[:6]:
-        (out / f'ref_{n:02}.png').write_bytes(base64.b64decode(shots[n]['image'].split(',')[1]))
+        (out / f'ref_{n:02}.png').write_bytes(base64.b64decode(shots[n].split(',')[1]))
     if not shots:
         notes.append('pictures of the slides are made by PowerPoint for Windows only: save some yourself (PowerPoint: File, Export, PNG) to compare the theme with')
     return {'theme': scheme, 'fonts': given, **{k: v.most_common(10) for k, v in count.items()}}, [[f for f, _ in count[k].most_common(3)] or list(filter(None, (given[g + '-lt'], given[g + '-ea']))) for k, g in (('titleFont', '+mj'), ('bodyFont', '+mn'))]

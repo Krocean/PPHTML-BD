@@ -95,8 +95,9 @@ def main(args=None):
             text = re.sub(r'data-goto="(\d+)"', lambda m: f'data-goto="{min(int(m[1]), len(plan))}"', text)
             file.write_bytes(text.encode())
         job = folder / 'job.json'
-        if args.force or not job.exists():
-            job.write_bytes(json.dumps({'out': name + '.pptm', 'htmlDir': 'pages', 'pages': files}, ensure_ascii=False, indent=2).encode())
+        what = json.loads(job.read_text(encoding='utf-8-sig')) if job.exists() and not args.force else {'out': name + '.pptm', 'htmlDir': 'pages', 'pages': []}
+        what['pages'] += [f for f in files if f not in [p if isinstance(p, str) else p.get('html') for p in what['pages']]]
+        job.write_bytes(json.dumps(what, ensure_ascii=False, indent=2).encode())
     except (ValueError, OSError) as error:
         print(f'error: {error}', file=sys.stderr)
         return 1

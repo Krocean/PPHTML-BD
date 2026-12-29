@@ -28,7 +28,9 @@ ONE = {'malgun gothic': 'Windows', '맑은 고딕': 'Windows', 'segoe ui': 'Wind
        'applemyungjo': 'Mac', 'helvetica neue': 'Mac', 'sf pro display': 'Mac', 'sf pro text': 'Mac', 'sf pro': 'Mac', 'menlo': 'Mac',
        'monaco': 'Mac', 'sf mono': 'Mac', 'sfmono-regular': 'Mac', 'avenir': 'Mac', 'avenir next': 'Mac'}
 NOT_NAMES = {'inherit', 'initial', 'unset', 'revert', 'revert-layer', 'caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar'}
-RULE = re.compile(r'(?<![\w-])(font-family|fontFamily|font|--[\w-]+)\s*[:=]\s*([^;{}<>]+)')
+RULE = re.compile(r'(?<![\w-])(font-family|font|--[\w-]+)\s*[:=]\s*([^;{}<>]+)')
+# in a script: a text in quotes, or a style sheet in a text
+TOLD = re.compile(r'''(?<![\w-])(font-family|fontFamily|font|family)["']?\s*[:=,]\s*("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`]*`|(?:(?<=font-family:)|(?<=font-family: ))[^;{}<>"'`]+)''')
 SIZE = re.compile(r'[\d.]|.*/|(?:xx?-)?(?:small|large)$|medium$|smaller$|larger$', re.I)
 DATA = re.compile(r'data:(text/[\w.+-]+|application/(?:json|xml|[\w.]+\+json|javascript))?[^,"\')\s]{0,80};base64,([A-Za-z0-9+/=]{40,})')
 ALWAYS = ''.join(map(chr, range(32, 127))) + '·•–—‘’“”…₩€°±×÷→←↑↓'
@@ -225,7 +227,7 @@ class Fonts:
         plain = DATA.sub('', doc).replace('&quot;', '"')
         own = {n for m in FACE.finditer(plain) for r in re.findall(r'font-family\s*:\s*([^;]+)', m[1], re.I) for n in names(r)}
         chosen, one, unknown = {}, set(), set()
-        for m in RULE.finditer(FACE.sub('', plain)):
+        for m, script in [(m, s.kind == 2) for s in page_prep.split(FACE.sub('', plain)) if s.kind != 1 for m in (TOLD if s.kind == 2 else RULE).finditer(s.open + s.text)]:
             stack = list(names(m[2], m[1].lower() == 'font'))
             # a custom property is a font stack only when it says so ("--accent: red" is none)
             if m[1].startswith('--') and not (stack and (re.search(r'["\']', m[2]) or stack[-1] in GENERIC)):
@@ -234,12 +236,13 @@ class Fonts:
                 if name in GENERIC or name in BOTH or name in own:
                     break
                 if name in ONE:
-                    if not chosen.keys() & set(stack):
+                    if not script and not chosen.keys() & set(stack):
                         one.add(name)
                     break
                 faces = packed().get(name) or self.installed(name)
                 if not faces:
-                    unknown.add(name)
+                    if not script:      # there it may be a library that names it
+                        unknown.add(name)
                     continue
                 if name not in chosen and any(f['free'] for f in faces):
                     chosen[name] = nearest([f for f in faces if f['free']], weights)

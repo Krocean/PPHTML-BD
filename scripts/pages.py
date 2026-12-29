@@ -10,7 +10,8 @@ from urllib.parse import unquote
 import block
 import fonts
 import page_prep
-from browser import ORIGIN
+from browser import ORIGIN, BrowserError
+from deck import NOT_XML
 from page_prep import js
 
 # In place of the slide show: what the page says to its host is kept, and it hears "show" when the build says so.
@@ -26,9 +27,18 @@ new MutationObserver(()=>last=performance.now()).observe(document,{subtree:true,
 const drawn=whole||!!document.querySelector("canvas,video,iframe"),moving=()=>document.getAnimations().some(a=>a.playState==="running"&&a.effect.getComputedTiming().endTime<1e5);
 return until(t=>moving()?false:t>=ms||t>300&&!drawn&&!due.size&&performance.now()-last>200,Math.max(ms,5000))
 .then(()=>{dispatchEvent(new Event("pptstill"));return until(t=>t>40&&!moving(),1500)})},
+own(){const W=innerWidth,H=innerHeight,b=document.body,s=document.head.appendChild(document.createElement("style")),text=e=>(e.innerText||"").length,at=e=>e.getBoundingClientRect();
+s.textContent="body,body>*,body>*>*{flex-shrink:0!important}";
+const all=[b,...b.querySelectorAll(":scope>*,:scope>*>*")].filter(e=>at(e).width&&!/^(IMG|VIDEO|PICTURE|IFRAME)$/.test(e.nodeName)),most=e=>2*text(e)>text(b),
+set=e=>["height","min-height"].some(k=>/px/.test(e.computedStyleMap().get(k))),
+fits=e=>{const r=at(e),k=r.width/W;return Math.abs(r.height/H/k-1)<.01&&(k>1.02&&k<3.1||k>.3&&k<.98&&set(e)&&(e===b||r.x<9&&r.y<9&&all.every(x=>x.contains(e)||e.contains(x))))&&(most(e)||!/absolute|fixed/.test(getComputedStyle(e).position))},
+size=f=>{const r=all.filter(f).map(at)[0];return r?[r.width,r.height].map(Math.round):null},
+found={fits:size(fits),over:size(e=>set(e)&&most(e)&&!fits(e)&&(at(e).width>W+2||at(e).height>H+2))};s.remove();return found},
+cut(){const H=innerHeight,w=document.createTreeWalker(document.body,4),r=document.createRange();for(let n,p;n=w.nextNode();)if(n.data.trim()){p=n.parentElement;r.selectNodeContents(n);
+if([...r.getClientRects()].some(q=>Math.min(q.bottom-H,H-q.top)>q.height/4&&document.elementFromPoint((Math.max(q.left,0)+Math.min(q.right,innerWidth))/2,H-1)===p)&&p.checkVisibility({opacityProperty:true}))return n.data.trim().slice(0,40)}return null},
 info(){const e=document.documentElement,b=document.body,bg=x=>{const m=/rgba?\\((\\d+), (\\d+), (\\d+)(?:, ([\\d.]+))?/.exec(getComputedStyle(x).backgroundColor);return m&&(m[4]===undefined||+m[4]>.5)?+m[1]|m[2]<<8|m[3]<<16:null},
 s=getComputedStyle(e).overflowY+getComputedStyle(b).overflowY;
-return{errors:window.__ihErr,bg:bg(b)??bg(e)??16777215,tall:e.scrollHeight,wide:e.scrollWidth,cut:/hidden|clip/.test(s),text:(b.innerText||"").replace(/\\s+/g," ").trim().slice(0,240),
+return{over:__look.own().over,line:__look.cut(),errors:window.__ihErr,bg:bg(b)??bg(e)??16777215,tall:e.scrollHeight,wide:e.scrollWidth,cut:/hidden|clip/.test(s),text:(b.innerText||"").replace(/\\s+/g," ").trim().slice(0,240),
 frames:[...document.querySelectorAll("iframe,object,embed")].length}}}})()'''
 
 
@@ -56,7 +66,7 @@ class Page:
     def __init__(self, name, slide, box, file=None, doc='', state='', settle=None, way='live'):
         self.name = normalize('NFC', name)          # a Mac hands over the names of files with their Hangul in pieces
         self.slide, self.box, self.file, self.doc, self.state, self.way = slide, box, file, doc, state, way
-        self.width, self.height = round(box[2] * 4 / 3), round(box[3] * 4 / 3)
+        self.width, self.height, self.sharp = round(box[2] * 4 / 3), round(box[3] * 4 / 3), 2
         self.settle, self.notes, self.errors, self.title, self.faces, self.before, self.used, self.prep = settle, [], [], '', [], None, None, page_prep.Prep('')
 
     def read(self):
@@ -83,7 +93,11 @@ class Page:
 
         def picture(m):
             if m[0] not in small:
-                small[m[0]] = tool.shrink(base64.b64decode(m[1] + '=' * (-len(m[1]) % 4)), 2 * self.width) if len(m[1]) > 400000 else ''
+                try:
+                    small[m[0]] = tool.shrink(base64.b64decode(m[1] + '=' * (-len(m[1]) % 4)), 2 * self.width) if len(m[1]) > 400000 else ''
+                except BrowserError:
+                    small[m[0]] = ''
+                    self.notes.append(f'has a picture of {len(m[1]) * 3 >> 22} MB that no browser can show (a photo of an iPhone, HEIC, with another ending?): save it as JPEG or PNG')
             return 'data:image/webp;base64,' + small[m[0]] if small[m[0]] else m[0]
         self.doc = re.sub(r'data:image/(?:png|jpeg|bmp);base64,([A-Za-z0-9+/=]+)', picture, self.doc)
 
@@ -122,11 +136,21 @@ class Page:
                 kind, _, data = found[5:].partition(';base64,')
                 return kind, base64.b64decode(data)
         with browser.tab(serve) as tab:
-            tab.size(self.width, self.height, 2)
+            def load(width, height):
+                """The size that the page is written for, when it has that proportion and is another."""
+                self.width, self.height, self.sharp = width, height, 2 * round(self.box[2] * 4 / 3) / width      # its picture: twice the pixels of its place
+                tab.size(width, height, self.sharp)
+                if not tab.open(seconds=20):
+                    self.notes.append('did not finish loading in 20 seconds')
+                tab.run('__look.ready()')
+                return tab.run('__look.own()')['fits']
             tab.call('Page.addScriptToEvaluateOnNewDocument', {'source': PROBE})
-            if not tab.open(seconds=20):
-                self.notes.append('did not finish loading in 20 seconds')
-            tab.run('__look.ready()')
+            size = self.width, self.height
+            own = load(*size)
+            if own and load(*own):          # that one follows the window
+                load(*size)
+            elif own:
+                self.notes.append(f'is written for {own[0]} x {own[1]} px: it is shown as large as the slide')
             yield tab
             for url in dict.fromkeys(tab.asked):
                 name = unquote(url[len(ORIGIN):])[:200]
@@ -148,11 +172,18 @@ class Page:
             if self.before and tab.picture() != self.still:     # it still moves: the picture it had shows it at its best
                 self.still = tool.jpeg(self.before) or self.still
             info = tab.run('__look.info()')
-            small = (self.width, self.height, 96 / self.width)         # 192 px wide: the page is shown at two pixels per px
+            small = (self.width, self.height, 192 / self.width / self.sharp)
             self.thumb = 'data:image/webp;base64,' + page_prep.b64(tab.picture(45, small, 'webp'))
             self.icon = tab.picture(70, small) if self.slide == 1 else None
-        self.errors, self.bg, self.text, self.frames = info['errors'], info['bg'], info['text'], info['frames']
-        if self.way != 'live' or info['cut']:
+        self.errors, self.bg, self.text, self.frames = info['errors'], info['bg'], NOT_XML.sub('', info['text']), info['frames']
+        if self.way != 'live':
+            return
+        if info['cut']:
+            if info['over']:
+                wide, tall = info['over']
+                self.notes.append(f'is {wide} x {tall} px on a slide of {self.width} x {self.height} px, and hides what does not fit (overflow: hidden). "slideSize": "{wide * .75:g}x{tall * .75:g}" in a job file makes slides of its size')
+            elif info['line']:
+                self.notes.append(f'the lower edge of the slide cuts through a line of text: {info["line"]}')
             return
         if info['tall'] > self.height + 2:
             self.notes.append(f'is {info["tall"]} px tall on a slide of {self.height} px: it scrolls (Space goes through it, then on)')

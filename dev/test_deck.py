@@ -78,7 +78,7 @@ class Decks(unittest.TestCase):
         self.said = []
         out, code = pptm.build(pptm.read_job([str(f) for f in files]), say=self.said.append, **more)
         self.said = '\n'.join(self.said)
-        if out:
+        if out and out.suffix != '.html':
             self.assertEqual(package(out), [], out.name)
         return out if out else code
 
@@ -130,10 +130,21 @@ class Decks(unittest.TestCase):
 
     def test_where_the_file_goes(self):
         page, = self.pages('v1.2 a')
-        for to, want in (('new/deck.pptx', 'new/deck.pptm'), ('new', 'new/v1.2 a.pptm'), ('v1.2', 'v1.2.pptm')):
+        for to, want in (('new/deck.pptx', 'new/deck.pptm'), ('new', 'new/v1.2 a.pptm'), ('v1.2', 'v1.2.pptm'), ('made/', 'made/v1.2 a.pptm')):
             with contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(pptm.main([page, '-o', str(self.folder / to)]), 0)
+                self.assertEqual(pptm.main([page, '-o', f'{self.folder}/{to}']), 0)
             self.assertTrue((self.folder / want).is_file(), to)
+
+    def test_what_a_person_made_is_never_written_over(self):
+        page, = self.pages('a')
+        for _ in range(2):      # the second time the web version of the first is there: no page of the deck
+            self.build(page, web=True)
+        self.assertEqual([p.name for p in sorted(self.folder.iterdir())], ['a.html', 'a.pptm', 'a_web.html'])
+        self.assertIn('window.n="a"', Path(page).read_text(encoding='utf-8'))
+        self.assertEqual([Path(p['html']).name for p in pptm.read_job([str(self.folder)])['pages']], ['a.html'])
+        own = self.base('mine').rename(self.folder / 'talk.pptm')
+        self.assertEqual([self.build(own, page).name, self.build(self.folder / 'talk_HTML.pptm').name], ['talk_HTML.pptm'] * 2)
+        self.assertRaisesRegex(ValueError, 'one presentation at a time', self.build, own, self.folder / 'a.pptm')
 
     def test_pages_go_where_a_presentation_asks_for_them(self):
         self.pages('a', 'c')
@@ -148,6 +159,7 @@ class Decks(unittest.TestCase):
         self.assertEqual([deck.spots(1)[0][1], deck.spots(4)[0][1]], [(1270000, 635000, 6350000, 3810000), (0, 0, deck.width, deck.height)])
         self.assertNotIn('{{html', self.slide(deck, 1))
         self.assertIn('own 1', self.slide(deck, 1))
+        self.assertNotIn('still says', self.said)
         page = deck.pages()[1]
         self.assertEqual([page['w'], page['h']], [667, 400])
 
@@ -165,6 +177,15 @@ class Decks(unittest.TestCase):
         for pages, message in (([{'html': 'a.html', 'slide': 9}], 'there is no slide 9'), (['none.html'], 'none.html: not found'), ([{'html': 'a.html', 'slide': 1}, {'html': 'b.html', 'slide': 1}], 'one slide shows one page'),
                                ([{'html': 'a.html', 'as': 'pdf'}], 'not "pdf"'), ([{'html': 'a.html', 'slide': 1, 'area': 'marker'}], 'has no shape with')):
             self.assertRaisesRegex(ValueError, message, run, pages=pages)
+        for change, message in (({'slideSize': [16, 9]}, 'job.json: "slideSize" is "16:9"'), ({'pages': 'a.html'}, '"pages" is a list, not "a.html"'), ({'pages': ['a.html', {'html': 'b.html', 'slide': 'two'}]}, 'page 2: "slide" is a number'),
+                                ({'pages': ['a.html', {'html': 'b.html', 'area': {'x': 1}}]}, 'page 2: "area" is'), ({'testClicks': [{'click': 'h1', 'slide': 2}]}, 'no page on slide 2')):
+            self.assertRaisesRegex(ValueError, message, run, **change)
+        for text, message in (('{"pages": [}', 'job.json: Expecting value: line 1'), ('7', 'job.json: is no job file')):
+            (self.folder / 'job.json').write_text(text, encoding='utf-8')
+            self.assertRaisesRegex(ValueError, message, self.build, self.folder / 'job.json')
+        (self.folder / 'job.json').write_text(json.dumps([normalize('NFD', '\ud55c.html'), 'B.HTML']), encoding='utf-8')     # a list of pages will do, and a name in pieces or in capitals
+        self.pages('\ud55c')
+        self.assertEqual(len(Deck(self.build(self.folder / 'job.json')).pages()), 2)
 
     def test_another_slide_size(self):
         self.pages('a')
@@ -203,7 +224,7 @@ class Decks(unittest.TestCase):
                 ext.setAttribute('cx', str(deck.width // 2)), ext.setAttribute('cy', str(deck.height // 2))
         again = Deck(self.build(deck.save(self.folder / 'old.pptm')))
         size = [struct.unpack_from('>HH', (jpg := again.picture(n)), jpg.index(b'\xff\xc0') + 5) for n in (1, 2, 3)]
-        self.assertEqual(size, [(1440, 2560), (1, 2), (1440, 2560)])
+        self.assertEqual(size, [(1440, 2560), (1, 2), (720, 1280)])     # two pixels for a pixel of its place
         self.assertEqual([again.pages()[3][k] for k in 'wh'], [1280, 720])
         self.assertEqual(again.spots(3)[0][1][2:], (deck.width // 2, deck.height // 2))
 
@@ -220,6 +241,8 @@ class Decks(unittest.TestCase):
         for text in ('script error: Uncaught ReferenceError: nothing is not defined', 'not found: none.png', 'px tall on a slide of 720 px', 'perf-backdrop-filter'):
             self.assertIn(text, self.said)
         self.assertEqual(self.build(*self.pages('good'), check=True), 0)
+        self.build(self.base('See {{html:good.html}} here', name='with.pptx'), self.folder / 'good.html')
+        self.assertIn('slide 1: still says {{html:...}}', self.said)
         self.assertRaisesRegex(ValueError, 'no HTML page in this folder', pptm.read_job, [tempfile.mkdtemp(dir=self.folder)])
         deck = Deck(ROOT / 'assets/template.pptx')
         deck.link(deck.main, VBA, deck.put('ppt/vbaProject.bin', b'macros of somebody', 'application/vnd.ms-office.vbaProject'))
@@ -247,6 +270,11 @@ fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"styleshe
                  {'x': 640, 'y': 360, 'wheel': 150}, {'eval': 'scrollY'}, {'click': '#far'}]
         (self.folder / 'job.json').write_text(json.dumps({'pages': ['use.html'], 'testClicks': steps}), encoding='utf-8')
         self.assertEqual(self.build(self.folder / 'job.json', check=True, pictures=self.folder / 'shots'), 1)
+        (self.folder / 'job.json').write_text(json.dumps({'pages': ['use.html'], 'testClicks': [{'click': '#nobody'}]}), encoding='utf-8')
+        said = self.said
+        self.assertEqual(self.build(self.folder / 'job.json', check=True), 1)
+        self.assertIn('testClicks: nothing in the page is #nobody', self.said)
+        self.said = said
         for text in ('b.textContent => "clicked 2"', 'i.value => "\uae40\ud558\ub298"', 'box.style.left => "500px"', 'scrollY => 150', 'script error: Uncaught ReferenceError: nothere is not defined'):
             self.assertIn(text, self.said)
         self.assertEqual(sorted(p.name for p in (self.folder / 'shots').iterdir()), ['page-01-used.jpg', 'page-01.jpg'])
@@ -270,6 +298,9 @@ fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"styleshe
         self.assertTrue((talk / 'design/design.md').is_file())
         self.assertEqual([self.build(talk, check=True), self.build(self.folder / 'other', check=True)], [0, 0], self.said)
         self.assertEqual(len(Deck(self.build(talk)).pages()), 2)
+        with contextlib.redirect_stdout(said):
+            self.assertEqual(new.main([str(talk), 'Why now', 'What we do', 'What it costs']), 0)      # one more: the others stay
+        self.assertEqual([Path(p['html']).name for p in pptm.read_job([str(talk)])['pages']], ['01-blank.html', '02-blank.html', '03-blank.html'])
 
     @unittest.skipUnless(sys.platform == 'win32', 'pptm.cmd is for Windows')
     def test_the_launcher(self):
@@ -344,6 +375,13 @@ fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"styleshe
         found = slides(slides=shots)
         self.assertEqual([('image' in s, 'page' in s, s['notes']) for s in found], [(True, False, 'what to say'), (True, True, '')])
         self.assertIn('own 1', found[0]['text'])
+        (shots / 'Slide1.png').rename(self.folder / 'Slide1.png')      # only the second: it stays the second
+        self.assertEqual([(s['n'], 'image' in s) for s in slides(slides=shots)], [(2, True)])
+        none = self.base('one', 'two', name='none.pptx')
+        self.assertRaisesRegex(ValueError, 'no picture of slide 1. PowerPoint draws', self.build, none, web=True, slides=shots)
+        self.assertFalse((self.folder / 'none.html').exists())
+        (self.folder / 'Slide1.png').rename(shots / 'Slide1.png')
+        self.assertEqual(self.build(none, web=True, slides=shots).name, 'none.html')
         if sys.platform != 'win32':     # there PowerPoint is asked for the slides
             self.assertEqual([s['n'] for s in slides()], [2])
             self.assertIn('for want of a page: slide 1.', self.said)

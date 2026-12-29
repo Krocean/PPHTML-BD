@@ -36,9 +36,30 @@ from pages import Page                              # noqa: E402
 import shapes                                       # noqa: E402
 import web as viewer                                # noqa: E402
 
-JOB = {'deck', 'out', 'htmlDir', 'slideSize', 'pages', 'settleMs', 'web', 'fonts', 'testClicks'}
 DECKS, HTML = ('.pptx', '.pptm', '.potx', '.potm', '.ppsx', '.ppsm'), ('.html', '.htm')
 SIZES = {'16:9': (960, 540), '4:3': (720, 540), '16:10': (960, 600), 'a4': (780, 540)}
+
+
+def has(*types):
+    return lambda v: isinstance(v, types) and not (isinstance(v, bool) and bool not in types)
+
+
+# what a job file, and a page in it, may say: {key: (is it right?, what it should be)}
+PLACE = re.compile(r'-?[\d.]+%?')
+JOB = {**{k: (has(str), 'a name') for k in ('deck', 'out', 'htmlDir', 'fonts')}, 'pages': (has(list, type(None)), 'a list'), 'web': (has(bool, int), 'true or false'), 'settleMs': (has(int, float), 'a number'),
+       'slideSize': (lambda v: str(v).lower() in SIZES or re.fullmatch(r'[\d.]+[x×][\d.]+', str(v)), '"16:9", "4:3", "16:10", "A4", or points like "1080x1080"'),
+       'testClicks': (lambda v: isinstance(v, list) and all(isinstance(s, dict) for s in v), 'a list like [{"click": "#more"}]')}
+PAGE = {'html': (has(str), 'the name of a page'), 'slide': (lambda v: v == 'new' or str(v).isdigit(), 'a number or "new"'), 'as': (lambda v: v in ('live', 'shapes', 'text'), '"live", "shapes" or "text"'),
+        'area': (lambda v: v in ('full', 'marker') or isinstance(v, dict) and all(k in ('left', 'top', 'width', 'height') and PLACE.fullmatch(str(x)) for k, x in v.items()),
+                 '"full", "marker" or {"left", "top", "width", "height"} in points or like "35%"')}
+
+
+def checked(given, rules, where):
+    """What is not as it should be is said with its place. Returns the keys that nobody knows."""
+    for key in sorted(given.keys() & rules.keys()):
+        if not rules[key][0](given[key]):
+            raise ValueError(f'{where}"{key}" is {rules[key][1]}, not {json.dumps(given[key], ensure_ascii=False)}')
+    return sorted(given.keys() - rules.keys())
 
 
 def read_job(names):
@@ -48,7 +69,7 @@ def read_job(names):
         found = [Path(p) for p in sorted(glob.glob(name), key=viewer.natural)] if any(c in name for c in '*?') and not Path(name).exists() else [Path(name)]
         for path in found:
             if path.is_dir():
-                inside = [path / 'job.json'] if (path / 'job.json').is_file() else sorted((p for p in path.iterdir() if p.suffix.lower() in HTML), key=viewer.natural)
+                inside = [path / 'job.json'] if (path / 'job.json').is_file() else sorted((p for p in path.iterdir() if p.suffix.lower() in HTML and not viewer.ours(p)), key=viewer.natural)
                 if not inside:
                     raise ValueError(f'{path}: no HTML page in this folder')
                 found.extend(inside)
@@ -57,14 +78,26 @@ def read_job(names):
             elif path.suffix.lower() in HTML:
                 job['pages'].append({'html': str(path.resolve())})
             elif path.suffix.lower() in DECKS:
-                job['deck'] = path.resolve()
+                if job.setdefault('deck', path.resolve()) != path.resolve():
+                    raise ValueError(f'{path.name}: one presentation at a time, {job["deck"].name} is named already')
             elif path.suffix.lower() == '.json':
-                more = json.loads(path.read_text(encoding='utf-8-sig'))
+                try:
+                    more = json.loads(path.read_text(encoding='utf-8-sig'))
+                except ValueError as error:
+                    raise ValueError(f'{path.name}: ' + ('save it as UTF-8' if isinstance(error, UnicodeDecodeError) else str(error))) from None
                 home = path.resolve().parent
-                if isinstance(more, list) or 'items' in more:       # a page written as a list of shapes
+                if isinstance(more, list) and more and all(isinstance(p, str) or isinstance(p, dict) and 'html' in p for p in more):
+                    more = {'pages': more}
+                if isinstance(more, list) or isinstance(more, dict) and 'items' in more:       # a page written as a list of shapes
                     job['pages'].append({'html': str(path.resolve())})
                     continue
-                job.update(more, pages=job['pages'] + list(more.get('pages', [])), folder=home / more.get('htmlDir', ''), unknown=sorted(set(more) - JOB))
+                if not isinstance(more, dict):
+                    raise ValueError(f'{path.name}: is no job file: it should be like {{"pages": ["a.html", "b.html"]}}')
+                unknown = checked(more, JOB, f'{path.name}: ')
+                listed = [p if isinstance(p, dict) else {'html': p} for p in more.get('pages') or []]
+                for n, page in enumerate(listed, 1):
+                    unknown += checked({'html': None, **page}, PAGE, f'{path.name}: page {n}: ')
+                job.update(more, pages=job['pages'] + listed, folder=home / more.get('htmlDir', ''), unknown=unknown)
                 job.update({k: home / more[k] for k in ('deck', 'out') if more.get(k)})
             else:
                 raise ValueError(f'{path.name}: ' + ('open it in PowerPoint and save it as .pptx first' if path.suffix.lower() == '.ppt' else 'neither a page, a presentation nor a job file'))
@@ -87,16 +120,19 @@ def assign(job, deck, new, way='live'):
     spots = {n: [(f, tuple(v / PT for v in box)) for f, box, _ in deck.spots(n)] for n in range(1, len(deck.slides) + 1)}
     marks = {n: next(((f, box) for f, box in s if f), None) for n, s in spots.items()}
 
+    def plain(name):        # a Mac writes the Hangul of a name in pieces
+        return normalize('NFC', Path(name).name).casefold()
+
     def file_of(name):
-        found = [f for f in (Path(job['folder']) / name, Path(job.get('deck') or '.').parent / name, Path(name)) if f.is_file()]
-        if not found:
-            raise ValueError(f'{name}: not found in {job["folder"]}')
-        return found[0].resolve()
+        for path in (Path(job['folder']) / name, Path(job.get('deck') or '.').parent / name, Path(name)):
+            path = path if path.is_file() or not path.parent.is_dir() else next((p for p in path.parent.iterdir() if plain(p) == plain(name)), path)
+            if path.is_file():
+                return path.resolve()
+        raise ValueError(f'{name}: not found in {job["folder"]}')
     for entry in job['pages']:
-        entry = {'html': entry} if isinstance(entry, str) else entry
         file, slide, area = file_of(entry['html']), entry.get('slide', 'new'), entry.get('area')
         if slide == 'new':      # a shape of the presentation may ask for exactly this file
-            slide = next((n for n, m in marks.items() if m and n not in taken and Path(m[0]).name.casefold() == file.name.casefold()), None)
+            slide = next((n for n, m in marks.items() if m and n not in taken and plain(m[0]) == plain(file)), None)
         if slide is None:
             slide = 1 if new and not taken else deck.add_slide()
         slide = int(slide)
@@ -128,9 +164,16 @@ def assign(job, deck, new, way='live'):
             if abs(w / h - page.width / page.height) < .02:         # its canvas, also when somebody has made the shape smaller
                 page.width, page.height = w, h
             page.before = deck.picture(page.slide)
-        if page.way not in ('live', 'shapes', 'text'):
-            raise ValueError(f'{page.name}: "as" is "live", "shapes" or "text", not "{page.way}"')
+    lost = {s.get('slide', 1) for s in job.get('testClicks', ())} - {page.slide for page in pages}
+    if lost:
+        raise ValueError(f'testClicks: there is no page on slide {", ".join(map(str, lost))}')
     return pages
+
+
+def target(job, home, name, kind):
+    """The file to write: what -o says, which may be a folder, or beside the pages or the presentation."""
+    out = Path(job.get('out') or home)
+    return out / (name + kind) if out.is_dir() else out.with_suffix(kind) if out.suffix.lower() in ('.pptm', '.pptx', '.html') else out.with_name(out.name + kind)
 
 
 def build(job, check=False, web=False, pictures=None, smooth=False, way='live', slides=None, say=print):
@@ -147,20 +190,19 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
     pages = assign(job, deck, new, way)
     if not pages:
         if web and not new:
-            out = Path(job.get('out') or job['deck']).with_suffix('.html')
-            left = viewer.write(out, deck, {'slides': [{'title': deck.title(n)} for n in range(1, len(deck.slides) + 1)]}, [], viewer.pictures(job['deck'], slides))
+            out, shots = viewer.beside(target(job, job['deck'].parent, job['deck'].stem, '.html')), viewer.pictures(deck, slides)
+            left = ', '.join(str(n) for n in range(1, len(deck.slides) + 1) if n not in shots)
             if left:
-                out.unlink()
-                raise ValueError(f'{left} slides have no picture. PowerPoint draws them: where it cannot be asked (it can on Windows), export the slides there as PNG and name that folder with --slides')
+                raise ValueError(f'no picture of slide {left}. PowerPoint draws them: where it cannot be asked (it can on Windows), export the slides there as PNG and name that folder with --slides')
+            viewer.write(out, deck, {'slides': [{'title': deck.title(n)} for n in range(1, len(deck.slides) + 1)]}, [], shots)
             say(f'{out}\n{len(deck.slides)} slides for browsers, {out.stat().st_size / 1048576:.1f} MB')
             return out, 0
         raise ValueError('no page to put in: give HTML files, or a presentation with shapes that say {{html:file.html}}')
     live, fixed = ([p for p in pages if (p.way == 'live') == on] for on in (True, False))
     kind = '.pptm' if live else '.pptx'         # without a live page there is no macro in the file
     home, name = (pages[0].file.parent, pages[0].file.parent.name if len(pages) > 1 else pages[0].file.stem) if new else \
-        (job['deck'].parent, job['deck'].stem + ('' if job['deck'].suffix == '.pptm' == kind else '_HTML'))
-    out = Path(job.get('out') or home)
-    out = out / (name + kind) if out.is_dir() else out.with_suffix(kind) if out.suffix.lower() in ('.pptm', '.pptx', '.html') else out.with_name(out.name + kind)
+        (job['deck'].parent, job['deck'].stem + ('' if deck.ours() and job['deck'].suffix == '.pptm' == kind else '_HTML'))
+    out = target(job, home, name, kind)
     if not check:
         out.parent.mkdir(parents=True, exist_ok=True)
     with Browser() as browser, ThreadPoolExecutor(8) as pool:
@@ -223,6 +265,9 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
         deck.place(page.slide, words, page.still, page.first, page.mac, tuple(round(v * PT) for v in page.box))
         host[page.slide] = {'html': page.live(about), 'w': page.width, 'h': page.height, 'settle': page.settle or 1500, 'bg': page.bg}
     deck.host(host)
+    for n in range(1, len(deck.slides) + 1):
+        if re.search(r'(\{\{|\[\[)\s*html\s*:', deck.text(n), re.I):
+            say(f'  slide {n}: still says {{{{html:...}}}}. One shape of a slide gets a page: a shape of its own, not in a group or a table, with nothing else in it')
     deck.save(out, normalize('NFC', out.stem) if new else None, pages[0].icon if new and pages[0] in live else None)
     say(f'{out}\n{len(deck.slides)} slides, {len(live)} live, {out.stat().st_size / 1048576:.1f} MB, {time.time() - began:.1f} s. One file for PowerPoint on Windows and on Mac.')
     for names, text in zip(shapes.fonts_of(fixed), ('needs these fonts on every computer that shows it', 'names fonts that only Windows has')):
@@ -231,14 +276,17 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
     pages = [p for p in pages if p.doc]
     if web:
         native = len(pages) < len(deck.slides) or any(tuple(page.box) != (0, 0, deck.width / PT, deck.height / PT) for page in pages)
-        page = out.with_suffix('.html')
-        left = viewer.write(page, Deck(out), about, pages, viewer.pictures(out, slides) if native else {})
+        page, deck = viewer.beside(out), Deck(out)
+        left = viewer.write(page, deck, about, pages, viewer.pictures(deck, slides) if native else {})
         say(f'{page}\nfor browsers, {page.stat().st_size / 1048576:.1f} MB' + (f'. Not in it, for want of a page: slide {", ".join(map(str, left))}. Export the slides from PowerPoint as PNG and name that folder with --slides' if left else ''))
     return out, 0
 
 
 def main(args=None):
     args = sys.argv[1:] if args is None else args
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8', errors='replace')
     if args and args[0] in ('new', 'style', 'star') and not Path(args[0]).exists():
         return importlib.import_module(args[0]).main(args[1:])
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -253,8 +301,6 @@ def main(args=None):
     parser.add_argument('--slides', metavar='DIR', help='for --web: the slides as pictures, exported from PowerPoint (not needed on Windows)')
     parser.add_argument('--pictures', metavar='DIR', help='keep a picture of each page, as it looks when its entrance is over')
     args = parser.parse_args(args)
-    if hasattr(sys.stdout, 'reconfigure'):
-        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     if args.doctor:
         rows = test.computer()
         print('\n'.join(('ok    ' if fine else 'note  ' if fine is None else 'NO    ') + text for fine, text in rows))
@@ -266,6 +312,8 @@ def main(args=None):
         job = read_job(args.files)
         if args.out:
             job['out'] = Path(args.out).resolve()
+            if args.out.endswith(('/', '\\')) and not args.check:
+                job['out'].mkdir(parents=True, exist_ok=True)
         return build(job, args.check or args.smooth, args.web or job.get('web'), args.pictures, args.smooth, args.way, args.slides)[1]
     except (ValueError, OSError, BrowserError) as error:
         print(f'error: {error}', file=sys.stderr)
