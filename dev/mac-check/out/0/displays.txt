@@ -18,13 +18,3 @@ Execute the command below to set your screens to the current arrangement. If scr
 
 displayplacer "id:19A6386A-27BA-6496-91F4-71DB1BBB8F8F res:1920x1080 hz:30 color_depth:4 enabled:true scaling:off origin:(0,0) degree:0"
 Screen ID 19A6386A-27BA-6496-91F4-71DB1BBB8F8F: could not find res:1024x768 hz:30 color_depth:4 scaling:off
-Screen ID 19A6386A-27BA-6496-91F4-71DB1BBB8F8F: could not find res:1024x768 hz:30 color_depth:4 scaling:off
-Screen ID 19A6386A-27BA-6496-91F4-71DB1BBB8F8F: could not find res:1280x720 hz:30 color_depth:4 scaling:off
-Screen ID 19A6386A-27BA-6496-91F4-71DB1BBB8F8F: could not find res:1344x1008 hz:30 color_depth:4 scaling:off
-Screen ID 19A6386A-27BA-6496-91F4-71DB1BBB8F8F: could not find res:1600x900 hz:30 color_depth:4 scaling:off
-Screen ID 19A6386A-27BA-6496-91F4-71DB1BBB8F8F: could not find res:1024x768 hz:30 color_depth:4 scaling:off
-Screen ID 19A6386A-27BA-6496-91F4-71DB1BBB8F8F: could not find res:1024x768 hz:30 color_depth:4 scaling:off
-Screen ID 19A6386A-27BA-6496-91F4-71DB1BBB8F8F: could not find res:1280x720 hz:30 color_depth:4 scaling:off
-Screen ID 19A6386A-27BA-6496-91F4-71DB1BBB8F8F: could not find res:1344x1008 hz:30 color_depth:4 scaling:off
-Screen ID 19A6386A-27BA-6496-91F4-71DB1BBB8F8F: could not find res:1600x900 hz:30 color_depth:4 scaling:off
-Screen ID 19A6386A-27BA-6496-91F4-71DB1BBB8F8F: could not find res:1024x768 hz:30 color_depth:4 scaling:off
