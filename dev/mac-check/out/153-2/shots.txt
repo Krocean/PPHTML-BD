@@ -1,0 +1,8 @@
+look 29:16.299
+look 30:48.312
+full-early-4 31:01.416
+full-early-8 31:11.882
+full-early-12 31:25.644
+full-early-16 31:37.863
+full-early-20 31:51.603
+full-early-24 32:06.845
