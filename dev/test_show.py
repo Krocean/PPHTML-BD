@@ -38,11 +38,11 @@ TALL = '<style>body{margin:0}section{height:720px}</style><section>1</section><s
 # itself again stays empty.
 # ppt.edit() and ppt.show() put it where it was measured to be in the editing view and in a show on five displays (ppt.screen):
 # in the show the edges of its area go outward to whole pixels and by one more. Its window is as high as the page in pixels, more
-# than is seen of it. #slide is the slide.
-MAC = '''<!DOCTYPE html><style>body{margin:0;overflow:hidden;background:#000}#slide{position:absolute;left:0;top:0;width:1024px;height:576px}
-iframe{position:absolute;border:0;width:0;height:0;transform-origin:0 0}</style><div id="slide"></div><iframe id="f" src="block"></iframe><script>
-var ppt={area:[0,0,960,540],screen:[1024,768],put(l,t,r,b,z,vis){const f=document.getElementById("f"),seen=(b-t)/z,high=Math.max(seen,ppt.area[3]*4/3);
-f.style.cssText=`width:${(r-l)/z}px;height:${high}px;clip-path:inset(0 0 ${high-seen}px);transform:scale(${z});left:${l}px;top:${t}px`;f.contentWindow.vis(vis)},
+# than is seen of it. #slide is the slide. A display 960 px wide needs no zoom, by which a browser rounds the lines of a text.
+MAC = '''<!DOCTYPE html><style>body{margin:0;overflow:hidden;background:#000}#slide{position:absolute;left:0;top:0;width:960px;height:540px}
+iframe{position:absolute;border:0;width:0;height:0}</style><div id="slide"></div><iframe id="f" src="block"></iframe><script>
+var ppt={area:[0,0,960,540],screen:[960,720],put(l,t,r,b,z,vis){const f=document.getElementById("f"),seen=(b-t)/z,high=Math.max(seen,ppt.area[3]*4/3);
+f.style.cssText=`width:${(r-l)/z}px;height:${high}px;clip-path:inset(0 0 ${high-seen}px);zoom:${z};left:${l/z}px;top:${t/z}px`;f.contentWindow.vis(vis)},
 edit(){const[x,y,w,h]=ppt.area;ppt.put(x,y,x+w,y+h,1,"visible")},show(vis="visible"){const k=ppt.screen[0]/960,[x,y,w,h]=ppt.area.map(v=>v*k);
 ppt.put(Math.floor(x)-1,Math.floor(y)-1,Math.ceil(x+w)+1,Math.ceil(y+h)+1,Math.floor(k*100)/100,vis)},leave(){ppt.show("hidden")}}</script>'''
 POLICY = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:"
@@ -51,6 +51,7 @@ BLOCK = f'<html class="html-style"><head><meta http-equiv="Content-Security-Poli
 for(const[P,names]of[[Element.prototype,"setAttribute setAttributeNS removeAttribute toggleAttribute attachShadow"],[Node.prototype,"textContent nodeValue"],[HTMLElement.prototype,"click"]])for(const k of names.split(" ")){const d=Object.getOwnPropertyDescriptor(P,k);d.configurable=false;if("value"in d)d.writable=false;Object.defineProperty(P,k,d)}let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
 for(const[k,o,v]of[["visibilityState",document,()=>state],["hidden",document,()=>state==="hidden"],["width",screen,()=>window.parent.ppt.screen[0]],["height",screen,()=>window.parent.ppt.screen[1]],["availTop",screen,()=>25],["availHeight",screen,()=>673],
 ["width",visualViewport,()=>parseFloat(frameElement.style.width)||0]])Object.defineProperty(o,k,{get:v});
+for(const k of["deltaX","deltaY"]){const p=WheelEvent.prototype,{get}=Object.getOwnPropertyDescriptor(p,k);Object.defineProperty(p,k,{configurable:true,get(){return get.call(this)*(frameElement.style.zoom||1)}})}
 Object.defineProperty(window,"requestAnimationFrame",{value:f=>state==="hidden"?waiting.push(f):slow?raf(()=>raf(f)):raf(f)});
 window.vis=v=>{if(v!==state){state=v;document.dispatchEvent(new Event("visibilitychange"));if(v==="visible")waiting.splice(0).forEach(f=>requestAnimationFrame(f))}};
 for(const e of["pptshow","ppthide"])addEventListener(e,()=>log.push(e));addEventListener("error",e=>log.push(e.message));
@@ -152,6 +153,10 @@ class Mac(Driven):
         """What goes on to PowerPoint, said as the host on Windows is told."""
         super().key(name, shift)
         return [f'key{k}' for k in json.loads(self.run('JSON.stringify(went.splice(0))'))]
+
+    def click(self, x, y):
+        """In px of the page, as in the other show."""
+        super().click(x * .75, y * .75)
 
     def ppt(self, what, seconds=.3):
         self.tab.run(f'ppt.{what}()')
@@ -533,14 +538,14 @@ class Block(unittest.TestCase):
             for state, *screen in ('edit', 1024, 768), ('show', 1024, 768), ('show', 1280, 720), ('show', 1344, 1008), ('show', 1600, 900), ('show', 1920, 1080):
                 m.tab.run(f'ppt.screen={screen}')
                 m.ppt(state, .2)
-                place = m.tab.run('(()=>{const f=document.getElementById("f"),k=new DOMMatrix(getComputedStyle(f).transform).a,b=f.getBoundingClientRect(),m=new DOMMatrix(f.contentWindow.getComputedStyle(f.contentDocument.documentElement).transform);'
+                place = m.tab.run('(()=>{const f=document.getElementById("f"),b=f.getBoundingClientRect(),k=b.width/parseFloat(f.style.width),m=new DOMMatrix(f.contentWindow.getComputedStyle(f.contentDocument.documentElement).transform);'
                                   f'return[b.left+m.e*k,b.top+m.f*k,b.left+(m.e+{wide}*m.a)*k]}})()')
                 k = 1 if state == 'edit' else screen[0] / 960
                 for is_, want, more in zip(place, (area[0] * k, area[1] * k, (area[0] + area[2]) * k), (0, 0, .5)):       # to the edge, also when WebKit cuts it to whole pixels
                     self.assertTrue(want - .02 < is_ < want + .02 + more, f'{state} {screen} {area}: {is_} for {want}')
                 self.assertEqual(m.run('[innerWidth,innerHeight,document.querySelector("i").getBoundingClientRect().width].map(Math.round).join()'), f'{wide},{tall},{wide}')
                 if screen[0] == 1024:
-                    m.click((area[0] + area[2] * .5) * k, (area[1] + area[3] * .5) * k)
+                    Driven.click(m, (area[0] + area[2] * .5) * k, (area[1] + area[3] * .5) * k)
                     self.assertEqual(m.run('at.join()'), f'{wide // 2},{tall // 2}', state)
 
     def test_sixty_pictures_a_second_before_a_click(self):
@@ -658,11 +663,15 @@ class Block(unittest.TestCase):
             same(change)
 
     def test_a_column_is_as_wide_as_it_says(self):
-        """Since macOS 26 PowerPoint's zoom counts twice in the pixels of a <col>. Here a page says so of the table that block-shim.js measures it with."""
-        mac = Mac(self.browser, '<table><col style="width:153px"><col width="306"><col style="width:20%"><tr><td>a<td>b<td>c</table><table style="table-layout:fixed"><col width="99"><tr><td>d</table><script>'
-                                'const wide=Object.getOwnPropertyDescriptor(HTMLElement.prototype,"offsetWidth").get;Object.defineProperty(HTMLElement.prototype,"offsetWidth",{get(){return this.getRootNode().host&&this.nodeName==="TD"?15300:wide.call(this)}})</script>')
+        """Since macOS 26 PowerPoint's zoom counts twice in the pixels of a <col>: the cells of its column say them instead."""
+        page = ('<style>td{padding:4px 9px;border:3px solid}.b td{box-sizing:border-box}.c{border-collapse:collapse}</style>' + ''.join(
+            f'<table class="{kind}"><col style="width:153px"><col width="206"><col style="width:20%"><tr><td>a<td>b<td>c<td>d<tr><td colspan="2">e<td>f<td>g</table>' for kind in ('a', 'b', 'c', 'b c'))
+            + '<table style="table-layout:fixed;width:300px"><col width="99"><tr><td>h<td>i</table>')
+        live, mac = Show(self.browser, page), Mac(self.browser, page)
         mac.ppt('show')
-        self.assertEqual(mac.run('[...document.querySelectorAll("col")].map(c=>c.style.width).join()'), '100px,200px,20%,')
+        wide = 'JSON.stringify([...document.querySelectorAll("td")].map(c=>Math.round(c.getBoundingClientRect().width)))'
+        self.assertEqual(mac.run(wide), live.run(wide))
+        self.assertEqual(mac.run('[...document.querySelectorAll("col")].map(c=>c.style.width).join()'), 'auto,auto,20%,' * 4)
 
     def test_an_element_looks_by_itself_as_in_chrome(self):
         """What block.py lays below the page is what Chrome does by itself, WebKit and the old mode not: in Chrome nothing may change."""
@@ -672,7 +681,7 @@ class Block(unittest.TestCase):
 <button>b</button><button disabled>b</button><select><option>o</option></select><select multiple><option>o</option></select><textarea placeholder="t">t</textarea><progress></progress><meter></meter><dialog open>d</dialog>''' + ''.join(
             f'<input type="{t}" placeholder="h">' for t in 'text search email number password checkbox radio range color file image button submit reset date time month week datetime-local'.split())
         looks = '''JSON.stringify([...document.body.querySelectorAll("*")].filter(e=>!/^(SCRIPT|STYLE)$/.test(e.nodeName)&&!e.closest("[data-pphtml-body]")).flatMap(e=>["","::placeholder","::marker"].map(at=>{const s=getComputedStyle(e,at);
-return e.nodeName+" "+(e.type||e.id)+at+" "+[...s].filter(k=>!/^--/.test(k)).map(k=>k+":"+s.getPropertyValue(k)).join(";")})))'''
+return e.nodeName+" "+(e.type||e.id)+at+" "+[...s].filter(k=>!/^--/.test(k)&&!(/^(LI|SUMMARY)$/.test(e.nodeName)&&(k==="list-style-type"||at&&/size|width|height|origin|margin/.test(k)))).map(k=>k+":"+s.getPropertyValue(k)).join(";")})))'''
         live, mac = Show(self.browser, page), Mac(self.browser, page)
         mac.ppt('show')
         was, now = (json.loads(x.run(looks)) for x in (live, mac))
@@ -682,7 +691,7 @@ return e.nodeName+" "+(e.type||e.id)+at+" "+[...s].filter(k=>!/^--/.test(k)).map
 
     def test_a_line_breaks_beside_a_sign(self):
         """With "keep-all" WebKit breaks a line at blanks only. What block-shim.js puts into a text is where every other browser breaks it."""
-        rule = re.search(r'const signs = (.*);', page_prep.asset('block-shim.js').split(' const mend ')[0])[1]
+        rule = re.search(r'const signs = (/.*?/giu);', page_prep.asset('block-shim.js'))[1]
         page = Show(self.browser, '<p id="p" style="word-break:keep-all;width:1px">')
         self.assertEqual(json.loads(page.run('JSON.stringify((()=>{const r=document.createRange(),odd=[];for(const x of "·()[]{}「」『』《》〈〉【】“”‘’\\x22\\x27,./-–—~…:;!?%‰+−±=×÷→←↔⇒&@#*|_•※★☆○●■□▲▼▶◀♥℃°㎡㈜①§©®₩$€、。・〜！？，．（）／：％😀")for(const[a,b]of["가나","A나","가B","1나","가2","ab","12"]){const t=a+x+b;p.textContent=t;'
             'const n=p.firstChild;let s="",last=null;for(let i=0;i<t.length;i++){if(t.charCodeAt(i)>>10!==55){r.setStart(n,i-(t.charCodeAt(i)>>10===55?1:0));r.setEnd(n,i+1);const y=r.getBoundingClientRect().top;if(last!==null&&y-last>5)s+="|";last=y}s+=t[i]}'
@@ -766,6 +775,7 @@ return e.nodeName+" "+(e.type||e.id)+at+" "+[...s].filter(k=>!/^--/.test(k)).map
             m = kind(self.browser, '<style>body{margin:0}section{height:900px}svg{position:fixed;left:200px;top:100px;width:400px;height:200px}</style><section></section><svg viewBox="0 0 100 50"><g transform="translate(20,10)"><rect id="r" width="50" height="30"/></g></svg>'
                      '<script>addEventListener("wheel",()=>{});r.onmousemove=e=>window.at=[r,r.ownerSVGElement].map(s=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());return[p.x,p.y].map(Math.round)}).join()</script>')
             self.addCleanup(m.tab.close)
+            m.tab.run('ppt.screen=[1024,768]')
             m.ppt('show')
             m.tab.call('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': 320, 'y': 160})      # 400, 200 in the page
             self.assertEqual(m.run('at'), '30,15,50,25')
@@ -886,6 +896,25 @@ class AsInABrowser(unittest.TestCase):
             ['return[container.textContent,root.dataset.x,editor.style.color]+[...document.querySelectorAll("#editor")].filter(e=>getComputedStyle(e).visibility==="visible"&&e.offsetWidth>100).length']),
         'what is there for a page without scripts': (page('p{color:#000}', '<noscript><style>p{color:red}</style><p>no</p></noscript><p>b</p>'), ['return[...document.querySelectorAll("p")].map(p=>getComputedStyle(p).color).join()']),
         'a margin that a later style takes away': (page('', '<h1 id="a">A</h1><script>const s=document.createElement("style");s.textContent="h1{margin:0}";document.head.append(s)</script>'), [boxes('h1')]),
+        'the signs of a list': (page('ul,ol{margin:0 0 9px;width:300px;font:20px/1.5 sans-serif}.in{list-style-position:inside}.own li::marker{content:"→ ";color:red}.big li::marker{font-size:40px}.f li{display:flex}p{margin:0;padding:0 5px}',
+            *(f'<{tag} class="{css}" style="list-style-type:{kind}"><li>one<li><b>two</b> more<li><p>three</p></{tag.split()[0]}>' for tag, css, kind in (('ul', '', 'disc'), ('ul', 'in', 'circle'), ('ol', 'in', 'decimal'), ('ol start="9"', '', 'lower-alpha'),
+                ('ul', 'in own', 'disc'), ('ul', 'big', 'square'), ('ul', 'f', 'disc'), ('ul', 'in', 'none'), ('ul', 'in', "'– '"))), '<details class="in"><summary>s</summary>x</details>'),
+            ['const r=document.createRange(),n=v=>Math.round(v);window.look=()=>[...document.querySelectorAll("li,summary")].map(e=>{const w=document.createTreeWalker(e,4);r.selectNodeContents(w.nextNode());return[e,r].map(x=>x.getBoundingClientRect()).map(b=>[b.left,b.top,b.right,b.bottom].map(n))}).join(" ")',
+             'return look()', 'document.querySelectorAll("ul,ol").forEach(e=>e.classList.toggle("in"))', 'return look()']),
+        'a drawing with lengths of its letters': (page('body{margin:0;font:20px sans-serif;letter-spacing:.1em}svg{display:block;font-size:10px}rect{transform:translate(30px,5px)}', '<svg width="300" height="200"><text x="2em" y="40" id="a">a<tspan id="b" x="20" dy="1.5em">b</tspan></text><rect id="c" x="1em" y="50" width="5em" height="20"/></svg>'),
+            [boxes('#a', '#b', '#c') + '+a.getAttribute("x")+b.getAttribute("dy")+getComputedStyle(a).letterSpacing', 'b.setAttribute("dy","3em")', boxes('#b') + '+b.getAttribute("dy")']),
+        # as far as it is black it keeps the line beside it away
+        'a gradient in pixels': (page('i{float:left;width:100px;height:12px;shape-image-threshold:.5}b{display:inline-block;width:1px;height:12px}#a{background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' data-a=\'linear-gradient(red 9px,blue)\'/%3E")}', '<div id="a">a</div>', *(
+            f'<div><i style="shape-outside:{g}"></i>x<b></b>x</div>' for g in ('linear-gradient(90deg,#000 20px,#0000 20px)', 'linear-gradient(90deg,#000 calc(20px + 1vw),#0000 0)', 'radial-gradient(circle 60px at 0 50%,#000 99.9%,#0000 0)', 'radial-gradient(70px circle at 0 0,#000 99.9%,#0000 0)',
+                'radial-gradient(30px at 20px 50%,#000 99.9%,#0000 0)', 'radial-gradient(80px 400px at 0 50%,#000 99.9%,#0000 0)', 'radial-gradient(circle clamp(9px,50vw,50px) at 0 50%,#000 99.9%,#0000 0)', 'radial-gradient(circle at 0 50%,#000 40px,#0000 0)', 'conic-gradient(from 180deg at 90px 50%,#000 50%,#0000 0)',
+                'repeating-linear-gradient(90deg,#000 0 55px,#0000 55px 200px)'))), ['return[...document.querySelectorAll("b")].map(b=>Math.round(b.getBoundingClientRect().left))+getComputedStyle(a).backgroundImage']),
+        'a gradient that goes with the zoom of PowerPoint': (page('i{float:left;width:100px;height:12px;shape-image-threshold:.5}', '<script>CSS.supports=()=>true;'
+            'for(const g of["linear-gradient(90deg,#000 20px,#0000 20px)","linear-gradient(90deg,#000 calc(20px + 1vw),#0000 0)","radial-gradient(circle at 20px 50%,#000 50%,#0000 0)","radial-gradient(circle clamp(9px,50vw,50px) at 0 50%,#000 99.9%,#0000 0)","radial-gradient(circle at 0 50%,#000 40px,#0000 0)",'
+            '"conic-gradient(from 180deg at 90px 50%,#000 50%,#0000 0)"]){const d=document.createElement("div");d.innerHTML="<i></i>x<b>y</b>";document.body.append(d);d.firstChild.style.shapeOutside=g}</script>'), ['return[...document.querySelectorAll("b")].map(b=>Math.round(b.getBoundingClientRect().left)).join()']),
+        'what WebKit knows in parts or by another name': (page('', '<p id="a">a</p><p id="b">b</p><p id="c">c</p><p id="d">d</p><p id="e" style="text-decoration:underline">e</p><details open><summary>s</summary></details><script>CSS.supports=()=>false;'
+            'document.head.append(Object.assign(document.createElement("style"),{textContent:":root{--c:red;--w:3px}#a{text-decoration:underline 4px #e11;user-select:none}#b{text-decoration:var(--c) dotted overline line-through var(--w)!important}#c{text-decoration:underline rgb(1 2 3 / 50%) wavy calc(1px + .1em);-webkit-box-decoration-break:clone}'
+            'details:open{color:rgb(4,5,6)}"}));d.style.textDecoration="overline 5px blue";d.style.userSelect="all"</script>'),
+            ['return[a,b,c,d,e].map(e=>getComputedStyle(e)).map(s=>[s.textDecorationLine,s.textDecorationStyle,s.textDecorationColor,s.textDecorationThickness,s.userSelect]).join(" ")+getComputedStyle(document.querySelector("details")).color+d.style.userSelect']),
         'the roots of parts': (page('', '<div id="a"><template shadowrootmode="open"><style>p{color:red;width:50vw}</style><p>1</p><slot></slot></template><b>2</b></div>'), ['return[a.shadowRoot&&(s=>s.color+s.width)(getComputedStyle(a.shadowRoot.querySelector("p"))),a.innerText.trim(),a.children.length].join()']),
     }
 

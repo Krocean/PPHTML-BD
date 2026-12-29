@@ -73,6 +73,8 @@
   spot.setAttribute("data-pphtml-spot", "");
   window.__ihCode = (text, bare) => text.replace(/__NAMES__/g, (all, kind, of, set) => kind ? kind + "IhFrame" : of === undefined || set && !of && !bare ? all : `__ihAt(${all})${set ? ".href" : ""}`);
   window.requestIhFrame = f => { list.set(++id, f); if (list.size === 1) run(); return id; };
+  window.requestIdleCallback ||= f => setTimeout(f, 1, { didTimeout: false, timeRemaining: () => 8 });          // Safari has none
+  window.cancelIdleCallback ||= clearTimeout;
   window.cancelIhFrame = n => { if (!list.delete(n) && !served.delete(n)) cancelAnimationFrame(n); };
   // the clock of a page there counts whole milliseconds: the pictures come at even steps all the same
   const stamp = t => {
@@ -229,7 +231,7 @@
   // around it, in which PowerPoint's zoom counts twice since macOS 26: a number stood 20 pixels too far to the left, and the text too.
   const sorts = [], signed = new WeakSet(), bare = e => /^(none|normal)$/.test(css(e, "::before").content), ink = /[^ \t\n\f\r]/;
   let pen, drawn;
-  const opening = e => {
+  const opening = (e, item) => {
     for (const n of e.childNodes) {
       const s = n.nodeType === 1 && css(n);
       if (s ? s.display === "none" || s.float !== "none" || off.test(s.position) : n.nodeType !== 3 || !ink.test(n.data)) continue;
@@ -237,21 +239,22 @@
       const box = /^(block|flow-root|flex|grid)$/.test(s.display) && !/^[UO]L$/.test(n.nodeName) ? opening(n) : null;
       if (box !== undefined) return box;
     }
+    if (item) return e;
   };
   const drawing = (e, s) => {
     const { listStyleType: type, listStyleImage: image } = s, m = css(e, "::marker"), own = m.getPropertyValue("--pphtml-mark").trim(), inside = s.listStylePosition === "inside", picture = !own && image !== "none";
     const shape = !own && !picture && /^(disc|circle|square|disclosure-(open|closed))$/.test(type), text = own || (picture ? image : /^["']/.test(type) ? type : /^(decimal|lower|upper|hangul|korean)/.test(type) && `counter(list-item,${type})"${type[0] === "k" ? "," : "."} "`);
-    const box = (shape || text) && s.direction === "ltr" && s.writingMode === "horizontal-tb" && opening(e);
+    const box = (shape || text) && s.direction === "ltr" && s.writingMode === "horizontal-tb" && (inside ? e : opening(e, 1));       // inside: has a line of its own above a block
     if (!box || !bare(box)) return;
     const b = css(box), aside = !inside && /center|right|end/.test(b.textAlign), size = parseFloat(m.fontSize), px = n => +n.toFixed(3) + "px";
     const from = (box === e ? 0 : box.getBoundingClientRect().left - e.getBoundingClientRect().left) + sum(b, ["borderLeftWidth", "paddingLeft", ...aside ? [] : ["textIndent"]]);
     pen = pen || doc.createElement("canvas").getContext("2d");
-    pen.font = `${m.fontStyle} ${m.fontWeight} ${m.fontSize} ${m.fontFamily}`;
-    const meter = pen.measureText("x"), up = Math.round(meter.fontBoundingBoxAscent), high = up + Math.round(meter.fontBoundingBoxDescent), lead = (parseFloat(m.lineHeight) - high) / 2 || 0, two = up * 2 / 3 | 0, fold = shape && /-/.test(type), ring = type === "circle" ? 1 : 0, wide = fold ? .66 * size : two + 1 >> 1, full = wide + ring + (/c/.test(type) && !fold ? .5 : 0);      // with a soft edge
+    const line = f => { pen.font = `${f.fontStyle} ${f.fontWeight} ${f.fontSize} ${f.fontFamily}`; const t = pen.measureText("x"), [a, d] = [t.fontBoundingBoxAscent, t.fontBoundingBoxDescent].map(Math.round); return [a, a + d, (parseFloat(f.lineHeight) - a - d) / 2 || 0]; };
+    const [up, high, lead] = line(m), under = ([a, h, l]) => h - a + Math.ceil(l), deep = inside || m.fontSize === b.fontSize && m.lineHeight === b.lineHeight ? 0 : under(line(b)) - under([up, high, lead]), two = up * 2 / 3 | 0, fold = shape && /-/.test(type), ring = type === "circle" ? 1 : 0, wide = fold ? .66 * size : two + 1 >> 1, full = wide + ring + (/c/.test(type) && !fold ? .5 : 0);      // with a soft edge
     const top = (fold ? up - wide : 3 * (up - two) >> 1) - high / 2 + Math.floor(lead) - lead, y = n => `calc(50% + ${px(top + n * wide)})`, at = n => 100 * n / full + "%", corners = (...p) => `polygon(${p.map(([x, n]) => x + "% " + y(n))})`;
     const left = (shape ? (wide - full) / 2 : 0) - (inside ? 0 : from + (picture ? 7 : fold ? wide + 8 : shape ? two + 7 : 0));
     return [box, ["all:unset", "display:inline-flex", "justify-content:flex-end", "white-space:pre", "text-indent:0", "text-transform:none", `font:${m.fontStyle} ${m.fontWeight} ${m.fontSize}/${m.lineHeight} ${m.fontFamily}`, "font-variant-numeric:tabular-nums",
-      "color:" + (m.color === b.color ? "inherit" : m.color), ...aside ? ["float:left"] : [], "margin-left:" + px(left), ...shape
+      "color:" + (m.color === b.color ? "inherit" : m.color), ...aside ? ["float:left"] : [], "margin-bottom:" + px(deep), "margin-left:" + px(left), ...shape
         ? ['content:"\\FEFF"', "width:" + px(full), "margin-right:" + px((inside ? wide + (fold ? .4 * size : size + 1) : 0) - full - left), ...fold ? ["background:currentcolor", "clip-path:" + corners(.../n$/.test(type) ? [[0, .07], [100, .07], [50, .93]] : [[0, 0], [86, .5], [0, 1]])]
           : [`background:${type === "square" ? "linear-gradient(currentcolor,currentcolor)" : `radial-gradient(closest-side,${ring ? `#0000 ${at(wide - 1.5)},currentcolor ${at(wide - .5)}` : "currentcolor"} ${at(wide + ring - .5)},#0000)`} 0 ${y(.5)}/${px(full)} ${px(full)} no-repeat`]]
         : ["content:" + text, "margin-right:" + px((inside && picture ? 7 : 0) - left), ...inside ? [] : ["width:0"]]].join("!important;") + "!important"];
@@ -295,6 +298,8 @@
     }
     for (const e of list) {
       const s = css(e);
+      // up to macOS 15 the spaces between letters that a drawing takes over count twice with PowerPoint's zoom
+      if (e instanceof SVGSVGElement && !e.ownerSVGElement) for (const k of ["letter-spacing", "word-spacing"]) if (parseFloat(s.getPropertyValue(k))) plan.push([e, inline, k, `calc(${s.getPropertyValue(k)}/var(--pphtml-i,1))`]);
       if (e instanceof SVGElement && !(e instanceof SVGSVGElement)) {
         for (const k of ["x", "y", "dx", "dy"]) if (/\dem\b/.test(e.getAttribute(k))) plan.push([e, attribute, k, e.getAttribute(k).replace(/(-?[\d.]+)em\b/g, (_, n) => n * parseFloat(s.fontSize))]);
         continue;

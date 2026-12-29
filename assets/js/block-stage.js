@@ -53,7 +53,7 @@
     get(MouseEvent.prototype, "offset" + k, (v, e) => e.isTrusted && e.target?.nodeType && aloft(e.target) ? v / S : v);
     get(MouseEvent.prototype, "layer" + k, (v, e) => { const at = e["client" + k]; return e.isTrusted ? at - (at * S + by() - v) / Z : v; });
   }
-  const plain = () => S === 1 && !X, even = v => Math.round(v / S * 1e4) / 1e4;         // 1280, not 1280.00000002: scripts round up
+  const plain = () => S === 1 && !X, even = v => Math.round(v / S * 1e3) / 1e3;         // 1280, not 1280.0001: scripts round up
   const box = (r, z = 1) => plain() && z === 1 || !(r.left || r.top || r.width || r.height) ? r : new DOMRect(even(r.left / z - X), even(r.top / z - Y), even(r.width / z), even(r.height / z));
   // One that says its place in units of its own zoom (up to macOS 15 every one, always an IntersectionObserver): in a drawing it has none (block.py)
   const zoomed = (r, x) => within(x)?.parentElement?.closest("svg") ? box(r, V) : aloft(x) ? r : box(r);
@@ -94,10 +94,24 @@
   });
   // not in a comment, a string or an address, and not in a name: .h-\[60vh\]
   let timed = false;            // an animation goes with the scroll of the document
-  // Since macOS 26 a gradient keeps the pixels of the zoom that PowerPoint had when the page was loaded, unless one of them goes with the font.
-  const written = text => typeof text !== "string" || !/\d[sld]?v[whibm]|@media|-timeline|-gradient\(|::marker/i.test(text) ? text
-    : text.replace(/(::marker\s*\{[^{}]*?)(?<![\w-])content\s*:/gi, "$1--pphtml-mark:").replace(/(-gradient\((?:(?!url\()[^;{}"'])*?)(?<![\w.#-])(-?(?:\d+\.?\d*|\.\d+)(?:p[xtc]|in|[cm]m|q)\b)/gi, flat ? "$&" : "$1calc($2 + 0em)").replace(/\/\*[^]*?\*\/|(?:url\(\s*)?(?:"[^"\\]*(?:\\[^][^"\\]*)*"|'[^'\\]*(?:\\[^][^'\\]*)*')|url\([^)]*\)|(?<![\w.#-]|\\.)(-?(?:\d+\.?\d*|\.\d+))[sld]?v([whib]|min|max)\b|@media[^{;]*|animation-timeline\b(?!\s*:\s*(?:auto|none|initial|unset))|\bscroll\([^()]*\broot\b[^()]*\)/gi,
-      (all, n, of) => of ? +(n * unit[of.toLowerCase()] / 100).toFixed(4) + "px" : /^@/.test(all) ? asked(all) : /^s/i.test(all) ? /\b(x|inline)\b/i.test(all) ? "--pphtml-x" : "--pphtml-y" : /^a/i.test(all) ? (timed = true, all) : all);
+  // What this WebKit has under another name, or (up to macOS 15) only in parts: a text-decoration with a colour, a style or a width was none.
+  const known = text => text.replace(/(?<![\w-])((?:user-select|box-decoration-break|initial-letter)\s*:[^;{}()"']*)(?=[;}]|$)/gi, "-webkit-$1;$1").replace(/(?<!\\):open\b(?=[^;{}]*\{)/gi, "[open]")
+    .replace(/(?<![\w-])text-decoration\s*:((?:[^;{}()!"']|\((?:[^()]|\([^()]*\))*\))+)(![^;}]*)?(?=[;}]|$)/gi, (all, v, rank = "") => {
+      const parts = v.match(/(?:[^\s()]|\((?:[^()]|\([^()]*\))*\))+/g) || [], find = (is, or) => { const some = parts.filter(p => is.test(p)); parts.splice(0, 9, ...parts.filter(p => !is.test(p))); return some.join(" ") || or; };
+      return parts.length < 2 || CSS.supports("text-decoration", "underline 1px red") ? all : Object.entries({ "": find(/^(?:underline|overline|line-through)$/i, "none"), "-style": find(/^(?:solid|double|dotted|dashed|wavy)$/i, "solid"),
+        "-thickness": find(/^(?:[\d.]+[a-z%]|(?:from-font|auto|calc|min|max|clamp)\b)/i, parts.findLast(p => /^var/i.test(p)) || "auto"), "-color": parts[0] || "currentcolor" }).map(([of, is]) => `text-decoration${of}:${is}${rank}`).join(";");
+    });
+  // WebKit keeps the pixels of a gradient at the zoom that PowerPoint had when the page was loaded, unless one of them goes with the font. Up to macOS 15 only what
+  // may hold a percentage goes with the zoom in a calc(): the radius of a circle may not, those of the same ellipse may (but not in Chromium, which needs none of this).
+  const soft = (kind, to, first, circle = "", ends) => {
+    first = written(first);
+    if (!CSS.supports("background-image", "radial-gradient(calc(1px + 0em + 0%) 1px,red,red)")) return kind + to + first + circle;
+    const size = /^r/i.test(kind) && !/,|\bat\b/i.test(to), part = to.includes("("), l = `calc(${first} + 0em${size && part ? "" : " + 0%"})`;
+    return kind + (size && !part && ends ? `${to.replace(/circle/i, "")}${l} ${first}` : to + l + circle);
+  };
+  const written = text => typeof text !== "string" || !/\d[sld]?v[whibm]|@media|-timeline|-gradient\(|::marker|decoration|user-select|initial-letter|:open/i.test(text) ? text
+    : known(text).replace(/(::marker\s*\{[^{}]*?)(?<![\w-])content\s*:/gi, "$1--pphtml-mark:").replace(/\/\*[^]*?\*\/|(?:url\(\s*)?(?:"[^"\\]*(?:\\[^][^"\\]*)*"|'[^'\\]*(?:\\[^][^'\\]*)*')|url\([^)]*\)|((?:(?<!-webkit-)radial)?-gradient\()((?:(?!url\()[^;{}"'])*?)(?<![\w.#-])(-?(?:\d+\.?\d*|\.\d+)(?:p[xtc]|in|[cm]m|q|[sld]?v(?:[whib]|min|max))\b)(\s+circle)?(?=(\s*(?:,|(?:at|in)\b))?)|(?<![\w.#-]|\\.)(-?(?:\d+\.?\d*|\.\d+))[sld]?v([whib]|min|max)\b|@media[^{;]*|animation-timeline\b(?!\s*:\s*(?:auto|none|initial|unset))|\bscroll\([^()]*\broot\b[^()]*\)/gi,
+      (all, kind, to, first, circle, ends, n, of) => kind ? soft(kind, to, first, circle, ends) : of ? +(n * unit[of.toLowerCase()] / 100).toFixed(4) + "px" : /^@/.test(all) ? asked(all) : /^s/i.test(all) ? /\b(x|inline)\b/i.test(all) ? "--pphtml-x" : "--pphtml-y" : /^a/i.test(all) ? (timed = true, all) : all);
   const Scroll = window.ScrollTimeline;
   for (const name of ["ScrollTimeline", "ViewTimeline"]) { const T = window[name]; if (T) window[name] = class extends T { constructor(o = {}) { super(name[0] === "S" && (!o.source || o.source === root) ? { ...o, source: doc.body } : o); timed = true; } }; }
   window.__pphtmlWritten = e => {
@@ -112,12 +126,14 @@
   call(EP, "animate", (m, e, [frames, ...more]) => m.call(e, deep(frames), ...more));
   for (const name of ["insertRule", "replace", "replaceSync"]) call(CSSStyleSheet.prototype, name, (m, s, [text, ...more]) => { stale = true; return m.call(s, written(text), ...more); });
   const rules = CSSStyleDeclaration.prototype, whole = Object.getOwnPropertyDescriptor(rules, "cssText");
-  call(rules, "setProperty", (m, s, [name, v, ...more]) => m.call(s, name, written(v), ...more));
+  call(rules, "setProperty", (m, s, [name, v, ...more]) => {
+    const is = name + ":" + v, as = known(is), set = (n, x) => m.call(s, n, written(x), ...more);
+    if (as === is) set(name, v); else as.split(";").forEach(d => set(...d.split(":")));
+  });
   Object.defineProperty(rules, "cssText", { ...whole, set(v) { whole.set.call(this, written(v)); } });
-  for (const name in style) if (typeof style[name] === "string" && !/^\d|^cssText$/.test(name)) {
-    const css = name === "cssFloat" ? "float" : name.replace(/^webkit(?=[A-Z])|[A-Z]/g, c => "-" + c.toLowerCase());
-    Object.defineProperty(Object.getPrototypeOf(style), name, { configurable: true, enumerable: true, get() { return this.getPropertyValue(css); }, set(v) { this.setProperty(css, v); } });
-  }
+  const says = (name, css) => Object.defineProperty(Object.getPrototypeOf(style), name, { configurable: true, enumerable: true, get() { return this.getPropertyValue(css); }, set(v) { this.setProperty(css, v); } });
+  for (const name in style) if (typeof style[name] === "string" && !/^\d|^cssText$/.test(name)) says(name, name === "cssFloat" ? "float" : name.replace(/^webkit(?=[A-Z])|[A-Z]/g, c => "-" + c.toLowerCase()));
+  says("userSelect", "-webkit-user-select");
   // the style sheets of the page are the first ones
   get(Document.prototype, "styleSheets", v => Object.assign([...v].filter(s => s.ownerNode !== stage() && !(s.ownerNode && s.ownerNode.__pphtml)), { item(i) { return this[i] || null; } }));
 
@@ -460,11 +476,12 @@
   // PowerPoint's own zoom of the block, by which it is as large as its place on the screen: a box is wide by whole 1/64 of a pixel after it.
   // Up to now it counts twice in what CSS says in pixels inside a drawing (V): what is in an <svg> gets that much less zoom (block.py).
   const zoom = () => {
-    const i = root.appendChild(doc.createElement("i")), is = (width, more = "") => { i.style.cssText = `all:unset;position:fixed;width:${width}px;${more}`; return parseFloat(getComputedStyle(i).width); };
+    const i = root.appendChild(doc.createElement("i")), is = (width, more = "") => { i.style.cssText = `all:unset;position:fixed;font-size:16px;width:${width}px;${more}`; return parseFloat(getComputedStyle(i).width); };
     const one = is(1), step = Math.min(...[.004, .008, .016, .032].map(v => is(v)).filter(Boolean));
     Z = !window.chrome?.webview && Math.round(Math.round(one / step) / one / 64 * 1e4) / 1e4 || 1;
-    i.innerHTML = '<svg><g style="zoom:1!important;transform:translate(9px)"/></svg>';
-    V = i.firstChild.firstChild.getCTM()?.e / 9 || 1;
+    i.innerHTML = '<svg><g style="zoom:1!important;transform:translate(1em)"/></svg>';
+    const m = i.firstChild.firstChild.getCTM();
+    V = !m || Math.abs(m.e - 16) < .1 ? 1 : Z;
     is(20, "zoom:.5");
     flat = i.getBoundingClientRect().width > 15;
     i.remove();
@@ -482,7 +499,7 @@
     const transform = `translate(${X}px,${Y}px) scale(${S})`;
     if (transform === last && size === windowSize && +style.getPropertyValue("--pphtml-v") === V && style.getPropertyPriority("transform")) return;
     [last, windowSize] = [transform, size];
-    const rules = { width: W + "px", height: H + "px", "min-width": "0", "max-width": "none", "min-height": "0", "max-height": "none", margin: "0", overflow: "hidden", "transform-origin": "0 0", transform, "--pphtml-s": S, "--pphtml-v": V };
+    const rules = { width: W + "px", height: H + "px", "min-width": "0", "max-width": "none", "min-height": "0", "max-height": "none", margin: "0", overflow: "hidden", "transform-origin": "0 0", transform, "--pphtml-s": S, "--pphtml-v": V, "--pphtml-i": flat ? V : 1 };
     for (const k in rules) style.setProperty(k, rules[k], "important");
     doc.querySelectorAll(TOP).forEach(lay);
   };
