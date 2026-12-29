@@ -53,7 +53,7 @@ flash() { local i k; display 1920x1080; open_deck "$1"; sleep 9; ui show >/dev/n
 quick() { local i k p; display 1920x1080; open_deck "$1"; sleep 9
   for p in a b; do ui show >/dev/null; sleep 20; for i in 2 3 4 5 6 7 8; do log "$p: key to $i"; key 124; case $p$i in a*) k=8 ;; b8) k=14 ;; *) k=2 ;; esac; while [ $k -gt 0 ]; do shot quick-$p-$i-$(printf %02d $((20 - k))); k=$((k - 1)); done; done
     sleep 4; shot full-quick-$p; finish; sleep 4; done; display 1024x768; }
-zoom() { local i m; for m in 1920x1080 1344x756; do display $m; [ $m = 1920x1080 ] && { open_deck "$1"; sleep 9; shot full-zoom-edit; }; ui show >/dev/null; sleep 18; for i in 1 2 3 4 5; do shot full-zoom-$m-$i; key 124; sleep 12; done; finish; sleep 3; done; display 1024x768; }
+zoom() { local i m last; for m in 1920x1080 1344x756; do display $m; last=17; [ $m = 1920x1080 ] && { open_deck "$1"; sleep 9; shot full-zoom-edit; } || last=6; ui show >/dev/null; sleep 20; i=1; while [ $i -le $last ]; do shot full-zoom-$m-$(printf %02d $i); key 124; [ $i -lt 7 ] && sleep 13 || sleep 7; i=$((i + 1)); done; finish; sleep 3; done; display 1024x768; }
 ua() { display 1920x1080; open_deck "$1"; sleep 6; ui show >/dev/null; sleep 20; shot full-ua-1; key 124; sleep 14; shot full-ua-2; finish; display 1024x768; }
 facts() { local n; open_deck "$1"; sleep 6; shot full-facts-edit; ui show >/dev/null; sleep 10; shot full-facts-1; key 124; sleep 6; shot full-facts-2; key 124; sleep 4
   press 60,60 240,80 250,60 400,60 620,60 640,80 900,60 950,70 1035,60 100,220 300,190 560,175 600,200 870,200 900,210 100,400 150,360 300,350 600,360 760,360 1100,500; sleep 1; shot full-facts-3

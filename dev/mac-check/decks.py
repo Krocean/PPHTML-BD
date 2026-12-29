@@ -123,7 +123,7 @@ def same():
 
 def zoom():
     """What does PowerPoint's zoom do to lengths of every kind, to painted things and to letters under a filter? The second of each pair has its zoom evened out."""
-    build('zoom', [HERE / f'pages/{n}.html' for n in 'zoom1 zoom2 paint1 paint2 sharp'.split()])
+    build('zoom', [HERE / f'pages/{n}.html' for n in 'nums1 nums2 svg1 svg2 li1 li2 survey odd-video odd-marquee odd-math odd-foreign odd-file odd-dialog odd-meter odd-srcset odd-forms odd-use'.split()])
 
 def quick():
     flash('quick', (('f1', ''), ('f2', ''), ('f3', ''), ('f2', 'green'), ('f3', 'green'), ('f4', ''), ('f3', 'green'), ('f2', '')))
