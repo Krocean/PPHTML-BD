@@ -197,5 +197,5 @@
     scripts();
     new MutationObserver(news => { if (news.some(r => [...r.addedNodes].some(x => x.nodeName === "SCRIPT"))) scripts(); }).observe(doc, { childList: true, subtree: true });
   };
-  if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", start); else setTimeout(start);
+  if (doc.readyState === "loading" && !window.__pphtmlPlace) doc.addEventListener("DOMContentLoaded", start); else setTimeout(start);
 })();

@@ -137,10 +137,10 @@
   };
 
   // ---- The scripts of the page run when the document has loaded (below; PowerPoint for Mac writes the page into one that
-  // had): no DOMContentLoaded and no load event comes any more. The page's own handlers of the two are called once: at once
-  // when the page has a pptshow handler for what the audience is to see, otherwise when its slide comes up.
+  // had): no DOMContentLoaded and no load event comes any more. The page's own handlers are called once: at once when the page
+  // has a pptshow handler for what the audience is to see, otherwise when its slide comes up. Until then it is "interactive".
   const early = window.onload, wait = [], add = EventTarget.prototype.addEventListener, drop = EventTarget.prototype.removeEventListener;
-  let done = false, doneAt = 0, aware = false, pictures = [];
+  let done = false, doneAt = 0, aware = false, pictures = [], phase = "loading";
   const call = ([target, type, f]) => {
     const e = new Event(type);
     Object.defineProperty(e, "target", { value: target }); Object.defineProperty(e, "currentTarget", { value: target });
@@ -149,9 +149,10 @@
   function loaded() {
     if (done) return;
     done = true; doneAt = Date.now();
-    for (const type of ["DOMContentLoaded", "readystatechange", "load"]) {
+    for (const [type, now = phase] of [["readystatechange", "interactive"], ["DOMContentLoaded"], ["readystatechange", "complete"], ["load"]]) {
+      phase = now;
       if (type === "load") pictures.forEach(i => i.dispatchEvent(new Event(type)));       // which had come before the page could wait for them
-      wait.filter(x => x[1] === type).forEach(call);
+      [...wait, [doc, "readystatechange", doc.onreadystatechange]].filter(x => x[1] === type && x[2]).forEach(call);
     }
     // <body onload> counts too, also when it was there before this script (block-stage.js says so)
     if (typeof window.onload === "function" && (window.onload !== early || window.__pphtmlOnload)) call([window, "load", window.onload]);
@@ -351,11 +352,14 @@
     const there = doc.readyState === "complete";        // PowerPoint for Windows loads the page as any other
     if (!there || left > 0 && getComputedStyle(spot).position !== "fixed") return void setTimeout(begin, 5, left - there);
     if (left >= 0) return void setTimeout(begin, 5, -1);        // the first style counts: so do the others by then
+    try { Object.defineProperty(doc, "readyState", { configurable: true, get: () => phase }); } catch {}
     sized();
     unpack();
+    for (const t of doc.querySelectorAll("template[shadowrootmode]")) { t.parentNode.attachShadow({ mode: t.getAttribute("shadowrootmode") }).append(t.content); t.remove(); }
     paint();
     pictures = [...doc.images].filter(i => i.complete && i.naturalWidth);
     scripts.forEach(x => put(...x));
+    phase = "interactive";
     window.__ihRun = (...a) => put(doc.currentScript, ...a);       // one that a script of the page brings in later
     // What the page does not use goes on to PowerPoint, which turns the slide for Space and Enter. The keyboard follows
     // them: a page that still has it when its slide leaves keeps the arrow keys from everybody. (Not at once: a key whose

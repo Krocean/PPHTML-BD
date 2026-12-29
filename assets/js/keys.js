@@ -16,9 +16,9 @@ function ihKeys(api, send, wheel) {
   };
   // <body> is a box like others where <html> says what the window does (in a content block: block-stage.js)
   const up = function* (el) { for (; el && el.nodeType === 1 && el !== root; el = el.parentElement || el.getRootNode().host) if (el !== document.body || !window.__pphtmlRoom && getComputedStyle(root).overflowY !== "visible") yield el; yield page(); };
-  // where nothing has the keyboard, a box that fills the page scrolls as if it were the page
-  const mover = (el, dir) => [...up(el)].find(x => moves(x, dir)) || el === document.body &&
-    [...up(document.elementFromPoint(innerWidth / 2, innerHeight / 2))].find(x => x.clientWidth > innerWidth / 2 && x.clientHeight > innerHeight / 2 && moves(x, dir));
+  // a box that fills the page scrolls as if it were the page, also where nothing has the keyboard
+  const fills = x => x.clientWidth > innerWidth / 2 && x.clientHeight > innerHeight / 2;
+  const mover = (el, dir) => [...up(el)].find(x => moves(x, dir)) || el === document.body && [...up(document.elementFromPoint(innerWidth / 2, innerHeight / 2))].find(x => fills(x) && moves(x, dir));
   const more = () => window.PH && PH.beforeNext && PH.beforeNext();       // parts of the page that come one after another (kit-deck.js)
   // a button that got the focus from the mouse does not keep Space and Enter for itself; one reached with Tab does
   let tabbed = false, sent = 0, turned = 0;
@@ -32,9 +32,11 @@ function ihKeys(api, send, wheel) {
   addEventListener("focusin", e => { try { tabbed = e.target.matches(":focus-visible"); } catch { tabbed = false; } }, true);
   last("keydown", e => {
     const k = e.keyCode, at = e.composedPath()[0], el = at.nodeType === 1 ? at : root, go = k === 32 || k === 13;
-    if (k === 27 && !e.defaultPrevented) {      // an open dialog takes it
-      if (window.__pphtmlEsc) { if (__pphtmlEsc()) return e.preventDefault(); }
-      else if (document.querySelector(":is(dialog:modal,:popover-open)")) return;
+    if (k === 27 && !e.defaultPrevented) {      // what is open on the page takes it
+      const over = [...document.querySelectorAll(":is(:popover-open):not([popover=manual])")].pop();
+      if (over) over.hidePopover();
+      if (over || window.__pphtmlEsc && __pphtmlEsc()) return e.preventDefault();
+      if (document.querySelector("dialog:modal")) return;
     }
     if (api.keepKeys || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
     if (typed(el) && !(go && !tabbed && el.tagName === "SELECT")) { if (k === 27) el.blur(); return; }
@@ -66,7 +68,7 @@ function ihKeys(api, send, wheel) {
     const now = Date.now(), fresh = now - turned > 500, dir = Math.sign(e.deltaY), boxes = [...up(e.target)];
     turned = now;
     if (api.keepKeys || e.defaultPrevented || Math.abs(e.deltaY) < 8 || boxes.some(x => moves(x, 1) || moves(x, -1)) &&
-      (!fresh || boxes.some(x => moves(x, dir)) || boxes.slice(0, -1).some(x => moves(x, -dir))) || now - sent < (fresh ? 350 : 1500)) return;
+      (!fresh || boxes.some(x => moves(x, dir)) || boxes.some(x => !fills(x) && moves(x, -dir))) || now - sent < (fresh ? 350 : 1500)) return;
     sent = now;
     if (dir < 0 || !more()) send(dir > 0 ? "next" : "prev");
   });
@@ -79,9 +81,9 @@ function ihKeys(api, send, wheel) {
     const n = files.get(file), here = !at || at === bare(location.href) || at === bare(document.baseURI) || n && n === deck.n;
     if (here && spot !== undefined) {
       if (!at && /^p/.test(host)) return;       // a browser goes there by itself, a content block does not
-      location.hash = spot;
+      try { location.hash = spot; } catch {}
       const there = spot && (document.getElementById(decodeURIComponent(spot)) || document.getElementsByName(spot)[0]);
-      if (host === "native") if (there) there.scrollIntoView(); else scrollTo(0, 0);
+      if (host === "native") if (there) there.scrollIntoView(); else page().scrollTo(0, 0);
     } else if (n && !here || own && /\.html?$/i.test(file) && host === "native") api.gotoSlide(n);
     else if (!here && (host === "web" || !own)) { if (link) { link.target = "_blank"; return; } open(to, "_blank"); }
     e.preventDefault();

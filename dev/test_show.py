@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,7 +43,7 @@ edit(){const[x,y,w,h]=ppt.area;ppt.put(x,y,x+w,y+h,1,"visible")},show(vis="visib
 ppt.put(Math.floor(x)-1,Math.floor(y)-1,Math.ceil(x+w)+1,Math.ceil(y+h)+1,Math.floor(k*100)/100,vis)},leave(){ppt.show("hidden")}}</script>'''
 POLICY = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:"
 BLOCK = f'<html class="html-style"><head><meta http-equiv="Content-Security-Policy" content="{POLICY}">' + '''<style>.parent-iframe-html-style{}.html-style{width:min-content;height:fit-content}.no-body-styles{display:block;width:fit-content}</style></head>
-<body class="no-body-styles"><div id="editor"></div><div id="root"><div id="container"></div></div><script>window.log=[];(()=>{for(const[P,k]of[[EventTarget.prototype,"addEventListener"],[HTMLScriptElement.prototype,"setAttribute"]]){const f=P[k];P[k]=function(...a){return f.apply(this,a)}}let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
+<body class="no-body-styles"><div id="editor"></div><div id="root"><div id="container"></div></div><script>window.log=[];(()=>{const{Event}=window;for(const[P,k]of[[EventTarget.prototype,"addEventListener"],[HTMLScriptElement.prototype,"setAttribute"]]){const f=P[k];P[k]=function(...a){return f.apply(this,a)}}let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
 for(const[k,o,v]of[["visibilityState",document,()=>state],["hidden",document,()=>state==="hidden"],["width",screen,()=>window.parent.ppt.screen[0]],["height",screen,()=>window.parent.ppt.screen[1]],["availTop",screen,()=>25],["availHeight",screen,()=>673],
 ["width",visualViewport,()=>parseFloat(frameElement.style.width)||0]])Object.defineProperty(o,k,{get:v});
 Object.defineProperty(window,"requestAnimationFrame",{value:f=>state==="hidden"?waiting.push(f):slow?raf(()=>raf(f)):raf(f)});
@@ -56,10 +57,10 @@ scripts.forEach((n,i)=>{const s=document.createElement("script");s.id="dynamic-s
 SILENCE = 'data:audio/wav;base64,' + base64.b64encode(struct.pack('<4sI8sIHHIIHH4sI', b'RIFF', 8036, b'WAVEfmt ', 16, 1, 1, 8000, 8000, 1, 8, b'data', 8000) + b'\x80' * 8000).decode()
 
 
-def document(body):
+def document(body, slides=()):
     page = Page.__new__(Page)
     page.doc, page.faces, page.slide, page.state = page_prep.whole(body), [], 1, ''
-    return page.live({'id': 'test', 'total': 3, 'slides': []})
+    return page.live({'id': 'test', 'total': 3, 'slides': list(slides)})
 
 
 class Driven:
@@ -99,8 +100,8 @@ class Driven:
 class Show(Driven):
     """One page in the show."""
 
-    def __init__(self, browser, body, host=HOST, shown=True):
-        data = document(body).encode()
+    def __init__(self, browser, body, host=HOST, shown=True, slides=()):
+        data = document(body, slides).encode()
         self.tab = browser.tab(lambda url, _: ('text/html; charset=utf-8', data) if url == ORIGIN else None)
         self.tab.size(1280, 720, 1)
         if host:
@@ -129,14 +130,21 @@ class Mac(Driven):
     """One page in the content block of PowerPoint for Mac."""
     inside = 'f.contentWindow'
 
-    def __init__(self, browser, body, area=(0, 0, 960, 540), faces=()):
-        doc = block.document('<!DOCTYPE html>\n' + page_prep.whole(body), round(area[2] * 4 / 3), round(area[3] * 4 / 3), area, (960, 540), {'id': 'test', 'n': 1, 'total': 3}, faces)
+    def __init__(self, browser, body, area=(0, 0, 960, 540), faces=(), slides=()):
+        deck = {'id': 'test', 'n': 1, 'total': 3, **({'slides': list(slides)} if slides else {})}
+        doc = block.document('<!DOCTYPE html>\n' + page_prep.whole(body), round(area[2] * 4 / 3), round(area[3] * 4 / 3), area, (960, 540), deck, faces)
         frame = BLOCK.replace('PAGE', page_prep.js(doc))
         self.tab = browser.tab(lambda url, _: ('text/html; charset=utf-8', {ORIGIN: MAC, ORIGIN + 'block': frame}[url].encode()) if url in (ORIGIN, ORIGIN + 'block') else None)
         self.tab.size(1024, 576, 1)
         self.tab.open()
         self.tab.run(f'ppt.area={list(area)}')
         self.wait('window.written')
+        self.run('window.went=[];addEventListener("keydown",e=>{const a=e.composedPath()[0],typed=a.matches&&a.matches("input,textarea,[contenteditable]");setTimeout(()=>{if(!e.defaultPrevented&&!typed)went.push(e.keyCode)})})')
+
+    def key(self, name, shift=False):
+        """What goes on to PowerPoint, said as the host on Windows is told."""
+        super().key(name, shift)
+        return [f'key{k}' for k in json.loads(self.run('JSON.stringify(went.splice(0))'))]
 
     def ppt(self, what, seconds=.3):
         self.tab.run(f'ppt.{what}()')
@@ -177,6 +185,18 @@ class Keys(unittest.TestCase):
         self.addCleanup(show.tab.close)
         return show
 
+    def both(self, body, slides=()):
+        """The page in both shows, one after another, with the keyboard in it."""
+        for place in (Show(self.browser, body, slides=slides), Mac(self.browser, body, slides=slides)):
+            self.addCleanup(place.tab.close)
+            if isinstance(place, Mac):
+                place.ppt('show')
+            place.click(1000, 540)
+            try:
+                yield place
+            except GeneratorExit:
+                print(f'(in {type(place).__name__})')
+
     def test_every_key_reaches_the_show_from_a_page_that_fits(self):
         s = self.show('<h1>fits</h1>')
         for name in ('Space', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', 'Enter', 'Escape'):
@@ -205,6 +225,82 @@ class Keys(unittest.TestCase):
         self.assertEqual(s.key('ArrowRight'), ['key39'])                # the arrows to the side always turn the slide
         self.assertEqual(s.key('End'), [])
         self.assertEqual(s.still(), 1440)
+
+    def test_what_scrolls_may_be_the_body_or_a_box_that_fills_the_page(self):
+        place = '(scrollY||document.body.scrollTop||document.querySelector("main").scrollTop)'
+        for css in ('html,body{height:100%;margin:0;overflow-x:hidden}section{height:100vh}', 'html,body{height:100%;margin:0}main{height:100vh;overflow-y:auto}section{height:100vh}'):
+            for s in self.both(page(css, f'<main>{PARTS}</main>')):
+                for want in (630, 1260, 1440):
+                    self.assertEqual((s.key('Space'), s.still(place)), ([], want), css)
+                self.assertEqual(s.key('Space'), ['key32'])
+                if isinstance(s, Show):
+                    s.wheel(-300)
+                    self.assertEqual((s.said(), s.still(place)), ([], 1140))
+                    s.wheel(900)
+                    self.assertEqual((s.said(), s.still(place)), ([], 1440))
+                    time.sleep(.6)
+                    self.assertEqual(s.wheel(100), ['next'])
+
+    def test_down_goes_from_part_to_part_where_a_page_snaps(self):
+        for s in self.both(page('body{margin:0}main{height:720px;overflow:auto;scroll-snap-type:y mandatory}section{height:720px;scroll-snap-align:start}', f'<main>{PARTS}</main>')):
+            self.assertEqual((s.key('ArrowDown'), s.still('document.querySelector("main").scrollTop')), ([], 720))
+
+    def test_esc_closes_what_is_open_first(self):
+        for s in self.both('<dialog id="g"><p>x</p></dialog><div id="p" popover>y</div>'):
+            for way in ('g.showModal()', 'p.showPopover()'):
+                s.run(way)
+                self.assertEqual((s.key('Escape'), s.run('g.open||p.matches(":popover-open")')), ([], False), way)
+            self.assertEqual(s.key('Escape'), ['key27'])
+
+    def test_links(self):
+        body = ('<style>body{margin:0}</style><a id="a" href="#z">1</a><a id="b" href="#">2</a><a id="c" href="next%20page.html">3</a><a id="d" href="x.pdf">4</a><a id="e" href="https://example.com/">5</a><form id="f"><input name="q"></form>'
+                '<div style="height:1000px"></div><h2 id="z" style="margin:0">z</h2><div style="height:1000px"></div><script>window.alive=1;window.hinted=()=>!!document.querySelector("[data-pphtml-tip]")</script>')
+        for s in self.both(body, slides=[{'n': 1, 'file': 'one.html'}, {'n': 2, 'file': 'next page.html'}]):
+            s.run('a.click()')
+            top = s.still()
+            self.assertLess(abs(s.run('z.getBoundingClientRect().top')), 1.5)
+            self.assertGreater(top, 900)
+            s.run('b.click()')
+            self.assertEqual(s.still(), 0)
+            for way in ('d.click()', 'f.requestSubmit()'):              # a file that is not in the deck, a form for no server: the page stays
+                s.run(way)
+                time.sleep(.2)
+                self.assertEqual(s.run('window.alive'), 1, way)
+            s.run('c.click()')
+            time.sleep(.2)
+            if isinstance(s, Show):
+                self.assertEqual((s.said(), s.run('window.alive')), (['goto2'], 1))
+                s.run('location.href="next%20page.html"')
+                time.sleep(.2)
+                self.assertEqual((s.said(), s.run('window.alive')), (['goto2'], 1))
+            else:
+                self.assertEqual((s.run('hinted()'), s.run('window.alive')), (True, 1))
+            self.assertEqual(s.run('e.click();e.target'), '_blank')     # a window of its own, not in place of the page
+
+    def test_names_that_a_page_takes_for_itself(self):
+        body = '<script>const screen=[1],performance=1,parent=2,history=3,event=4;class Event{}class Map{}function scrollTo(){window.hit=1}function open(){window.hit=2}addEventListener("pptshow",()=>{window.shown=1})</script>' + TALL
+        for s in self.both(body):
+            for want in (630, 1260, 1440):
+                self.assertEqual((s.key('Space'), s.still()), ([], want))
+            self.assertEqual((s.key('Space'), s.run('[window.hit,shown].join()')), (['key32'], ',1'))
+
+    def test_what_is_in_a_root_of_its_own(self):
+        body = '<div id="a"></div><script>const r=a.attachShadow({mode:"open"});r.innerHTML="<input><div style=\'width:300px;height:100px;overflow:auto\' tabindex=0><p style=\'height:400px\'>x</p></div>"</script>'
+        for s in self.both(body):
+            s.run('a.shadowRoot.querySelector("input").focus()')
+            self.assertEqual([s.key('KeyA'), s.key('Space'), s.key('ArrowRight'), s.key('KeyA')], [[]] * 4)
+            self.assertEqual(s.run('a.shadowRoot.querySelector("input").value'), 'a a')
+            s.run('a.shadowRoot.querySelector("div").focus()')
+            self.assertEqual(s.key('Space'), [])
+            s.wait('a.shadowRoot.querySelector("div").scrollTop>50')
+
+    def test_a_slider_is_moved_with_the_keyboard_that_reached_it(self):
+        s = self.show('<input id="i" type="range" style="position:fixed;left:0;top:0;width:400px;height:40px">')
+        s.key('Tab')
+        self.assertEqual([s.key('ArrowRight'), s.key('ArrowUp'), s.run('i.value')], [[], [], '52'])
+        s.run('i.blur()')
+        s.click(200, 20)
+        self.assertEqual([s.run('i.value'), s.key('ArrowRight')], [s.run('i.value'), ['key39']])
 
     def test_a_clicked_button_leaves_the_space_bar_to_the_show(self):
         s = self.show('<button style="position:fixed;left:20px;top:20px;width:200px;height:60px" onclick="window.n=(window.n||0)+1">x</button>')
@@ -263,6 +359,9 @@ class Keys(unittest.TestCase):
         self.assertEqual(s.wheel(100), [])                              # the turn that came to the end does not go over it
         time.sleep(.6)
         self.assertEqual(s.wheel(100), ['next'])
+        time.sleep(.6)
+        said = [c for _ in range(30) for c in s.wheel(8)]               # one push on a trackpad goes on for two seconds
+        self.assertIn(said, (['next'], ['next'] * 2))
 
     def test_show_and_hide(self):
         s = self.show('<style>@keyframes a{to{opacity:.5}}p{animation:a 9s}</style><p>x</p><script>window.log=[];addEventListener("pptshow",()=>log.push("show"));'
@@ -275,12 +374,12 @@ class Keys(unittest.TestCase):
         s.wait('said.includes("warm")')
 
     def test_sound_waits_for_its_slide(self):
-        show = self.show(f'<audio id="a" autoplay loop src="{SILENCE}"></audio><audio id="b" loop src="{SILENCE}"></audio><script>b.play()</script>', shown=False)
+        show = self.show(f'<audio id="a" autoplay loop src="{SILENCE}"></audio><audio id="b" loop src="{SILENCE}"></audio><script>b.play();window.c=new Audio(b.src);c.loop=true;c.play()</script>', shown=False)
         time.sleep(.4)
         for _ in range(2):
-            self.assertEqual(show.run('[a.paused,b.paused].join()'), 'true,true')
+            self.assertEqual(show.run('[a.paused,b.paused,c.paused].join()'), 'true,true,true')
             show.run('hear("show")')
-            show.wait('!a.paused&&!b.paused')
+            show.wait('!a.paused&&!b.paused&&!c.paused')
             show.run('hear("hide")')
 
     def test_a_page_of_the_kit_waits_as_its_entrance_begins(self):
@@ -302,16 +401,23 @@ class Keys(unittest.TestCase):
 
     def test_parts_that_come_one_after_another_are_all_in_the_picture(self):
         kit = ''.join(f'<script>{(ROOT / "assets/kit" / name).read_text(encoding="utf-8")}</script>' for name in ('kit.js', 'kit-deck.js'))
-        s = self.show(f'<p class="ph-frag">1</p><p class="ph-frag">2</p><b id="n"></b>{kit}<script>PH.deck();const on=()=>document.querySelectorAll(".ph-frag.is-on").length;'
-                      'PH.onShow(()=>{n.textContent=on()+" of 2"})</script>')
+        body = (f'<p class="ph-frag">1</p><p class="ph-frag">2</p><b id="n"></b>{kit}<script>PH.deck();const on=()=>document.querySelectorAll(".ph-frag.is-on").length;'
+                'PH.onShow(()=>{n.textContent=on()+" of 2"})</script>')
+        s = self.show(body)
         look = 'n.textContent+", "+on()'
         self.assertEqual(s.run(look), '0 of 2, 0')
-        s.run('PH.next()')
+        self.assertEqual([s.key('Space'), s.run(look), s.key('ArrowRight'), s.run(look), s.key('Space')], [[], '0 of 2, 1', [], '0 of 2, 2', ['key32']])
+        s.run('hear("hide");hear("show");PH.next()')
         self.assertEqual([s.run(look), s.said()], ['0 of 2, 1', []])
         s.run('dispatchEvent(new Event("pptstill"))')
         self.assertEqual(s.run(look), '2 of 2, 2')
         s.run('hear("hide");hear("show")')
         self.assertEqual(s.run(look), '0 of 2, 0')
+        m = Mac(self.browser, body)                                     # PowerPoint for Mac keeps the keys for itself: there they come alone
+        self.addCleanup(m.tab.close)
+        m.ppt('show')
+        self.assertEqual(m.run('on()'), 0)
+        m.wait('on()===2')
 
     def test_a_page_with_a_global_named_chrome(self):
         """At the top of a script "var chrome" is window.chrome, the way to PowerPoint: the page keeps its own, the host hears it all the same."""
@@ -530,12 +636,103 @@ class Block(unittest.TestCase):
         self.assertEqual(m.run('getComputedStyle(document.querySelector(".ph-colbar")).backgroundColor'), 'rgb(47, 107, 255)')
 
 
+def page(css, *body, head=''):
+    return f'<!DOCTYPE html><html><head><meta charset="utf-8"><style>{css}</style>{head}</head><body>{"".join(body)}</body></html>'
+
+
+def boxes(*names):
+    return 'return' + json.dumps(names) + '.map(s=>{const r=document.querySelector(s).getBoundingClientRect();return[r.left,r.top,r.width,r.height].map(Math.round)}).join(" ")'
+
+
+def moved(css, body, *names):
+    """Where parts are before the first scroll, at 300 px and back at the top."""
+    return page(css, body), [boxes(*names), 'scrollTo({top:300,behavior:"instant"})', boxes(*names) + '+" "+Math.round(scrollY)', 'scrollTo({top:0,behavior:"instant"})', boxes(*names)]
+
+
+PARTS, LONG, Y = '<section>1</section><section>2</section><section>3</section>', '<div style="height:900px">x</div>', 'return Math.round(scrollY)'
+DOT = 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'{}\' height=\'{}\'/%3E'
+
+
+class AsInABrowser(unittest.TestCase):
+    """A page does in both shows what it does in a browser. Of each: the page and what is asked of it one after another."""
+    PAGES = {
+        'sizes of the window in a style': (page(
+            '/* it\'s 3vh */body{margin:0}#a{height:50VH;width:calc(100vw - 10px);background:url("data:image/svg+xml,%3Csvg viewBox=\'0 0 9vw 9\'%3E(%3C/svg%3E")}#b{height:20dvh;width:.5vmin}#c::after{content:"5vh"}.h-\\[60vh\\]{height:60vh}'
+            '@media screen and (min-width:75em) and (max-width: 1280px){#b{color:red}}@media (400px<=width<=700px),(aspect-ratio:16/9){#c{color:red}}@media not all and (max-width:1000px){#a{color:red}}',
+            '<div id="a"></div><div id="b"></div><div id="c"></div><div id="d" class="h-[60vh]"></div><svg id="e" width="50vw" height="50vh"></svg>',
+            f'<picture><source media="(min-width:1200px)" srcset="{DOT.format(40, 30)}"><img id="f" src="{DOT.format(4, 3)}"></picture>', head='<style media="(max-width:1100px)">svg{opacity:.5}</style>'),
+            [boxes('#a', '#b', '#c', '#d', '#e', '#f'), 'return[a,b,c,d,e].map(x=>getComputedStyle(x).color+getComputedStyle(x).opacity)+getComputedStyle(c,"::after").content+getComputedStyle(a).backgroundImage']),
+        'sizes of the window that a script writes': (page('body{margin:0}', '<div id="a"></div><div id="b"></div><div id="c"></div><div id="d" class="full"></div><div id="e"></div><div id="f"></div><div id="g"></div>',
+            '<script>a.style.height="50vh";b.style.setProperty("height","50vh");c.innerHTML="<p style=\'height:50vh\'></p>";const s=document.createElement("style"),t=document.createElement("style"),u=new CSSStyleSheet();'
+            's.textContent=".full{height:50vh}@media (min-width:1200px){.full{width:50vw}}@media (width >= 75rem){#e{width:10vw;height:10vh}}@media (max-width:1100px){#e{width:1px}}";document.head.append(s,t);'
+            't.sheet.insertRule("#f{height:25vh}");u.replaceSync("#g{height:25vh;width:25vw}");document.adoptedStyleSheets=[...document.adoptedStyleSheets,u]</script>'),
+            [boxes('#a', '#b', '#c p', '#d', '#e', '#f', '#g'), 'return["(width >= 1100px)","(width < 1100px)","(800px <= width <= 1300px)","(min-width: 1281px)","(height > 719px)","(orientation:landscape)"].map(q=>+matchMedia(q).matches).join("")']),
+        'a card in the middle that is taller than the slide': moved('html{background:#ccc}body{max-width:800px;margin:40px auto;padding:20px;background:#fff}', '<h1>t</h1>' + LONG, 'h1', 'body'),
+        'a column in the middle': moved('body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:40px;box-sizing:border-box}p{width:500px;height:200px;margin:0}', '<p>1</p>' * 6, 'p', 'p:last-of-type'),
+        'a narrow article with a band across': moved('body{max-width:800px;margin:0 auto;padding:40px 20px}.band{width:100vw;margin-left:calc(50% - 50vw);height:60px}', '<h1>t</h1><p>text</p><div class="band"></div>' + LONG, 'h1', 'p', '.band'),
+        'a badge beside margins': moved('.badge{position:absolute;right:20px;top:20px;width:50px;height:50px}', '<h1>t</h1><p>text</p><div class="badge"></div>' + LONG, 'h1', 'p', '.badge'),
+        'a grid with head and foot': moved('body{margin:0;display:grid;grid-template:auto 1fr auto/200px 1fr;min-height:100vh}header,footer{grid-column:1/3;height:60px}', f'<header>h</header><aside>a</aside><main>{LONG}</main><footer>f</footer>', 'header', 'aside', 'main', 'footer'),
+        'a head that stays': moved('body{margin:0;display:flex;flex-direction:column;min-height:100vh}main{flex:1}header{position:sticky;top:0;height:60px}footer{height:80px}', f'<header>h</header><main>{LONG}</main><footer>f</footer>', 'header', 'main', 'footer'),
+        'parts that all stand by themselves': moved('body{margin:0}div{position:absolute;left:0;width:200px;height:100px}', '<div style="top:0">a</div><div id="z" style="top:1500px">b</div>', 'div', '#z'),
+        'what a script measures of a page that scrolls': (page('body{margin:0}section{height:720px}', PARTS), ['scrollTo({top:300,behavior:"instant"})', 'const b=document.body,h=document.documentElement;return[innerHeight+scrollY>=b.offsetHeight,'
+            'b.offsetHeight,b.scrollHeight,h.offsetHeight,h.scrollHeight,b.clientHeight,h.clientHeight,document.scrollingElement===h].join()+" "+Math.round(b.getBoundingClientRect().top)+" "+Math.round(h.getBoundingClientRect().top)+" "+h.getBoundingClientRect().height']),
+        'a page that is locked for a while': (page('body{margin:0}section{height:720px}.lock{overflow:hidden}', PARTS), ['scrollTo({top:500,behavior:"instant"})', Y, 'document.body.classList.add("lock")', 'scrollTo({top:600,behavior:"instant"})', Y,
+            'document.body.classList.remove("lock")', Y, 'document.body.style.overflow="hidden"', Y, 'document.body.style.overflow=""', 'scrollTo({top:1e6,behavior:"instant"})', Y]),
+        'a class that comes with the scroll': (page('body{margin:0}section{height:720px}.s section{opacity:.9}', PARTS, '<script>addEventListener("scroll",()=>document.body.classList.toggle("s",scrollY>50))</script>'), ['scrollTo({top:900,behavior:"smooth"})', '', '', '', Y]),
+        'an animation that goes with the scroll': (page('body{margin:0}section{height:720px}@keyframes g{from{transform:scaleX(0)}}i{position:fixed;left:0;top:0;width:1000px;height:4px;transform-origin:0 0;animation:g linear;animation-timeline:scroll(root)}', '<i></i>', PARTS),
+            [boxes('i'), 'scrollTo({top:720,behavior:"instant"})', boxes('i')]),
+        'pictures that fade in, the last moments of loading': (page('img{opacity:0}.in{opacity:1}', f'<img id="i" src="{DOT.format(4, 3)}"><script>window.n=[];i.addEventListener("load",()=>i.classList.add("in"));document.addEventListener("readystatechange",()=>n.push(document.readyState));'
+            'for(const[o,e]of[[document,"DOMContentLoaded"],[window,"load"]])o.addEventListener(e,()=>n.push(e))</script>'), ['return i.className+n']),
+        'document.write': (page('', '<p>© <script>document.write(2026)</script> we</p><script>document.write("<table>");for(let i=0;i<3;i++)document.write("<tr><td>"+i+"</td></tr>");document.write("</table>")</script><p>after</p>'),
+            ['return[...document.body.children].filter(e=>e.nodeName!=="SCRIPT").map(e=>e.innerText.trim().replace(/\\s+/g," ")).join("|")']),
+        'the last element and the first style sheet of a page': (page('p{color:#000}body>*:last-child{color:red}', '<p>a</p><p id="z">b</p><script>document.styleSheets[0].insertRule("#z{margin:9px}",0);document.currentScript.remove()</script>'),
+            ['return getComputedStyle(z).color+getComputedStyle(z).margin+document.styleSheets.length']),
+        'a tip on something without a text of its own': (page('[data-tip]{position:relative;display:inline-block}[data-tip]:focus::before{content:attr(data-tip);position:absolute;top:30px;left:0;padding:8px 12px}', '<button data-tip="Home" id="a"><b>x</b></button>'),
+            ['a.focus()', 'const s=getComputedStyle(a,"::before");return[s.content,s.position,s.paddingLeft].join()']),
+        'names that PowerPoint has itself': (page('#editor{position:absolute;left:10px;top:10px;width:300px;height:200px;border:9px solid red}', '<div id="editor">e</div><div id="container">c</div><div id="root">r</div><script>container.textContent="new";root.dataset.x=1;editor.style.color="red"</script>'),
+            ['return[container.textContent,root.dataset.x,editor.style.color]+[...document.querySelectorAll("#editor")].filter(e=>getComputedStyle(e).visibility==="visible"&&e.offsetWidth>100).length']),
+        'what is there for a page without scripts': (page('p{color:#000}', '<noscript><style>p{color:red}</style><p>no</p></noscript><p>b</p>'), ['return[...document.querySelectorAll("p")].map(p=>getComputedStyle(p).color).join()']),
+        'a margin that a later style takes away': (page('', '<h1 id="a">A</h1><script>const s=document.createElement("style");s.textContent="h1{margin:0}";document.head.append(s)</script>'), [boxes('h1')]),
+        'the roots of parts': (page('', '<div id="a"><template shadowrootmode="open"><style>p{color:red}</style><p>1</p><slot></slot></template><b>2</b></div>'), ['return[a.shadowRoot&&getComputedStyle(a.shadowRoot.querySelector("p")).color,a.innerText.trim(),a.children.length].join()']),
+    }
+
+    def test_every_page(self):
+        browser = Browser()
+        self.addCleanup(browser.close)
+
+        def plain(body):
+            tab = browser.tab(lambda url, _: ('text/html; charset=utf-8', body.encode()) if url == ORIGIN else None)
+            tab.size(1280, 720, 1)
+            tab.open()
+            place = Driven()
+            place.tab = tab
+            return place
+
+        def asked(job):
+            (name, (body, steps)), kind = job
+            place, said = {'browser': plain, 'Windows': lambda b: Show(browser, b), 'Mac': lambda b: Mac(browser, b)}[kind](body), []
+            if kind == 'Mac':
+                place.ppt('show')
+            for code in steps:
+                said.append(place.run(f'(()=>{{{code}}})()'))
+                time.sleep(.25)
+            place.tab.close()
+            return name, kind, said
+        with ThreadPoolExecutor(6) as pool:
+            done = list(pool.map(asked, [(item, kind) for item in self.PAGES.items() for kind in ('browser', 'Windows', 'Mac')]))
+        want = {name: said for name, kind, said in done if kind == 'browser'}
+        for name, kind, said in done:
+            with self.subTest(name, show=kind):
+                self.assertEqual(said, want[name])
+
+
 class Browsers(unittest.TestCase):
     def test_the_web_version(self):
         browser = Browser()
         self.addCleanup(browser.close)
         mark = '<script>window.on=false;addEventListener("pptshow",()=>{on=true});addEventListener("ppthide",()=>{on=false});window.n=%d</script>'
-        w = Web(browser, {'1.html': '<title>one</title><h1>fits</h1>' + mark % 1, '2.html': TALL + mark % 2, '10.html': '<title>ten</title><h1>last</h1>' + mark % 3})
+        own = '<script>history.pushState(null,"","?tab=2");const parent=1;</script>'
+        w = Web(browser, {'1.html': '<title>one</title><h1>fits</h1><a href="10.html">last</a>' + mark % 1 + own, '2.html': TALL + mark % 2 + own, '10.html': '<title>ten</title><h1>last</h1>' + mark % 3})
         self.assertEqual([w.bad, [t for t in w.told if 'error' in t]], [0, []])
         w.at(1)
         w.wait('[...document.querySelectorAll("iframe")].some(f=>f.contentWindow.n===2&&f.contentDocument.body.hasAttribute("data-ih-ready"))')       # the next one is there already
@@ -558,6 +755,10 @@ class Browsers(unittest.TestCase):
         w.at(2)
         w.key('Home')
         w.key('ArrowLeft')
+        w.at(1)
+        w.run('[...document.querySelectorAll("iframe")].find(f=>f.contentWindow.n===1).contentDocument.querySelector("a").click()')
+        w.at(3)
+        w.key('Home')
         w.at(1)
         w.run('bGrid.click()')
         self.assertEqual(w.run('[...document.querySelectorAll("#grid div")].map(e=>e.textContent).join()'), '1. one,2. 2.html,3. ten')

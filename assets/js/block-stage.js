@@ -260,11 +260,12 @@
   });
   size("scrollHeight", H, "bottom");
   size("scrollWidth", W, "right");
-  // the window scrolled all the same (a focus, an address with #): back to its corner, and the way goes to <body>
+  // the window scrolled all the same (a focus, an address with #): back to its corner, and the way goes to <body>, if it is more
+  // than the edge that a block has around its page
   addEventListener("scroll", e => {
     const b = doc.body, x = scrolledX(), y = scrolledY();
     if (e.target !== doc || !b || !x && !y) return;
-    if (fixed(doc.activeElement) || Date.now() - fixedAt < 1000) return home();
+    if (x + y < 3 || fixed(doc.activeElement) || Date.now() - fixedAt < 1000) return home();
     const to = location.hash !== hash && named(hash = location.hash);
     if (on()) { home(); b.scrollLeft += x / S; b.scrollTop += y / S; } else enter();
     if (to) to.scrollIntoView({ behavior: getComputedStyle(root).scrollBehavior === "smooth" ? "smooth" : "auto" });
