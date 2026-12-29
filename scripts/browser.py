@@ -290,16 +290,16 @@ function b64(bytes){let s="";for(let i=0;i<bytes.length;i+=32768)s+=String.fromC
 async function file(n){return new Uint8Array(await(await fetch(n)).arrayBuffer())}
 async function cut(n,index,text){await IHFont.init();if(!IHFont.has(n))IHFont.addBytes(n,await file(n));
 const f=IHFont.subsetBytes(n,text,{keepAxes:true,index}),d=new DataView(f.buffer),u16=i=>d.getUint16(i),u32=i=>d.getUint32(i),
-entry=t=>{for(let i=12;i<12+16*u16(4);i+=16)if(u32(i)===t)return i},at=t=>u32(entry(t)+8),HEAD=0x68656164,OS2=0x4f532f32,HMTX=0x686d7478,CMAP=0x636d6170,GSUB=0x47535542,
+entry=t=>{for(let i=12;i<12+16*u16(4);i+=16)if(u32(i)===t)return i},at=t=>u32(entry(t)+8),HEAD=0x68656164,OS2=0x4f532f32,HMTX=0x686d7478,CMAP=0x636d6170,GSUB=0x47535542,DFLT=0x44464c54,KOR=0x4b4f5220,
 add=(t,o,v)=>{const i=entry(t)+4,p=at(t)+o;d.setUint32(i,u32(i)+v*(o%4?1:65536));d.setUint16(p,u16(p)+v)},
 face=await new FontFace("f"+n,f,{weight:"1 1000"}).load(),x=document.createElement("span"),wide=(s,lang)=>{x.lang=lang;x.textContent=s;return Math.round(x.getBoundingClientRect().width)};
 document.fonts.add(face);x.style=`position:absolute;white-space:pre;font:${u16(at(HEAD)+18)}px f${n}`;document.documentElement.append(x);
 add(OS2,2,wide("x","")-u16(at(OS2)+2));
 if(/[\\uac00-\\ud7a3]/.test(text)&&entry(GSUB)){const more=wide(" ","ko")-wide(" ",""),g=at(GSUB),list=g+u16(g+4),scripts=Array.from({length:u16(list)},(_,i)=>list+6+6*i),
-kor=s=>{for(let i=0;i<u16(s+2);i++)if(u32(s+4+6*i)===0x4b4f5220)return u16(s+8+6*i)},own=scripts.filter(r=>kor(list+u16(r)));
+kor=s=>{for(let i=0;i<u16(s+2);i++)if(u32(s+4+6*i)===KOR)return u16(s+8+6*i)},own=scripts.filter(r=>kor(list+u16(r)));
 if(more){let s=0;for(let i=at(CMAP);u16(s)!==4;i+=8)s=at(CMAP)+u32(i+8);const n=u16(s+6),r=s+16+3*n;add(HMTX,4*(u16(r)?u16(r+u16(r)):32+u16(r-n)&65535),more)}
 for(const r of own){const s=list+u16(r);add(GSUB,s-g,kor(s)-u16(s))}
-if(own[0])for(const r of scripts)if(!own.includes(r))add(GSUB,r-g,u16(own[0])-u16(r))}
+if(own[0])for(const r of scripts)if(u32(r-4)===DFLT)add(GSUB,r-g,u16(own[0])-u16(r))}
 x.remove();document.fonts.delete(face);return b64(IHFont.toWoff(f))}
 async function shrink(n,side,kind){const old=await file(n),p=await createImageBitmap(new Blob([old]),{imageOrientation:"from-image"}),
 k=Math.min(1,side/Math.max(p.width,p.height)),c=new OffscreenCanvas(Math.round(p.width*k),Math.round(p.height*k)),x=c.getContext("2d");
