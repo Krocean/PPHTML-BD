@@ -175,6 +175,13 @@ PAGES = {
                       '<p>x</p></body></html>',
         'img/x.png': PNG,
     },
+    'texts': {
+        'index.html': page('<button onclick="document.querySelector(\'img\').src = \'img/1.png\'">x</button><script type="application/json">{"first": "img/2.png"}</script>'
+                           '<script>const n = 1, d = document.body; d.style.backgroundImage = "url(img/3.png)"; d.innerHTML = \'<img src="img/4.png"><i style="background:url(img/5.png)"></i>\' + `<img src=set/${n}.png>`;\n'
+                           'new FontFace("x", "url(f/a.woff2) format(\'woff2\')"); fetch("data/list.json"); add("css/late.css"); add("js/more.js");</script>'),
+        'data/list.json': '[{"picture": "img/6.png"}]', 'css/late.css': 'i{background:url(../img/1.png)}', 'js/more.js': 'show("img/7.png")', 'f/a.woff2': b'font',
+        **{f'img/{n}.png': PNG for n in range(1, 9)}, 'set/a.png': PNG, 'set/b.png': PNG,
+    },
     'mapscopes': {
         'index.html': page('<script type="module">import data from "./data.json" with { type: "json" };\nimport { x } from "./x.js";</script>',
                            '<script type="importmap">{ "scopes": { "/a/": { "lib": "https://cdn.example/lib.js" } } }</script>'),
@@ -333,8 +340,7 @@ class Pages(unittest.TestCase):
         self.assertNotIn('import("%s")' % names['dyn.js'], doc)
         # what loads the modules where the import map is not used (PowerPoint for Mac) stands right after the map
         self.assertEqual(imports[MODULE_CHECK], 'data:text/javascript,export default 1')
-        places = [doc.index(mark) for mark in ('window.__ihMap=', 'window.__ihDyn=function(u){return import(u)}',
-                                               'window.__ihImport = function', '<script type="module"')]
+        places = [doc.index(mark) for mark in ('window.__ihMap=', 'window.__ihImport2=(u,o)=>import(u,o)', 'window.__ihImport = async', '<script type="module"')]
         self.assertEqual(places, sorted(places))
         # a file imports by the names of the map too: its own folder is gone (and two files may import each other)
         util = decoded(imports[names['util.js']]).decode('utf-8')
@@ -361,7 +367,7 @@ class Pages(unittest.TestCase):
         names = module_names(whole['imports'])
         self.assertEqual(sorted(names), ['data.json', 'x.js'])
         self.assertIn(MODULE_CHECK, whole['imports'])
-        self.assertIn('window.__ihImport = function', doc)
+        self.assertIn('window.__ihImport = async', doc)
         # a file that is imported as data (import ... with { type: "json" }) goes in under its own type
         self.assertTrue(whole['imports'][names['data.json']].startswith('data:application/json;charset=utf-8;base64,'))
         self.assertEqual(decoded(whole['imports'][names['data.json']]), b'{"k":1}')
@@ -468,12 +474,19 @@ class Pages(unittest.TestCase):
     def test_page_without_html_head_and_body(self):
         doc = self.doc('fragment')
         self.assertTrue(doc.startswith('<!DOCTYPE html>\n<html>\n<head>'))
-        self.assertLess(doc.index('<body>'), doc.index('window.__ihFiles='))
-        self.assertLess(doc.index('window.__ihFilesOn'), doc.index('window.__ihMap='))
-        self.assertLess(doc.index('window.__ihMap='), doc.index('id="piece"'))
+        places = [doc.index(mark) for mark in ('window.__ihFiles=', 'window.__ihFilesOn', 'window.__ihMap=', '</head>', '<body>', 'id="piece"')]
+        self.assertEqual(places, sorted(places))
         self.assertEqual(list(table(doc)), ['d.json'])
         self.assertTrue(doc.rstrip().endswith('<!--/ih:tail--></body>\n</html>'))
         self.assertClean('fragment')
+
+    def test_head_and_body_begin_where_a_browser_begins_them(self):
+        # so that "p:first-child" and "body > p" mean the same in the deck
+        for text, want in (('<title>t</title><style>a{}</style><!-- c --><p>1</p><style>b{}</style>', '<html><head><title>t</title><style>a{}</style><!-- c --></head><body><p>1</p><style>b{}</style></body></html>'),
+                           ('<html lang="ko"><meta name="a"><script>1<2</script><h1>1</h1></html>', '<html lang="ko"><head><meta name="a"><script>1<2</script></head><body><h1>1</h1></body></html>'),
+                           ('<head><style>a{}</style></head><header>1</header>', '<html><head><style>a{}</style></head><body><header>1</header></body></html>'),
+                           ('<body class="b">1', '<html><head></head><body class="b">1</html>'), ('<html><head></head><body>1</body></html>',) * 2):
+            self.assertEqual(page_prep.whole(text).replace('\n', ''), want)
 
     def test_deferred_scripts_keep_their_order_among_the_others(self):
         # b (where it stands), then the page, then a and c; async and module scripts stay where they are
@@ -497,17 +510,24 @@ class Pages(unittest.TestCase):
         self.assertClean('shorttext')
 
     def test_which_quoted_texts_bring_a_file_in(self):
-        # an address in a data- attribute, a folder, an address from the root with ?query, a bare file name.
-        # "./" and "../" bring nothing (that would be everything around the page), nor does a list in an attribute.
+        # an address in a data- attribute, a list of them, a folder, an address from the root with ?query, a bare file name.
+        # "./" and "../" bring nothing (that would be everything around the page).
         files = table(self.doc('dataattr'))
-        self.assertEqual(sorted(files), ['api/data.json', 'img/bg.png', 'one.json', 'sub/one.json'])
+        self.assertEqual(sorted(files), ['a.json', 'api/data.json', 'b.json', 'c.json', 'img/bg.png', 'one.json', 'sub/one.json'])
         self.assertEqual(decoded(files['api/data.json']), b'{"api":true}')
 
-    def test_what_is_not_a_script_is_not_read_for_addresses(self):
+    def test_files_named_in_what_a_script_writes_or_reads(self):
+        # markup, styles, a font, a handler in an attribute, a file that names others; a style sheet has its pictures inside
+        files = table(self.doc('texts'))
+        self.assertEqual(sorted(files), ['css/late.css', 'data/list.json', 'f/a.woff2', 'img/1.png', 'img/2.png', 'img/3.png', 'img/4.png', 'img/5.png', 'img/6.png', 'img/7.png', 'js/more.js', 'set/a.png', 'set/b.png'])
+        self.assertEqual(decoded(files['css/late.css']), b'i{background:url("data:image/png;base64,' + base64.b64encode(PNG) + b'")}')
+        self.assertClean('texts')
+
+    def test_what_is_not_a_script_stays_as_it_is(self):
         doc = self.doc('saved')
-        self.assertNotIn('__ihFiles', doc)
+        self.assertEqual(list(table(doc)), ['img/x.png'])       # named in a block of data
         self.assertNotIn('saved from url', doc)
-        self.assertNotIn('Content-Type', doc)
+        self.assertNotIn('<meta http-equiv', doc)
         self.assertIn('<!-- a note that stays -->', doc)
         self.assertIn('<script type="text/template"><img src="img/x.png"></script>', doc)
 
@@ -604,12 +624,10 @@ class Scripts(unittest.TestCase):
         for path in sorted((ROOT / 'assets' / 'js').glob('*.js')):
             line = page_prep.asset(path.name)
             self.assertNotIn('\n', line)
-            self.assertNotRegex(line, r'/\*(?! ppt-html fit stage)|</script', path.name)
+            self.assertNotRegex(line, r'(?:^|\s)/[/*](?! ppt-html fit stage)|</script', path.name)
 
     def test_a_module_as_a_function_exports_what_the_module_exports(self):
-        # Where the import map is not used (the content block of PowerPoint for Mac) assets/js/modules.js
-        # turns every module file into a function. dev/test_module_transform.js runs modules of many shapes
-        # through that and looks at what they export; it needs Node.js and nothing else.
+        # where the import map is not used, as in PowerPoint for Mac: assets/js/modules.js loads modules of many shapes in Node.js
         node = shutil.which('node')
         if node is None:
             self.skipTest('Node.js is not installed')

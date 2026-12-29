@@ -1,42 +1,18 @@
-// What assets/js/modules.js makes of a module's text, run with Node.js alone (no browser, no PowerPoint).
-// The loader of that file needs a page; this test has a loader of the same few lines and looks at what the
-// modules export after they went through transform(). dev/test_html_prep.py runs it when node is there.
+// assets/js/modules.js run with Node.js alone: the modules of each case are loaded the way PowerPoint for Mac has them loaded, by a page
+// whose browser does not take the import map. dev/test_prep.py runs this when node is there.
 //   node dev/test_module_transform.js
 'use strict';
-const fs = require('fs');
-const path = require('path');
+const fs = require('fs'), path = require('path');
+const text = fs.readFileSync(path.join(__dirname, '../assets/js/modules.js'), 'utf8');
 
-const text = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js/modules.js'), 'utf8');
-const window = {};
-const document = { readyState: 'complete', currentScript: null, baseURI: 'https://page.test/deck/' };
-new Function('window', 'document', text)(window, document);
-const transform = window.__ihModule.transform;
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-
-async function run(files, entry) {
-  const mods = {};
-  function load(name) {
-    if (mods[name]) { return mods[name].promise; }
-    if (!(name in files)) { return Promise.reject(new Error('no module ' + name)); }
-    const ns = Object.create(null);
-    const t = transform(files[name]);
-    const f = new AsyncFunction('__ihX', '__ihS', '__ihStar', '__ihMeta', '__ihL', '"use strict";' + t.head + '\n' + t.body + '\n');
-    const m = mods[name] = { ns, done: false };
-    m.promise = f(
-      (g) => { for (const k of Object.keys(g)) { Object.defineProperty(ns, k, { enumerable: true, configurable: true, get: g[k] }); } },
-      (spec) => (mods[spec] && !mods[spec].done ? Promise.resolve(mods[spec].ns) : load(spec)),
-      (o) => { for (const k of Object.keys(o)) { if (k !== 'default' && !(k in ns)) { Object.defineProperty(ns, k, { enumerable: true, get: () => o[k] }); } } },
-      { url: 'https://page.test/deck/' + name },
-      (from, key, spec, set) => {
-        const other = mods[spec];
-        try { return from[key]; }
-        catch (e) { if (!other || other.done) { throw e; } other.promise.then(() => { set(other.ns[key]); }, () => {}); return undefined; }
-      }
-    ).then(() => { m.done = true; return ns; });
-    return m.promise;
-  }
-  return load(entry);
+function page(files) {
+  const window = {}, documentElement = { append: (s) => new Function('window', s.textContent)(window) };
+  const document = { readyState: 'complete', baseURI: 'https://page.test/deck/', querySelectorAll: () => [], createElement: () => ({ remove() {} }), documentElement };
+  window.__ihMap = Object.fromEntries(Object.entries(files).map(([name, code]) => [name, `data:${/json$/.test(name) ? 'application/json' : 'text/javascript'};charset=utf-8;base64,${Buffer.from(code).toString('base64')}`]));
+  new Function('window', 'document', 'MutationObserver', text)(window, document, class { observe() {} });
+  return window;
 }
+const run = (files, entry) => page(files).__ihImport(entry);
 
 const cases = [];
 function check(name, files, expect) { cases.push({ name, files, expect }); }
@@ -189,9 +165,27 @@ check('a text in quotes that goes on over a line end of two characters', {
   'a.js': 'const t = "<ul>\\\r\n  <li>(one</li>\\\r\n</ul>";\r\nexport const n = t.length;',
 }, (ns) => ns.n > 10);
 
-check('what the modules of a page import is listed', { 'a.js': 'export const x = 1;' }, () => {
-  const t = transform('import a from "ih-file/0/a.js";\nimport("ih-file/1/b.js");\nexport * from "ih-file/2/c.js";\nconst s = "import z from \\"ih-file/9/z.js\\"";');
-  return t.statics.join() === 'ih-file/0/a.js,ih-file/2/c.js' && t.body.indexOf('import("ih-file/1/b.js")') >= 0;
+check('a name that changes later is seen by who imported it', {
+  'a.js': 'import { value, bump, late as l } from "b.js"; import { again } from "c.js"; bump(); bump(); const first = value; bump(); export const out = [first, value, again, l].join(); export const now = () => value;',
+  'b.js': 'export let value = 0; let late; export { late }; export function bump() { value++; late = "l" + value; }',
+  'c.js': 'export { value as again } from "b.js";',
+}, (ns) => ns.out === '2,3,3,l3' && ns.now() === 3);
+
+check('two files that import each other use a value of the other while they load', {
+  'a.js': 'import { b } from "b.js"; export function early() { return "e"; } export const a = "a" + b;',
+  'b.js': 'import { early, a } from "a.js"; export const b = early(); export const later = () => a;',
+}, (ns) => ns.a === 'ae');
+
+check('no semicolons after braces, a number that ends with a dot, two stars of the same name', {
+  'a.js': 'export const o = { x: 1 }\nexport const f = () => { return 1 }\nexport let g = 1./2, h = 1./4\nexport * from "b.js"\nexport function* gen() { yield 1 }\nfoo\nvar foo, bar',
+  'b.js': 'export const g = "no", z = "z"',
+}, (ns) => ns.o.x === 1 && ns.f() === 1 && ns.g === .5 && ns.h === .25 && ns.z === 'z' && Object.keys(ns).sort().join() === 'f,g,gen,h,o,z');
+
+check('a file of data', { 'a.js': 'import d from "d.json" with { type: "json" }; export const k = d.k;', 'd.json': '{"k":"한글"}' }, (ns) => ns.k === '한글');
+
+check('what a module uses is listed', { 'a.js': 'export const x = 1;' }, () => {
+  const t = page({}).__ihModule('import a from "ih-file/0/a.js";\nimport("ih-file/1/b.js");\nexport * from "ih-file/2/c.js";\nconst s = "import z from \\"ih-file/9/z.js\\"";');
+  return t.uses.join() === 'ih-file/0/a.js,ih-file/2/c.js' && t.body.includes('import("ih-file/1/b.js")');
 });
 
 (async () => {

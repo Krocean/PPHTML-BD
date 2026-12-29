@@ -73,6 +73,7 @@ pptHtml.keepKeys = true;                 // 키와 휠을 전부 페이지가 �
 - Worker 의 일은 페이지의 스레드에서 돈다. 긴 계산은 잘게 나눈다.
 - 클립보드에 복사하기, 새 창 열기, 파일 내려받기는 되지 않는다.
 - 대소문자만 다른 두 클래스 이름(`.Card` 와 `.card`)은 같은 것으로 본다.
+- 페이지를 그리는 것은 그 Mac 의 WebKit 이다. macOS 15 의 것은 `animation-timeline`, `anchor-name`, `text-wrap: pretty`, `field-sizing`, `interpolate-size`, `corner-shape` 를 모른다. 없어도 읽히게 쓰고 `@supports` 로 얹는다.
 
 ## 6. 주소와 저장소
 

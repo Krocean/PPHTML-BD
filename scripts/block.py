@@ -139,15 +139,16 @@ def own_faces(css, fonts):
 def document(doc, width, height, points, slide, deck, faces=(), state=''):
     """The block's document. doc: the page with its files inside; width, height: its canvas; points: the width of its area on
     the slide; slide: its width and height; deck: {id, n, total}; faces: fonts for it; state: what it saved in the presentation."""
-    canvas, own, fonts = Canvas(width, height), {}, [[f['family'], f['data'], {'weight': f['weight']}] for f in faces]
+    canvas, own, scripts, fonts = Canvas(width, height), {}, [], [[f['family'], f['data'], {'weight': f['weight']}] for f in faces]
 
     def token(m):
         if m[1]:
             kind = m[2].lower()
-            if kind == 'script':        # block-shim.js runs it when the styles are there, with its attributes
+            if kind == 'script':        # block-shim.js runs it when the styles are there, with its attributes, where the mark is
                 about = attributes(m[1])
                 text = CLOCK.sub(lambda c: c[1] + 'IhFrame' if c[1] else c[0], m[3]) if re.search(r'^$|javascript|ecmascript|^module$', dict(about).get('type', ''), re.I) else m[3]
-                return f'<script>__ihRun({js(about)},{js(text)})</script>'
+                scripts.append(1)
+                return f'<template data-pphtml-at="{len(scripts)}"></template><script>__ihRun({len(scripts)},{js(about)},{js(text)})</script>'
             return canvas.tag(m[1]) + (canvas.css(own_faces(m[3], fonts)) if kind == 'style' else m[3]) + m[4]
         if not m[5]:
             return m[0]

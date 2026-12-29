@@ -13,9 +13,14 @@ keys() { open_deck "$1"; sleep 6; local m=c640,300
   t space-left $m 49 123 124 49; t space-space $m 49 49 123 123; t return-left $m 36 123 124; t space-page $m 49 121 116 125 126
   t click-click $m 49 $m 49 $m 123 123; t page $m 121 49 121 116; t field 124 124 c420,580 124 123 49 123
   t scroll 124 124 124 124 $m 49 p1 49 p2 49 p3 49 p4 49 49 123 123; t scroll-page 124 124 124 124 $m 121 121 p1 116 p2 126 125 124; }
-lab() { local i; open_deck "$1"; sleep 9; shot full-lab-edit; begin; sleep 4; shot full-lab-1; key 124; sleep 6; shot full-lab-2; for i in 3 4; do key 124; sleep 4; shot full-lab-$i; done; finish; sleep 8; shot full-lab-end; }
+lab() { local i; open_deck "$1"; sleep 9; shot full-lab-edit; begin; sleep 4; shot full-lab-1; key 124; sleep 6; shot full-lab-2; for i in 3 4; do key 124; sleep 9; shot full-lab-$i; done; finish; sleep 8; shot full-lab-end; }
+displays() { brew install displayplacer >/dev/null 2>&1; line="$(displayplacer list | tee "$out/displays.txt" | grep '^displayplacer ' | tail -1)"; }
+display() { eval "${line/res:1024x768/res:$1}" >> "$out/displays.txt" 2>&1; sleep 4; }
 # more pixels show better where the letters stand
-shapes() { local line; brew install displayplacer >/dev/null 2>&1; displayplacer list > "$out/displays.txt" 2>&1; line="$(grep '^displayplacer ' "$out/displays.txt" | tail -1)"; eval "${line/res:1024x768/res:1920x1080}" >> "$out/displays.txt" 2>&1
-  sleep 3; open_deck "$1"; sleep 4; ui show >/dev/null; sleep 6; local i; for i in 1 2 3 4 5 6; do shot full-shapes-$i; key 124; sleep 2; done; finish; eval "$line"; }
+shapes() { displays; display 1920x1080; open_deck "$1"; sleep 4; ui show >/dev/null; sleep 6; local i; for i in 1 2 3 4 5 6; do shot full-shapes-$i; key 124; sleep 2; done; finish; display 1024x768; }
+ruler() { local m i at=(0 135.067) up=(0 76.933) name="$(basename "$1" .pptm)"; displays; open_deck "$1"; sleep 6; screencapture -x -t png "$tmp/r.png"; python3 -c "from PIL import Image; Image.open('$tmp/r.png').convert('RGB').crop((250,220,1024,690)).save('$out/$name-edit.png')"
+  for m in 1024x768 1280x720 1344x1008 1600x900 1920x1080; do display $m; ui show >/dev/null; sleep 7
+    for i in 0 1; do screencapture -x -t png "$tmp/r.png"; python3 "$here/strips.py" "$tmp/r.png" "$out" "$name-$m-$i" "${2:-1.7777778}" ${at[$i]} ${up[$i]} | tee -a "$out/steps.txt"; key 124; sleep 2.5; done; finish; done; display 1024x768; }
+ruler43() { ruler "$1" 1.3333333; }
 nine() { open_deck "$1"; sleep 9; shot nine-edit; ui show >/dev/null; sleep 6; shot nine-1; local i; for i in 2 3 4 5 6 7 8 9; do key 124; sleep .25; shot nine-$i-a; sleep .2; shot nine-$i-b; sleep 2.2; shot nine-$i-c; done; finish; }
 free() { local i; open_deck "$1"; sleep 8; shot full-free-edit; ui show >/dev/null; sleep 7; for i in 1 2 3 4 5 6 7 8 9 10 11; do shot full-free-$i; key 124; sleep 3.5; done; finish; }

@@ -1,0 +1,1 @@
+import {v} from "./dep.js"; window.modded="m"+v; export const own=5;

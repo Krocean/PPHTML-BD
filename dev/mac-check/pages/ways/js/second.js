@@ -1,0 +1,1 @@
+window.classic=(window.classic||"")+"2";

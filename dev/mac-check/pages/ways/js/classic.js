@@ -1,0 +1,1 @@
+window.classic=(window.classic||"")+"c"+(document.currentScript?document.currentScript.nodeName:"none");

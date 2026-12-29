@@ -296,12 +296,11 @@ _CSS = re.compile(r'/\*[\s\S]*?\*/|(@font-face\s*\{[^}]*\})'
                   r'''|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*\'''', IC)
 _URL = re.compile(r'''url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"']*))\s*\)''', IC)
 _TEXTS = re.compile(r'''"([^"\\\n]{0,260})"|'([^'\\\n]{0,260})'|`([^`\\\n]{0,260})`''')
-_IMPORTS = [re.compile(r'''(?<![\w$.])((?:import|export)\s*[\w$*{},\s]*?\bfrom\s*|import\s*)(["'])([^"'\n]+)\2'''),
-            re.compile(r'''(?<![\w$.])(import\s*\(\s*)(["'`])([^"'`\n$]+)\2(?=\s*[,)])''')]
-# import() as the browser has it, for modules.js: with one argument, and (in a script of its own, because a browser that
-# does not know the second argument refuses the whole script) with two
-_START = ('<script>window.__ihDyn=function(u){return import(u)}</script>'
-          '<script>window.__ihDyn2=function(u,o){return import(u,o)}</script><script>')
+_WITHIN = re.compile(r'''(?:=\s*\\?["']|\b(?:src|href|poster|data)\s*=|\burl\(\s*\\?["']?)(?=([^"'`\s<>\\():]{2,260}))''', IC)      # in markup and styles that a script writes
+_IMPORTS = [re.compile(r'''(?<![\w$.])((?:import|export)(?:[\w$*{},\s]|//.*|/\*[\s\S]*?\*/)*?\bfrom\s*|import\s*)(["'])([^"'\n]+)\2'''),
+            re.compile(r'''(?<![\w$.])(import\s*\(\s*(?:/\*[\s\S]*?\*/\s*)*)(["'`])([^"'`\n$]+)\2(?=\s*[,)])''')]
+# import() with two arguments, for modules.js: in a script of its own, because an older browser refuses the whole script
+_START = '<script>window.__ihImport2=(u,o)=>import(u,o)</script><script>'
 _MAP = ('<script>window.__ihMap=%s;(function(s){s.type="importmap";s.textContent=JSON.stringify({imports:window.__ihMap,scopes:%s});'
         'document.currentScript.after(s)})(document.createElement("script"))</script>')
 _CHECK = {'ih-file/ok': 'data:text/javascript,export default 1'}        # modules.js looks whether the browser uses the map
@@ -318,7 +317,7 @@ class Prep:
     def __init__(self, text, base='', fallback=None, inner=False):
         self.missing, self.external, self.notes = [], [], []
         self.fallback, self.inner = fallback, inner
-        self.files, self.modules, self.imports, self.tried, self.sprites = {}, {}, {}, set(), {}
+        self.base, self.files, self.modules, self.imports, self.tried, self.sprites = base, {}, {}, {}, set(), {}
         self.count = self.bytes = 0
         text = re.sub('[\x00-\x08\x0b\x0c\x0e-\x1f]', '', text.replace('\r\n', '\n').replace('\r', '\n'))
         self.doc = self._page(split(strip_harness(text)), base)
@@ -483,8 +482,7 @@ class Prep:
             if not kind:
                 return None
             entry = self.modules[key] = [f'ih-file/{len(self.modules)}/' + re.sub(r'[^\w.-]', '_', leaf(path) or 'module.js', flags=re.A), '']
-            entry[1] = ('data:text/javascript;charset=utf-8;base64,' + b64(self.linked(self.text(path), folder(path)))
-                        if kind == 'text/javascript' else self.data(path, kind))
+            entry[1] = self.data(path, kind)
         return self.modules[key][0]
 
     # -------------------------------------------- files that scripts ask for while the page runs
@@ -492,15 +490,25 @@ class Prep:
     def data(self, path, kind):
         data = read(path)
         if kind.startswith('text/') or kind.endswith('json') or kind == 'application/xml':
-            text = text_of(data, None, self.fallback)
+            text = text_of(data, web(path)[1] if is_web(path) else None, self.fallback)
             if text is not None:        # what is text in no encoding goes in as it is
+                text = self.css(text, folder(path)) if kind == 'text/css' else self.linked(text, folder(path)) if kind == 'text/javascript' else text
+                if not is_web(path):
+                    self.search(text)       # a list of pictures names files too
                 data, kind = text.encode('utf-8', 'replace'), kind + ';charset=utf-8'
         return f'data:{kind};base64,{b64(data)}'
 
-    def asked(self, name, base, start_only=False):
+    def search(self, text):
+        """Finds the files that a script (or what it reads) names: in quotes, `img/${name}.png`, <img src=...>, url(...)."""
+        for pattern in (_TEXTS, _WITHIN):
+            for m in pattern.finditer(text):
+                start, more, _ = m[m.lastindex].partition('${')
+                self.asked(start, bool(more))
+
+    def asked(self, name, start_only=False):
         """name: a text in quotes that may be the address of a file, or the start of one ("icons/" + name + ".png")."""
-        name = re.split(r'[?#]', name.strip())[0].replace('\\', '/')
-        if not base or is_web(base) or len(name) < 2 or name in self.tried or name.startswith('//') or not re.search(r'[./]', name) or re.search(r'''[<>"'|*:;{}\t=,()]''', name):
+        name, base = re.split(r'[?#]', name.strip())[0].replace('\\', '/'), self.base
+        if self.inner or not base or is_web(base) or len(name) < 2 or name in self.tried or name.startswith('//') or not re.search(r'[./]', name) or re.search(r'''[<>"'|*:;{}\t=,()]''', name):
             return
         self.tried.add(name)
         try:
@@ -527,8 +535,21 @@ class Prep:
             if left:
                 self.notes.append(f'a script makes addresses that start with "{name}": {left} files of that folder are not in the page '
                                   f'(at most {FOLDER_FILES} files and {FOLDER_BYTES >> 20} MB). Write the addresses that the page uses in full')
-        except (OSError, ValueError, TypeError):
+        except (OSError, ValueError, TypeError, RecursionError):
             pass
+
+    def has(self, url):
+        """The path of a file or address that the page asked for while the deck was made; None: there is none."""
+        path = locate(url, self.base) if self.base or is_web(url) else None
+        return path if there(path) else None
+
+    def late(self, url):
+        """Its data: address. A module by an address that a script puts together is not one: nothing in the show leads to it."""
+        path = self.has(url)
+        kind = path and (kind_of(path) or is_web(path) and web(path)[0])
+        if not kind or kind == 'text/javascript' and not is_web(path) and re.search(r'^\s*(?:import|export)\b', self.text(path), re.M):
+            return None
+        return self.data(path, kind)
 
     @staticmethod
     def key(name):
@@ -548,6 +569,7 @@ class Prep:
             href = decode_attr(attr(tag, 'href') or '').strip()
             if not inert(href):     # where the page says its files are
                 base = folder(locate(href + 'x' if href.endswith(('/', '\\')) else href, base) or base)
+        self.base = base
         for s in segs:
             if self._type(s) == 'importmap':
                 try:
@@ -591,17 +613,14 @@ class Prep:
             else:
                 cut = [m.start() for m in re.finditer(r'</body\s*>', out[at].text, IC)][-1]
                 out[at:at + 1] = [Seg(0, out[at].text[:cut])] + last + [Seg(0, out[at].text[cut:])]
-        if not self.inner:
-            for s in out:
-                if s.kind == 2 and (not self._type(s) or re.search('javascript|ecmascript|^module$', self._type(s))):
-                    for m in _TEXTS.finditer(s.text):
-                        if m[3] is None:
-                            self.asked(first(m, 1, 2), base)
-                        elif '${' not in m[3] or m[3].find('${') > 0 and '/' in m[3].split('${')[0]:       # `img/${name}.png`
-                            self.asked(m[3].split('${')[0], base, '${' in m[3])
-                elif s.kind == 0:
-                    for m in re.finditer(r'''\sdata-[\w-]+\s*=\s*(?:"([^"]{2,260})"|'([^']{2,260})')''', s.text, IC):
-                        self.asked(decode_attr(first(m, 1, 2)), base)
+        for s in out:
+            if s.kind == 2:
+                self.search(s.text)
+            elif s.kind == 0:       # data-src="img/a.png", data-list='["a.json"]', onclick="big.src = 'img/b.png'"
+                for m in re.finditer(r'''\s(?:data-|on)[\w-]+\s*=\s*(?:"([^"]{2,})"|'([^']{2,})')''', s.text, IC):
+                    value = decode_attr(first(m, 1, 2))
+                    self.asked(value)
+                    self.search(value)
         # A module script starts with a mark: "import.meta;" is nothing in a module and an error in a plain script. The content
         # block of PowerPoint puts the scripts of a page in as plain ones; there the mark stops it and modules.js runs it.
         marked = [s for s in out if self._type(s) == 'module' and not attr(s.open, 'src') and s.text.strip()]
@@ -660,19 +679,20 @@ def strip_harness(doc):
     return re.sub(TAIL_OPEN + r'[\s\S]*?' + TAIL_CLOSE, '', doc)
 
 
+# what a browser puts into the head of a page that does not say where its body begins
+_HEADING = re.compile(r'(?:\s+|<!--[\s\S]*?-->|</?(?:html|head)\b[^>]*>|<(?:meta|link)\b[^>]*>|<(title|style|script)\b[^>]*>[^<]*(?:<(?!/\1\s*>)[^<]*)*</\1\s*>)*', IC)
+
+
 def whole(doc):
     """The page with <html>, <head> and <body> written out."""
     markup = ''.join(s.text for s in split(doc) if s.kind == 0)
     html, head, body = (re.search(rf'<{tag}\b', markup, IC) for tag in ('html', 'head', 'body'))
-    if not (html or head or body):
-        return f'<html>\n<head>\n</head>\n<body>\n{doc}\n</body>\n</html>'
+    if not body:
+        at = _HEADING.match(doc).end()
+        doc = insert(doc[:at] + ('' if head else '</head>') + '\n<body>\n' + doc[at:], r'</html\s*>', '\n</body>', last=True)
     if not html:
         doc = f'<html>\n{doc}\n</html>'
-    if not head:
-        doc = insert(doc, r'<html\b[^>]*>', '\n<head>\n</head>')
-    if not body:
-        doc = insert(insert(doc, r'</head\s*>', '\n<body>'), r'</html\s*>', '</body>\n', last=True)
-    return doc
+    return doc if head else insert(doc, r'<html\b[^>]*>', '\n<head>' + ('\n</head>' if body else ''))
 
 
 def finish(doc, head, tail, css=''):

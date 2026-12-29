@@ -1,6 +1,8 @@
 """decks.py OUT NAME... : the decks of plan.sh, made by the builder of this repository.
-lab: styles, scrolling and modules in a block; keys: who gets the keys after a click; nine: nine templates; free: pages written
-without the kit; shapes: pages as ordinary shapes. The last two bring the browser's own pictures of their pages with them."""
+lab: styles, scrolling, modules and files in a block; keys: who gets the keys after a click; nine: nine templates; free: pages written
+without the kit; ruler: where on the screen a page stands; shapes: pages as ordinary shapes. free and shapes bring the browser's
+own pictures of their pages with them."""
+import json
 import sys
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
@@ -32,7 +34,7 @@ def lab():
     (out / 'word.js').write_text('export const word = "a module with"; export default () => import.meta.url.length;')
     module = '''<p id="o" style="position:absolute;left:400px;top:600px">-</p><script type="application/json" id="data">{"a":"data"}</script><template id="t"><b> and a template</b></template><script type="module">
 import size, { word } from './word.js'; const o = document.getElementById('o'), d = document.getElementById('data'); o.textContent = [word, JSON.parse(d.textContent).a, d.type, size() > 0].join(' '); o.append(document.getElementById('t').content.cloneNode(true));</script>'''
-    build('lab', [page('l1', 1, 'styles, a module', module), page('l2', 2, 'scrolling', '<div id="box"><p>1</p><p>2</p></div>', scroll=True), T / 'kpi.html', T / 'trend.html'])
+    build('lab', [page('l1', 1, 'styles, a module', module), page('l2', 2, 'scrolling', '<div id="box"><p>1</p><p>2</p></div>', scroll=True), HERE / 'pages/ways/index.html', ROOT / 'dev/policy-page/index.html'])
 
 def keys():
     build('keys', [page(f'k{n}', n, f'slide {n}', '<input style="position:absolute;left:400px;top:600px;width:300px;font-size:24px" value="text">' if n == 3 else '', scroll=n == 5) for n in range(1, 7)])
@@ -72,6 +74,15 @@ def free():
     files = [HERE / 'pages' / f'{n}.html' for n in 'report places first first2 layer back back2 back3 free full many'.split()]
     assert pptm.main([*map(str, files), '--pictures', str(out), '-o', str(out / 'free.pptm')]) == 0
     beside(len(files), 'free')
+
+def ruler(name='ruler', size='16:9'):
+    page = str(HERE / 'pages' / 'ruler.html')
+    job = {'slideSize': size, 'out': f'{name}.pptm', 'pages': [page, {'html': page, 'area': {'left': 101.3, 'top': 57.7, 'width': 655.5, 'height': 397.3}}]}
+    (out / f'{name}.json').write_text(json.dumps(job))
+    assert pptm.main([str(out / f'{name}.json')]) == 0
+
+def ruler43():
+    ruler('ruler43', '4:3')
 
 for name in sys.argv[2:]:
     globals()[name]()

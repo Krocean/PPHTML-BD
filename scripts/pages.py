@@ -5,6 +5,7 @@ import re
 from contextlib import contextmanager
 from html import unescape
 from unicodedata import normalize
+from urllib.parse import unquote
 
 import block
 import fonts
@@ -56,14 +57,14 @@ class Page:
         self.name = normalize('NFC', name)          # a Mac hands over the names of files with their Hangul in pieces
         self.slide, self.box, self.file, self.doc, self.state, self.way = slide, box, file, doc, state, way
         self.width, self.height = round(box[2] * 4 / 3), round(box[3] * 4 / 3)
-        self.settle, self.notes, self.errors, self.title, self.faces, self.before, self.used = settle, [], [], '', [], None, None
+        self.settle, self.notes, self.errors, self.title, self.faces, self.before, self.used, self.prep = settle, [], [], '', [], None, None, page_prep.Prep('')
 
     def read(self):
         """The page with everything it uses inside; of a page that is in the deck already, what an earlier build added goes out."""
         if self.file and self.file.suffix.lower() == '.json':
             return      # a list of shapes (shapes.py)
         if self.file:
-            page = page_prep.prepare(self.file)
+            page = self.prep = page_prep.prepare(self.file)
             self.doc, self.notes = page.doc, [f'not found: {m}' for m in page.missing] + page.notes
             if page.external:
                 self.notes.append('cannot be had from the internet: ' + ', '.join(page.external[:5]))
@@ -107,12 +108,16 @@ class Page:
         doc, late = self.live(deck, state=True).encode('utf-8', 'replace'), {}
 
         def serve(url, what):
-            if url.startswith(ORIGIN):
-                return ('text/html; charset=utf-8', doc) if url == ORIGIN else ('image/x-icon', b'') if url.endswith('/favicon.ico') else None
-            found = page_prep.web(url) if what in ('Image', 'Media', 'Font', 'Script', 'Stylesheet') else None
+            if url in (ORIGIN, ORIGIN + 'favicon.ico'):
+                return ('text/html; charset=utf-8', doc) if url == ORIGIN else ('image/x-icon', b'')
+            name = self.prep.key(url[len(ORIGIN):]) if url.startswith(ORIGIN) else url
+            if name == url and what not in ('Image', 'Media', 'Font', 'Script', 'Stylesheet'):
+                return None
+            found = self.prep.late(name)
             if found:       # a script asked for it: it goes into the page like everything else
-                late[url] = f'data:{found[0]};base64,{page_prep.b64(found[2])}'
-            return found and (found[0], found[2])
+                late[name] = found
+                kind, _, data = found[5:].partition(';base64,')
+                return kind, base64.b64decode(data)
         with browser.tab(serve) as tab:
             tab.size(self.width, self.height, 2)
             tab.call('Page.addScriptToEvaluateOnNewDocument', {'source': PROBE})
@@ -121,8 +126,10 @@ class Page:
             tab.run('__look.ready()')
             yield tab
             for url in dict.fromkeys(tab.asked):
-                self.notes.append(f'asks for a file that is not there: {url[len(ORIGIN):][:200]}' if url.startswith(ORIGIN)
-                                  else f'needs the internet during the show, which a page does not have in PowerPoint for Mac: {url[:200]}')
+                name = unquote(url[len(ORIGIN):])[:200]
+                self.notes.append(f'needs the internet during the show, which a page does not have in PowerPoint for Mac: {url[:200]}' if not url.startswith(ORIGIN)
+                                  else f'asks for a file that is not there: {name}' if not self.prep.has(name)
+                                  else f'imports a module whose address it puts together, which is not in the show: write import("./{name}")')
         if late:
             table = page_prep.file_table(late)
             self.doc = page_prep.insert(page_prep.whole(self.doc), r'<head\b[^>]*>', table.split('</script>')[0] + '</script>' if 'window.__ihFiles=' in self.doc else table)

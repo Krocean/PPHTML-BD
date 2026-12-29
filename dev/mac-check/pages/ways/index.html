@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>ways</title>
+<style>body{margin:0;font:14px/1.5 sans-serif}.probe{width:20px;height:20px}</style></head>
+<body><pre id="say" style="position:fixed;left:20px;top:10px;margin:0;font:15px/21px monospace;z-index:9;background:#fff;white-space:pre-wrap;width:1240px">-</pre><div id="box" style="position:absolute;top:900px;left:0;height:9px;overflow:hidden"></div>
+<script>
+const ALL = ["img/a.png","img/b.png","img/c.svg","img/한글 그림.png","img/UP.PNG","img/q'uote.png","data/items.json","data/t.txt","data/k.txt","data/x.xml","data/f.bin","data/p.html","data/m.wasm","js/classic.js","js/second.js","css/late.css","img/b.png","snd/beep.wav","w/w.js","w/f.js","fonts/f.woff2","fonts/g.ttf"];
+const R = window.R = {}, box = document.getElementById("box"), T = [];
+const wait = ms => new Promise(r => setTimeout(r, ms)), ev = (e, t, ms = 2500) => new Promise(r => { e.addEventListener(t, () => r(t)); e.addEventListener("error", () => r("error")); setTimeout(r, ms, "late"); });
+const size = async i => { if (!i.complete || !i.naturalWidth) await ev(i, "load"); return [i.naturalWidth, i.naturalHeight].join("x"); };
+let queue = Promise.resolve(); const way = (name, f) => T.push([name, /classic/.test(f) ? () => queue = queue.catch(() => {}).then(() => { window.classic = ""; return f(); }) : f]);
+const add = e => { box.append(e); return e; };
+const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+// is the background of an element a picture that can be had?
+const bg = async (e, pseudo) => { await wait(60); const v = getComputedStyle(e, pseudo).backgroundImage, m = /^url\("?(.*?)"?\)$/.exec(v); if (!m) return v; const i = new Image(); const p = Element.prototype.setAttribute; i.src = m[1]; return size(i); };
+
+way("img.src", () => size(add(make("img", { src: "img/a.png" }))));
+way("img.setAttribute", () => { const i = make("img"); i.setAttribute("src", "./img/b.png"); return size(add(i)); });
+way("new Image", async () => { const i = new Image(); const l = ev(i, "load"); i.src = "img/a.png?v=3#x"; return await l + await size(i); });
+way("Image.onload", () => new Promise(r => { const i = new Image(); i.onload = function () { r([this === i, i.width, i.height, i.complete].join()); }; i.onerror = () => r("error"); i.src = "img/b.png"; }));
+way("Image.decode", async () => { const i = new Image(); i.src = "img/b.png"; await i.decode(); return i.naturalWidth; });
+way("img twice", async () => { const i = new Image(); i.src = "img/b.png"; await size(i); i.src = "img/a.png"; await ev(i, "load"); return size(i); });
+way("img.src=img.src", async () => { const i = new Image(), j = new Image(); i.src = "img/b.png"; await size(i); j.src = i.src; return size(j); });
+way("hangul", () => size(add(make("img", { src: "img/한글 그림.png" }))));
+way("hangul encoded", () => size(add(make("img", { src: "img/" + encodeURIComponent("한글 그림.png") }))));
+way("quote", () => size(add(make("img", { src: "img/q'uote.png" }))));
+way("absolute", () => size(add(make("img", { src: new URL("img/a.png", document.baseURI).href }))));
+way("dots", () => size(add(make("img", { src: "data/../img/./b.png" }))));
+way("svg file", () => size(add(make("img", { src: "img/c.svg" }))));
+way("srcset", async () => { const i = make("img"); i.srcset = "img/a.png 1x, img/b.png 9x"; return size(add(i)); });
+way("srcset attribute", async () => { const i = make("img"); i.setAttribute("srcset", "img/b.png 1x"); return size(add(i)); });
+way("picture", async () => { const p = make("picture"), s = make("source", { srcset: "img/b.png" }), i = make("img", { src: "img/a.png" }); p.append(s, i); add(p); await wait(100); return size(i); });
+way("createElementNS", () => { const i = document.createElementNS("http://www.w3.org/1999/xhtml", "img"); i.src = "img/a.png"; return size(add(i)); });
+const inner = h => { const d = add(make("div")); d.innerHTML = h; return d.firstElementChild; };
+way("innerHTML quoted", () => size(inner('<img src="img/a.png" alt="x">')));
+way("innerHTML single", () => size(inner("<img alt='x' src='img/b.png'>")));
+way("innerHTML bare", () => size(inner("<img src=img/a.png alt=x>")));
+way("innerHTML upper", () => size(inner('<IMG SRC="img/b.png">')));
+way("innerHTML text", () => inner('<p title="a > b">see src="img/a.png" and url(img/a.png)</p>').textContent.replace(/data:.*?(["\)])/g, "DATA$1").length > 5);
+way("innerHTML style", async () => bg(inner('<div class="probe" style="background:url(img/a.png)" id="s1">x</div>')));
+way("innerHTML style'", async () => bg(inner("<div class='probe' style='background:url(\"img/b.png\") no-repeat;color:red'>x</div>")));
+way("innerHTML style&quot;", async () => bg(inner('<div class="probe" style="background:url(&quot;img/b.png&quot;)">x</div>')));
+way("innerHTML two", async () => { const d = add(make("div")); d.innerHTML = '<div class="probe" style="background:url(img/a.png)"></div><img src="img/b.png"><b>end</b>'; return [await bg(d.children[0]), await size(d.children[1]), d.children.length, d.lastChild.textContent].join(); });
+way("innerHTML srcset", () => size(inner('<img srcset="img/b.png 1x">')));
+way("innerHTML sheet", async () => { inner('<style>.x1{background:url("img/a.png")}</style>'); return bg(add(make("i", { className: "x1" }))); });
+way("innerHTML svg image", async () => { const s = inner('<svg width="20" height="20"><image href="img/a.png" width="9" height="9"/></svg>'), i = s.firstElementChild, u = i.href.baseVal; await wait(80); const t = new Image(); t.src = u; return size(t); });
+way("innerHTML xlink", async () => { const s = inner('<svg width="20" height="20"><image xlink:href="img/b.png" width="9" height="9"/></svg>'), u = s.firstElementChild.href.baseVal; await wait(80); const t = new Image(); t.src = s.firstElementChild.href.baseVal; return size(t); });
+way("innerHTML video", async () => { const v = inner('<audio src="snd/beep.wav" preload="auto"></audio>'); if (!(v.duration > 0)) await ev(v, "loadedmetadata"); return v.duration.toFixed(2); });
+way("outerHTML", () => { const d = add(make("div")), i = make("b"); d.append(i); i.outerHTML = '<img src="img/a.png">'; return size(d.firstElementChild); });
+way("insertAdjacentHTML", () => { const d = add(make("div")); d.insertAdjacentHTML("beforeend", `<img src="img/b.png">`); return size(d.firstElementChild); });
+way("template", () => { const t = make("template"); t.innerHTML = '<img src="img/a.png">'; const c = document.importNode(t.content, true), i = c.firstElementChild; add(c); return size(i); });
+way("template clone", () => { const t = make("template"); t.innerHTML = '<div><img src="img/a.png"></div>'; const c = t.content.cloneNode(true).firstElementChild; add(c); return size(c.firstElementChild); });
+way("DOMParser", async () => { const d = new DOMParser().parseFromString('<img src="img/b.png">', "text/html"), i = add(document.adoptNode(d.images[0])); await wait(50); return size(i); });
+way("fragment", async () => { const f = document.createRange().createContextualFragment('<img src="img/a.png">'), i = f.firstChild; add(f); await wait(50); return size(i); });
+way("setHTMLUnsafe", async () => { const d = add(make("div")); if (!d.setHTMLUnsafe) return "2x-"; d.setHTMLUnsafe('<img src="img/a.png">'); await wait(50); return size(d.firstElementChild); });
+way("shadow innerHTML", () => { const s = add(make("div")).attachShadow({ mode: "open" }); s.innerHTML = '<img src="img/a.png">'; return size(s.firstElementChild); });
+way("shadow style", async () => { const s = add(make("div")).attachShadow({ mode: "open" }); s.innerHTML = '<style>i{background:url(img/a.png)}</style><i></i>'; return bg(s.lastElementChild); });
+way("shadow late", async () => { const s = add(make("div")).attachShadow({ mode: "open" }); s.innerHTML = '<b></b>'; s.firstChild.style.backgroundImage = "url(img/b.png)"; return bg(s.firstChild); });
+way("style.backgroundImage", () => { const d = add(make("div", { className: "probe" })); d.style.backgroundImage = "url(img/a.png)"; return bg(d); });
+way("style.background", () => { const d = add(make("div", { className: "probe" })); d.style.background = "#fff url('img/b.png') no-repeat 50%"; return bg(d); });
+way("style before add", () => { const d = make("div", { className: "probe" }); d.style.backgroundImage = 'url("img/b.png")'; add(d); return bg(d); });
+way("style.cssText", () => { const d = add(make("div")); d.style.cssText = "width:9px;height:9px;background:url(img/a.png)"; return bg(d); });
+way("style=", () => { const d = add(make("div")); d.style = "background:url(img/a.png)"; return bg(d); });
+way("style.setProperty", () => { const d = add(make("div")); d.style.setProperty("background-image", "url(img/b.png)"); return bg(d); });
+way("style attribute", () => { const d = add(make("div")); d.setAttribute("style", "background-image:url( 'img/b.png' )"); return bg(d); });
+way("custom property", () => { inner("<style>.x2{background-image:var(--p)}</style>"); const d = add(make("div", { className: "x2" })); d.style.setProperty("--p", "url(img/a.png)"); return bg(d); });
+way("two layers", async () => { const d = add(make("div")); d.style.backgroundImage = "linear-gradient(red,blue),url(img/a.png)"; await wait(60); return (getComputedStyle(d).backgroundImage.match(/url\(/g) || []).length; });
+way("sheet text", () => { document.head.append(make("style", { textContent: ".x3::before{content:'';background:url(img/a.png)}" })); return bg(add(make("i", { className: "x3" })), "::before"); });
+way("sheet node", () => { const s = make("style"); s.append(document.createTextNode(".x4{background:url('img/b.png')}")); document.head.append(s); return bg(add(make("i", { className: "x4" }))); });
+way("insertRule", () => { const s = document.head.appendChild(make("style")); s.sheet.insertRule(".x5{background:url(img/b.png)}", 0); return bg(add(make("i", { className: "x5" }))); });
+way("rule.style", async () => { const s = document.head.appendChild(make("style", { textContent: ".x6{color:red}" })); await wait(20); s.sheet.cssRules[0].style.setProperty("background-image", "url(img/a.png)"); return bg(add(make("i", { className: "x6" }))); });
+way("adopted", () => { const s = new CSSStyleSheet(); s.replaceSync(".x7{background:url(img/a.png)}"); document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; return bg(add(make("i", { className: "x7" }))); });
+way("link", async () => { const l = make("link", { rel: "stylesheet", href: "css/late.css" }), e = ev(l, "load"); document.head.append(l); const said = await e, d = add(make("i", { className: "late" })); await wait(30); return said + getComputedStyle(d).color + await bg(d); });
+
+way("fetch json", async () => (await (await fetch("data/items.json")).json()).말);
+way("fetch text", async () => (await (await fetch("./data/t.txt?v=1")).text()).trim());
+way("fetch blob", async () => { const b = await (await fetch("img/a.png")).blob(); return b.size + b.type; });
+way("fetch bytes", async () => { const a = new Uint8Array(await (await fetch("data/f.bin")).arrayBuffer()); return [a.length, a[0], a[128], a[255]].join(); });
+way("fetch URL", async () => (await fetch(new URL("data/items.json", document.baseURI))).status);
+way("fetch Request", async () => { const r = await fetch(new Request("data/items.json", { headers: { "X-A": "1" } })); return [r.ok, r.status, r.statusText.length > 0, r.redirected, r.type, /data\/items\.json$/.test(r.url), r.bodyUsed].join(); });
+way("fetch type", async () => { const r = await fetch("data/items.json"); return /application\/json/.test(r.headers.get("content-type")) + "" + r.headers.has("content-length"); });
+way("fetch clone", async () => { const r = await fetch("data/t.txt"), c = r.clone(); return (await r.text()).length + "," + (await c.text()).length; });
+way("fetch stream", async () => { const d = (await fetch("data/f.bin")).body.getReader(); let n = 0; for (;;) { const { done, value } = await d.read(); if (done) return n; n += value.length; } });
+way("fetch aborted", async () => { const c = new AbortController(); c.abort(); try { await fetch("data/t.txt", { signal: c.signal }); return "ran"; } catch (e) { return e.name; } });
+way("fetch twice", async () => (await Promise.all([1, 2, 3].map(() => fetch("data/items.json").then(r => r.json())))).map(j => j.items.length).join());
+way("fetch formdata bitmap", async () => { const b = await createImageBitmap(await (await fetch("img/b.png")).blob()); return b.width + "x" + b.height; });
+way("wasm streaming", async () => { const m = await WebAssembly.instantiateStreaming(fetch("data/m.wasm")); return Object.keys(m).sort().join(); });
+way("canvas", async () => { const i = new Image(); i.src = "img/a.png"; await i.decode(); const c = make("canvas", { width: 3, height: 2 }).getContext("2d"); c.drawImage(i, 0, 0); return [...c.getImageData(1, 1, 1, 1).data].join(); });
+
+const xhr = (u, set = () => {}, get = x => x.responseText, how = "GET") => new Promise(r => { const x = new XMLHttpRequest(); x.open(how, u); set(x); x.onload = () => r(get(x)); x.onerror = () => r("error"); x.send(); });
+way("xhr text", async () => (await xhr("data/t.txt")).trim());
+way("xhr json", async () => (await xhr("data/items.json", x => { x.responseType = "json"; }, x => x.response)).말);
+way("xhr buffer", () => xhr("data/f.bin", x => { x.responseType = "arraybuffer"; }, x => [x.response.byteLength, new Uint8Array(x.response)[200], x.response === x.response].join()));
+way("xhr blob", () => xhr("img/a.png", x => { x.responseType = "blob"; }, x => x.response.size + x.response.type));
+way("xhr document", () => xhr("data/p.html", x => { x.responseType = "document"; }, x => x.response.title + x.response.getElementById("q").textContent));
+way("xhr xml", () => xhr("data/x.xml", () => {}, x => x.responseXML.querySelectorAll("i").length + x.responseXML.documentElement.nodeName));
+way("xhr euc-kr", () => xhr("data/k.txt", x => x.overrideMimeType("text/plain; charset=euc-kr"), x => x.responseText.length > 0));
+way("xhr binary string", () => xhr("data/f.bin", x => x.overrideMimeType("text/plain; charset=x-user-defined"), x => [x.responseText.length, x.responseText.charCodeAt(200) & 255].join()));
+way("xhr states", () => new Promise(r => { const x = new XMLHttpRequest(), s = []; x.onreadystatechange = () => { s.push(x.readyState, x.status); if (x.readyState === 4) r(s.join()); }; x.open("GET", "data/t.txt"); x.send(); }));
+way("xhr events", () => new Promise(r => { const x = new XMLHttpRequest(), s = []; for (const t of ["loadstart", "progress", "load", "loadend"]) x.addEventListener(t, e => { s.push(t, e.loaded, e.lengthComputable, e.target === x, e instanceof ProgressEvent); if (t === "loadend") r(s.join()); }); x.open("GET", "data/f.bin"); x.send(); }));
+way("xhr sync", () => { const x = new XMLHttpRequest(); x.open("GET", "data/items.json", false); x.send(null); return [x.status, x.readyState, JSON.parse(x.responseText).items.length].join(); });
+way("xhr heads", () => xhr("data/f.bin", () => {}, x => [x.getResponseHeader("Content-Length"), /content-length: 256/i.test(x.getAllResponseHeaders()), x.getResponseHeader("X-None"), /f\.bin$/.test(x.responseURL)].join()));
+way("xhr again", () => new Promise(r => { const x = new XMLHttpRequest(), s = []; x.onload = () => { s.push(x.responseText.trim().length); if (s.length > 1) return r(s.join()); x.open("GET", "data/items.json"); x.send(); }; x.open("GET", "data/t.txt"); x.send(); }));
+way("xhr abort", async () => { const x = new XMLHttpRequest(), s = []; for (const t of ["load", "abort", "loadend"]) x.addEventListener(t, () => s.push(t)); x.open("GET", "data/t.txt"); x.send(); x.abort(); await wait(80); return [s.join(), x.readyState, x.status, x.responseText].join("|"); });
+way("xhr wrong use", () => { const x = new XMLHttpRequest(); x.open("GET", "data/t.txt"); x.responseType = "arraybuffer"; try { return x.responseText; } catch (e) { return e.name; } });
+way("xhr header", () => xhr("data/t.txt", x => { x.setRequestHeader("X-A", "1"); x.timeout = 5000; x.withCredentials = true; }, x => [x.status, x.timeout].join()));
+way("xhr upload", () => { const x = new XMLHttpRequest(); return typeof x.upload; });
+way("xhr promise order", async () => { const s = []; const p = xhr("data/t.txt", () => {}, () => { s.push("load"); return 1; }); s.push("sent"); await p; return s.join(); });
+
+way("audio", async () => { const a = new Audio("snd/beep.wav"); a.preload = "auto"; if (!(a.duration > 0)) await ev(a, "loadedmetadata"); return a.duration.toFixed(2); });
+way("audio.src", async () => { const a = make("audio"); a.preload = "auto"; a.src = "snd/beep.wav"; if (!(a.duration > 0)) await ev(a, "loadedmetadata"); return a.duration.toFixed(2); });
+way("audio source", async () => { const a = make("audio", { preload: "auto" }), s = make("source"); s.src = "snd/beep.wav"; s.type = "audio/wav"; a.append(s); add(a); if (!(a.duration > 0)) await ev(a, "loadedmetadata"); return a.duration.toFixed(2); });
+way("audio decode", async () => { const c = new OfflineAudioContext(1, 8000, 8000), b = await c.decodeAudioData(await (await fetch("snd/beep.wav")).arrayBuffer()); return b.duration.toFixed(2); });
+way("video poster", async () => { const v = add(make("video", { poster: "img/b.png" })); await wait(80); const i = new Image(); i.src = v.poster; return size(i); });
+way("input image", async () => { const i = add(make("input", { type: "image", src: "img/a.png" })); await wait(80); return i.offsetWidth > 0; });
+
+const wide = f => { const e = add(make("span", { textContent: "ABAB" })); e.style.cssText = `font:40px "${f}",monospace`; const w = e.offsetWidth; e.style.fontFamily = "monospace"; return w !== e.offsetWidth; };
+way("FontFace", async () => { const f = new FontFace("F1", "url(fonts/f.woff2)"); document.fonts.add(await f.load()); return f.status + wide("F1"); });
+way("FontFace format", async () => { const f = new FontFace("F2", "url('fonts/f.woff2') format('woff2')", { weight: "700" }); document.fonts.add(f); await f.load(); return f.status + f.weight; });
+way("FontFace buffer", async () => { const f = new FontFace("F3", await (await fetch("fonts/g.ttf")).arrayBuffer()); document.fonts.add(await f.load()); return f.status + wide("F3"); });
+way("font-face rule", async () => { document.head.append(make("style", { textContent: '@font-face{font-family:F4;src:url(fonts/f.woff2) format("woff2")}' })); const e = add(make("span", { textContent: "AB" })); e.style.fontFamily = "F4"; await wait(40); await document.fonts.load("20px F4").catch(() => {}); return wide("F4"); });
+
+way("script", async () => { const s = make("script"), l = new Promise(r => { s.onload = () => r("load" + window.classic); s.onerror = () => r("error"); }); s.src = "js/classic.js"; document.head.append(s); return l; });
+way("script order", async () => { window.classic = ""; const a = make("script", { async: false, src: "js/classic.js" }), b = make("script", { async: false, src: "js/second.js" }), l = ev(b, "load"); document.body.append(a, b); await l; return classic; });
+way("script src says", () => { const s = make("script"); s.src = "js/second.js"; return /js\/second\.js$/.test(s.src); });
+way("script text", async () => { const s = make("script"); s.text = "window.typed=4"; document.head.append(s); return window.typed; });
+way("script late src", async () => { window.classic = ""; const s = make("script"); document.head.append(s); const l = ev(s, "load"); s.src = "js/second.js"; await l; return classic; });
+way("script attribute", async () => { window.classic = ""; const s = make("script"); s.setAttribute("src", "js/second.js"); const l = ev(s, "load"); document.head.append(s); return await l + classic; });
+way("currentScript", async () => { window.classic = ""; const s = make("script", { src: "js/classic.js" }), l = ev(s, "load"); document.head.append(s); await l; return classic; });
+
+const ask = (w, m, n = 1) => new Promise(r => { const got = []; w.onmessage = e => { got.push(e.data); if (got.length === n) r(JSON.stringify(got)); }; w.onerror = e => { e.preventDefault?.(); r("error:" + /boom!/.test(e.message)); }; if (m !== undefined) w.postMessage(m); setTimeout(r, 2500, "late"); });
+way("worker", () => ask(new Worker("w/w.js", { name: "nm" }), 4));
+way("worker URL", () => ask(new Worker(new URL("w/w.js", document.baseURI)), 2));
+way("worker later", () => ask(new Worker("w/w.js"), 5, 2));
+way("worker error", () => ask(new Worker("w/w.js"), "boom"));
+way("worker close", async () => { const w = new Worker("w/w.js"), a = await ask(w, "close"); let more = 0; w.onmessage = () => more++; w.postMessage(1); await wait(100); return a + more; });
+way("worker transfer", async () => { const b = new ArrayBuffer(16), w = new Worker("w/w.js"), p = ask(w, undefined); w.postMessage({ buf: b }, [b]); return await p + b.byteLength; });
+way("worker ended", async () => { const w = new Worker("w/w.js"); let n = 0; w.onmessage = () => n++; w.postMessage(1); w.terminate(); await wait(120); return n; });
+way("worker is", () => new Worker("w/w.js") instanceof Worker);
+way("module script", async () => { const s = make("script", { type: "module", src: "js/mod.js" }); document.head.append(s); for (let i = 0; i < 40 && !window.modded; i++) await wait(50); return window.modded || "none"; });
+way("not a file", async () => { const i = new Image(), l = ev(i, "load", 1200); i.src = "img/none.png"; return l; });
+way("other address", () => { const a = make("a", { href: "img/a.png" }); return /img\/a\.png$/.test(a.href); });
+way("dataset", () => { const d = make("img"); d.dataset.src = "img/a.png"; return d.dataset.src; });
+way("getAttribute", () => { const d = make("a"); d.setAttribute("href", "img/a.png"); return d.getAttribute("href"); });
+way("open/close tags", () => inner('<p>a &lt;img src="img/a.png"&gt; b</p>').textContent.includes('src="'));
+const load = (url, tag = "img") => new Promise(r => { const e = document.createElement(tag); e.onload = () => r("ok"); e.onerror = () => r("refused"); setTimeout(r, 2000, "nothing"); e.src = url; if (tag === "script") document.head.append(e); });
+const made = async (path, type) => URL.createObjectURL(new Blob([await (await fetch(path)).arrayBuffer()], { type }));
+way("? blob picture", async () => load(await made("img/a.png", "image/png")));
+way("? blob script", async () => load(await made("js/second.js", "text/javascript"), "script"));
+way("? data script", () => load("data:text/javascript,window.q=1", "script"));
+way("? blob font", async () => { const f = new FontFace("Q1", `url(${await made("fonts/f.woff2", "font/woff2")})`); try { await f.load(); return "ok"; } catch (e) { return e.name; } });
+way("? blob fetch", async () => { try { return (await fetch(await made("data/t.txt", "text/plain"))).status; } catch (e) { return e.name; } });
+way("? blob sheet", async () => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = await made("css/late.css", "text/css"); const e = ev(l, "load"); document.head.append(l); return e; });
+way("? localStorage", () => { try { localStorage.setItem("x", "1"); return localStorage.getItem("x"); } catch (e) { return e.name; } });
+way("? origin", () => [location.protocol, origin === "null", isSecureContext, typeof SharedArrayBuffer, navigator.hardwareConcurrency].join(" "));
+addEventListener("error", e => (R["! window"] ??= []).push(String(e.message).slice(0, 90)));
+addEventListener("unhandledrejection", e => (R["! promise"] ??= []).push(String(e.reason).slice(0, 90)));
+let ran = false;
+const go = async () => {
+  if (ran) return;
+  ran = true;
+  const only = window.ONLY || (() => { try { return new URLSearchParams(top.location.search).get("only"); } catch { return null; } })();
+  await Promise.all(T.map(async ([name, f]) => { if (only && !name.includes(only)) return; try { R[name] = String(await Promise.race([f(), wait(5000).then(() => "TOO LATE")])); } catch (e) { R[name] = "! " + e.name + ": " + String(e.message).slice(0, 110); } }));
+  const W = {"innerHTML text": "true", "xhr sync": "200,4,3", "xhr wrong use": "InvalidStateError", "xhr upload": "object", "script src says": "true", "script text": "4", "worker is": "true", "other address": "true", "dataset": "img/a.png", "getAttribute": "img/a.png", "open/close tags": "true", "fetch aborted": "AbortError", "xhr text": "가나다\nabc", "xhr states": "1,0,2,200,3,200,4,200", "xhr json": "한글", "xhr events": "loadstart,0,false,true,true,progress,256,true,true,true,load,256,true,true,true,loadend,256,true,true,true", "xhr heads": "256,true,,true", "xhr buffer": "256,200,true", "xhr binary string": "256,200", "xhr blob": "73image/png", "xhr document": "infrag", "xhr xml": "2r", "xhr euc-kr": "true", "xhr header": "200,5000", "Image.decode": "5", "canvas": "200,30,60,255", "xhr promise order": "sent,load", "DOMParser": "5x4", "fragment": "3x2", "setHTMLUnsafe": "3x2", "innerHTML style'": "5x4", "innerHTML style&quot;": "5x4", "shadow late": "5x4", "style.background": "5x4", "style before add": "5x4", "style.setProperty": "5x4", "style attribute": "5x4", "two layers": "1", "sheet node": "5x4", "insertRule": "5x4", "innerHTML xlink": "5x4", "picture": "5x4", "img.src=img.src": "5x4", "innerHTML srcset": "5x4", "srcset attribute": "5x4", "img.setAttribute": "5x4", "dots": "5x4", "Image.onload": "true,5,4,true", "insertAdjacentHTML": "5x4", "innerHTML upper": "5x4", "innerHTML single": "5x4", "new Image": "load3x2", "quote": "13x12", "absolute": "3x2", "img.src": "3x2", "createElementNS": "3x2", "template": "3x2", "template clone": "3x2", "innerHTML quoted": "3x2", "outerHTML": "3x2", "innerHTML bare": "3x2", "shadow innerHTML": "3x2", "srcset": "3x2", "hangul encoded": "9x8", "hangul": "9x8", "svg file": "7x6", "not a file": "error", "xhr again": "7,26", "script": "loadcSCRIPT", "fetch json": "한글", "fetch text": "가나다\nabc", "fetch blob": "73image/png", "fetch bytes": "256,0,128,255", "fetch URL": "200", "fetch Request": "true,200,true,false,default,true,false", "fetch type": "truetrue", "fetch clone": "8,8", "fetch stream": "256", "fetch twice": "3,3,3", "FontFace buffer": "loadedtrue", "worker error": "error:true", "worker": "[{\"v\":8,\"n\":1,\"t\":\"undefinedundefined\",\"name\":\"nm\",\"isw\":true}]", "worker URL": "[{\"v\":4,\"n\":1,\"t\":\"undefinedundefined\",\"name\":\"\",\"isw\":true}]", "worker transfer": "[{\"len\":16}]0", "worker later": "[{\"v\":10,\"n\":1,\"t\":\"undefinedundefined\",\"name\":\"\",\"isw\":true},\"later\"]", "fetch formdata bitmap": "5x4", "xhr abort": "abort,loadend|0|0|", "video poster": "5x4", "FontFace": "loadedtrue", "FontFace format": "loaded700", "font-face rule": "true", "custom property": "3x2", "style=": "3x2", "img twice": "3x2", "innerHTML style": "3x2", "style.cssText": "3x2", "innerHTML sheet": "3x2", "innerHTML two": "3x2,5x4,3,end", "innerHTML svg image": "3x2", "shadow style": "3x2", "adopted": "3x2", "style.backgroundImage": "3x2", "sheet text": "3x2", "audio decode": "0.25", "audio": "0.25", "audio source": "0.25", "innerHTML video": "0.25", "wasm streaming": "instance,module", "audio.src": "0.25", "rule.style": "3x2", "script order": "cSCRIPT2", "worker ended": "0", "module script": "m7", "link": "loadrgb(4, 5, 6)5x4", "script late src": "2", "worker close": "[\"bye\"]0", "script attribute": "load2", "currentScript": "cSCRIPT"}, bad = Object.keys(R).filter(k => k[0] !== "?" && String(R[k]) !== String(W[k])), none = Object.keys(W).filter(k => !(k in R));
+  document.getElementById("say").textContent = `files: ${Object.keys(W).length - bad.length - none.length} of ${Object.keys(W).length} as in a browser\n` + bad.map(k => `${k}: ${String(R[k]).slice(0, 90)}  <>  ${String(W[k]).slice(0, 60)}`).join("\n") + none.join() + "\n" + Object.keys(R).filter(k => k[0] === "?").map(k => k + ": " + R[k]).join("   ");
+  try { top.R = R; } catch {}
+  try { top.document.title = "done " + Object.keys(R).length;
+  } catch {}
+  try { top.webkit.messageHandlers.done.postMessage(JSON.stringify(R)); } catch {}
+};
+addEventListener("pptshow", go);
+if (document.readyState === "complete") setTimeout(go, 1500); else addEventListener("load", () => setTimeout(go, 200));
+</script></body></html>

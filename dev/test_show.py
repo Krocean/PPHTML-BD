@@ -29,25 +29,25 @@ KEYS = {'Space': (32, ' '), 'ArrowRight': (39, ''), 'ArrowLeft': (37, ''), 'Arro
 TALL = '<style>body{margin:0}section{height:720px}</style><section>1</section><section>2</section><section>3</section>'
 
 
-# PowerPoint for Mac around a content block: the page is written into a document that is there already, its body into an element of
-# that one, each script made anew and run before a style counts; the block has no size at first and is hidden; its fonts have no
-# address; every second picture until somebody clicks. ppt.edit() and ppt.show() give it the sizes measured for the editing view
-# and for the show on this screen; #slide is the slide.
+# PowerPoint for Mac around a content block: the page is written into a document that is there already: its styles into <head>, what
+# else it has into an element inside another one of <body>, beside a third, each script made anew behind them and run before a style
+# counts. The block has no size at first and is hidden; its fonts have no address; every second picture until somebody clicks.
+# ppt.edit() and ppt.show() give it the sizes measured for the editing view and for the show on this screen; #slide is the slide.
 MAC = '''<!DOCTYPE html><style>body{margin:0;overflow:hidden;background:#000}#slide{position:absolute;left:0;top:0;width:1024px;height:576px}
 iframe{position:absolute;border:0;width:0;height:0;transform-origin:0 0}</style><div id="slide"></div><iframe id="f" src="block"></iframe><script>
 const ppt={put(w,h,z,at,vis){const f=document.getElementById("f");f.style.cssText=`width:${w}px;height:${h}px;transform:scale(${z});left:${at}px;top:${at}px`;
 f.contentWindow.vis(vis)},edit(){ppt.put(960,540,1,0,"visible")},show(){ppt.put(1026/1.06,578/1.06,1.06,-1,"visible")},leave(){ppt.put(1026/1.06,578/1.06,1.06,-1,"hidden")}}</script>'''
 POLICY = "default-src 'self' 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src 'none'; img-src data: blob:; media-src data: blob:; style-src 'unsafe-inline' data: blob:"
 BLOCK = f'<html class="html-style"><head><meta http-equiv="Content-Security-Policy" content="{POLICY}">' + '''<style>.parent-iframe-html-style{}.html-style{width:min-content;height:fit-content}.no-body-styles{display:block;width:fit-content}</style></head>
-<body class="no-body-styles"><script>window.log=[];(()=>{let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
+<body class="no-body-styles"><div id="editor"></div><div id="root"><div id="container"></div></div><script>window.log=[];(()=>{let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
 for(const[k,o,v]of[["visibilityState",document,()=>state],["hidden",document,()=>state==="hidden"],["width",screen,()=>1024],["height",screen,()=>768],["availTop",screen,()=>25],["availHeight",screen,()=>673]])Object.defineProperty(o,k,{get:v});
 Object.defineProperty(window,"requestAnimationFrame",{value:f=>state==="hidden"?waiting.push(f):slow?raf(()=>raf(f)):raf(f)});
 window.vis=v=>{if(v!==state){state=v;document.dispatchEvent(new Event("visibilitychange"));if(v==="visible")waiting.splice(0).forEach(f=>requestAnimationFrame(f))}};
 for(const e of["pptshow","ppthide"])addEventListener(e,()=>log.push(e));addEventListener("error",e=>log.push(e.message));
-addEventListener("load",()=>setTimeout(()=>{const page=new DOMParser().parseFromString(PAGE,"text/html"),copy=n=>document.importNode(n,true),hold=document.createElement("div");
-hold.id="container";document.body.append(hold);document.head.append(...[...page.head.childNodes].map(copy));
-for(const e of document.querySelectorAll("head style"))if(!e.media&&!e.textContent.startsWith(".parent")){e.media="not all";setTimeout(()=>e.removeAttribute("media"),40)}hold.append(...[...page.body.childNodes].map(copy));
-[...page.scripts].forEach((n,i)=>{const s=document.createElement("script");s.id="dynamic-script-"+i;s.textContent=n.textContent;document.body.append(s)});window.written=true}))})()</script></body></html>'''
+addEventListener("load",()=>setTimeout(()=>{const page=new DOMParser().parseFromString(PAGE,"text/html"),styles=[...page.querySelectorAll("style")],scripts=[...page.scripts];
+styles.forEach((n,i)=>{const s=document.importNode(n,true);s.id="dynamic-style-"+i;if(!s.media){s.media="not all";setTimeout(()=>s.removeAttribute("media"),40)}document.head.append(s)});[...styles,...scripts].forEach(n=>n.remove());
+document.getElementById("container").append(...[...page.head.childNodes,...page.body.childNodes].map(n=>document.importNode(n,true)));
+scripts.forEach((n,i)=>{const s=document.createElement("script");s.id="dynamic-script-"+i;s.textContent=n.textContent;document.body.append(s)});window.written=true}))})()</script></body></html>'''
 
 SILENCE = 'data:audio/wav;base64,' + base64.b64encode(struct.pack('<4sI8sIHHIIHH4sI', b'RIFF', 8036, b'WAVEfmt ', 16, 1, 1, 8000, 8000, 1, 8, b'data', 8000) + b'\x80' * 8000).decode()
 
@@ -439,11 +439,16 @@ class Block(unittest.TestCase):
         for page in ('<style>html,body{height:100%}body{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}body>p{width:300px;height:40px;margin:0}</style><p>1</p><p>2</p><p>3</p>',
                      '<style>body{margin:0;height:720px;display:grid;grid-template-columns:1fr 2fr}</style><h1>a</h1><h2>b</h2><p>c</p><script>document.body.append(document.createElement("hr"))</script>',
                      '<style>html,body{height:100%;margin:0}main{height:100%}</style><main>x</main>',
+                     '<title>t</title><script>window.home=[document.currentScript.parentNode.nodeName]</script><style>h1:first-child{color:red}table{margin-top:9px}</style><h1>1</h1>'
+                     '<table><tr><td>2<script>home.push(document.currentScript.parentNode.nodeName)</script></table>',
                      '<p>1</p><script>document.currentScript.insertAdjacentHTML("afterend", "<b>2</b>")</script><p>3</p>'):
             live, mac = Show(self.browser, page), Mac(self.browser, page)
             mac.ppt('show')
             self.assertEqual(json.loads(mac.run(kids)), json.loads(live.run(kids)))
-            self.assertEqual(mac.run('[...document.scripts].filter(s=>/^__ihRun/.test(s.text)).length'), 0)
+            self.assertEqual(mac.run('container.offsetWidth+"x"+container.offsetHeight'), '1280x720')      # PowerPoint makes the block as high as this
+            for code in ('""+window.home', 'document.title', '(e=>e&&getComputedStyle(e).color)(document.querySelector("h1"))'):
+                self.assertEqual(mac.run(code), live.run(code))
+            self.assertEqual(mac.run('[...document.scripts].filter(s=>/^__ihRun/.test(s.text)).length+document.querySelectorAll("[data-pphtml-at],[data-pphtml-body]").length'), 0)
 
     def test_the_background_is_as_large_as_the_page(self):
         """WebKit paints that of a scaled page only as wide as the window; a box behind the page has it too."""

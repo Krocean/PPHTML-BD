@@ -22,7 +22,7 @@
   // a window too). In a show that fills the screen it is a pixel larger than its area on each side, in units of PowerPoint's
   // zoom, of which two digits count. PowerPoint for Windows tells it by the window. The page of the next slide is loaded
   // unseen during a show, and sees a screen without menu bar and dock.
-  let state = "wait", asleep = false, started = false, idle = 0, held = [];
+  let state = "wait", begun = false, asleep = false, started = false, idle = 0, held = [];
   const ahead = hidden() && !screen.availTop && screen.availHeight === screen.height;
   const edge = window.__pphtmlEdge = () => {
     const z = Math.min(screen.width / B.slide[0], screen.height / B.slide[1]), zoom = Math.floor(z * 100 + 1e-6) / 100;
@@ -120,6 +120,7 @@
     rest();
   };
   const look = () => {
+    if (!begun) return;                 // the scripts and styles of the page come first (below)
     if (hidden()) return leave();
     if (width() < 40 && !office) return void setTimeout(look, 60);
     const to = inShow() ? "show" : "edit";
@@ -279,22 +280,34 @@
   add.call(doc, "visibilitychange", look);
   add.call(window, "resize", look);
   if (office) setInterval(look, 500);
-  // ---- The scripts of the page. PowerPoint writes each one in as a plain script without its attributes (a module, a block of
-  // data, a shader became one too) and runs it before any style of the page counts: colours were black, sizes wrong. So the
-  // builder writes __ihRun(attributes, text) for each, and it gets its own element back as soon as the styles are there.
-  const scripts = [];
-  window.__ihRun = (about, text) => scripts.push([doc.currentScript, about, text]);
-  // The body of the page is not PowerPoint's <body> but lies in an element there: a grid or a flex box on <body> had one item,
-  // "body > .x" none, "height: 100%" no height. A mark at its beginning (block.py) tells where: the content comes out, and the
-  // empty element goes behind the page, as large as it: PowerPoint makes the block as high as that element.
+  // ---- The scripts of the page. PowerPoint writes each one behind the page, as a plain script without its attributes (a
+  // module, a block of data, a shader became one too), and runs it before any style of the page counts: colours were black,
+  // sizes wrong. So the builder writes __ihRun(number, attributes, text) for each, and a mark where it stands: there it gets
+  // its own element back, as soon as the styles are there.
+  const scripts = [], put = (stub, n, about, text) => {
+    const s = doc.createElement("script"), at = doc.querySelector(`[data-pphtml-at="${n}"]`);
+    for (const [name, value] of about) s.setAttribute(name, value);
+    s.async = false;
+    s.textContent = text;
+    (at || stub).replaceWith(s);
+    if (at) stub.remove();
+  };
+  window.__ihRun = (...a) => scripts.push([doc.currentScript, ...a]);
+  // The page is not in PowerPoint's <body> but in an element there, beside others: a grid or a flex box on <body> had another
+  // first item, "body > .x" was none, "height: 100%" no height. A mark at the beginning of its body (block.py) tells where. Its
+  // content comes out, what stands before the mark goes to <head>, and what is PowerPoint's goes behind the page: its scripts,
+  // which have run, and its elements, of which the empty one is as large as the page, because the block becomes as high as that.
   const unpack = () => {
-    const mark = doc.querySelector("[data-pphtml-body]");
-    for (let hold; mark && (hold = mark.parentNode) !== doc.body;) {
-      hold.before(...hold.childNodes);
-      hold.style.cssText = "position:fixed;inset:0;visibility:hidden;pointer-events:none";
-      root.appendChild(hold);
+    const mark = doc.querySelector("[data-pphtml-body]"), body = doc.body;
+    if (!mark) return;
+    if (mark.parentNode !== body) {
+      const theirs = [...body.children], all = [...mark.parentNode.childNodes], at = all.indexOf(mark);
+      for (let e = mark.parentNode; e !== body; e = e.parentNode) e.style.cssText = "position:fixed;inset:0;visibility:hidden;pointer-events:none";
+      body.prepend(...all.slice(at));
+      doc.head.append(...all.slice(0, at), ...theirs.filter(e => e.nodeName === "SCRIPT" && !scripts.some(([stub]) => stub === e)));
+      for (const e of theirs) if (e.nodeName !== "SCRIPT") { e.style.position = "fixed"; root.appendChild(e); }
     }
-    if (mark) mark.remove();
+    mark.remove();
   };
   // WebKit paints the background of a page (that of <html>, or else of <body>) as wide as the window of the block and not as the
   // page, which is scaled: a quarter was left white. A box behind everything shows it whole; that of <body> is in its shadow,
@@ -306,18 +319,12 @@
   };
   const begin = left => {
     const there = doc.readyState === "complete";        // PowerPoint for Windows loads the page as any other
-    if (!there || left && getComputedStyle(spot).position !== "fixed") return void setTimeout(begin, 5, left - there);
+    if (!there || left > 0 && getComputedStyle(spot).position !== "fixed") return void setTimeout(begin, 5, left - there);
+    if (left >= 0) return void setTimeout(begin, 5, -1);        // the first style counts: so do the others by then
     unpack();
     paint();
-    // PowerPoint for Mac runs each script from a new element behind the page: where the old one still is, there it belongs
-    const ran = scripts.map(x => x[0]), old = [...doc.scripts].filter(s => !ran.includes(s) && s.text.startsWith("__ihRun("));
-    scripts.forEach(([stub, about, text], i) => {
-      const s = doc.createElement("script");
-      for (const [name, value] of about) s.setAttribute(name, value);
-      s.async = false;
-      s.textContent = text;
-      if (old.length === ran.length) { old[i].replaceWith(s); stub.remove(); } else stub.replaceWith(s);
-    });
+    scripts.forEach(x => put(...x));
+    window.__ihRun = (...a) => put(doc.currentScript, ...a);       // one that a script of the page brings in later
     // What the page does not use goes on to PowerPoint, which turns the slide for Space and Enter. The keyboard follows
     // them: a page that still has it when its slide leaves keeps the arrow keys from everybody. (Not at once: a key whose
     // frame loses the keyboard while it is handled counts as used.)
@@ -325,6 +332,7 @@
     mending();
     if (aware) loaded();
     paper();
+    begun = true;
     look();
   };
   setTimeout(begin, 0, 300);

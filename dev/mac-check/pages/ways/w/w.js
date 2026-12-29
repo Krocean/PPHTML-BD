@@ -1,0 +1,3 @@
+let n=0;const t=typeof window+typeof document;
+self.onmessage=e=>{ if(e.data==="boom") throw new Error("boom!"); if(e.data==="close"){postMessage("bye");close();return;} if(e.data.buf){postMessage({len:e.data.buf.byteLength},[e.data.buf]);return;} postMessage({v:e.data*2,n:++n,t,name:self.name,isw:self instanceof Object}); };
+addEventListener("message",e=>{ if(e.data===5) setTimeout(()=>self.postMessage("later"),20); });

@@ -119,6 +119,13 @@ class Decks(unittest.TestCase):
         self.assertIn('urn:ppt-html', host)
         self.assertIn('2 slides, 2 live', self.said)
 
+    def test_where_the_file_goes(self):
+        page, = self.pages('v1.2 a')
+        for to, want in (('new/deck.pptx', 'new/deck.pptm'), ('new', 'new/v1.2 a.pptm'), ('v1.2', 'v1.2.pptm')):
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(pptm.main([page, '-o', str(self.folder / to)]), 0)
+            self.assertTrue((self.folder / want).is_file(), to)
+
     def test_pages_go_where_a_presentation_asks_for_them(self):
         self.pages('a', 'c')
         base = self.base('{{html:a.html}}', 'nothing', '{{html:other.html}}')
@@ -208,6 +215,20 @@ class Decks(unittest.TestCase):
         deck = Deck(ROOT / 'assets/template.pptx')
         deck.link(deck.main, VBA, deck.put('ppt/vbaProject.bin', b'macros of somebody', 'application/vnd.ms-office.vbaProject'))
         self.assertRaisesRegex(ValueError, 'has macros of its own', self.build, deck.save(self.folder / 'own.pptm'))
+
+    def test_what_a_page_asks_for_while_the_deck_is_made(self):
+        """No text of this page names its files: the addresses are put together. What it asks for goes in, or it is said why not."""
+        for name, text in (('a.json', '{"n": 1}'), ('b.js', 'window.b = 1'), ('c.js', 'export default 1'), ('d.css', 'p{background:url(d.svg)}'), ('d.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>')):
+            (self.folder / name).write_text(text, encoding='utf-8')
+        page = PAGE.format('ask').replace('window.n=', """const at=(n,x)=>[n,x].join("."),tag=(n,p)=>document.head.append(Object.assign(document.createElement(n),p));
+fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"stylesheet",href:at("d","css")});import("./"+at("c","js"));fetch(at("none","json"));window.n=""")
+        (self.folder / 'ask.html').write_text(page, encoding='utf-8')
+        html = Deck(self.build(self.folder / 'ask.html')).pages()[1]['html']
+        files = json.loads(html.split('window.__ihFiles||{},', 1)[1].split(');</script>', 1)[0])
+        self.assertEqual(sorted(files), ['a.json', 'b.js', 'd.css'])
+        self.assertIn(b'url("data:image/svg+xml;base64,', base64.b64decode(files['d.css'].split(',')[1]))
+        for text in ('asks for a file that is not there: none.json', 'write import("./c.js")'):
+            self.assertIn(text, self.said)
 
     def test_a_page_is_used_as_a_person_would(self):
         (self.folder / 'use.html').write_text('''<!DOCTYPE html><title>use</title><style>body{margin:0}#box{position:absolute;left:300px;top:100px;width:60px;height:60px;background:red}#far{display:block;margin-top:900px}</style>

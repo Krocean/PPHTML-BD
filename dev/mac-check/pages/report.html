@@ -4,4 +4,4 @@
 const size=n=>say(n+": "+visualViewport.width.toFixed(1)+" x "+visualViewport.height.toFixed(1)+" "+document.visibilityState);
 say("a script in the body stands "+here);say("html: "+kids(document.documentElement));say("body: "+kids(document.body));say("head: "+kids(document.head).slice(0,200));
 say("scripts left: "+[...document.scripts].map(s=>(s.id||"-")+" "+s.text.slice(0,12).replace(/\s/g," ")).join(" | ").slice(0,600));const c=document.getElementById("container");if(c)say("container: "+getComputedStyle(c).cssText.length+" "+[c.parentNode.nodeName,c.children.length,c.offsetWidth,c.offsetHeight].join(" "));
-size("script");for(const t of[300,1000,3000])setTimeout(size,t,t);for(const e of["pptshow","resize"])addEventListener(e,()=>size(e))}</script></body></html>
+{const e=document.getElementById("editor");if(e)say("editor: "+[e.parentNode.nodeName,e.children.length,e.offsetWidth,e.offsetHeight].join(" "))}say("marks left: "+document.querySelectorAll("template,[data-pphtml-at],[data-pphtml-body]").length);size("script");for(const t of[300,1000,3000])setTimeout(size,t,t);for(const e of["pptshow","resize"])addEventListener(e,()=>size(e))}</script></body></html>

@@ -158,9 +158,12 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
         raise ValueError('no page to put in: give HTML files, or a presentation with shapes that say {{html:file.html}}')
     live, fixed = ([p for p in pages if (p.way == 'live') == on] for on in (True, False))
     kind = '.pptm' if live else '.pptx'         # without a live page there is no macro in the file
-    out = Path(job.get('out') or (job['deck'].with_name(job['deck'].stem + ('' if job['deck'].suffix == '.pptm' == kind else '_HTML') + kind) if job.get('deck')
-                                  else pages[0].file.parent / ((pages[0].file.parent.name if len(pages) > 1 else pages[0].file.stem) + kind)))
-    out = out.with_suffix(kind)
+    home, name = (pages[0].file.parent, pages[0].file.parent.name if len(pages) > 1 else pages[0].file.stem) if new else \
+        (job['deck'].parent, job['deck'].stem + ('' if job['deck'].suffix == '.pptm' == kind else '_HTML'))
+    out = Path(job.get('out') or home)
+    out = out / (name + kind) if out.is_dir() else out.with_suffix(kind) if out.suffix.lower() in ('.pptm', '.pptx', '.html') else out.with_name(out.name + kind)
+    if not check:
+        out.parent.mkdir(parents=True, exist_ok=True)
     with Browser() as browser, ThreadPoolExecutor(max(2, min(6, os.cpu_count() or 2))) as pool:
         list(pool.map(Page.read, pages))
         tool = Tool(browser)
@@ -241,7 +244,7 @@ def main(args=None):
         return importlib.import_module(args[0]).main(args[1:])
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('files', nargs='*', metavar='FILE', help='pages, folders, a presentation, a job file')
-    parser.add_argument('-o', '--out', help='the .pptm to write')
+    parser.add_argument('-o', '--out', help='the .pptm to write, or a folder for it')
     parser.add_argument('--check', action='store_true', help='only look at the pages and tell what is wrong')
     parser.add_argument('--smooth', action='store_true', help='like --check, and measure how smoothly the pages move on a 4K screen (about 7 s a page)')
     parser.add_argument('--doctor', action='store_true', help='tell what this computer can do')

@@ -1,0 +1,1 @@
+fetch("../data/items.json").then(r=>r.json()).then(j=>postMessage(j.items.length),e=>postMessage("ERR "+e));

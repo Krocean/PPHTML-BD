@@ -19,7 +19,7 @@ Modern web pages run live inside a PowerPoint slide show: scrolling, animation, 
 Tell your coding agent (Claude Code, OpenAI Codex or Gemini CLI) "turn this into a deck people can click through" and you get a `.pptm`.
 
 - 📦 **One file**: the same `.pptm` runs in PowerPoint for Windows and in PowerPoint for Mac. No server, nothing to install: just send the file.
-- ⚡ **Fast**: one page takes about a second to build, ten pages about five. The next slide is prepared ahead, so Space simply moves on.
+- ⚡ **Fast**: one page takes about two seconds to build, ten pages about five (two or three times that on a slow PC). The next slide is prepared ahead, so Space simply moves on.
 - ✏️ **Edit by asking**: "change the numbers on slide 3", "make it look like this site". During the show you can also fix text in place with the pencil tool.
 - 🎨 **Ready-made pieces**: 23 example pages, 17 themes, 5 sequences (pitch, quarterly review, product launch, status report, meeting).
 - 🧩 **One-line install**: in Claude Code, `/plugin install ppt-html --marketplace Krocean/PPHTML-BD`

@@ -44,7 +44,7 @@
     seen(["pageY"], v => (v - Y) / S + scrolled("scrollTop"));
     seen(["movementX", "movementY"], v => v / S);
   }
-  const plain = () => S === 1 && !X, box = r => plain() ? r : new DOMRect((r.left - X) / S, (r.top - Y) / S, r.width / S, r.height / S);
+  const plain = () => S === 1 && !X, box = r => plain() || !(r.left || r.top || r.width || r.height) ? r : new DOMRect((r.left - X) / S, (r.top - Y) / S, r.width / S, r.height / S);
   for (const P of [EP, Range.prototype]) {
     call(P, "getBoundingClientRect", (m, e, a) => box(m.apply(e, a)));
     call(P, "getClientRects", (m, e, a) => { const list = m.apply(e, a); return plain() ? list : Object.assign(Array.from(list, r => box(r)), { item(i) { return this[i] || null; } }); });

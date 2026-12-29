@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><title>ruler</title><style>html{background:#00f}body{margin:0;height:100vh;overflow:hidden;color:#0f0;font:700 19px/26px monospace}svg{position:absolute;left:0;top:0;overflow:visible}pre{position:absolute;left:110px;top:130px;margin:0}</style></head><body>
+<svg id="s" fill="#fff"></svg><pre id="log"></pre>
+<script>{const s=document.getElementById("s"),W=innerWidth,H=innerHeight,v=visualViewport,L=[],bar=(x,y,w,h)=>s.insertAdjacentHTML("beforeend",`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`);
+s.setAttribute("width",W);s.setAttribute("height",H);
+for(let x=100;x<W-20;x+=100)bar(x,30,8,30);for(let y=100;y<H-20;y+=100)bar(30,y,30,8);
+const say=n=>{L.push([n,document.visibilityState,"view",v.width.toFixed(4),v.height.toFixed(3),v.scale,"outer",outerWidth,outerHeight,"screen",screen.width,screen.height,screen.availTop,"canvas",W,H,"\n  ",document.documentElement.style.transform].join(" "));document.getElementById("log").textContent=L.slice(-7).join("\n")};
+say("script");for(const e of["pptshow","resize","ppthide"])addEventListener(e,()=>setTimeout(say,50,e))}</script></body></html>
