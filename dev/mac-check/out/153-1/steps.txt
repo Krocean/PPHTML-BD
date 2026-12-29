@@ -1,0 +1,99 @@
+[28:21.980] macOS 26.7.3 arm64
+[28:25.158] building: Python 3.15.3
+  slide 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14: is 2300 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 8 l-form.html: is 2321 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 12 l-reload.html: loads itself again (location.reload()), which PowerPoint for Mac does not do: let a function of the page set it back
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.WaUIJgz0hJ/decks/links.pptm
+14 slides, 14 live, 1.7 MB, 18.4 s. One file for PowerPoint on Windows and on Mac.
+  slide 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24: is 2300 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 12, 24: links to l-spot.html, not in the deck: a click on it does nothing (one to a page of the deck turns to its slide, one to the internet opens a window)
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.WaUIJgz0hJ/decks/early.pptm
+24 slides, 24 live, 3.1 MB, 16.4 s. One file for PowerPoint on Windows and on Mac.
+[29:34.213] PowerPoint 16.115.3
+[30:37.943] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[31:16.128] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[31:26.048] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[31:29.176] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[31:32.825] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[31:36.162] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[31:39.570] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[31:42.638] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[31:56.300] probe 1: 255 255 255
+[31:58.495] == links
+[32:32.592] link 1: in front Microsoft PowerPoint; browsers 808 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 
+[32:42.313] link 2: in front Microsoft PowerPoint; browsers 808 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 
+[32:52.138] link 3: in front Microsoft PowerPoint; browsers 808 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 
+[33:01.677] link 4: in front Microsoft PowerPoint; browsers 808 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 
+[33:11.058] link 5: in front Microsoft PowerPoint; browsers 808 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 
+[33:21.273] link 6: in front Microsoft PowerPoint; browsers 808 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 
+[33:30.519] link 7: in front Microsoft PowerPoint; browsers 808 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 
+[33:40.292] link 8: in front Microsoft PowerPoint; browsers 808 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 
+[33:49.543] link 9: in front Microsoft PowerPoint; browsers 808 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 
+[33:59.293] link 10: in front Microsoft PowerPoint; browsers 808 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 
+[34:09.125] link 11: in front Microsoft PowerPoint; browsers 808 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 
+[34:18.283] link 12: in front Microsoft PowerPoint; browsers 808 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 
+[34:34.056] link 13: in front Microsoft PowerPoint; browsers 808 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 
+[34:43.170] link 14: in front Microsoft PowerPoint; browsers 808 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 
+[35:20.014] == early
+[35:43.843] slide 4
+[35:48.226] 24 clicks
+[35:52.639] slide 8
+[35:57.155] 24 clicks
+[36:01.551] slide 12
+[36:06.043] 24 clicks
+[36:10.392] slide 16
+[36:14.988] 24 clicks
+[36:19.429] slide 20
+[36:24.093] 24 clicks
+[36:28.475] slide 24
+[36:33.007] 24 clicks
+[36:45.523] lost first signals: 0
+total 2536
+drwxr-xr-x  48 runner  staff   1536 Dec 29 05:36 .
+drwxr-xr-x  13 runner  staff    416 Dec 29 05:28 ..
+-rw-r--r--   1 runner  staff   1164 Dec 29 05:30 displays.txt
+-rw-r--r--   1 runner  staff  34766 Dec 29 05:36 full-early-12.jpg
+-rw-r--r--   1 runner  staff  34881 Dec 29 05:36 full-early-16.jpg
+-rw-r--r--   1 runner  staff  34969 Dec 29 05:36 full-early-20.jpg
+-rw-r--r--   1 runner  staff  34733 Dec 29 05:36 full-early-24.jpg
+-rw-r--r--   1 runner  staff  34945 Dec 29 05:36 full-early-4.jpg
+-rw-r--r--   1 runner  staff  35004 Dec 29 05:36 full-early-8.jpg
+-rw-r--r--   1 runner  staff  33650 Dec 29 05:36 full-links-1-a.jpg
+-rw-r--r--   1 runner  staff  32614 Dec 29 05:36 full-links-1-b.jpg
+-rw-r--r--   1 runner  staff  19552 Dec 29 05:36 full-links-10-a.jpg
+-rw-r--r--   1 runner  staff  32730 Dec 29 05:36 full-links-10-b.jpg
+-rw-r--r--   1 runner  staff  30648 Dec 29 05:36 full-links-11-a.jpg
+-rw-r--r--   1 runner  staff  32305 Dec 29 05:36 full-links-11-b.jpg
+-rw-r--r--   1 runner  staff  19384 Dec 29 05:36 full-links-12-a.jpg
+-rw-r--r--   1 runner  staff  34495 Dec 29 05:36 full-links-12-b.jpg
+-rw-r--r--   1 runner  staff  31104 Dec 29 05:36 full-links-12-c.jpg
+-rw-r--r--   1 runner  staff  31407 Dec 29 05:36 full-links-12-d.jpg
+-rw-r--r--   1 runner  staff  25194 Dec 29 05:36 full-links-13-a.jpg
+-rw-r--r--   1 runner  staff  26867 Dec 29 05:36 full-links-13-b.jpg
+-rw-r--r--   1 runner  staff  30378 Dec 29 05:36 full-links-14-a.jpg
+-rw-r--r--   1 runner  staff  31622 Dec 29 05:36 full-links-14-b.jpg
+-rw-r--r--   1 runner  staff  19720 Dec 29 05:36 full-links-2-a.jpg
+-rw-r--r--   1 runner  staff  29918 Dec 29 05:36 full-links-2-b.jpg
+-rw-r--r--   1 runner  staff  19560 Dec 29 05:36 full-links-3-a.jpg
+-rw-r--r--   1 runner  staff  27123 Dec 29 05:36 full-links-3-b.jpg
+-rw-r--r--   1 runner  staff  25785 Dec 29 05:36 full-links-4-a.jpg
+-rw-r--r--   1 runner  staff  27420 Dec 29 05:36 full-links-4-b.jpg
+-rw-r--r--   1 runner  staff  19454 Dec 29 05:36 full-links-5-a.jpg
+-rw-r--r--   1 runner  staff  33837 Dec 29 05:36 full-links-5-b.jpg
+-rw-r--r--   1 runner  staff  19526 Dec 29 05:36 full-links-6-a.jpg
+-rw-r--r--   1 runner  staff  31667 Dec 29 05:36 full-links-6-b.jpg
+-rw-r--r--   1 runner  staff  19546 Dec 29 05:36 full-links-7-a.jpg
+-rw-r--r--   1 runner  staff  33576 Dec 29 05:36 full-links-7-b.jpg
+-rw-r--r--   1 runner  staff  19268 Dec 29 05:36 full-links-8-a.jpg
+-rw-r--r--   1 runner  staff  30501 Dec 29 05:36 full-links-8-b.jpg
+-rw-r--r--   1 runner  staff  19443 Dec 29 05:36 full-links-9-a.jpg
+-rw-r--r--   1 runner  staff  26990 Dec 29 05:36 full-links-9-b.jpg
+-rw-r--r--   1 runner  staff  33027 Dec 29 05:36 full-links-back-1.jpg
+-rw-r--r--   1 runner  staff  28189 Dec 29 05:36 full-links-back-13.jpg
+-rw-r--r--   1 runner  staff  33307 Dec 29 05:36 full-links-back-5.jpg
+-rw-r--r--   1 runner  staff  28283 Dec 29 05:36 full-links-back-9.jpg
+-rw-r--r--   1 runner  staff  34352 Dec 29 05:36 full-links-edit.jpg
+-rw-r--r--   1 runner  staff  26859 Dec 29 05:36 sheet-1.jpg
+-rw-r--r--   1 runner  staff   1283 Dec 29 05:36 shots.txt
+-rw-r--r--   1 runner  staff   6490 Dec 29 05:36 steps.txt
+-rw-r--r--   1 runner  staff      0 Dec 29 05:36 webkit.txt
