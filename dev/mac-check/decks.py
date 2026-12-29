@@ -121,6 +121,22 @@ def final():
 def same():
     build('same', [HERE / 'pages/same.html', *(HERE / f'pages/r{i}.html' for i in range(1, 9))])
 
+def flash():
+    """What is seen from the key to the page on a slow Mac? The pages write down their times. Those of the second round have a green ground
+    from their first style on, until block-shim.js paints: is what is seen white before that the page, or not yet?"""
+    import block
+    real, files = block.document, []
+    for n, (name, ground) in enumerate((('f1', ''), ('f2', ''), ('f3', ''), ('f2', 'green'), ('f3', 'green'), ('f4', ''), ('f2', '')), 1):
+        files.append(out / f'{n}-{name}{ground}.html'); files[-1].write_text((HERE / f'pages/{name}.html').read_text(encoding='utf-8').replace('</title>', f' {ground}</title>', 1), encoding='utf-8')
+    def document(doc, *more, **named):
+        whole = real(doc, *more, **named)
+        if ' green</title>' not in doc: return whole
+        assert whole.count('<style>/* ppt-html fit stage */') == 1 and len(re.findall(r'(?<=, true\);)\s*paint\(\);', whole)) == 1
+        whole = whole.replace('<style>/* ppt-html fit stage */', '<style>/* ground */html{background:#0a0}</style><style>/* ppt-html fit stage */')
+        return re.sub(r'(?<=, true\);)\s*paint\(\);', 'for (const s of doc.querySelectorAll("style")) if (s.textContent.startsWith("/* ground")) s.remove(); paint();', whole)
+    block.document = document
+    build('flash', files)
+
 def ua():
     build('ua', [HERE / 'pages/ua1.html', HERE / 'pages/controls.html'])
 

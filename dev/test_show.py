@@ -638,8 +638,10 @@ class Block(unittest.TestCase):
 <div class="fact"><b class="t">Title</b> <small>small</small></div><p><small>
  <b> only</b> </small></p><form><b class="t">Label</b> <input> <b class="t">End</b></form><div class="dot"><span></span></div><ul><li><small>one</small></li></ul>
 <table style="width:400px"><tr><th style="width:90px">a</th><th>b</th></tr><tr><td class="longer">more words than there is room for</td><td>b</td></tr></table><div style="width:90px"><b class="t">1</b> <button style="width:99px;height:30px">2</button> <b class="t">3</b></div>
-<div style="position:absolute;top:0;right:0;display:flex"><span style="display:flex"><i style="flex:0 0 60px">x</i><i>y</i></span></div>'''
-        places = 'JSON.stringify([...document.body.querySelectorAll("*")].filter(e=>!/^(SCRIPT|STYLE)$/.test(e.nodeName)).map(e=>{const r=e.getBoundingClientRect();return[e.nodeName+"."+e.className,r.left,r.top,r.width,r.height]}))'
+<p>line<br></p><p><small>one</small><br><small>two</small><br>\n<small>three</small><!-- --> </p><div><b class="t">1</b><small>no blank</small><b class="t">2</b><small>end</small></div>
+<div style="position:absolute;top:0;right:0;display:flex"><span style="display:flex"><i style="flex:0 0 60px">x</i><i>y</i></span></div><div style="position:absolute;top:99px;right:0;display:flex"><span>an empty end <b>1</b> / 9 <i></i></span></div>
+<div style="display:flex;flex-direction:column"><div class="grid" style="display:grid;flex:0 0 99px"><i>1</i></div></div>'''
+        places = 'JSON.stringify([...document.body.querySelectorAll("*")].filter(e=>!/^(SCRIPT|STYLE|BR)$/.test(e.nodeName)).map(e=>{const r=e.getBoundingClientRect();return[e.nodeName+"."+e.className,r.left,r.top,r.width,r.height]}))'
 
         def same(change=''):
             was, now = json.loads(live.run(places)), json.loads(mac.run(places))
@@ -649,11 +651,27 @@ class Block(unittest.TestCase):
         mac.ppt('show')
         self.assertEqual((live.run('document.compatMode'), mac.run('document.compatMode')), ('CSS1Compat', 'BackCompat'))
         same()
-        self.assertEqual(mac.run('[...document.querySelectorAll(".longer,span>i")].map(e=>e.style.width).join()'), '90px,60px,')      # what WebKit does not count in that mode, or at all
+        self.assertEqual(mac.run('[...document.querySelectorAll(".longer,span>i,.grid")].map(e=>e.style.width||e.style.height).join()'), '90px,60px,,,99px')      # what WebKit does not count in that mode, or at all
         for change in ('document.querySelector(".fact").innerHTML="<b class=t>2</b><small>x</small>"', 'document.querySelector(".dot").className="box in"', 'document.querySelector("#a").className="off";document.querySelector("p").append(" text")'):
             live.run(change), mac.run(change)
             time.sleep(.1)
             same(change)
+
+    def test_an_element_looks_by_itself_as_in_chrome(self):
+        """What block.py lays below the page is what Chrome does by itself, WebKit and the old mode not: in Chrome nothing may change."""
+        page = '''<style>#b{border:1px solid red;color:blue}#b tr{border-bottom:2px solid}ol ol{color:red}</style><section><h1>1</h1><article><h1>1</h1><h2>2</h2><h5>5</h5><h6>6</h6></article></section><h3>3</h3><h4>4</h4><p>p<a href="#">a</a></p>
+<pre>pre</pre><blockquote>q</blockquote><hr><ul><li>1<ol><li>2<menu><li>3</li></menu></li></ol></li></ul><dl><dt>t</dt><dd>d<ul><li>x</li></ul></dd></dl><details><summary>s</summary>x</details><details open><summary>s</summary>x</details>
+<table><caption>c</caption><tr><td>2</td></tr></table><table id="b"><thead><tr><th>1</th></tr></thead><tr><td>2</td></tr><tfoot><tr><td>3</td></tr></tfoot></table><form><fieldset><legend>l</legend><label>l</label></fieldset></form><small>s</small><code>c</code><sub>s</sub>
+<button>b</button><button disabled>b</button><select><option>o</option></select><select multiple><option>o</option></select><textarea placeholder="t">t</textarea><progress></progress><meter></meter><dialog open>d</dialog>''' + ''.join(
+            f'<input type="{t}" placeholder="h">' for t in 'text search email number password checkbox radio range color file image button submit reset date time month week datetime-local'.split())
+        looks = '''JSON.stringify([...document.body.querySelectorAll("*")].filter(e=>!/^(SCRIPT|STYLE)$/.test(e.nodeName)&&!e.closest("[data-pphtml-body]")).flatMap(e=>["","::placeholder","::marker"].map(at=>{const s=getComputedStyle(e,at);
+return e.nodeName+" "+(e.type||e.id)+at+" "+[...s].filter(k=>!/^--/.test(k)).map(k=>k+":"+s.getPropertyValue(k)).join(";")})))'''
+        live, mac = Show(self.browser, page), Mac(self.browser, page)
+        mac.ppt('show')
+        was, now = (json.loads(x.run(looks)) for x in (live, mac))
+        self.assertEqual(len(now), len(was))
+        for a, b in zip(was, now):
+            self.assertEqual(b.split(';'), a.split(';'))
 
     def test_a_line_breaks_beside_a_sign(self):
         """With "keep-all" WebKit breaks a line at blanks only. What block-shim.js puts into a text is where every other browser breaks it."""

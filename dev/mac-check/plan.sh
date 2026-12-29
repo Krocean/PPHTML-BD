@@ -46,7 +46,9 @@ press() { local p; [ -n "$wide" ] || { shot look; read -r wide high <<<"$(python
 presses() { open_deck "$1"; sleep 6; ui show >/dev/null; sleep 14
   press 60,60 240,80 250,60 400,60 620,60 640,80 900,60 950,70 1035,60 100,220 300,190 560,175 600,200 870,200 900,210 100,400 150,360 300,350 600,360 760,360 1100,500; sleep 2; shot full-presses-1; key 124; sleep 16; shot full-presses-2; finish; }
 # pages that compare themselves with what Chrome on Windows says
-same() { local i; display 1920x1080; open_deck "$1"; sleep 9; shot full-same-edit; ui show >/dev/null; sleep 20; shot full-same-1; for i in 2 3 4 5 6 7 8 9; do key 124; sleep 9; shot full-same-$i; done; finish; display 1024x768; }
+same() { local i; display 1920x1080; open_deck "$1"; sleep 9; shot full-same-edit; ui show >/dev/null; sleep 20; shot full-same-1; for i in 2 3 4 5 6 7 8 9; do key 124; sleep 16; shot full-same-$i; done; finish; display 1024x768; }
+flash() { local i k; display 1920x1080; open_deck "$1"; sleep 9; ui show >/dev/null; sleep 20; shot full-flash-1
+  for i in 2 3 4 5 6 7; do case $i in 6|7) sleep 25 ;; esac; log "key to $i"; key 124; log "pressed"; for k in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20; do shot flash-$i-$k; done; sleep 4; shot full-flash-$i; done; finish; display 1024x768; }
 ua() { display 1920x1080; open_deck "$1"; sleep 6; ui show >/dev/null; sleep 20; shot full-ua-1; key 124; sleep 14; shot full-ua-2; finish; display 1024x768; }
 facts() { local n; open_deck "$1"; sleep 6; shot full-facts-edit; ui show >/dev/null; sleep 10; shot full-facts-1; key 124; sleep 6; shot full-facts-2; key 124; sleep 4
   press 60,60 240,80 250,60 400,60 620,60 640,80 900,60 950,70 1035,60 100,220 300,190 560,175 600,200 870,200 900,210 100,400 150,360 300,350 600,360 760,360 1100,500; sleep 1; shot full-facts-3

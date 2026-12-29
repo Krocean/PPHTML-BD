@@ -212,20 +212,21 @@
   // macOS 15 in a box that a row stretches. The height of a cell counts without its padding, and a column forgets the
   // width in pixels that one of its cells has, such as its head, when another one is longer: all of them get it. (In any mode
   // WebKit leaves out flex-basis when it asks how wide a row is that is as wide as its contents, or how high the rows of a grid
-  // may become: it becomes the width, or the height.)
+  // may become: it becomes the width, or the height. And since macOS 26 PowerPoint's zoom counts twice in the width in pixels
+  // of a <col>: a table out of sight tells how much, and it is divided out.)
   const rim = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"], side = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"], sum = (style, names) => names.reduce((n, k) => n + (parseFloat(style[k]) || 0), 0);
   const undo = new Map(), kin = new Map(), tall = box => box.offsetHeight - sum(getComputedStyle(box), rim);
   const grown = new ResizeObserver(list => mend(list.map(x => x.target).filter(box => tall(box) !== kin.get(box)[0]).flatMap(box => [...kin.get(box)[1]].filter(e => e.isConnected))));
-  let older = false, rootless = false, bodyless = false;     // <html>, <body> without a height of their own: one in % in them is none
+  let twice = 1, older = false, rootless = false, bodyless = false;     // <html>, <body> without a height of their own: one in % in them is none
   // With "word-break: keep-all" WebKit breaks a line only at blanks, every other browser also beside a sign that follows a
   // Korean letter or stands before one: a blank without a width goes there, but only in a text whose lines it changes (what
   // a script reads of a label stays as it is).
-  const signs = /[\p{sc=Hang}\p{sc=Hani}\p{sc=Hira}\p{sc=Kana}](?=(?![-‐-–!%,./:;?|"'°‰℃‥…、。〜・！％，．：；？｡､･\p{Pe}\p{Pf}]|\p{Pi}\w)[\p{P}\p{S}])|(?![+\\"'±−\p{Ps}\p{Pi}\p{Pf}\p{Sc}])[\p{P}\p{S}](?=[\p{sc=Hang}\p{sc=Hani}\p{sc=Hira}\p{sc=Kana}])|[\p{sc=Hang}\p{sc=Hani}]\p{Pf}(?=[\p{sc=Hang}\p{sc=Hani}])|[\p{L}\d](?=[—「『《〈【㎡])|[—…」』》〉】、。㎡?](?=[\p{L}\d])|[a-z\d][-–](?=[a-z\d])/giu;
+  const signs = /[\p{sc=Hang}\p{sc=Hani}\p{sc=Hira}\p{sc=Kana}](?=(?![-‐-–!%,./:;?|"'°‰℃‥…、。〜・！％，．：；？｡､･\p{Pe}\p{Pf}]|\p{Pi}\w)[\p{P}\p{S}])|(?![+\\"'±−\p{Ps}\p{Pi}\p{Pf}\p{Sc}])[\p{P}\p{S}]\ufe0f?(?=[\p{sc=Hang}\p{sc=Hani}\p{sc=Hira}\p{sc=Kana}])|[\p{sc=Hang}\p{sc=Hani}]\p{Pf}(?=[\p{sc=Hang}\p{sc=Hani}])|[\p{L}\d](?=[—「『《〈【（／㎡㈜\p{Emoji_Presentation}])|[—…」』》〉】）、。・〜／：！，．？?㎡㈜\p{Emoji_Presentation}](?=[\p{L}\d])|[a-z\d][-–](?=[a-z\d])|[\p{sc=Hang}\p{sc=Hani}](?:-(?=[a-z])|–(?=[a-z\d]))/giu;
   const mend = list => {
     const css = getComputedStyle, off = /absolute|fixed/, plan = [], ratios = [], pictures = [], texts = [], wide = new Map(), range = doc.createRange();
     const up = e => { do e = e.parentElement; while (e && css(e).display === "contents"); return e; };
-    const inline = (e, name, value) => { const was = e.style.getPropertyValue(name); e.style.setProperty(name, value); return () => e.style.getPropertyValue(name) === value && e.style.setProperty(name, was); };
-    const letter = (_, text) => { const was = text.data; text.data = "\uFEFF"; return () => text.data === "\uFEFF" && (text.data = was); };
+    const inline = (e, name, value) => { const now = () => e.style.getPropertyValue(name), was = now(); e.style.setProperty(name, value); value = now(); return () => now() === value && e.style.setProperty(name, was); };
+    const letter = (_, n) => { const t = doc.createTextNode("\uFEFF"); n.after(t); return () => t.remove(); };
     const mark = (e, name, value) => { e.setAttribute(name, value); return () => e.removeAttribute(name); };
     const lines = text => { range.selectNodeContents(text); return [...range.getClientRects()].map(b => Math.round(b.width)).join(); };
     // what the cells of a column that have a width in pixels say, as the width of the whole cell
@@ -251,23 +252,24 @@
       if (e.firstElementChild && e instanceof HTMLElement && /^(inline|block|inline-block|list-item|table-cell|table-caption|flow-root)$/.test(s.display)) {
         const runs = [[]], at = [], free = at => /^(none|normal)$/.test(css(e, "::" + at).content), text = n => n && n.nodeType === 3 && n, pre = /^(pre|break)/.test(s.whiteSpace);
         for (const n of e.childNodes) {
-          const c = n.nodeType === 1 && css(n);
-          if (c ? c.display === "none" || c.float !== "none" || off.test(c.position) : n.nodeType !== 3 || !pre && !/[^ \t\n\f\r]/.test(n.data)) continue;
-          if (c && !/^(inline|ruby)/.test(c.display)) runs.push([]); else runs[runs.length - 1].push(n);
+          const c = n.nodeType === 1 && css(n), run = runs[runs.length - 1];
+          if (c ? c.display === "none" || c.float !== "none" || off.test(c.position) : n.nodeType !== 3 || !pre && !/[^ \t\n\f\r]/.test(n.data)) run.blank = run.blank || text(n);
+          else if (c && (n.nodeName === "BR" || !/^(inline|ruby)/.test(c.display))) runs.push([]);
+          else if (n.offsetWidth !== 0) run.blank = !run.push(n);
         }
-        const room = parseFloat(s.width) - (s.boxSizing === "border-box" ? sum(s, side) : 0) + .1;
+        const room = parseFloat(s.width) - (s.boxSizing === "border-box" ? sum(s, side) : 0) + .1, last = runs.length - 1;
         runs.forEach((run, i) => {
-          const a = run[0], z = run[run.length - 1];
-          if (!run.some(n => text(n) || n.offsetWidth !== 0)) return;
-          if (!i && !text(a) && free("before")) return at.push("before");
-          const blank = s.display !== "inline" && (!text(z) && text(z.nextSibling) || !text(a) && text(a.previousSibling));
-          // behind another line the blank beside it becomes the letter: an ::after that follows a blank may get a line of its own, and so does the letter beside a box that is too wide
-          if (blank) run.some(n => !text(n) && n.getBoundingClientRect().width > room) || plan.push([e, letter, blank]);
-          else if (!text(z) && i === runs.length - 1 && free("after")) at.push("after");
+          const a = run[0], z = run[run.length - 1], end = !text(z) && (run.blank && s.display !== "inline" || i && i < last);
+          if (!a) return;
+          if (!i && !text(a) && free("before")) at.push("before");
+          // a line further down gets a letter in the page: an ::after that follows a blank may stand in a line of its own, and so does a letter beside a box that is too wide
+          else if (end || i && !text(a)) run.some(n => !text(n) && n.getBoundingClientRect().width > room) || plan.push([e, letter, end ? z : a.previousSibling]);
+          else if (!text(z) && i === last && free("after")) at.push("after");
         });
         if (at.length) plan.push([e, mark, "data-pphtml-line", at.join(" ")]);
       }
       const says = !off.test(s.position) && e.computedStyleMap && e.computedStyleMap(), keys = ["height", "min-height", "max-height"].filter(k => says && /%/.test(says.get(k)));
+      if (says && twice !== 1 && /^COL/.test(e.nodeName) && css(e.closest("table") || e).tableLayout !== "fixed" && /^[\d.]+px$/.test(says.get("width"))) plan.push([e, inline, "width", parseFloat(says.get("width")) / twice + "px"]);
       if (says && /^T[DH]$/.test(e.nodeName)) {
         if (s.boxSizing !== "border-box" && /^[\d.]+px$/.test(says.get("height"))) plan.push([e, inline, "height", parseFloat(says.get("height")) + flesh(s, rim) + "px"]);
         const w = e.colSpan === 1 && e.offsetWidth && String(says.get("width")) === "auto" && column(e);
@@ -275,7 +277,7 @@
       }
       if (says && /px$/.test(s.flexBasis)) {
         const k = /^column/.test(css(up(e)).flexDirection) ? "height" : "width";
-        if (s.flexBasis === s[k] && String(says.get(k)) === "auto") plan.push([e, inline, k, s[k]]);
+        if (Math.abs(parseFloat(s.flexBasis) - parseFloat(s[k])) < .5 && String(says.get(k)) === "auto") plan.push([e, inline, k, s.flexBasis]);
       }
       if (e === doc.body && rootless) keys.forEach(k => plan.push([e, inline, k, k === "max-height" ? "none" : "fit-content"]));
       if (!keys.length || e === doc.body) continue;
@@ -342,6 +344,12 @@
     test.innerHTML = i("position:fixed;display:flex;height:9px", i("padding:1px", i("height:100%")));
     older = test.querySelector("i i i").offsetHeight > 7;
     test.remove();
+    const probe = root.appendChild(doc.createElement("div"));
+    probe.style.cssText = "all:unset;position:fixed;visibility:hidden";
+    probe.attachShadow({ mode: "open" }).innerHTML = '<table style="width:99999px"><col style="width:10000px"><tr><td><td></table>';
+    const cell = probe.shadowRoot.querySelector("td"), zoomed = () => { const was = twice; twice = Math.round(cell.offsetWidth / 100) / 100; if (twice !== was) mend([...doc.querySelectorAll("col,colgroup")]); };
+    zoomed();
+    new ResizeObserver(zoomed).observe(cell);
     const [high, low] = __pphtmlSays();
     rootless = high === "auto";
     bodyless = low === "auto" || rootless && /%/.test(low);

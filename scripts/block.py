@@ -30,12 +30,19 @@ form{margin-block-end:0}
 h1{font-size:2em;margin-block:.67em}h2{margin-block:.83em}h3,p,pre,blockquote,ul,ol,dl,menu,dir{margin-block:1em}h4{margin-block:1.33em}h5{margin-block:1.67em}h6{margin-block:2.33em}
 :is(ul,ol,dl,menu,dir) :is(ul,ol,dl,menu,dir){margin-block:0}
 li{list-style-position:inherit}
+dialog,[popover]{border-width:3px}rt{line-height:normal}
 details>summary{display:list-item;list-style:inside disclosure-closed}
 details[open]>summary{list-style-type:disclosure-open}
 [data-pphtml-bare]::-webkit-details-marker{display:none}
-button,input,select,textarea{font:13.3333px Arial}
-textarea,input:is([type=date],[type=time],[type=datetime-local],[type=month],[type=week]){font-family:monospace}
-button,input:is([type=button],[type=submit],[type=reset]){align-items:normal}
+button,input,select,textarea{font:calc(40px/3) Arial}
+textarea{font-family:monospace}
+input{padding:1px 2px}
+input:is([type=date],[type=time],[type=datetime-local],[type=month],[type=week]){font-family:monospace;padding:0 0 0 1px}
+input:is([type=checkbox],[type=radio],[type=range],[type=file],[type=image]){padding:0}
+input[type=checkbox]{margin:3px 3px 3px 4px}
+input[type=radio]{margin:3px 3px 0 5px}
+button,input:is([type=button],[type=submit],[type=reset]){align-items:normal;padding:1px 6px}
+:is(button,input:is([type=button],[type=submit],[type=reset])):enabled{color:light-dark(#000,#fff)}
 ::placeholder{color:#757575;opacity:1}
 textarea,input:not([type=search],[type=color],[type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=image]){box-sizing:content-box}
 [data-pphtml-auto]{height:var(--pphtml-tall)}
