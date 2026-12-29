@@ -395,7 +395,7 @@
   const all = e => [e, ...e.querySelectorAll("*")].filter(e => !(e instanceof SVGElement) || e instanceof SVGSVGElement || /^(text|tspan)$/.test(e.nodeName));
   const read = Element.prototype.getAttribute;              // a script that breaks a label into lines reads its dy
   Element.prototype.getAttribute = function (name) { const v = read.call(this, name), was = this.__pphtmlWas?.[name]; return was && was[0] === v ? was[1] : v; };
-  const parts = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open", "style"] };
+  const parts = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "open", "style", "stroke-width"] };
   // what an element says of the window, and what is in a root of its own
   const tend = e => {
     __pphtmlWritten(e);
@@ -406,7 +406,8 @@
   // a page that changes hundreds of classes or numbers with every picture is not measured each time
   let news = [], took = 0, tookAt = 0, later = 0;
   const changed = more => {
-    more = more.filter(m => m.attributeName !== "style" || (shown.get(m.target) || "") !== m.target.style.display);       // of a style only that
+    // of a style only the display, of lines only those of a whole drawing
+    more = more.filter(({ attributeName: a, target: e }) => a === "style" ? (shown.get(e) || "") !== e.style.display : a !== "stroke-width" || e instanceof SVGSVGElement);
     if (!more.length) return;
     news = news.concat(more);
     if (took < 4 || performance.now() - tookAt > 200 || more.some(m => [...m.addedNodes].some(n => n.nodeType === 1))) mended(); else later = later || setTimeout(mended, 150);
@@ -543,6 +544,7 @@
     add.call(window, "resize", e => { if (upright.size) changed([...upright].map(target => ({ target, addedNodes: [] }))); if (e.isTrusted) e.stopImmediatePropagation(); }, true);
     scripts.forEach(x => put(...x));
     doc.querySelectorAll("[onclick],[onchange]").forEach(asks);
+    time.settle();
     phase = "interactive";
     window.__ihRun = (...a) => put(doc.currentScript, ...a);       // one that a script of the page brings in later
     mending();

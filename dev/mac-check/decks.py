@@ -259,7 +259,7 @@ def libs():
     """Pages with thirty libraries, and one that says how its clock goes."""
     if not (out / 'l').is_dir():
         subprocess.run([sys.executable, str(HERE / 'libs.py'), str(out / 'l')], check=True)
-    build('libs', [HERE / 'pages/time.html', *sorted((out / 'l').glob('*.html'))])
+    build('libs', [HERE / 'pages/time.html', *sorted((out / 'l').glob('*.html')), HERE / 'pages/lines.html'])
 
 def flibs():
     """What comes in on fifteen of them, for a film."""

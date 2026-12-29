@@ -95,7 +95,10 @@
   // not in a comment, a string or an address, and not in a name: .h-\[60vh\]
   let timed = false;            // an animation goes with the scroll of the document
   // What this WebKit has under another name, or (up to macOS 15) only in parts: a text-decoration with a colour, a style or a width was none.
-  const known = text => text.replace(/(?<![\w-])((?:user-select|box-decoration-break|initial-letter)\s*:[^;{}()"']*)(?=[;}]|$)/gi, "-webkit-$1;$1").replace(/(?<!\\):open\b(?=[^;{}]*\{)/gi, "[open]")
+  // And the lines of a drawing take the pixels of its <svg> times PowerPoint's zoom, which the drawing has already: twice as thick at 1920 x 1080. A plain
+  // number stays what it is. An attribute there is made of pixels too, so it is said again in a rule that is weaker than those of the page, as it is itself.
+  const line = text => /var\(|\d(?!px\b)[a-z%]/i.test(text) ? text : text.replace(/px\b/gi, "");
+  const known = text => text.replace(/(?<![\w-])stroke-(?:width|dash\w+)\s*:[^;{}"']*/gi, line).replace(/(?<![\w-])((?:user-select|box-decoration-break|initial-letter)\s*:[^;{}()"']*)(?=[;}]|$)/gi, "-webkit-$1;$1").replace(/(?<!\\):open\b(?=[^;{}]*\{)/gi, "[open]")
     .replace(/(?<![\w-])text-decoration\s*:((?:[^;{}()!"']|\((?:[^()]|\([^()]*\))*\))+)(![^;}]*)?(?=[;}]|$)/gi, (all, v, rank = "") => {
       const parts = v.match(/(?:[^\s()]|\((?:[^()]|\([^()]*\))*\))+/g) || [], find = (is, or) => { const some = parts.filter(p => is.test(p)); parts.splice(0, 9, ...parts.filter(p => !is.test(p))); return some.join(" ") || or; };
       return parts.length < 2 || CSS.supports("text-decoration", "underline 1px red") ? all : Object.entries({ "": find(/^(?:underline|overline|line-through)$/i, "none"), "-style": find(/^(?:solid|double|dotted|dashed|wavy)$/i, "solid"),
@@ -109,17 +112,25 @@
     const size = /^r/i.test(kind) && !/,|\bat\b/i.test(to), part = to.includes("("), l = `calc(${first} + 0em${size && part ? "" : " + 0%"})`;
     return kind + (size && !part && ends ? `${to.replace(/circle/i, "")}${l} ${first}` : to + l + circle);
   };
-  const written = text => typeof text !== "string" || !/\d[sld]?v[whibm]|@media|-timeline|-gradient\(|::marker|decoration|user-select|initial-letter|:open/i.test(text) ? text
+  const written = text => typeof text !== "string" || !/\d[sld]?v[whibm]|@media|-timeline|-gradient\(|::marker|decoration|user-select|initial-letter|:open|stroke-[wd]/i.test(text) ? text
     : known(text).replace(/(::marker\s*\{[^{}]*?)(?<![\w-])content\s*:/gi, "$1--pphtml-mark:").replace(/\/\*[^]*?\*\/|(?:url\(\s*)?(?:"[^"\\]*(?:\\[^][^"\\]*)*"|'[^'\\]*(?:\\[^][^'\\]*)*')|url\([^)]*\)|((?:(?<!-webkit-)radial)?-gradient\()((?:(?!url\()[^;{}"'])*?)(?<![\w.#-])(-?(?:\d+\.?\d*|\.\d+)(?:p[xtc]|in|[cm]m|q|[sld]?v(?:[whib]|min|max))\b)(\s+circle)?(?=(\s*(?:,|(?:at|in)\b))?)|(?<![\w.#-]|\\.)(-?(?:\d+\.?\d*|\.\d+))[sld]?v([whib]|min|max)\b|@media[^{;]*|animation-timeline\b(?!\s*:\s*(?:auto|none|initial|unset))|\bscroll\([^()]*\broot\b[^()]*\)/gi,
       (all, kind, to, first, circle, ends, n, of) => kind ? soft(kind, to, first, circle, ends) : of ? +(n * unit[of.toLowerCase()] / 100).toFixed(4) + "px" : /^@/.test(all) ? asked(all) : /^s/i.test(all) ? /\b(x|inline)\b/i.test(all) ? "--pphtml-x" : "--pphtml-y" : /^a/i.test(all) ? (timed = true, all) : all);
-  const Scroll = window.ScrollTimeline;
+  const Scroll = window.ScrollTimeline, lines = new Set();
+  let pen;
   for (const name of ["ScrollTimeline", "ViewTimeline"]) { const T = window[name]; if (T) window[name] = class extends T { constructor(o = {}) { super(name[0] === "S" && (!o.source || o.source === root) ? { ...o, source: doc.body } : o); timed = true; } }; }
   window.__pphtmlWritten = e => {
     const css = /^style$/i.test(e.nodeName) && !e.__pphtml && e.textContent, change = (name, f) => { const was = e.getAttribute(name), now = was && f(was); if (now !== was) if (name === "style") e.style.cssText = now; else e.setAttribute(name, now); };
     if (css && css !== e.__pphtmlSaid) { stale = true; e.__pphtmlSaid = written(css); if (css !== e.__pphtmlSaid) e.textContent = e.__pphtmlSaid; }
     change("style", written);
     change("media", asked);
-    if (e instanceof SVGSVGElement) for (const name of ["width", "height"]) change(name, written);
+    if (!(e instanceof SVGSVGElement)) return;
+    for (const name of ["width", "height"]) change(name, written);
+    for (const name of ["stroke-width", "stroke-dasharray", "stroke-dashoffset"]) {
+      const v = e.getAttribute(name), rule = `@layer pphtml{svg[${name}="${v}"]{${name}:${v && line(v)}}}`;
+      if (!v || lines.has(rule) || lines.size > 99) continue;
+      lines.add(rule);
+      (pen ||= doc.head.appendChild(Object.assign(doc.createElement("style"), { __pphtml: true }))).append(rule);
+    }
   };
   call(window, "matchMedia", (m, _, [query]) => m.call(window, asked(query)));
   const deep = v => typeof v === "string" ? written(v) : Array.isArray(v) ? v.map(deep) : v && v.constructor === Object ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])) : v;

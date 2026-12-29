@@ -122,7 +122,7 @@ class Page:
         if self.frames:
             self.notes.append('has a frame (<iframe>): PowerPoint for Mac shows its picture only')
             return None
-        if re.search(r'<(?:audio|video)\b|data:(?:audio|video)/', self.doc):
+        if re.search(r'<(?:audio|video)\b|data:(?:audio|video)/[\w.;=+/,-]{999}', self.doc):
             self.notes.append('has sound or video, which PowerPoint for Mac does not play: give a <video> a poster')
         if re.search(r'\blocation\.reload\(|\bhistory\.go\(0?\)', self.doc):
             self.notes.append('loads itself again (location.reload()), which PowerPoint for Mac does not do: let a function of the page set it back')

@@ -687,6 +687,20 @@ class Block(unittest.TestCase):
         self.assertEqual(mac.run('[...document.querySelectorAll("col")].map(c=>c.style.width).join()'), 'auto,auto,20%,' * 4)
         self.assertEqual(mac.run('[...document.querySelectorAll("#in th")].map(c=>/px$/.test(c.style.width)).join()'), 'true,false,true,true')
 
+    def test_the_lines_of_a_drawing_are_said_in_numbers(self):
+        """The pixels that the parts of a drawing take over from its <svg>, or from around it, WebKit multiplies by PowerPoint's zoom once more: icons had lines twice as thick."""
+        page = ('<style>.a{stroke-width:3px;stroke-dasharray:4px 2px}.b{stroke-width:5}.c{stroke-width:max(1px,.1em)}</style><svg class="a"><path/></svg><svg class="b" stroke-width="2"><path/></svg><svg stroke-width="2.5"><path/></svg>'
+                '<div class="a"><svg stroke-dashoffset="4px"><path/></svg></div><svg class="c"><path/></svg><svg id="x"><path/></svg>')
+        look = '[...document.querySelectorAll("path")].map(e=>(s=>[s.strokeWidth,s.strokeDasharray,s.strokeDashoffset])(getComputedStyle(e))).join(" ")'
+        live, mac = Show(self.browser, page), Mac(self.browser, page)
+        mac.ppt('show')
+        for change in '1', 'x.setAttribute("stroke-width","7")', 'x.style.strokeWidth="8px"':
+            looks = [(t.run(change), time.sleep(.1), t.run(look))[2] for t in (live, mac)]
+            self.assertEqual(looks[1], looks[0], change)
+        self.assertEqual(mac.run('[...document.styleSheets[0].cssRules].map(r=>r.style.strokeWidth+r.style.strokeDasharray).join("|")+x.style.strokeWidth'), '34, 2|5|max(1px, 0.1em)8')
+        self.assertEqual(re.findall(r'svg\[(.*?)\]\{(.*?)\}', mac.run('[...document.querySelectorAll("style")].at(-1).textContent')),
+                         [('stroke-width="2"', 'stroke-width:2'), ('stroke-width="2.5"', 'stroke-width:2.5'), ('stroke-dashoffset="4px"', 'stroke-dashoffset:4'), ('stroke-width="7"', 'stroke-width:7')])
+
     def test_an_element_looks_by_itself_as_in_chrome(self):
         """What block.py lays below the page is what Chrome does by itself, WebKit and the old mode not: in Chrome nothing may change."""
         page = '''<style>#b{border:1px solid red;color:blue}#b tr{border-bottom:2px solid}ol ol{color:red}</style><section><h1>1</h1><article><h1>1</h1><h2>2</h2><h5>5</h5><h6>6</h6></article></section><h3>3</h3><h4>4</h4><p>p<a href="#">a</a></p>
@@ -974,10 +988,10 @@ class Browsers(unittest.TestCase):
     def test_the_time_of_a_page_begins_with_its_slide(self):
         """What a script starts, by a timer, a picture, its own clock, the Web Animations, a class with a transition, or when it is seen: however
         long the page has waited, all of that is seen from its beginning. What gets the page ready has run by then."""
-        page = '''<style>b,i{opacity:0}b{transition:opacity .3s}.on b{opacity:1}@keyframes c{to{opacity:1}}i{animation:c .3s both}</style><b>b</b><i>i</i><u>u</u><s>s</s>
+        page = '''<style>b,i{opacity:0}b,q{transition:opacity .3s}.on b{opacity:1}@keyframes c{to{opacity:1}}i{animation:c .3s both}em{transition:opacity .6s}</style><b>b</b><i>i</i><u>u</u><s>s</s><q>q</q><em>e</em>
 <svg><rect width="9" height="9"><animate attributeName="x" to="90" dur=".3s" fill="freeze"/></rect></svg><div _echarts_instance_="1"></div><script>
 const at={},t0=performance.now(),note=k=>at[k]??=window.seen?"after":"before",one=s=>document.querySelector(s);let n=0;window.told=()=>JSON.stringify(at);
-note("w"+document.body.offsetWidth*0);setTimeout(()=>note("short timer"),5);setTimeout(()=>note("long timer"),120);clearTimeout(setTimeout(()=>note("taken back"),60));
+note("w"+document.body.offsetWidth*0);one("q").style.opacity=one("em").style.opacity=.5;one("em").ontransitionend=()=>note("slow transition");setTimeout(()=>note("short timer"),5);setTimeout(()=>note("long timer"),120);clearTimeout(setTimeout(()=>note("taken back"),60));
 const id=setInterval(()=>{note("interval");if(++n>3){clearInterval(id);note("interval ends")}},20);
 requestAnimationFrame(()=>{note("first picture");requestAnimationFrame(t=>{note("second picture");at.clock=[t,performance.now(),document.timeline.currentTime,new Event("x").timeStamp].every(t=>Math.abs(t-t0)<90)})});
 one("u").animate([{opacity:0},{opacity:1}],300).onfinish=()=>note("animation");one("i").onanimationend=()=>note("css animation");one("b").ontransitionend=()=>note("transition");
@@ -985,9 +999,9 @@ const own=one("s").animate([{opacity:0},{opacity:1}],300),line=new MessageChanne
 new Function("f","setTimeout(f,120)")(()=>note("code of a text"));addEventListener("resize",e=>note(e.isTrusted?"window":"resize"));setTimeout(()=>dispatchEvent(new Event("resize")),120);
 line.port1.onmessage=()=>Date.now()-day<200?line.port2.postMessage(0):requestAnimationFrame(()=>requestAnimationFrame(()=>note("late picture")));line.port2.postMessage(0);
 window.echarts={getInstanceByDom:()=>({getZr:()=>({animation:{pause:()=>note("chart stands"),resume:()=>note("chart goes")}})})};
-addEventListener("load",()=>{note("load");document.body.className="on"});new IntersectionObserver(l=>l.some(e=>e.isIntersecting)&&note("seen")).observe(one("b"));while(performance.now()-t0<3);</script>'''
-        want = {**dict.fromkeys(('w0', 'load', 'short timer', 'first picture', 'chart stands'), 'before'), 'clock': True, **dict.fromkeys(('second picture', 'late picture', 'seen', 'long timer', 'interval', 'interval ends', 'code of a text', 'resize',
-                'animation', 'animation by the clock', 'css animation', 'transition', 'drawing', 'chart goes'), 'after')}
+addEventListener("load",()=>{note("load");at.places=["q","em"].map(s=>getComputedStyle(one(s)).opacity).join();document.body.className="on"});new IntersectionObserver(l=>l.some(e=>e.isIntersecting)&&note("seen")).observe(one("b"));while(performance.now()-t0<3);</script>'''
+        want = {**dict.fromkeys(('w0', 'load', 'short timer', 'first picture', 'chart stands'), 'before'), 'clock': True, 'places': '0.5,1', **dict.fromkeys(('second picture', 'late picture', 'seen', 'long timer', 'interval', 'interval ends', 'code of a text', 'resize',
+                'animation', 'animation by the clock', 'css animation', 'transition', 'slow transition', 'drawing', 'chart goes'), 'after')}
         with Browser() as browser:
             windows, web = Show(browser, page, shown=False), Web(browser, {'1.html': '<p>x</p>', '2.html': page, '3.html': '<p>y</p>'})
             inside = '[...document.querySelectorAll("iframe")].map(f=>f.contentWindow).find(w=>w.told)'

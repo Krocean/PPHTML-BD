@@ -72,7 +72,7 @@ PowerPoint 가 블록의 HTML 을 제 WebKit 프레임에 써 넣는다. Office.
 
 모든 페이지는 머리(`time.js` + `keys.js` + `page-head.js`)와 끝(`page-tail.js`)을, 블록에서는 `time.js` + `keys.js` + `block-shim.js` + `block-stage.js` 를 달고 있다. 키와 링크는 페이지의 첫 스크립트보다 먼저 듣는다. 페이지가 쓰는 것은 [modern-web.md](modern-web.md) 에 있다. 안쪽의 약속:
 
-- 페이지의 시계(`time.js`)는 그 장이 처음 나올 때 간다. 미리 불린 페이지의 스크립트는 바로 돌지만, 10ms 가 넘는 타이머, 두 번째부터의 `requestAnimationFrame`, `performance.now()`, 웹 애니메이션, `IntersectionObserver` 의 알림은 그때까지 기다린다. 첫 그림이 정지 그림과 같고, 등장은 아무도 못 본 채 끝나지 않는다. `Date` 로 재는 라이브러리(ECharts, jQuery, Anime, Chart.js)는 제 손잡이로 세워 둔다.
+- 페이지의 시계(`time.js`)는 그 장이 처음 나올 때 간다. 미리 불린 페이지의 스크립트는 바로 돌지만, 10ms 가 넘는 타이머, 두 번째부터의 `requestAnimationFrame`, `performance.now()`, 웹 애니메이션, `IntersectionObserver` 의 알림은 그때까지 기다린다. 첫 그림이 정지 그림과 같고, 등장은 아무도 못 본 채 끝나지 않는다. `Date` 로 재는 라이브러리(ECharts, jQuery, Anime, Chart.js)는 제 손잡이로 세워 둔다. 페이지를 읽는 동안 스크립트가 시작한 0.5초 안의 전환은 등장이 아니라 시작 상태(선택된 단추, 슬라이더의 자리)를 잡는 것이라 바로 끝낸다.
 - 페이지 → Windows: `chrome.webview.postMessage("명령\n인자")`: `ready` `vp` `err` `tick`(0.4초마다) `warm` `key<번호>` `next` `prev` `goto<n>` `save` `shapes`. 통로는 페이지의 스크립트보다 먼저 `window.__ihWv` 에 잡아 둔다.
 - Windows → 페이지: `show` `hide` `warm` `over:…` `shapes:…`. 웹 버전은 같은 말을 `postMessage({ ppthtml: 1, cmd })` 로 한다.
 - 어디서나 장이 나오고 나갈 때 `pptshow` / `ppthide` 이벤트와 옛 콜백 `pptHtmlOnShow` / `pptHtmlOnHide` 를 한 번씩 보낸다.

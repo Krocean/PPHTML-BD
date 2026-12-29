@@ -32,6 +32,9 @@ const ihTime = ask => {
       for (const { engine } of AnimeJS) if (engine && !still.has(engine)) engine.pause().resume();
     } catch {}
   };
+  // What the scripts of a page that is still being read set going for less than half a second is no entrance: a button gets the colour of
+  // the chosen one, a slider goes to its value. That is over at once.
+  const settle = () => { for (const a of document.getAnimations()) if (a.transitionProperty && a.effect.getComputedTiming().endTime < 500) a.finish(); };
   // Everything has loaded: the first picture, and what a script has set in motion stands at its beginning. A page may want its first picture later: it gets it then.
   const ready = () => {
     if (!waits) return;
@@ -42,7 +45,7 @@ const ihTime = ask => {
     for (const a of document.getAnimations()) if (a.playState === "running" && a.timeline === document.timeline) hold(a, a => a.play(), a => { a.pause(); if (a.transitionProperty) a.currentTime = 0; });
   };
   return {
-    stand, ready, setTimeout: timer(setTimeout, 10), setInterval: timer(setInterval, -1), clear: n => { if (!line.delete(n)) clearTimeout(begun.get(n) ?? n); },
+    stand, settle, ready, setTimeout: timer(setTimeout, 10), setInterval: timer(setInterval, -1), clear: n => { if (!line.delete(n)) clearTimeout(begun.get(n) ?? n); },
     request: f => {
       list.set(++id, f);
       if (list.size === 1) ask();

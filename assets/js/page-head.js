@@ -49,6 +49,7 @@
     Object.assign(window, { setTimeout: time.setTimeout, setInterval: time.setInterval, clearTimeout: time.clear, clearInterval: time.clear, requestAnimationFrame: time.request, cancelAnimationFrame: time.cancel });
     window.IntersectionObserver = class extends IntersectionObserver { constructor(f, how) { super((...a) => time.then(() => f.apply(a[1], a)), how); } };
     window.__ihDraws = on => { draws = on; ask(); };
+    addEventListener("DOMContentLoaded", time.settle, { once: true, capture: true });
   }
   ihKeys(window.pptHtml, say, !!host || alone);
 })();
