@@ -1,0 +1,65 @@
+[26:52.696] macOS 26.7.3 arm64
+[26:56.140] building: Python 3.15.3
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.Gr04dzrIlx/decks/quick.pptm
+8 slides, 8 live, 10.8 MB, 16.9 s. One file for PowerPoint on Windows and on Mac.
+  slide 1 same.html: script error: Uncaught ReferenceError: __pphtmlPlace is not defined (line 27)
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.Gr04dzrIlx/decks/same.pptm
+9 slides, 9 live, 8.8 MB, 9.8 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.Gr04dzrIlx/decks/ua.pptm
+2 slides, 2 live, 0.8 MB, 17.6 s. One file for PowerPoint on Windows and on Mac.
+[27:44.404] PowerPoint 16.115.3
+[27:45.008] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[28:20.201] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[28:28.818] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[28:31.945] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[28:35.531] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[28:38.827] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[28:42.112] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[28:45.151] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[28:57.549] probe 1: 5 % yellow
+[28:59.778] == quick
+[29:44.926] a: key to 2
+[29:46.932] a: key to 3
+[29:48.246] a: key to 4
+[29:49.912] a: key to 5
+[29:51.268] a: key to 6
+[29:53.312] a: key to 7
+[29:54.671] a: key to 8
+[30:27.519] b: key to 2
+[30:27.931] b: key to 3
+[30:28.779] b: key to 4
+[30:29.536] b: key to 5
+[30:30.266] b: key to 6
+[30:31.676] b: key to 7
+[30:32.654] b: key to 8
+[30:50.621] == same
+[33:53.868] == ua
+[35:00.078] lost first signals: 0
+total 10520
+drwxr-xr-x  27 runner  staff     864 Dec 29 12:35 .
+drwxr-xr-x  31 runner  staff     992 Dec 29 12:26 ..
+-rw-r--r--   1 runner  staff    1164 Dec 29 12:27 displays.txt
+-rw-r--r--   1 runner  staff  232994 Dec 29 12:35 full-quick-a.jpg
+-rw-r--r--   1 runner  staff  237672 Dec 29 12:35 full-quick-b.jpg
+-rw-r--r--   1 runner  staff   77426 Dec 29 12:35 full-same-1.jpg
+-rw-r--r--   1 runner  staff  170440 Dec 29 12:35 full-same-2.jpg
+-rw-r--r--   1 runner  staff  219952 Dec 29 12:35 full-same-3.jpg
+-rw-r--r--   1 runner  staff  198719 Dec 29 12:35 full-same-4.jpg
+-rw-r--r--   1 runner  staff  143816 Dec 29 12:35 full-same-5.jpg
+-rw-r--r--   1 runner  staff  174466 Dec 29 12:35 full-same-6.jpg
+-rw-r--r--   1 runner  staff  203474 Dec 29 12:35 full-same-7.jpg
+-rw-r--r--   1 runner  staff  158629 Dec 29 12:35 full-same-8.jpg
+-rw-r--r--   1 runner  staff  181515 Dec 29 12:35 full-same-9.jpg
+-rw-r--r--   1 runner  staff  156071 Dec 29 12:35 full-same-edit.jpg
+-rw-r--r--   1 runner  staff  405205 Dec 29 12:35 full-ua-1.jpg
+-rw-r--r--   1 runner  staff  109036 Dec 29 12:35 full-ua-2.jpg
+-rw-r--r--@  1 runner  staff  253850 Dec 29 12:28 probe-1.jpg
+-rw-r--r--   1 runner  staff  451992 Dec 29 12:35 sheet-1.jpg
+-rw-r--r--   1 runner  staff  448443 Dec 29 12:35 sheet-2.jpg
+-rw-r--r--   1 runner  staff  423640 Dec 29 12:35 sheet-3.jpg
+-rw-r--r--   1 runner  staff  512378 Dec 29 12:35 sheet-4.jpg
+-rw-r--r--   1 runner  staff  498932 Dec 29 12:35 sheet-5.jpg
+-rw-r--r--   1 runner  staff   72915 Dec 29 12:35 sheet-6.jpg
+-rw-r--r--   1 runner  staff    2210 Dec 29 12:34 shots.txt
+-rw-r--r--   1 runner  staff    4270 Dec 29 12:35 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 12:34 webkit.txt
