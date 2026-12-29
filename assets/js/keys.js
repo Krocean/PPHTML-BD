@@ -1,7 +1,7 @@
 /* The keys, the wheel and the links of a slide show, in a page that has the keyboard, from its first moment on. Space, PageDown
    and the down arrow go through a page that scrolls and at its end on to the next slide. send(command) reaches the show:
    "key<code>", "next", "prev" (false: it did not). A link never takes a page off its slide: to a page of the deck it turns
-   there, to another address it opens a window. */
+   there, to another address it opens a window. Returns what a script calls in place of setting the address (block-shim.js). */
 function ihKeys(api, send, wheel) {
   const { Map, open } = window, root = document.documentElement, page = () => document.scrollingElement || root;
   const typed = el => el.isContentEditable || /^(textarea|select)$/i.test(el.tagName) ||
@@ -73,8 +73,10 @@ function ihKeys(api, send, wheel) {
     if (dir < 0 || !more()) send(dir > 0 ? "next" : "prev");
   });
   const follow = (to, e, link) => {
-    if (/^(?!https?:|file:|about:)[a-z][\w+.-]*:/i.test(to)) return;        // mailto:, blob:, javascript: stay where they are
-    const { host, deck } = api, bare = x => x.split(/[?#]/)[0], at = bare(to), spot = to.split("#")[1], own = !/^\w+:/.test(at) || at.startsWith(location.origin + "/");
+    // where the page lives: https://ppt-html.example/, file:, and osf: in a content block
+    const { host, deck } = api, home = /^http/.test(location.protocol) ? location.origin + "/" : location.protocol;
+    if (/^(?!https?:|file:|about:)[a-z][\w+.-]*:/i.test(to) && !to.startsWith(home)) return;        // mailto:, blob:, javascript: stay where they are
+    const bare = x => x.split(/[?#]/)[0], at = bare(to), spot = to.split("#")[1], own = !/^\w+:/.test(at) || at.startsWith(home);
     let file = "";
     try { file = decodeURIComponent(at.split("/").pop()).normalize(); } catch {}
     const n = deck?.slides?.find(s => s.file === file)?.n, here = !at || at === bare(location.href) || at === bare(document.baseURI) || n && n === deck.n;
@@ -91,6 +93,9 @@ function ihKeys(api, send, wheel) {
     const link = !e.defaultPrevented && e.composedPath().find(x => x.matches?.(what));
     if (link && /^(_|$)/.test(link.getAttribute("target") || "")) follow(link.getAttribute(where) || "", e, link);        // another target: a frame of the page
   });
+  // A page in a frame or a content block cannot change its address: its history goes on without one.
+  for (const k of ["pushState", "replaceState"]) { const was = history[k]; history[k] = function (state, title, url) { try { was.call(this, state, title, url); } catch { was.call(this, state, title); } }; }
   // a script that sets the address; one that does so by itself stays where it is
   window.navigation?.addEventListener("navigate", e => { if (e.cancelable && /push|replace/.test(e.navigationType) && !e.destination.sameDocument && !e.downloadRequest) follow(e.destination.url, e); });
+  return to => follow(String(to), { preventDefault() {} });
 }

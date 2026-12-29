@@ -12,8 +12,10 @@ from page_prep import FACE, asset, declarations, js
 TOKEN = re.compile(r'<!--[\s\S]*?(?:-->|$)|(<(script|style|textarea|title|xmp|noscript)\b(?:"[^"]*"|\'[^\']*\'|[^\'">])*>)([\s\S]*?)(</\2\s*>|$)'
                    r'|<([a-zA-Z][\w:-]*)(?:"[^"]*"|\'[^\']*\'|[^\'">])*>', re.I)
 ATTRIBUTE = re.compile(r'([^\s"\'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+)))?')
-# PowerPoint has nailed requestAnimationFrame down in its document: the page calls the clock of block-shim.js by another name
-CLOCK = re.compile(r'''"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(request|cancel)AnimationFrame\b''')
+# What a script of the page calls by another name there (block-shim.js, which has this pattern too): the clock, which PowerPoint has
+# nailed down in its document, and what sets the address. A bare "location =" or "location.replace(" may be a variable of its own.
+NAMES = re.compile(r'''"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(request|cancel)AnimationFrame\b'''
+                   r'''|(?<![\w$.])((?:(?:window|self|document|top|parent|globalThis)\.)*)location(\.href\s*=(?![=>])|\.(?:assign|reload|replace)\(|\s*=(?![=>]))''')
 # The rules in the layer are weaker than every rule of the page: what PowerPoint's document (quirks mode) has other than a page's own
 STAGE = ('<style>/* ppt-html fit stage */' + re.sub(r'\s*\n\s*', '', '''
 html{width:%Wpx!important;height:%Hpx!important;min-width:0!important;max-width:none!important;min-height:0!important;
@@ -76,6 +78,15 @@ def own_faces(css, fonts):
     return FACE.sub(face, css)
 
 
+def renamed(text, bare=False):
+    """The text of a script with NAMES as they are in the block. bare: that of a handler in the markup, which has no variables."""
+    def name(m):
+        if m[1]:
+            return m[1] + 'IhFrame'
+        return m[0] if not m[3] or not (m[2] or bare) and re.match(r'\s*=|\.replace', m[3]) else '__ihPlace' + re.sub(r'^\s*=', '.href=', m[3])
+    return NAMES.sub(name, text)
+
+
 def document(doc, width, height, area, slide, deck, faces=(), state=''):
     """The block's document. doc: the page with its files inside; width, height: its canvas; area: its place on the slide (left,
     top, width, height) and slide: the size of that, in points; deck: {id, n, total}; faces: fonts for it; state: what it saved."""
@@ -88,7 +99,7 @@ def document(doc, width, height, area, slide, deck, faces=(), state=''):
                 return ''
             if kind == 'script':        # block-shim.js runs it when the styles are there, with its attributes, where the mark is
                 about = attributes(m[1])
-                text = CLOCK.sub(lambda c: c[1] + 'IhFrame' if c[1] else c[0], m[3]) if re.search(r'^$|javascript|ecmascript|^module$', dict(about).get('type', ''), re.I) else m[3]
+                text = renamed(m[3]) if re.search(r'^$|javascript|ecmascript|^module$', dict(about).get('type', ''), re.I) else m[3]
                 scripts.append(1)
                 return f'<template data-pphtml-at="{len(scripts)}"></template><script>__ihRun({len(scripts)},{js(about)},{js(text)})</script>'
             return m[1] + (own_faces(m[3], fonts) if kind == 'style' else m[3]) + m[4]
@@ -99,10 +110,11 @@ def document(doc, width, height, area, slide, deck, faces=(), state=''):
             return re.sub(r'(data:(?:audio|video)/[^,"\']*,)[^"\']*', r'\1', m[0])
         if name in ('html', 'body'):
             own.setdefault(name, attributes(m[0]))
-        return m[0] + '<i data-pphtml-body></i>' * (name == 'body')        # where the body begins (block-shim.js)
+        tag = re.sub(r'(\son(?:click|change)\s*=\s*)("[^"]*"|\'[^\']*\')', lambda h: h[1] + h[2][0] + renamed(h[2][1:-1], True) + h[2][0], m[0], flags=re.I)
+        return tag + '<i data-pphtml-body></i>' * (name == 'body')        # where the body begins (block-shim.js)
     doc = TOKEN.sub(token, doc)
 
-    start = asset('block-shim.js').replace('__BLOCK__', js({'deck': deck, 'area': area, 'slide': slide, 'fonts': fonts}))
+    start = asset('block-shim.js').replace('__NAMES__', NAMES.pattern).replace('__BLOCK__', js({'deck': deck, 'area': area, 'slide': slide, 'fonts': fonts}))
     stage = asset('block-stage.js').replace('__SIZE__', f'{width},{height}').replace('__OWN__', js(own))
     head = STAGE.replace('%W', str(width)).replace('%H', str(height)) + '<script>/* ppt-html fit stage */' + stage + '</script>'
     saved = f'window.__ihState={js(state)};' if state else ''

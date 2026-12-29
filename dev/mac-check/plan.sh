@@ -4,7 +4,7 @@ begin() { local i; ui show >/dev/null; for i in 1 2 3 4 5 6 7 8; do sleep .7; [ 
 finish() { local i; for i in 1 2 3; do key 53; sleep 1.3; case "$(ui state)" in *Standard*) return ;; esac; done; log "Esc did not end the show"; osascript -e 'tell application "System Events" to keystroke "." using command down'; sleep 1.5; }
 # t NAME STEP... : a new show from slide 1. A step is a key code, cX,Y (a click), pNAME (a photograph)
 t() { local name="$1" r="" s; shift; begin
-  for s in "$@"; do case $s in p*) shot "$name-${s#p}"; continue ;; c*) click ${s#c} ;; *) key $s ;; esac; sleep .9
+  for s in "$@"; do case $s in p*) shot "$name-${s#p}"; continue ;; w*) sleep ${s#w}; continue ;; c*) click ${s#c} ;; *) key $s ;; esac; sleep .9
     case $s in c*) r="$r $s" ;; *) r="$r $s>$(at)" ;; esac; done
   log "$name:$r | $(ui focus)"; shot "$name"; finish; }
 # 49 Space, 36 Return, 124 right, 123 left, 125 down, 126 up, 121 PageDown, 116 PageUp
@@ -12,6 +12,7 @@ keys() { open_deck "$1"; sleep 6; local m=c640,300
   t no-click 49 123 121 116 125 126 36 123
   t space-left $m 49 123 124 49; t space-space $m 49 49 123 123; t return-left $m 36 123 124; t space-page $m 49 121 116 125 126
   t click-click $m 49 $m 49 $m 123 123; t page $m 121 49 121 116; t field 124 124 c420,580 124 123 49 123
+  t left-wait $m 36 w3 123 w3 124; t page-wait $m 49 w3 121 w3 116 w3 125 w3 126
   t scroll 124 124 124 124 $m 49 p1 49 p2 49 p3 49 p4 49 49 123 123; t scroll-page 124 124 124 124 $m 121 121 p1 116 p2 126 125 124; }
 lab() { local i; open_deck "$1"; sleep 9; shot full-lab-edit; begin; sleep 4; shot full-lab-1; key 124; sleep 6; shot full-lab-2; for i in 3 4; do key 124; sleep 9; shot full-lab-$i; done; finish; sleep 8; shot full-lab-end; }
 display() { eval "$(sed -E "s/res:[0-9]+x[0-9]+/res:$1/" <<<"$line")" >> "$out/displays.txt" 2>&1; sleep 4; }
@@ -30,6 +31,12 @@ memory() { log "$1: $(ps -axo rss=,comm= | awk '/PowerPoint|WebKit/ { s += $1; n
 long() { local i; open_deck "$1"; sleep 12; memory opened; ui show >/dev/null; sleep 6; shot long-01; for i in 02 03 04 05; do key 124; sleep .25; shot long-$i-a; sleep .2; shot long-$i-b; sleep 1.6; done; memory "slide 5"
   osascript -e 'tell application "System Events" to keystroke "60"'; key 36; sleep 3; shot long-60; for i in 61 62 63 64 65 66; do key 124; sleep .25; shot long-$i-a; sleep .2; shot long-$i-b; sleep 1.6; done; memory "slide 66"; finish; }
 front() { osascript -e 'tell application "System Events" to name of first process whose frontmost is true'; }
+mid() { shot look; python3 -c "from PIL import Image; w, h = Image.open('$tmp/look.jpg').size; print(w // 2, h // 2)"; }
+# one kind of link a slide, in the middle of it: what does a click do?
+links() { local i; open_deck "$1"; sleep 8; shot full-links-edit; ui show >/dev/null; sleep 9
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do click "$(mid)"; sleep .5; shot full-links-$i-a; sleep 2.6; shot full-links-$i-b; log "link $i: in front $(front)"; open -a "$app"; sleep 1.5
+    [ $i = 12 ] || { key 124; sleep 3; }; done
+  for i in 1 2 3; do key 36; sleep 1.5; shot full-links-12-$i; done; log "in front $(front)"; finish; }
 # the links stand side by side at the top of the page: 200 px wide, 10 px apart, half the height 40 px
 last() { local i; open_deck "$1"; sleep 8; shot full-last-edit; ui show >/dev/null; sleep 9; shot full-last-1; key 124; sleep 3; shot full-last-2
   for i in 0 1 2 3 4 5; do click $((88 + i * 168)) 128; sleep 2.5; shot full-last-2-$((i + 1)); log "link $((i + 1)): in front $(front) | $(ui focus)"; done

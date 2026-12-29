@@ -67,11 +67,11 @@
   // ---- requestAnimationFrame. A block nobody has clicked gets every second picture only; a ResizeObserver is served with
   // every one, so an element out of sight changes its width each time. Should that ever stop, the slow way goes on.
   // PowerPoint has nailed down the function of that name in its document: the scripts of the page call this one instead
-  // (scripts/block.py and __ihCode write the other name into them).
+  // (scripts/block.py and __ihCode write the other name into them, and __ihPlace where they set the address).
   let list = new Map(), id = 1e6, last = 0, even = 0, step = 16.7, watched = false, seen = 0, next = 0, beating = false;
   const port = new MessageChannel(), spot = root.appendChild(doc.createElement("i"));
   spot.setAttribute("data-pphtml-spot", "");
-  window.__ihCode = text => text.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(request|cancel)AnimationFrame\b/g, (all, kind) => kind ? kind + "IhFrame" : all);
+  window.__ihCode = (text, bare) => text.replace(/__NAMES__/g, (all, kind, of, set) => kind ? kind + "IhFrame" : !set || !of && !bare && /^(\s*=|\.replace)/.test(set) ? all : "__ihPlace" + set.replace(/^\s*=/, ".href="));
   window.requestIhFrame = f => { list.set(++id, f); if (list.size === 1) run(); return id; };
   window.cancelIhFrame = n => { if (!list.delete(n)) cancelAnimationFrame(n); };
   // the clock of a page there counts whole milliseconds: the pictures come at even steps all the same
@@ -195,7 +195,6 @@
       return state0;
     }
   };
-  for (const k of ["pushState", "replaceState"]) { const was = history[k]; history[k] = function (state, title, url) { try { was.call(this, state, title, url); } catch { was.call(this, state, title); } }; }
   add.call(doc, "keydown", e => { const a = doc.activeElement; if (e.key === "Escape" && a && a !== doc.body) a.blur(); }, true);
   add.call(doc, "pointerup", e => { const t = e.target; if (t.tagName === "INPUT" && /^(range|checkbox|radio|color)$/.test(t.type)) setTimeout(() => t.blur(), 0); }, true);
 
@@ -269,6 +268,7 @@
     pictures.forEach(([e, box]) => { kin.set(box, [tall(box), new Set([e, ...(kin.get(box) || [0, []])[1]])]); grown.observe(box); });
     watch.takeRecords();
   };
+  const asks = e => { for (const k of ["onclick", "onchange"]) if (/\blocation\b/.test(e.getAttribute(k))) e.setAttribute(k, __ihCode(e.getAttribute(k), true)); };
   const all = e => [e, ...e.querySelectorAll("*")].filter(e => !(e instanceof SVGElement) || e instanceof SVGSVGElement);
   const changed = news => {
     const due = new Set();
@@ -276,7 +276,7 @@
       const e = m.target.nodeType === 1 ? m.target : m.target.parentElement;
       for (const x of [e, ...m.addedNodes]) if (x && x.nodeType === 1 && x.isConnected) (x === e && m.type !== "attributes" ? [e] : all(x)).forEach(x => due.add(x));
     }
-    due.forEach(x => { __pphtmlWritten(x); if (x.nodeName === "STYLE") faces(x); });
+    due.forEach(x => { __pphtmlWritten(x); asks(x); if (x.nodeName === "STYLE") faces(x); });
     mend([...due]);
   };
   const watch = new MutationObserver(changed);
@@ -361,8 +361,11 @@
     // What the page does not use goes on to PowerPoint, which turns the slide for Space and Enter. The keyboard follows
     // them: a page that still has it when its slide leaves keeps the arrow keys from everybody. (Not at once: a key whose
     // frame loses the keyboard while it is handled counts as used.)
-    ihKeys(window.pptHtml, key => { if (/^key(13|32)$/.test(key)) setTimeout(() => parent.focus()); return false; }, false);
+    const go = ihKeys(window.pptHtml, key => { if (/^key(13|32)$/.test(key)) setTimeout(() => parent.focus()); return false; }, false);
+    // A script that sets the address would take the page out of the block, and up to macOS 15 nothing could stop it.
+    window.__ihPlace = { get href() { return location.href; }, set href(to) { go(to); }, assign: go, replace: go, reload: () => location.reload() };
     scripts.forEach(x => put(...x));
+    doc.querySelectorAll("[onclick],[onchange]").forEach(asks);
     phase = "interactive";
     window.__ihRun = (...a) => put(doc.currentScript, ...a);       // one that a script of the page brings in later
     mending();

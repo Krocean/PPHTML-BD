@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>NAME</title><style>body{margin:0;background:#fff;color:#111;font:15px/20px monospace}#t{position:fixed;left:440px;top:300px;width:400px;height:120px;display:grid;place-items:center;background:#cde;border:0;font:inherit;color:#111}
+#say{position:fixed;left:20px;top:440px;margin:0;font:inherit;white-space:pre-wrap;width:1240px}h1{position:fixed;left:20px;top:10px;margin:0;font:700 24px/30px monospace}h2{margin:0;padding-left:900px;height:900px}</style>
+<script>
+// says what happens to a click, and who calls what meanwhile: the place of a call only, never its code
+let busy = false, told = 0; const L = [], T0 = Date.now(), real = Event.prototype.preventDefault, say = s => { const was = busy; busy = false; L.push((Date.now() - T0) / 1000 + ' ' + s); const o = document.getElementById('say'); if (o) o.textContent = (L.length < 15 ? L : ['...', ...L.slice(-14)]).join('\n'); busy = was; };
+const at = n => n === window ? 'window' : n === document ? 'document' : n && n.nodeName ? n.nodeName + (n.id ? '#' + n.id : '') : 'nothing';
+const from = () => (new Error().stack || '').split('\n').slice(2, 5).map(x => (x.match(/^[\w$. ]*/)[0].trim() || '-') + (x.match(/:\d+:\d+/) || [''])[0]).join(' < ');
+const spy = (o, k) => { const was = o && o[k]; if (typeof was !== 'function') return; try { o[k] = function (...a) { if (busy && told++ < 9) { say(`   ${k}(${a.map(x => typeof x === 'string' ? x.slice(0, 40) : typeof x).join()}) on ${at(this)} by ${from()}`); } return was.apply(this, a); }; } catch (e) { say('locked: ' + k); } };
+for (const [o, ks] of [[Element.prototype, 'scrollIntoView scrollTo closest querySelector'], [Document.prototype, 'getElementById querySelector getElementsByName'], [window, 'open scrollTo postMessage'], [history, 'pushState replaceState']]) ks.split(' ').forEach(k => spy(o, k));
+addEventListener('click', e => { busy = true; told = 0; say(`click, trusted ${e.isTrusted}, used before the page ${e.defaultPrevented}`);
+  try { Object.defineProperty(e, 'preventDefault', { value() { say(`   used at ${at(this.currentTarget)} phase ${this.eventPhase} by ${from()}`); real.call(this); } }); } catch (x) { say('   ' + x); }
+  setTimeout(() => { busy = false; }, 0); setTimeout(() => say(`then: scroll ${Math.round(scrollY)}, hash "${location.hash}", focus ${document.hasFocus()}, ${document.visibilityState}`), 900); }, true);
+document.addEventListener('click', e => say('   at document, down: used ' + e.defaultPrevented), true); document.addEventListener('click', e => say('   at document, up: used ' + e.defaultPrevented));
+for (const t of ['hashchange', 'popstate', 'blur', 'focus', 'pagehide', 'beforeunload', 'pptshow', 'ppthide', 'submit']) addEventListener(t, e => say(t + (e.defaultPrevented ? ' (used)' : '')));
+if (window.navigation) navigation.addEventListener('navigate', e => { const p = e.destination.url.split('/'); say(`navigate ${e.navigationType}, may be stopped ${e.cancelable}, to ${p[0]}//.../${p.pop().slice(0, 60)}`); setTimeout(() => say('   stopped ' + e.defaultPrevented)); });
+let runs = 0; try { runs = localStorage['runs-NAME'] = +(localStorage['runs-NAME'] || 0) + 1; } catch (e) { runs = String(e); }
+</script></head><body><h1>NAME</h1>TARGET<pre id="say"></pre><div style="height:1400px"></div><h2 id="down">down here</h2><script>
+say(`run ${runs}, ${location.protocol} origin ${location.origin === 'null' ? 'null' : location.origin.replace(/\/\/.*/, '//...')} base ${document.baseURI === location.href} path ${location.pathname.length} navigation ${!!window.navigation}`);
+</script></body></html>

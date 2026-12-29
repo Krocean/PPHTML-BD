@@ -86,8 +86,22 @@ def last():
     """What a page of one's own does in the block: checks.html says it itself, the links are clicked, parts come one after another."""
     frag = out / 'frag.html'
     frag.write_text(f'''<!doctype html><meta charset="utf-8"><title>parts</title><link rel="stylesheet" href="{ROOT / 'assets/kit/kit.css'}"><style>body{{margin:0;height:720px;overflow:hidden;font:40px/60px monospace}}p{{margin:40px}}</style>
-<p>parts</p><p class="ph-frag">one</p><p class="ph-frag">two</p><p class="ph-frag">three</p><script src="{ROOT / 'assets/kit/kit.js'}"></script><script src="{ROOT / 'assets/kit/kit-deck.js'}"></script>''', encoding='utf-8')
+<p>parts</p><p class="ph-frag">one</p><p class="ph-frag">two</p><p class="ph-frag">three</p><script src="{ROOT / 'assets/kit/kit.js'}"></script><script src="{ROOT / 'assets/kit/kit-deck.js'}"></script><script>PH.deck()</script>''', encoding='utf-8')
     build('last', [HERE / 'pages/checks.html', HERE / 'pages/links.html', frag])
+
+LINKS = {'spot': '<a id="t" href="#down">a spot of the page</a>', 'page': '<a id="t" href="l-spot.html">a page of the deck</a>', 'outside': '<a id="t" href="https://example.com/">outside</a>',
+         'blank': '<a id="t" href="https://example.com/" target="_blank">outside, a new window</a>', 'open': """<button id="t" onclick="say('open: ' + window.open('https://example.com/'))">window.open</button>""",
+         'form': '<form><input name="a" value="1"><button id="t">send</button></form>', 'save': '<a id="t" download="x.txt" href="data:text/plain,hi">save a file</a>',
+         'script': """<button id="t" onclick="location.href='l-spot.html'">by a script</button>""",
+         'late': """<div id="t"></div><script>document.getElementById('t').innerHTML = '<button style="width:400px;height:120px" onclick="location.href=&#39;l-spot.html&#39;">by a script, made later</button>'</script>""", 'reload': '<button id="t" onclick="location.reload()">reload</button>', 'mail': '<a id="t" href="mailto:someone@example.com">mail</a>',
+         'asks': """<button id="t" onclick="const t0 = Date.now(); say(['alert', alert('A'), 'confirm', confirm('C'), 'prompt', prompt('P', 'x'), Date.now() - t0, 'ms'].join(' '))">alert, confirm, prompt</button>"""}
+
+def links():
+    """What a click on a link does in the block, one kind a slide: the target stands in the middle of it."""
+    text = (HERE / 'pages/link.html').read_text(encoding='utf-8'); files = []
+    for name, target in LINKS.items():
+        files.append(out / f'l-{name}.html'); files[-1].write_text(text.replace('NAME', name).replace('TARGET', target), encoding='utf-8')
+    build('links', files)
 
 def ruler(name='ruler', size='16:9'):
     page = str(HERE / 'pages' / 'ruler.html')

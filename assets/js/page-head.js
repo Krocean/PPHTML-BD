@@ -21,8 +21,6 @@
     saveState() {}, addShapes() { return false; },
     next() { say("next"); }, prev() { say("prev"); }, gotoSlide(n) { n = parseInt(n, 10); if (n > 0) say("goto" + n); }
   };
-  // a page in the web version cannot change its address: its history goes on without one
-  for (const k of ["pushState", "replaceState"]) { const was = history[k]; history[k] = function (state, title, url) { try { was.call(this, state, title, url); } catch { was.call(this, state, title); } }; }
   // sound and video of a page that waits for its slide wait with it
   const play = HTMLMediaElement.prototype.play, loose = window.__ihLoose = new Set();
   window.__ihOn = !host && window.parent === window;
