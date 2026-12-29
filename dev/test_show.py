@@ -136,17 +136,17 @@ class Show(Driven):
 
 class Mac(Driven):
     """One page in the content block of PowerPoint for Mac."""
-    inside, before = 'f.contentWindow', ''
+    inside, before, most = 'f.contentWindow', '', 5200000
 
     def __init__(self, browser, body, area=(0, 0, 960, 540), faces=(), slides=()):
         deck = {'id': 'test', 'n': 1, 'total': 3, **({'slides': list(slides)} if slides else {})}
         doc = block.document('<!DOCTYPE html>\n' + page_prep.whole(body), round(area[2] * 4 / 3), round(area[3] * 4 / 3), area, (960, 540), deck, faces)
-        frame = BLOCK.replace('PAGE', page_prep.js(doc)).replace('window.log=[];', 'window.log=[];' + self.before)
+        frame = BLOCK.replace('PAGE', page_prep.js(block.packed(doc, round(area[3] * 4 / 3), self.most))).replace('window.log=[];', 'window.log=[];' + self.before)
         self.tab = browser.tab(lambda url, _: ('text/html; charset=utf-8', {ORIGIN: MAC, ORIGIN + 'block': frame}[url].encode()) if url in (ORIGIN, ORIGIN + 'block') else None)
         self.tab.size(1024, 576, 1)
         self.tab.open()
         self.tab.run(f'ppt.area={list(area)}')
-        self.wait('window.written')
+        self.wait('window.written&&window.__ihRun')
         self.run('window.went=[];addEventListener("keydown",e=>{const a=e.composedPath()[0],typed=a.matches&&a.matches("input,textarea,[contenteditable],[data-uses]");setTimeout(()=>{if(!e.defaultPrevented&&!typed)went.push(e.keyCode)})})')
 
     def key(self, name, shift=False):
@@ -166,6 +166,11 @@ class Mac(Driven):
 class OlderMac(Mac):
     """Up to macOS 15 nothing tells a page that a script is about to set its address."""
     before = 'delete window.navigation;'
+
+
+class LargeMac(Mac):
+    """With so few letters in a block every page is a large one and comes compressed."""
+    most = 60000
 
 
 class Web(Driven):
@@ -663,15 +668,20 @@ class Block(unittest.TestCase):
             same(change)
 
     def test_a_column_is_as_wide_as_it_says(self):
-        """Since macOS 26 PowerPoint's zoom counts twice in the pixels of a <col>: the cells of its column say them instead."""
+        """WebKit shares out the room of a table in another way as soon as a text breaks into lines, forgets the pixels of a column with a
+        long word, and since macOS 26 PowerPoint's zoom counts twice in those of a <col>: so the cells say how wide a column is elsewhere."""
         page = ('<style>td{padding:4px 9px;border:3px solid}.b td{box-sizing:border-box}.c{border-collapse:collapse}</style>' + ''.join(
             f'<table class="{kind}"><col style="width:153px"><col width="206"><col style="width:20%"><tr><td>a<td>b<td>c<td>d<tr><td colspan="2">e<td>f<td>g</table>' for kind in ('a', 'b', 'c', 'b c'))
-            + '<table style="table-layout:fixed;width:300px"><col width="99"><tr><td>h<td>i</table>')
+            + '<table style="table-layout:fixed;width:300px"><col width="99"><tr><td>h<td>i</table><table style="table-layout:fixed;width:300px"><tr><td>j<td>k<tr><td style="width:200px">l<td>m</table>'
+            '<table class="c" style="width:400px"><tr><th style="width:50px">n<th>o<tr><td>supercalifragilistic<td>p</table><div id="in" style="width:600px"><table class="c" style="width:100%"><tr><th>q<th style="width:20%">r<th>s'
+            '<th style="width:60px">t<tr><td>a text that goes on for a while<td>u<td>another one which is longer still, so that it breaks into many lines<td>v w</table></div>')
         live, mac = Show(self.browser, page), Mac(self.browser, page)
         mac.ppt('show')
-        wide = 'JSON.stringify([...document.querySelectorAll("td")].map(c=>Math.round(c.getBoundingClientRect().width)))'
-        self.assertEqual(mac.run(wide), live.run(wide))
+        for change in '1', 'document.querySelector("#in").style.width="450px"', 'document.querySelector("#in td").textContent="short"':
+            wide = [(t.run(change), time.sleep(.3), json.loads(t.run('JSON.stringify([...document.querySelectorAll("td,th")].map(c=>c.getBoundingClientRect().width))')))[2] for t in (live, mac)]
+            self.assertEqual([(a, b) for a, b in zip(*wide) if abs(a - b) > .3], [], change)
         self.assertEqual(mac.run('[...document.querySelectorAll("col")].map(c=>c.style.width).join()'), 'auto,auto,20%,' * 4)
+        self.assertEqual(mac.run('[...document.querySelectorAll("#in th")].map(c=>/px$/.test(c.style.width)).join()'), 'true,false,true,true')
 
     def test_an_element_looks_by_itself_as_in_chrome(self):
         """What block.py lays below the page is what Chrome does by itself, WebKit and the old mode not: in Chrome nothing may change."""
@@ -790,20 +800,20 @@ return e.nodeName+" "+(e.type||e.id)+at+" "+[...s].filter(k=>!/^--/.test(k)&&!(/
 
     def test_a_block_in_powerpoint_for_windows(self):
         """It loads a block as any other page and keeps every one running that it has drawn: one that is smaller than most of the
-        screen (the editing view) rests after a while, until it is used."""
+        screen (the editing view) rests after a while, until it is used. A large page comes compressed there too."""
         doc = block.document('<!DOCTYPE html>\n' + page_prep.whole('<style>@keyframes a{to{margin-left:9px}}p{animation:a 1s infinite}</style><p>x</p><script>log=[];for(const e of["load","pptshow","ppthide"])addEventListener(e,()=>log.push(e))</script>'),
-                             1280, 720, (0, 0, 960, 540), (960, 540), {'id': 'test', 'n': 1, 'total': 3}, ()).encode()
+                             1280, 720, (0, 0, 960, 540), (960, 540), {'id': 'test', 'n': 1, 'total': 3}, ())
 
-        def windows(width, height):
-            tab = self.browser.tab(lambda *_: ('text/html; charset=utf-8', doc))
+        def windows(width, height, most=5200000):
+            tab = self.browser.tab(lambda *_: ('text/html; charset=utf-8', block.packed(doc, 720, most).encode()))
             self.addCleanup(tab.close)
             tab.call('Page.addScriptToEvaluateOnNewDocument', {'source': 'window.chrome={webview:{}};for(const[o,n,v]of[[window,"outerWidth",%d],[window,"outerHeight",%d],[screen,"width",2000],[screen,"height",1200]])Object.defineProperty(o,n,{get:()=>v})' % (width, height)})
             tab.open('https://block.resources.office.net/')
             return tab
         state = 'log.join()+" "+document.querySelector("p").getAnimations()[0].playState'
-        edit, show = windows(1300, 730), windows(1990, 1120)
+        edit, show, large = windows(1300, 730), windows(1990, 1120), windows(1990, 1120, 60000)
         time.sleep(5.6)
-        self.assertEqual([edit.run(state), show.run(state)], ['load,pptshow paused', 'load,pptshow running'])
+        self.assertEqual([edit.run(state), show.run(state), large.run(state)], ['load,pptshow paused', 'load,pptshow running', 'load,pptshow running'])
         edit.run('dispatchEvent(new PointerEvent("pointermove"))')
         self.assertEqual(edit.run(state), 'load,pptshow running')
 
@@ -933,8 +943,8 @@ class AsInABrowser(unittest.TestCase):
 
         def asked(job):
             (name, (body, steps)), kind = job
-            place, said = {'browser': plain, 'Windows': lambda b: Show(browser, b), 'Mac': lambda b: Mac(browser, b)}[kind](body), []
-            if kind == 'Mac':
+            place, said = {'browser': plain, 'Windows': lambda b: Show(browser, b), 'Mac': lambda b: Mac(browser, b), 'large on a Mac': lambda b: LargeMac(browser, b)}[kind](body), []
+            if 'Mac' in kind:
                 place.ppt('show')
             for code in steps:
                 said.append(place.run(f'(()=>{{{code}}})()'))
@@ -942,8 +952,9 @@ class AsInABrowser(unittest.TestCase):
             place.tab.close()
             return name, kind, said
         with ThreadPoolExecutor(6) as pool:
-            done = list(pool.map(asked, [(item, kind) for item in self.PAGES.items() for kind in ('browser', 'Windows', 'Mac')]))
+            done = list(pool.map(asked, [(item, kind) for item in self.PAGES.items() for kind in ('browser', 'Windows', 'Mac', 'large on a Mac')]))
         want = {name: said for name, kind, said in done if kind == 'browser'}
+        self.assertIsNone(block.packed(''.join(map(str, range(9999))), 720, 999))        # still too much
         for name, kind, said in done:
             with self.subTest(name, show=kind):
                 self.assertEqual(said, want[name])

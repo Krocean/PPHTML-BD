@@ -31,7 +31,7 @@
   const ahead = hidden() && !screen.availTop && screen.availHeight === screen.height;
   const inShow = () => office ? outerWidth >= .8 * screen.width || outerHeight >= .8 * screen.height : Math.abs(width() - B.area[2]) > .3 || ahead && !started;
   const live = () => state === "show" || state === "edit" && !asleep;
-  const sheet = text => (doc.head || root).appendChild(Object.assign(doc.createElement("style"), { textContent: "*,*::before,*::after{" + text + "!important}" }));
+  const sheet = text => (doc.head || root).appendChild(Object.assign(doc.createElement("style"), { textContent: "*,*::before,*::after{" + text + "!important}", __pphtml: true }));
   let hold = null;
   const rest = () => {
     hold = hold || sheet("animation-play-state:paused");
@@ -217,8 +217,14 @@
   // may become: it becomes the width, or the height. And PowerPoint's zoom counts twice in the width in pixels of a <col> since
   // macOS 26, and in lengths in em for the text of a drawing: the cells of the column get it, and the text the pixels.)
   const rim = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"], side = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"], sum = (style, names) => names.reduce((n, k) => n + (parseFloat(style[k]) || 0), 0);
-  const undo = new Map(), kin = new Map(), tall = box => box.offsetHeight - sum(getComputedStyle(box), rim);
-  const grown = new ResizeObserver(list => mend(list.map(x => x.target).filter(box => tall(box) !== kin.get(box)[0]).flatMap(box => [...kin.get(box)[1]].filter(e => e.isConnected))));
+  const undo = new Map(), kin = new Map(), tall = box => box.nodeName === "TABLE" ? box.offsetWidth : box.offsetHeight - sum(getComputedStyle(box), rim);
+  const grown = new ResizeObserver(list => {
+    const all = list.map(x => x.target).filter(box => tall(box) !== kin.get(box)[0]), tables = all.filter(box => box.nodeName === "TABLE" && kin.get(box)[0]);
+    soon(tables);
+    mend(all.filter(box => !tables.includes(box)).flatMap(box => [...kin.get(box)[1]].filter(e => e.isConnected)));
+  });
+  let slow = new Set(), slowly = 0;                          // tables whose numbers run or that slide open: once that is over
+  const soon = tables => { if (!tables.length) return; tables.forEach(e => slow.add(e)); clearTimeout(slowly); slowly = setTimeout(() => { const now = [...slow]; slow = new Set(); mend(now.filter(e => e.isConnected)); }, 80); };
   let older = false, rootless = false, bodyless = false;     // <html>, <body> without a height of their own: one in % in them is none
   // With "word-break: keep-all" WebKit breaks a line only at blanks, every other browser also beside a sign that follows a
   // Korean letter or stands before one: a blank without a width goes there, but only in a text whose lines it changes (what
@@ -270,32 +276,41 @@
     const back = [inline(e, "list-style-type", "none"), inline(e, "list-style-image", "none"), mark(box, "data-pphtml-sign", n)];
     return () => { signed.delete(box); back.forEach(f => f()); };
   };
-  const mend = list => {
-    const plan = [], ratios = [], pictures = [], texts = [], wide = new Map();
+  // The columns of a table as wide as in other browsers. WebKit shares out the room by the longest text of each column alone, and not by its
+  // longest word too, as soon as a text breaks into lines; and one in pixels, which its cells or its <col> may say, gets the room for a long word.
+  const flesh = (s, names) => s.boxSizing === "border-box" ? 0 : sum(s, names.slice(0, 2)) + sum(s, names.slice(2)) / (s.borderCollapse === "collapse" ? 2 : 1);
+  const said = (e, name = "width") => String(e.computedStyleMap().get(name));
+  const columns = table => {
+    if (!table.offsetWidth || css(table).tableLayout === "fixed" && said(table) !== "auto") return [];
+    const place = c => Math.round(c.getBoundingClientRect().left - c.parentNode.getBoundingClientRect().left), all = [...table.rows].flatMap(r => [...r.cells]).filter(c => c.offsetWidth && css(c).display === "table-cell").map(c => [c, place(c)]);
+    const places = [...new Set(all.map(([, x]) => x))].sort((a, b) => a - b), cols = places.map(() => ({ px: 0, now: 0, min: 0, max: 0 })), cells = all.filter(([c]) => c.colSpan === 1).map(([c, x]) => [c, cols[places.indexOf(x)], flesh(css(c), side)]);
+    const own = [...table.querySelectorAll(":scope>colgroup>col,:scope>colgroup:not(:has(col))")].flatMap(c => Array(c.span).fill(c)).map((c, i) => [c, cols[i] || {}, 0]);
+    for (const [c, col, more] of [...cells, ...own]) if (/%$/.test(said(c))) col.share = true; else if (/^[\d.]+px$/.test(said(c))) col.px = Math.max(col.px, parseFloat(said(c)) + more);
+    const size = key => cells.forEach(([c, col, more]) => { col[key] = Math.max(col[key], parseFloat(css(c).width) + more); }), total = (list, key) => list.reduce((n, col) => n + col[key], 0);
+    const fixed = cols.filter(col => col.px && !col.share), free = cols.filter(col => !col.px && !col.share), broken = c => { range.selectNodeContents(c); const r = range.getClientRects(); return r.length > 1 && range.getBoundingClientRect().height > 1.8 * r[0].height; };
+    size("now");
+    fixed.forEach(col => { col.to = col.px; });
+    if (fixed.some(col => col.now > col.px + .1) || free.length > 1 && cells.some(([c, col]) => free.includes(col) && broken(c))) {
+      const back = [...cells, ...own].filter(([c]) => /%$/.test(said(c))).map(([c]) => inline(c, "width", "auto")), was = table.style.cssText;
+      for (const [key, width] of [["min", "1px"], ["max", "max-content"]]) { table.style.cssText = `${was};width:${width}!important;min-width:0!important;max-width:none!important;flex:none!important`; size(key); }
+      table.style.cssText = was;
+      back.forEach(f => f());
+      fixed.forEach(col => { if (col.min > col.px) col.to = col.min + .05; });
+      const least = total(free, "min"), room = total(fixed, "now") + total(free, "now") - total(fixed, "to") - least, more = total(free, "max") - least;
+      if (room > .5 && room < more - .5 && free.every(col => col.now)) free.forEach(col => { col.to = col.min + room * (col.max - col.min) / more; });
+    }
+    return [...cells.filter(([c, col, more]) => col.to && !(Math.abs(col.to - more - parseFloat(said(c))) < .01)).map(([c, col, more]) => [c, col.to - more + "px"]), ...own.filter(([c]) => /px$/.test(said(c))).map(([c]) => [c, "auto"])];
+  };
+  const mend = (list, calm) => {
+    const plan = [], ratios = [], pictures = [], texts = [], tables = [...new Set(list.map(e => e.closest("table")).filter(e => e))];
+    if (calm) soon(tables.splice(0));
+    list = [...new Set([...list, ...tables])];
     const up = e => { do e = e.parentElement; while (e && css(e).display === "contents"); return e; };
     const attribute = (e, name, value) => { const was = e.getAttribute(name), were = e.__pphtmlWas ||= {}; e.setAttribute(name, value); were[name] = [value, was]; return () => { delete were[name]; if (e.getAttribute(name) === value) e.setAttribute(name, was); }; };
     const letter = (_, n) => { const t = doc.createTextNode("\uFEFF"); n.after(t); return () => t.remove(); };
     const act = ([e, f, ...more]) => undo.set(e, [f(e, ...more), ...undo.get(e) || []]);
     const lines = text => { range.selectNodeContents(text); return [...range.getClientRects()].map(b => Math.round(b.width)).join(); };
-    // what the cells of a column that have a width in pixels say, or its <col>, as the width of the whole cell
-    const flesh = (s, names) => s.boxSizing === "border-box" ? 0 : sum(s, names.slice(0, 2)) + sum(s, names.slice(2)) / (s.borderCollapse === "collapse" ? 2 : 1);
-    const said = (e, name = "width") => String(e.computedStyleMap().get(name)), place = cell => Math.round(cell.getBoundingClientRect().left - cell.parentNode.getBoundingClientRect().left);
-    const column = cell => {
-      const table = cell.closest("table");
-      if (!wide.has(table)) {
-        const at = new Map(), cells = [...table.rows].flatMap(r => [...r.cells]).filter(c => c.offsetWidth), places = [...new Set(cells.map(place))].sort((a, b) => a - b);
-        const put = (x, w, more = 0) => { if (/^[\d.]+px$/.test(w)) at.set(x, Math.max(at.get(x) || 0, parseFloat(w) + more)); };
-        for (const c of cells) if (c.colSpan === 1) put(place(c), said(c), flesh(css(c), side));
-        [...table.querySelectorAll(":scope>colgroup>col,:scope>colgroup:not(:has(col))")].flatMap(c => Array(c.span).fill(c)).forEach((c, i) => put(places[i], c.style.getPropertyValue("--pphtml-col")));
-        wide.set(table, at);
-      }
-      return wide.get(table).get(place(cell));
-    };
     list.forEach(e => { (undo.get(e) || []).forEach(f => f()); undo.delete(e); });
-    for (const e of list) if (/^COL/.test(e.nodeName) && /px$/.test(said(e))) {
-      const table = e.closest("table");
-      if (table.offsetWidth && (css(table).tableLayout !== "fixed" || said(table) === "auto")) [["--pphtml-col", said(e)], ["width", "auto"]].forEach(([k, v]) => act([e, inline, k, v]));
-    }
     for (const e of list) {
       const s = css(e);
       // up to macOS 15 the spaces between letters that a drawing takes over count twice with PowerPoint's zoom
@@ -328,11 +343,7 @@
         if (at.length) plan.push([e, mark, "data-pphtml-line", at.join(" ")]);
       }
       const says = !off.test(s.position) && e.computedStyleMap && e.computedStyleMap(), keys = ["height", "min-height", "max-height"].filter(k => says && /%/.test(says.get(k)));
-      if (says && /^T[DH]$/.test(e.nodeName)) {
-        if (s.boxSizing !== "border-box" && /^[\d.]+px$/.test(says.get("height"))) plan.push([e, inline, "height", parseFloat(says.get("height")) + flesh(s, rim) + "px"]);
-        const w = e.colSpan === 1 && e.offsetWidth && String(says.get("width")) === "auto" && column(e);
-        if (w) plan.push([e, inline, "width", w - flesh(s, side) + "px"]);
-      }
+      if (says && /^T[DH]$/.test(e.nodeName) && s.boxSizing !== "border-box" && /^[\d.]+px$/.test(says.get("height"))) plan.push([e, inline, "height", parseFloat(says.get("height")) + flesh(s, rim) + "px"]);
       if (says && /px$/.test(s.flexBasis)) {
         const k = /^column/.test(css(up(e)).flexDirection) ? "height" : "width";
         if (Math.abs(parseFloat(s.flexBasis) - parseFloat(s[k])) < .5 && String(says.get(k)) === "auto") plan.push([e, inline, k, s.flexBasis]);
@@ -362,6 +373,11 @@
     pictures.forEach(([e, box]) => { kin.set(box, [tall(box), new Set([e, ...(kin.get(box) || [0, []])[1]])]); grown.observe(box); });
     const were = texts.map(n => [n, n.data, lines(n)]);
     texts.forEach(n => { n.data = n.data.replace(signs, "$&\u200b"); });
+    tables.forEach(table => {
+      columns(table).forEach(([c, width]) => act([table, () => inline(c, "width", width)]));
+      kin.set(table, [tall(table), new Set([table])]);
+      grown.observe(table);
+    });
     were.filter(([n, , was]) => lines(n) === was).forEach(([n, data]) => { n.data = data; });
     watch.takeRecords();
   };
@@ -384,7 +400,7 @@
     if (took < 4 || performance.now() - tookAt > 200 || more.some(m => [...m.addedNodes].some(n => n.nodeType === 1))) mended(); else later = later || setTimeout(mended, 150);
   };
   const mended = () => {
-    const from = performance.now(), due = new Set(), now = news;
+    const from = performance.now(), due = new Set(), now = news, calm = now.every(m => m.type !== "attributes" && ![...m.addedNodes].some(n => n.nodeType === 1));
     clearTimeout(later);
     later = 0; news = [];
     for (const m of now) {
@@ -392,7 +408,7 @@
       for (const x of [e, ...m.addedNodes]) if (x && x.nodeType === 1 && x.isConnected) (x === e && m.type !== "attributes" ? [e] : all(x)).forEach(x => due.add(x));
     }
     due.forEach(tend);
-    mend([...due].filter(e => doc.contains(e)));
+    mend([...due].filter(e => doc.contains(e)), calm);
     tookAt = performance.now();
     took = tookAt - from;
   };

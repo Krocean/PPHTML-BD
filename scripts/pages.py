@@ -118,7 +118,7 @@ class Page:
         return doc
 
     def block(self, deck, slide):
-        """The document for PowerPoint for Mac; None for a page with a frame, which PowerPoint does not show there."""
+        """The document for PowerPoint for Mac; None for a page that it does not show there: one with a frame, or a very large one."""
         if self.frames:
             self.notes.append('has a frame (<iframe>): PowerPoint for Mac shows its picture only')
             return None
@@ -126,7 +126,10 @@ class Page:
             self.notes.append('has sound or video, which PowerPoint for Mac does not play: give a <video> a poster')
         if re.search(r'\blocation\.reload\(|\bhistory\.go\(0?\)', self.doc):
             self.notes.append('loads itself again (location.reload()), which PowerPoint for Mac does not do: let a function of the page set it back')
-        return block.document('<!DOCTYPE html>\n' + page_prep.whole(self.doc), self.width, self.height, self.box, slide, {'id': deck['id'], 'n': self.slide, 'total': deck['total']}, self.faces, self.state)
+        doc = block.packed(block.document('<!DOCTYPE html>\n' + page_prep.whole(self.doc), self.width, self.height, self.box, slide, {'id': deck['id'], 'n': self.slide, 'total': deck['total']}, self.faces, self.state), self.height)
+        if not doc:
+            self.notes.append('has more than PowerPoint for Mac can hold in one page (9 MB of pictures and data): it shows its picture only')
+        return doc
 
     @contextmanager
     def tab(self, browser, deck):

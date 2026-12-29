@@ -6,11 +6,13 @@ does for a page is done by a script inside it (assets/js/block-shim.js)."""
 
 import html as entities
 import re
+import zlib
 
 from page_prep import FACE, asset, declarations, js
 
 TOKEN = re.compile(r'<!--[\s\S]*?(?:-->|$)|(<(script|style|textarea|title|xmp|noscript)\b(?:"[^"]*"|\'[^\']*\'|[^\'">])*>)([\s\S]*?)(</\2\s*>|$)'
                    r'|<([a-zA-Z][\w:-]*)(?:"[^"]*"|\'[^\']*\'|[^\'">])*>', re.I)
+SOUND = re.compile(r'(data:(?:audio|video)/[\w.;=+-]*,)[\w+/=%.-]*')           # PowerPoint for Mac plays neither: a block need not carry them
 ATTRIBUTE = re.compile(r'([^\s"\'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+)))?')
 # What a script of the page calls by another name there (block-shim.js, which has this pattern too): the clock, which PowerPoint has
 # nailed down in its document, and the address where it is set. A bare "location =" may be a variable of the page. Comments, regular
@@ -113,6 +115,19 @@ def renamed(text, bare=False):
     return NAMES.sub(name, text)
 
 
+def packed(doc, height, most=5200000):
+    """A document that a block can hold: with more than 5 x 1024 x 1024 letters (UTF-16) it stays white in PowerPoint for Mac. A longer one
+    is compressed, with 15 bits in each letter (assets/js/packed.js opens it), and as high as its canvas from the start. None: that is
+    still too much."""
+    if len(doc.encode('utf-16-le', 'replace')) // 2 <= most:
+        return doc
+    data = zlib.compress(doc.encode('utf-8', 'replace'), 9)
+    size, data = len(data), data + bytes(-len(data) % 15)
+    letters = [chr(0x3400 + n) for n in range(0x7000)] + [chr(0xAC00 + n) for n in range(0x1000)]
+    text = ''.join([letters[n >> k & 0x7FFF] for n in (int.from_bytes(data[i:i + 15], 'big') for i in range(0, len(data), 15)) for k in range(105, -1, -15)])
+    return f'<!DOCTYPE html><body><div style="height:{height}px"></div><script>' + asset('packed.js').replace('__PAGE__', f'"{text}",{size}') + '</script>' if len(text) < most else None
+
+
 def document(doc, width, height, area, slide, deck, faces=(), state=''):
     """The block's document. doc: the page with its files inside; width, height: its canvas; area: its place on the slide (left,
     top, width, height) and slide: the size of that, in points; deck: {id, n, total}; faces: fonts for it; state: what it saved."""
@@ -124,16 +139,17 @@ def document(doc, width, height, area, slide, deck, faces=(), state=''):
             if kind == 'noscript':      # its styles would count there
                 return ''
             if kind == 'script':        # block-shim.js runs it when the styles are there, with its attributes, where the mark is
-                about = attributes(m[1])
-                text = renamed(m[3]) if re.search(r'^$|javascript|ecmascript|^module$', dict(about).get('type', ''), re.I) else m[3]
+                about, text = attributes(m[1]), SOUND.sub(r'\1', m[3])
+                if re.search(r'^$|javascript|ecmascript|^module$', dict(about).get('type', ''), re.I):
+                    text = renamed(text)
                 scripts.append(1)
                 return f'<template data-pphtml-at="{len(scripts)}"></template><script>__ihRun({len(scripts)},{js(about)},{js(text)})</script>'
             return m[1] + (own_faces(m[3], fonts) if kind == 'style' else m[3]) + m[4]
         if not m[5]:
             return m[0]
         name = m[5].lower()
-        if name in ('video', 'audio', 'source'):        # PowerPoint for Mac plays neither: it need not carry them
-            return re.sub(r'(data:(?:audio|video)/[^,"\']*,)[^"\']*', r'\1', m[0])
+        if name in ('video', 'audio', 'source'):
+            return SOUND.sub(r'\1', m[0])
         if name in ('html', 'body'):
             own.setdefault(name, attributes(m[0]))
         tag = re.sub(r'(\son(?:click|change)\s*=\s*)("[^"]*"|\'[^\']*\')', lambda h: h[1] + h[2][0] + renamed(h[2][1:-1], True) + h[2][0], m[0], flags=re.I)

@@ -131,6 +131,20 @@ class Decks(unittest.TestCase):
         self.assertNotIn('A' * 4000, deck.read(next(n for n in deck.info if b'contentBlockHtml' in deck.read(n))).decode())
         self.assertRegex(self.said, r'slide 1 frame.html: has a frame[\s\S]*slide 2 video.html: has sound or video[\s\S]*slide 2 video.html: loads itself again')
 
+    def test_a_page_with_more_letters_than_a_mac_takes(self):
+        """A block with more than 5 x 1024 x 1024 letters stays white there: it is packed, or the slide shows its picture."""
+        page, data = self.folder / 'a.html', base64.b64encode(os.urandom(4000000)).decode()
+        page.write_text(PAGE.format('a').replace('<h1', f'<script type="text/plain">{data}</script><h1'), encoding='utf-8')
+        deck = Deck(self.build(page))
+        self.assertIn(data, deck.pages()[1]['html'])
+        text, = (json.loads(p.get('value')) for n in deck.info if b'contentBlockHtml' in deck.read(n) for p in ElementTree.fromstring(deck.read(n)).iter() if p.get('name') == 'contentBlockHtml')
+        self.assertLess(len(text), 2400000)
+        self.assertNotIn(data[:99], text)
+        with mock.patch('block.packed', return_value=None):
+            deck = Deck(self.build(page))
+        self.assertEqual([piece in self.slide(deck, 1) for piece in ('we:webextension', 'htmlArea')], [False, True])
+        self.assertIn('slide 1 a.html: has more than PowerPoint for Mac can hold', self.said)
+
     def test_where_the_file_goes(self):
         page, = self.pages('v1.2 a')
         for to, want in (('new/deck.pptx', 'new/deck.pptm'), ('new', 'new/v1.2 a.pptm'), ('v1.2', 'v1.2.pptm'), ('made/', 'made/v1.2 a.pptm')):
