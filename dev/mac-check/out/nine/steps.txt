@@ -1,0 +1,20 @@
+[49:17.645] macOS 15.8.3 arm64
+[49:20.912] building: Python 3.15.3
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.Q9meGvFaB4/decks/nine.pptm
+9 slides, 9 live, 3.9 MB, 19.2 s. One file for PowerPoint on Windows and on Mac.
+[51:40.834] PowerPoint 16.115.3
+[52:20.665] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[52:23.841] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[52:26.972] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[52:29.857] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[52:37.160] probe 1: 255 255 255
+[52:39.341] == nine
+[53:45.553] lost first signals: 0
+total 696
+drwxr-xr-x  7 runner  staff     224 Dec 28 23:53 .
+drwxr-xr-x  4 runner  staff     128 Dec 28 23:49 ..
+-rw-r--r--  1 runner  staff  206395 Dec 28 23:53 sheet-1.jpg
+-rw-r--r--  1 runner  staff  135671 Dec 28 23:53 sheet-2.jpg
+-rw-r--r--  1 runner  staff     508 Dec 28 23:53 shots.txt
+-rw-r--r--  1 runner  staff    2041 Dec 28 23:53 steps.txt
+-rw-r--r--  1 runner  staff       0 Dec 28 23:53 webkit.txt
