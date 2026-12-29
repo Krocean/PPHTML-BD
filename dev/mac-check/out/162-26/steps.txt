@@ -1,0 +1,11 @@
+macOS 26.7.3, PowerPoint 16.115.3
+question: Skip to read-only mode
+question: Skip to read-only mode
+question: Continue to read-only mode
+question: Next
+question: No, don't send optional data
+question: Accept
+question: Done
+question: Disable Macros
+open
+3 steps
