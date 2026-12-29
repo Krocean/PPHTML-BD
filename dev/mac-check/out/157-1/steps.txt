@@ -1,0 +1,32 @@
+[49:04.805] macOS 26.7.3 arm64
+[49:11.145] building: Python 3.15.3
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.AH4vsey0tJ/decks/final.pptm
+4 slides, 4 live, 1.0 MB, 16.9 s. One file for PowerPoint on Windows and on Mac.
+[50:21.841] PowerPoint 16.115.3
+[51:05.131] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[51:45.707] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[51:59.833] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[52:03.684] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[52:07.676] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[52:11.042] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[52:14.416] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[52:17.586] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[52:33.414] probe 1: 5 % yellow
+[52:35.671] == final
+[54:00.960] clear AXUnknown,AXStandardWindow
+[54:08.009] lost first signals: 0
+total 936
+drwxr-xr-x  14 runner  staff     448 Dec 29 08:54 .
+drwxr-xr-x  21 runner  staff     672 Dec 29 08:49 ..
+-rw-r--r--   1 runner  staff    1164 Dec 29 08:51 displays.txt
+-rw-r--r--   1 runner  staff   54490 Dec 29 08:54 full-final-1.jpg
+-rw-r--r--   1 runner  staff   24921 Dec 29 08:54 full-final-2.jpg
+-rw-r--r--   1 runner  staff   27916 Dec 29 08:54 full-final-3.jpg
+-rw-r--r--   1 runner  staff   28444 Dec 29 08:54 full-final-4-a.jpg
+-rw-r--r--   1 runner  staff   33267 Dec 29 08:54 full-final-4-b.jpg
+-rw-r--r--   1 runner  staff   31995 Dec 29 08:54 full-final-4-c.jpg
+-rw-r--r--   1 runner  staff   57800 Dec 29 08:54 full-final-edit.jpg
+-rw-r--r--@  1 runner  staff  189784 Dec 29 08:52 probe-1.jpg
+-rw-r--r--   1 runner  staff     185 Dec 29 08:53 shots.txt
+-rw-r--r--   1 runner  staff    3506 Dec 29 08:54 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 08:54 webkit.txt
