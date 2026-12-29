@@ -17,6 +17,7 @@ jobs:
         include:
           - { os: macos-15, decks: "links early" }
           - { os: macos-26, decks: "links early" }
+          - { os: macos-15-intel, decks: "early" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -24,7 +25,7 @@ jobs:
       - name: Decks in PowerPoint
         continue-on-error: true
         timeout-minutes: 35
-        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ strategy.job-index }}" ${{ matrix.decks }}
+        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ github.run_number }}-${{ strategy.job-index }}" ${{ matrix.decks }}
       - name: Bring the pictures back
         run: |
           killall 'Microsoft PowerPoint' || true
