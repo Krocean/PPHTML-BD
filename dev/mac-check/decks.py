@@ -123,7 +123,7 @@ def same():
 
 def zoom():
     """What does PowerPoint's zoom do to lengths of every kind, to painted things and to letters under a filter? The pages know what Chrome says."""
-    build('zoom', [HERE / f'pages/{n}.html' for n in ['nums', 'facts10', 'tab1', 'tab2', 'svg1', 'paint1', 'li1', 'li3', *(f's{i:02}' for i in range(1, 16))]])
+    build('zoom', [HERE / f'pages/{n}.html' for n in ['nums', 'names', 'facts10', 'tab1', 'tab2', 'svg1', 'paint1', 'li1', 'li3', *(f's{i:02}' for i in range(1, 16))]])
 
 REAL = """051-exchange-rate-chalkboard:4 010-twelfth-cat-card:5 094-band-bias-pitch:4 095-dog-adoption-proposal:3 028-eink-note-keynote:3,4,9 027-score-marks-rebrand:1 039-open-both-envelopes:3
 024-closing-route-map:2,5 059-school-route-safety-map:4,8 087-lifetime-cashflow:2 088-wall-knockdown-plan:3 071-regex-backtracking-freeze:5 081-bus-route-reorg:4
@@ -150,9 +150,9 @@ h1{{margin:14px 40px 0;font-size:40px}}p{{margin:0 40px}}div{{position:absolute;
 <script>const t=performance.now();setInterval(()=>{{const all=[...document.images];document.getElementById("o").textContent="그려진 그림 "+all.filter(i=>i.complete&&i.naturalWidth).length+" / "+all.length+", 첫 스크립트 "+Math.round(t)+" ms, 문서 "+document.documentElement.outerHTML.length+"자"}},700)</script></body></html>''', encoding='utf-8')
     for x in REAL.split():
         name, slides = x.split(':')
-        local = Path(os.environ.get('OLD', '/nowhere')) / f'{name}.pptm'
-        data = local if local.is_file() else BytesIO(urllib.request.urlopen(f'https://github.com/Krocean/ppt-html-100-decks/releases/download/v1.0/{name}.pptm').read())
-        pages = Deck(data).pages()
+        local = Path(os.environ.get('OLD', out)) / f'{name}.pptm'
+        if not local.is_file(): local.write_bytes(urllib.request.urlopen(f'https://github.com/Krocean/ppt-html-100-decks/releases/download/v1.0/{name}.pptm').read())
+        pages = Deck(local).pages()
         for n in slides.split(','):
             files.append(out / f'{name[:3]}-{int(n):02}.html'); files[-1].write_text(pages[int(n)]['html'], encoding='utf-8')
     build('real', files)

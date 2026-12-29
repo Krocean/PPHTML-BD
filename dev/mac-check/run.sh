@@ -29,6 +29,9 @@ defaults write com.microsoft.PowerPoint kSubUIAppCompletedFirstRunSetup1507 -boo
 defaults write com.microsoft.autoupdate2 HowToCheck -string Manual
 sudo mdutil -a -i off >/dev/null 2>&1
 . "$here/plan.sh"
+# how long does a build take on a Mac that has nothing else to do?
+for i in 1 2; do log "templates, build $i: $(python3 "$here/../../scripts/pptm.py" "$here/../../assets/templates" -o "$tmp/templates.pptm" 2>&1 | tail -1)"; done
+log "one page: $(python3 "$here/../../scripts/pptm.py" "$here/../../assets/templates/kpi.html" -o "$tmp/one.pptm" 2>&1 | tail -1)"
 line="$(displayplacer list | tee "$out/displays.txt" | grep '^displayplacer ' | tail -1)"; log "screen: $line"; display 1024x768
 # on some of these machines PowerPoint says "This feature could not be started" for the first minutes: a small deck, until it runs there.
 # The bar of that message is yellow, somewhere in the upper half of the slide.

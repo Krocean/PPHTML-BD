@@ -233,6 +233,7 @@
   const css = window.getComputedStyle, off = /absolute|fixed/, range = doc.createRange();
   const inline = (e, name, value) => { const now = () => e.style.getPropertyValue(name), was = now(); e.style.setProperty(name, value); value = now(); return () => now() === value && e.style.setProperty(name, was); };
   const mark = (e, name, value) => { e.setAttribute(name, value); return () => e.removeAttribute(name); };
+  const upright = new Set();
   // The sign of a list item is drawn as other browsers draw it, in the ::before of the box with its first line. WebKit has another space
   // around it, in which PowerPoint's zoom counts twice since macOS 26: a number stood 20 pixels too far to the left, and the text too.
   const sorts = [], signed = new WeakSet(), bare = e => /^(none|normal)$/.test(css(e, "::before").content), ink = /[^ \t\n\f\r]/;
@@ -302,7 +303,7 @@
     return [...cells.filter(([c, col, more]) => col.to && !(Math.abs(col.to - more - parseFloat(said(c))) < .01)).map(([c, col, more]) => [c, col.to - more + "px"]), ...own.filter(([c]) => /px$/.test(said(c))).map(([c]) => [c, "auto"])];
   };
   const mend = (list, calm) => {
-    const plan = [], ratios = [], pictures = [], texts = [], tables = [...new Set(list.map(e => e.closest("table")).filter(e => e))];
+    const plan = [], ratios = [], pictures = [], texts = [], flexes = new Set(), tables = [...new Set(list.map(e => e.closest("table")).filter(e => e))];
     if (calm) soon(tables.splice(0));
     list = [...new Set([...list, ...tables])];
     const up = e => { do e = e.parentElement; while (e && css(e).display === "contents"); return e; };
@@ -320,10 +321,11 @@
         continue;
       }
       if (s.wordBreak === "keep-all" && !/^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(e.nodeName) && !e.isContentEditable) texts.push(...[...e.childNodes].filter(n => n.nodeType === 3 && n.data.search(signs) >= 0));
-      const item = s.display === "list-item" && drawing(e, s);
+      const item = s.display === "list-item" && drawing(e, s), outer = css(e.parentNode);
+      if (s.writingMode !== outer.writingMode && /flex$/.test(outer.display)) { upright.add(e); flexes.add(e.parentNode); }
       if (item) { signed.add(item[0]); plan.push([e, sign, ...item]); }
       // a piece that may not break stood over the end of its line, if by no more than its first blank
-      if (s.whiteSpace === "nowrap" && s.display === "inline" && /^[^ \t\n]+( [^ \t\n]+)+$/.test(e.textContent) && css(e.parentNode).whiteSpace !== "nowrap") plan.push([e, inline, "white-space", "pre"]);
+      if (s.whiteSpace === "nowrap" && s.display === "inline" && /^[^ \t\n]+( [^ \t\n]+)+$/.test(e.textContent) && outer.whiteSpace !== "nowrap") plan.push([e, inline, "white-space", "pre"]);
       if (e.nodeName === "SUMMARY" && (item || s.display !== "list-item" || /^(none|"")$/.test(s.listStyleType))) plan.push([e, mark, "data-pphtml-bare", ""]);       // up to macOS 15 its triangle is there all the same
       if (e.firstElementChild && e instanceof HTMLElement && /^(inline|block|inline-block|table-cell|table-caption|flow-root)$/.test(s.display)) {
         const runs = [[]], at = [], text = n => n && n.nodeType === 3 && n, pre = /^(pre|break)/.test(s.whiteSpace);
@@ -370,6 +372,11 @@
       if (ratio || grid && full || flex) pictures.push([e, box, keys.map(k => [k, String(says.get(k))])]);
     }
     plan.forEach(act);
+    // an upright text in a flex container keeps the size that it was first measured with, whatever the zoom, until its container is built anew
+    const flex = [...flexes].map(e => [e, e.style.cssText]);
+    flex.forEach(([e]) => e.style.setProperty("display", "block", "important"));
+    if (flex.length) doc.body.offsetWidth;
+    flex.forEach(([e, was]) => { e.style.cssText = was; });
     ratios.map(([box, b, r]) => [box, inline, "--pphtml-tall", parseFloat(b.width) * r + "px"]).forEach(act);
     pictures.map(([e, box, keys]) => [e, tall(box), keys]).forEach(([e, high, keys]) => keys.forEach(([k, v]) => act([e, inline, k, v.replace(/([\d.]+)%/g, (_, n) => n * high / 100 + "px")])));
     pictures.forEach(([e, box]) => { kin.set(box, [tall(box), new Set([e, ...(kin.get(box) || [0, []])[1]])]); grown.observe(box); });
@@ -429,6 +436,7 @@
     // a tip of the page that comes with the pointer or the keyboard needs the place of such a letter
     if (/:(?:hover|focus)[^{}]*:(?:before|after)\b/.test([...doc.querySelectorAll("style")].map(s => s.textContent).join())) for (const type of ["pointerover", "pointerout", "focusin", "focusout"])
       add.call(doc.body, type, e => changed([...watch.takeRecords(), ...e.composedPath().filter(x => x.firstElementChild && doc.body.contains(x)).map(target => ({ target, addedNodes: [] }))]));
+    add.call(window, "resize", () => changed([...upright].map(target => ({ target, addedNodes: [] }))));
     watch.observe(doc.head, { subtree: true, childList: true });
     watch.observe(doc.body, parts);
   };

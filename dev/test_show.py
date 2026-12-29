@@ -650,7 +650,7 @@ class Block(unittest.TestCase):
 <table style="width:400px"><tr><th style="width:90px">a</th><th>b</th></tr><tr><td class="longer">more words than there is room for</td><td>b</td></tr></table><div style="width:90px"><b class="t">1</b> <button style="width:99px;height:30px">2</button> <b class="t">3</b></div>
 <p>line<br></p><p><small>one</small><br><small>two</small><br>\n<small>three</small><!-- --> </p><div><b class="t">1</b><small>no blank</small><b class="t">2</b><small>end</small></div>
 <div style="position:absolute;top:0;right:0;display:flex"><span style="display:flex"><i style="flex:0 0 60px">x</i><i>y</i></span></div><div style="position:absolute;top:99px;right:0;display:flex"><span>an empty end <b>1</b> / 9 <i></i></span></div>
-<p>a <b class="whole" style="white-space:nowrap">piece in one</b> line</p><div style="display:flex;flex-direction:column"><div class="grid" style="display:grid;flex:0 0 99px"><i>1</i></div></div>'''
+<p>a <b class="whole" style="white-space:nowrap">piece in one</b> line</p><div style="display:flex;flex-direction:column"><div class="grid" style="display:grid;flex:0 0 99px"><i>1</i></div></div><div class="stand" style="display:flex"><i style="writing-mode:vertical-rl">upright</i></div>'''
         places = 'JSON.stringify([...document.body.querySelectorAll("*")].filter(e=>!/^(SCRIPT|STYLE|BR)$/.test(e.nodeName)).map(e=>{const r=e.getBoundingClientRect();return[e.nodeName+"."+e.className,r.left,r.top,r.width,r.height]}))'
 
         def same(change=''):
@@ -666,6 +666,9 @@ class Block(unittest.TestCase):
             live.run(change), mac.run(change)
             time.sleep(.1)
             same(change)
+        mac.run('again=0;new MutationObserver(r=>{again+=r.length}).observe(document.querySelector(".stand"),{attributes:true});dispatchEvent(new Event("resize"))')
+        time.sleep(.1)
+        self.assertEqual(mac.run('again'), 2)      # built anew for another zoom: WebKit keeps the first size of an upright text there
 
     def test_a_column_is_as_wide_as_it_says(self):
         """WebKit shares out the room of a table in another way as soon as a text breaks into lines, forgets the pixels of a column with a

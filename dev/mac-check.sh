@@ -4,7 +4,8 @@
 # a deck without an account, and presses keys. Not for a Mac that somebody works on.
 set -u
 out="$1"; shift; mkdir -p "$out"; root="$(cd "$(dirname "$0")/.." && pwd)"; tmp="$(mktemp -d)"; app='/Applications/Microsoft PowerPoint.app'
-brew install --cask microsoft-powerpoint >"$tmp/brew.txt" 2>&1 || tail -5 "$tmp/brew.txt"
+for _ in 1 2 3; do brew install --cask microsoft-powerpoint >"$tmp/brew.txt" 2>&1 && break; sleep 30; brew update >/dev/null 2>&1; done
+[ -d "$app" ] || { tail -5 "$tmp/brew.txt"; exit 1; }
 python3 -m pip install -q --break-system-packages pillow 2>/dev/null || python3 -m pip install -q pillow
 case "$1" in *.pptm | *.pptx) cp "$1" "$tmp/check.pptm" ;; *) python3 "$root/scripts/pptm.py" "$@" -o "$tmp/check.pptm" || exit 1 ;; esac
 echo "macOS $(sw_vers -productVersion), PowerPoint $(defaults read "$app/Contents/Info.plist" CFBundleShortVersionString)" | tee "$out/steps.txt"
@@ -36,5 +37,6 @@ ready() { local calm=0 s; for _ in $(seq 40); do sleep 2; s="$(ui)"; [ "$s" = op
 yellow() { python3 -c "from PIL import Image; i = Image.open('$out/00-window.jpg').convert('RGB'); i = i.crop((i.width * 3 // 10, i.height // 6, i.width * 19 // 20, i.height * 3 // 5)); print(sum(r > 235 and g > 225 and b < 225 and r - b > 20 for r, g, b in i.getdata()) * 100 // (i.width * i.height))"; }
 for _ in 1 2 3 4 5 6 7 8; do open -a "$app" "$tmp/check.pptm"; sleep 12; ready; sleep 6; shot 00-window; [ "$(yellow)" -lt 8 ] && break; press 'keystroke "w" using command down'; sleep 10; done
 ui show >> "$out/steps.txt"; sleep 8
-for n in $(seq -w 200); do shot "$n"; press key code 49; sleep 3; [ "$(ui)" = open ] && break; done          # 49 is the space bar
+rest=$([ "$(uname -m)" = arm64 ] && echo 3 || echo 9)          # a Mac with an Intel chip draws without one for pictures
+for n in $(seq -w 200); do shot "$n"; press key code 49; sleep $rest; [ "$(ui)" = open ] && break; done          # 49 is the space bar
 echo "$((10#$n)) steps" | tee -a "$out/steps.txt"
