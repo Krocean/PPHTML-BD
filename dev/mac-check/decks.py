@@ -91,6 +91,7 @@ def last():
 
 LINKS = {'spot': '<a id="t" href="#down">a spot of the page</a>', 'page': '<a id="t" href="l-spot.html">a page of the deck</a>', 'outside': '<a id="t" href="https://example.com/">outside</a>',
          'blank': '<a id="t" href="https://example.com/" target="_blank">outside, a new window</a>', 'open': """<button id="t" onclick="say('open: ' + window.open('https://example.com/'))">window.open</button>""",
+         'hash': """<button id="t" onclick="location.hash = 'down'">location.hash</button>""", 'push': """<button id="t" onclick="history.pushState({a: 1}, '', '?x=1'); say('state ' + JSON.stringify(history.state) + ' search ' + location.search); history.back()">pushState, back</button>""",
          'form': '<form><input name="a" value="1"><button id="t">send</button></form>', 'save': '<a id="t" download="x.txt" href="data:text/plain,hi">save a file</a>',
          'script': """<button id="t" onclick="location.href='l-spot.html'">by a script</button>""",
          'late': """<div id="t"></div><script>document.getElementById('t').innerHTML = '<button style="width:400px;height:120px" onclick="location.href=&#39;l-spot.html&#39;">by a script, made later</button>'</script>""", 'reload': '<button id="t" onclick="location.reload()">reload</button>', 'mail': '<a id="t" href="mailto:someone@example.com">mail</a>',

@@ -82,10 +82,10 @@ function ihKeys(api, send, wheel) {
     const n = deck?.slides?.find(s => s.file === file)?.n, here = !at || at === bare(location.href) || at === bare(document.baseURI) || n && n === deck.n;
     if (here && spot !== undefined) {
       if (!at && /^p/.test(host)) return;       // a browser goes there by itself, a content block does not
-      try { location.hash = spot; } catch {}
-      const there = spot && (document.getElementById(decodeURIComponent(spot)) || document.getElementsByName(spot)[0]);
-      if (host === "native") if (there) there.scrollIntoView(); else page().scrollTo(0, 0);
-    } else if (here) { if (e.type !== "submit" && !to.includes("?") && navigator.userActivation?.isActive) location.reload(); }       // once more from the beginning
+      let there;
+      try { location.hash = spot; there = spot && (document.getElementById(decodeURIComponent(spot)) || document.getElementsByName(spot)[0]); } catch {}
+      if (host === "native") if (there) there.scrollIntoView(); else if (/^(top)?$/i.test(spot)) page().scrollTo(0, 0);
+    } else if (here) { if (e.type !== "submit" && !to.includes("?") && navigator.userActivation?.isActive) window.__ihAgain ? __ihAgain() : location.reload(); }       // once more from the beginning
     else if (n || own && /\.html?$/i.test(file) && host === "native") api.gotoSlide(n);
     else if (host === "web" || !own) { if (link) { link.target = "_blank"; return; } if (navigator.userActivation?.isActive && document.hasFocus()) open(to, "_blank"); }
     e.preventDefault();

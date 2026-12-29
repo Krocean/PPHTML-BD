@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>NAME</title><style>body{margin:0;background:#fff;color:#111;font:15px/20px monospace}#t{position:fixed;left:440px;top:300px;width:400px;height:120px;display:grid;place-items:center;background:#cde;border:0;font:inherit;color:#111}
-#say{position:fixed;left:20px;top:440px;margin:0;font:inherit;white-space:pre-wrap;width:1240px}h1{position:fixed;left:20px;top:10px;margin:0;font:700 24px/30px monospace}h2{margin:0;padding-left:900px;height:900px}</style>
+#say{position:fixed;left:20px;top:440px;margin:0;font:inherit;white-space:pre-wrap;width:1240px}h1{position:fixed;left:20px;top:10px;margin:0;font:700 24px/30px monospace}h2:target{background:#fd0}h2{margin:0;padding-left:900px;height:900px}</style>
 <script>
 // says what happens to a click, and who calls what meanwhile: the place of a call only, never its code
 let busy = false, told = 0; const L = [], T0 = Date.now(), real = Event.prototype.preventDefault, say = s => { const was = busy; busy = false; L.push((Date.now() - T0) / 1000 + ' ' + s); const o = document.getElementById('say'); if (o) o.textContent = (L.length < 15 ? L : ['...', ...L.slice(-14)]).join('\n'); busy = was; };

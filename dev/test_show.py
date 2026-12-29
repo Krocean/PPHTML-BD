@@ -32,7 +32,8 @@ TALL = '<style>body{margin:0}section{height:720px}</style><section>1</section><s
 
 # PowerPoint for Mac around a content block: the page is written into a document that is there already: its styles into <head>, what
 # else it has into an element inside another one of <body>, beside a third, each script made anew behind them and run before a style
-# counts. The block has no size at first and is hidden; its fonts have no address; every second picture until somebody clicks.
+# counts. The block has no size at first and is hidden; its fonts have no address; every second picture until somebody clicks. Links to
+# a spot of the page and to the internet have a listener of PowerPoint's; a block that loads itself again stays empty.
 # ppt.edit() and ppt.show() put it where it was measured to be in the editing view and in a show on five displays (ppt.screen):
 # in the show the edges of its area go outward to whole pixels and by one more. #slide is the slide.
 MAC = '''<!DOCTYPE html><style>body{margin:0;overflow:hidden;background:#000}#slide{position:absolute;left:0;top:0;width:1024px;height:576px}
@@ -49,9 +50,10 @@ for(const[k,o,v]of[["visibilityState",document,()=>state],["hidden",document,()=
 Object.defineProperty(window,"requestAnimationFrame",{value:f=>state==="hidden"?waiting.push(f):slow?raf(()=>raf(f)):raf(f)});
 window.vis=v=>{if(v!==state){state=v;document.dispatchEvent(new Event("visibilitychange"));if(v==="visible")waiting.splice(0).forEach(f=>requestAnimationFrame(f))}};
 for(const e of["pptshow","ppthide"])addEventListener(e,()=>log.push(e));addEventListener("error",e=>log.push(e.message));
-addEventListener("load",()=>setTimeout(()=>{const page=new DOMParser().parseFromString(PAGE,"text/html"),styles=[...page.querySelectorAll("style")],scripts=[...page.scripts];
+addEventListener("load",()=>performance.getEntriesByType("navigation")[0].type==="reload"||setTimeout(()=>{const page=new DOMParser().parseFromString(PAGE,"text/html"),styles=[...page.querySelectorAll("style")],scripts=[...page.scripts];
 styles.forEach((n,i)=>{const s=document.importNode(n,true);s.id="dynamic-style-"+i;if(!s.media){s.media="not all";setTimeout(()=>s.removeAttribute("media"),40)}document.head.append(s)});[...styles,...scripts].forEach(n=>n.remove());
 document.getElementById("container").append(...[...page.head.childNodes,...page.body.childNodes].map(n=>document.importNode(n,true)));
+document.querySelectorAll("a").forEach(a=>a.addEventListener("click",e=>{const h=a.getAttribute("href");if(/^(#.|[a-z][\\w+.-]*:)/i.test(h))e.preventDefault();if(/^#./.test(h))document.getElementById(h.slice(1))?.scrollIntoView()}));
 scripts.forEach((n,i)=>{const s=document.createElement("script");s.id="dynamic-script-"+i;s.textContent=n.textContent;document.body.append(s)});window.written=true}))})()</script></body></html>'''
 
 SILENCE = 'data:audio/wav;base64,' + base64.b64encode(struct.pack('<4sI8sIHHIIHH4sI', b'RIFF', 8036, b'WAVEfmt ', 16, 1, 1, 8000, 8000, 1, 8, b'data', 8000) + b'\x80' * 8000).decode()
@@ -258,13 +260,16 @@ class Keys(unittest.TestCase):
             self.assertEqual(s.key('Escape'), ['key27'])
 
     def test_links(self):
-        body = ('<style>body{margin:0}</style><script>location.href="x.pdf";location.replace("https://example.com/")</script><a id="a" href="#z">1</a><a id="b" href="#">2</a><a id="c" href="next%20page.html">3</a><a id="d" href="x.pdf">4</a><a id="e" href="https://example.com/">5</a><form id="f"><input name="q"></form>'
-                '<div style="height:1000px"></div><h2 id="z" style="margin:0">z</h2><div style="height:1000px"></div><script>window.hinted=()=>!!document.querySelector("[data-pphtml-tip]")</script>')
+        body = ('<style>body{margin:0}</style><script>location.href="x.pdf";location.replace("https://example.com/")</script><a id="a" href="#z">1</a><a id="b" href="#">2</a><a id="c" href="next%20page.html">3</a><a id="d" href="x.pdf">4</a><a id="e" href="https://example.com/">5</a><a id="g" href="#/part%">6</a><form id="f"><input name="q"></form>'
+                '<div style="height:1000px"></div><h2 id="z" style="margin:0">z</h2><div style="height:1000px"></div><script>window.hinted=()=>!!document.querySelector("[data-pphtml-tip]");addEventListener("hashchange",()=>{window.went=location.hash})</script>')
         for s in self.both(body, slides=[{'n': 1, 'file': 'one.html'}, {'n': 2, 'file': 'next page.html'}]):
             s.run('window.alive=1;a.click()')
             top = s.still()
             self.assertLess(s.run('Math.abs(z.getBoundingClientRect().top)'), 1.5)
             self.assertGreater(top, 900)
+            self.assertEqual(s.run('window.went+z.matches(":target")'), '#ztrue')
+            s.run('g.click()')                                          # a page that shows its parts itself
+            self.assertEqual((s.still(), s.run('window.went')), (top, '#/part%'))
             s.run('b.click()')
             self.assertEqual(s.still(), 0)
             for way in ('d.click()', 'f.requestSubmit()'):              # a file that is not in the deck, a form for no server: the page stays
@@ -280,7 +285,7 @@ class Keys(unittest.TestCase):
                 self.assertEqual((s.said(), s.run('window.alive')), (['goto2'], 1))
             else:
                 self.assertEqual((s.run('hinted()'), s.run('window.alive')), (True, 1))
-            self.assertEqual(s.run('e.click();e.target'), '_blank')     # a window of its own, not in place of the page
+            self.assertEqual(s.run('e.click();e.target'), '_blank' if isinstance(s, Show) else '')      # a window of its own, not in place of the page; PowerPoint for Mac opens none
 
     def test_a_script_that_sets_the_address(self):
         """A page never leaves its slide, whoever asks for it, also where nothing says so in time (macOS 15)."""
@@ -646,6 +651,16 @@ class Block(unittest.TestCase):
             mac = self.mac(f'<style>{css}</style><p>x</p>')
             mac.ppt('show')
             self.assertEqual(json.loads(mac.run(behind)), want)
+
+    def test_what_a_block_cannot_do_is_said(self):
+        """Loading itself again leaves it empty and no window of alert or confirm comes: a note of the page tells."""
+        mac = self.mac('<button onclick="location.reload()">1</button><button onclick="alert(\'a &lt;b&gt;\\nc\')">2</button><a href="">3</a><script>window.first=1;window.note=()=>document.querySelector("[data-pphtml-tip]")?.textContent</script>')
+        mac.ppt('show')
+        for n, text in enumerate(('← 를 눌렀다가 → 로 돌아오면 처음부터 나옵니다Press ← and then → to start again', 'a <b>\nc', '← 를 눌렀다가 → 로 돌아오면 처음부터 나옵니다Press ← and then → to start again')):
+            mac.run(f'document.querySelectorAll("button,a")[{n}].click()')
+            time.sleep(.15)
+            self.assertEqual(mac.run('[window.first,note()].join()'), '1,' + text)
+        self.assertTrue(mac.run('confirm("sure?")'))
 
     def test_dialogs_sizes_and_the_wheel_belong_to_the_canvas(self):
         m = self.mac('<style>#g{box-sizing:border-box;padding:0;border:0;width:400px;height:200px}#g::backdrop{background:rgb(1,2,3)}p{height:400px;margin:0 0 20px}'

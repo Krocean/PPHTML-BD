@@ -34,9 +34,11 @@ front() { osascript -e 'tell application "System Events" to name of first proces
 mid() { shot look; python3 -c "from PIL import Image; w, h = Image.open('$tmp/look.jpg').size; print(w // 2, h // 2)"; }
 # one kind of link a slide, in the middle of it: what does a click do?
 links() { local i; open_deck "$1"; sleep 8; shot full-links-edit; ui show >/dev/null; sleep 9
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do click "$(mid)"; sleep .5; shot full-links-$i-a; sleep 2.6; shot full-links-$i-b; log "link $i: in front $(front)"; open -a "$app"; sleep 1.5
-    [ $i = 12 ] || { key 124; sleep 3; }; done
-  for i in 1 2 3; do key 36; sleep 1.5; shot full-links-12-$i; done; log "in front $(front)"; finish; }
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do click "$(mid)"; sleep .5; shot full-links-$i-a; sleep 2.6; shot full-links-$i-b; log "link $i: in front $(front); browsers $(pgrep -lf 'Safari.app|Chrome.app|Firefox.app|Edge.app' | cut -c1-70 | head -2 | tr '\n' ' ')"; open -a "$app"; sleep 1.5
+    [ $i = 12 ] && { key 123; sleep 3; shot full-links-$i-c; key 124; sleep 3; shot full-links-$i-d; }          # is a page that one comes back to loaded anew?
+    [ $i = 14 ] || { key 124; sleep 3; }; done
+  for i in 13 12 11 10 9 8 7 6 5 4 3 2 1; do key 123; sleep 2; case $i in 13|9|5|1) shot full-links-back-$i ;; esac; done
+  key 53; sleep 2; finish; }
 # the links stand side by side at the top of the page: 200 px wide, 10 px apart, half the height 40 px
 last() { local i; open_deck "$1"; sleep 8; shot full-last-edit; ui show >/dev/null; sleep 9; shot full-last-1; key 124; sleep 3; shot full-last-2
   for i in 0 1 2 3 4 5; do click $((88 + i * 168)) 128; sleep 2.5; shot full-last-2-$((i + 1)); log "link $((i + 1)): in front $(front) | $(ui focus)"; done

@@ -171,22 +171,26 @@
   Object.defineProperty(window, "pptHtmlOnShow", { configurable: true, get: () => onShow, set: f => { onShow = f; aware = true; if (started && live() && typeof f === "function") setTimeout(f, 0); } });
 
   // ---- what a page may call
-  let state0 = null, tipBox = null, tipTime = 0;
+  let state0 = null, sayBox = null, sayTime = 0;
   const store = () => { try { return window.localStorage; } catch { return null; } }, key = "ppthtml:" + B.deck.id + ":" + B.deck.n;
-  // A block cannot change the slide: a button of the page that wants to says how it is done instead. Keys that the page does
-  // not use itself go on to PowerPoint, also after a click into the page.
-  const tip = () => {
-    if (!tipBox) {
-      tipBox = doc.createElement("div");
-      tipBox.setAttribute("data-pphtml-tip", "");
-      tipBox.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;padding:10px 18px;border-radius:10px;background:rgba(17,24,39,.92);color:#fff;font:600 17px/1.35 -apple-system,system-ui,sans-serif;text-align:center;pointer-events:none;transition:opacity .25s;opacity:0";
-      tipBox.innerHTML = "스페이스바나 → 키로 넘기세요<br><span style=\"font-weight:500;font-size:14px;opacity:.8\">Press Space or → to change slides</span>";
-      root.appendChild(tipBox);
+  const say = (text, small = "") => {
+    if (!sayBox) {
+      sayBox = root.appendChild(doc.createElement("div"));
+      sayBox.setAttribute("data-pphtml-tip", "");
+      sayBox.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;max-width:80%;padding:10px 18px;border-radius:10px;background:rgba(17,24,39,.92);color:#fff;font:600 17px/1.35 -apple-system,system-ui,sans-serif;text-align:center;white-space:pre-line;pointer-events:none;transition:opacity .25s;opacity:0";
+      sayBox.append("", Object.assign(doc.createElement("div"), { style: "font-weight:500;font-size:14px;opacity:.8" }));
     }
-    tipBox.style.opacity = 1;
-    clearTimeout(tipTime);
-    tipTime = setTimeout(() => { tipBox.style.opacity = 0; }, 2600);
+    sayBox.firstChild.data = text;
+    sayBox.lastChild.textContent = small;
+    sayBox.style.opacity = 1;
+    clearTimeout(sayTime);
+    sayTime = setTimeout(() => { sayBox.style.opacity = 0; }, 2600 + 50 * (small ? 0 : text.length));
   };
+  // A block cannot change the slide, nor load itself again (it stays empty): a button of the page that wants to says how it is
+  // done instead. The windows of alert and confirm do not come there: the one is a note, the other is answered with yes.
+  const tip = () => say("스페이스바나 → 키로 넘기세요", "Press Space or → to change slides");
+  window.__ihAgain = () => say("← 를 눌렀다가 → 로 돌아오면 처음부터 나옵니다", "Press ← and then → to start again");
+  if (!office) { window.alert = text => say(String(text ?? "")); window.confirm = () => true; }
   window.pptHtml = {
     host: "native", engine: "modern", keepKeys: false, deck: B.deck, next: tip, prev: tip, gotoSlide: tip, addShapes: () => false,
     saveState(x) { state0 = String(x || ""); try { store().setItem(key, state0 || "-"); } catch {} },
@@ -358,12 +362,15 @@
     for (const t of doc.querySelectorAll("template[shadowrootmode]")) { t.parentNode.attachShadow({ mode: t.getAttribute("shadowrootmode") }).append(t.content); t.remove(); }
     paint();
     pictures = [...doc.images].filter(i => i.complete && i.naturalWidth);
+    // PowerPoint goes to a spot of the page itself and leaves the address as it was: no hashchange, no :target. A copy of the
+    // link has no listener of PowerPoint's (keys.js does it).
+    doc.querySelectorAll('a[href^="#"]').forEach(a => a.replaceWith(a.cloneNode(true)));
     // What the page does not use goes on to PowerPoint, which turns the slide for Space and Enter. The keyboard follows
     // them: a page that still has it when its slide leaves keeps the arrow keys from everybody. (Not at once: a key whose
     // frame loses the keyboard while it is handled counts as used.)
     const go = ihKeys(window.pptHtml, key => { if (/^key(13|32)$/.test(key)) setTimeout(() => parent.focus()); return false; }, false);
     // A script that sets the address would take the page out of the block, and up to macOS 15 nothing could stop it.
-    const place = { get href() { return location.href; }, set href(to) { go(to); }, assign: go, replace: go, reload: () => location.reload() };
+    const place = { get href() { return location.href; }, set href(to) { go(to); }, assign: go, replace: go, reload: window.__ihAgain };
     window.__ihAt = x => [location, doc.location, parent.location, top.location].includes(x) ? place : x;
     HTMLFormElement.prototype.submit = HTMLFormElement.prototype.requestSubmit;
     scripts.forEach(x => put(...x));
