@@ -44,7 +44,8 @@
     seen(["pageY"], v => (v - Y) / S + scrolled("scrollTop"));
     seen(["movementX", "movementY"], v => v / S);
   }
-  const plain = () => S === 1 && !X, box = r => plain() || !(r.left || r.top || r.width || r.height) ? r : new DOMRect((r.left - X) / S, (r.top - Y) / S, r.width / S, r.height / S);
+  const plain = () => S === 1 && !X, even = v => Math.round(v / S * 1e4) / 1e4;         // 1280, not 1280.00000002: scripts round up
+  const box = r => plain() || !(r.left || r.top || r.width || r.height) ? r : new DOMRect(even(r.left - X), even(r.top - Y), even(r.width), even(r.height));
   const page = e => e === root || e === doc.body;
   for (const P of [EP, Range.prototype]) {
     call(P, "getBoundingClientRect", (m, e, a) => { const r = box(m.apply(e, a)), b = doc.body; return page(e) && on() ? new DOMRect(r.left - b.scrollLeft, r.top - b.scrollTop, r.width, b.scrollHeight) : r; });

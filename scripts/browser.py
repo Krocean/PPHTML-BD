@@ -184,7 +184,7 @@ class Browser:
         number = self.send(method, params, session, slot)
         if self.closed or not slot['done'].wait(timeout) or slot['answer'] is None:
             self.waiting.pop(number, None)
-            raise BrowserError('the browser went away' if self.closed else f'the browser did not answer ({method})')
+            raise BrowserError('the browser went away' if self.closed else f'no answer from the browser in {timeout} seconds. Does a script of the page run for ever? ({method})')
         if 'error' in slot['answer']:
             raise BrowserError(f'{method}: {slot["answer"]["error"].get("message")}')
         return slot['answer']['result']
@@ -274,7 +274,7 @@ class Tab:
         r = self.call('Runtime.evaluate', {'expression': code, 'returnByValue': True, 'awaitPromise': True, 'userGesture': True}, timeout)
         if 'exceptionDetails' in r:
             d = r['exceptionDetails']
-            raise BrowserError((d.get('exception') or {}).get('description') or d.get('text', 'script error'))
+            raise BrowserError(((d.get('exception') or {}).get('description') or d.get('text', 'script error')).split('\n    at ')[0])
         return r['result'].get('value')
 
     def picture(self, quality=88, clip=None, kind='jpeg'):

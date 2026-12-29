@@ -358,13 +358,13 @@
     for (const t of doc.querySelectorAll("template[shadowrootmode]")) { t.parentNode.attachShadow({ mode: t.getAttribute("shadowrootmode") }).append(t.content); t.remove(); }
     paint();
     pictures = [...doc.images].filter(i => i.complete && i.naturalWidth);
-    scripts.forEach(x => put(...x));
-    phase = "interactive";
-    window.__ihRun = (...a) => put(doc.currentScript, ...a);       // one that a script of the page brings in later
     // What the page does not use goes on to PowerPoint, which turns the slide for Space and Enter. The keyboard follows
     // them: a page that still has it when its slide leaves keeps the arrow keys from everybody. (Not at once: a key whose
     // frame loses the keyboard while it is handled counts as used.)
     ihKeys(window.pptHtml, key => { if (/^key(13|32)$/.test(key)) setTimeout(() => parent.focus()); return false; }, false);
+    scripts.forEach(x => put(...x));
+    phase = "interactive";
+    window.__ihRun = (...a) => put(doc.currentScript, ...a);       // one that a script of the page brings in later
     mending();
     __pphtmlGround();
     if (aware) loaded();

@@ -95,6 +95,8 @@ def document(doc, width, height, area, slide, deck, faces=(), state=''):
         if not m[5]:
             return m[0]
         name = m[5].lower()
+        if name in ('video', 'audio', 'source'):        # PowerPoint for Mac plays neither: it need not carry them
+            return re.sub(r'(data:(?:audio|video)/[^,"\']*,)[^"\']*', r'\1', m[0])
         if name in ('html', 'body'):
             own.setdefault(name, attributes(m[0]))
         return m[0] + '<i data-pphtml-body></i>' * (name == 'body')        # where the body begins (block-shim.js)

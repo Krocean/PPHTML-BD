@@ -1,6 +1,6 @@
-/* The start of every page: the way to the host, and what a page may call (window.pptHtml). */
-window.__ihErr = [];
+/* The start of every page: the way to the host, and what a page may call (window.pptHtml). keys.js stands before it. */
 (() => {
+  window.__ihErr = [];
   // taken before any script of the page runs: a page may have a global of its own named chrome or parent
   let host = null;
   try { host = window.chrome && window.chrome.webview || null; } catch {}
@@ -34,4 +34,5 @@ window.__ihErr = [];
     document.adoptedStyleSheets = [hold];
     setTimeout(free, 20000);
   }
+  ihKeys(window.pptHtml, say, !!host || window.parent === window);
 })();

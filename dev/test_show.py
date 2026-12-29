@@ -253,12 +253,12 @@ class Keys(unittest.TestCase):
             self.assertEqual(s.key('Escape'), ['key27'])
 
     def test_links(self):
-        body = ('<style>body{margin:0}</style><a id="a" href="#z">1</a><a id="b" href="#">2</a><a id="c" href="next%20page.html">3</a><a id="d" href="x.pdf">4</a><a id="e" href="https://example.com/">5</a><form id="f"><input name="q"></form>'
+        body = ('<style>body{margin:0}</style><script>location.href="x.pdf";location.replace("https://example.com/")</script><a id="a" href="#z">1</a><a id="b" href="#">2</a><a id="c" href="next%20page.html">3</a><a id="d" href="x.pdf">4</a><a id="e" href="https://example.com/">5</a><form id="f"><input name="q"></form>'
                 '<div style="height:1000px"></div><h2 id="z" style="margin:0">z</h2><div style="height:1000px"></div><script>window.alive=1;window.hinted=()=>!!document.querySelector("[data-pphtml-tip]")</script>')
         for s in self.both(body, slides=[{'n': 1, 'file': 'one.html'}, {'n': 2, 'file': 'next page.html'}]):
             s.run('a.click()')
             top = s.still()
-            self.assertLess(abs(s.run('z.getBoundingClientRect().top')), 1.5)
+            self.assertLess(s.run('Math.abs(z.getBoundingClientRect().top)'), 1.5)
             self.assertGreater(top, 900)
             s.run('b.click()')
             self.assertEqual(s.still(), 0)
@@ -675,7 +675,7 @@ class AsInABrowser(unittest.TestCase):
         'a head that stays': moved('body{margin:0;display:flex;flex-direction:column;min-height:100vh}main{flex:1}header{position:sticky;top:0;height:60px}footer{height:80px}', f'<header>h</header><main>{LONG}</main><footer>f</footer>', 'header', 'main', 'footer'),
         'parts that all stand by themselves': moved('body{margin:0}div{position:absolute;left:0;width:200px;height:100px}', '<div style="top:0">a</div><div id="z" style="top:1500px">b</div>', 'div', '#z'),
         'what a script measures of a page that scrolls': (page('body{margin:0}section{height:720px}', PARTS), ['scrollTo({top:300,behavior:"instant"})', 'const b=document.body,h=document.documentElement;return[innerHeight+scrollY>=b.offsetHeight,'
-            'b.offsetHeight,b.scrollHeight,h.offsetHeight,h.scrollHeight,b.clientHeight,h.clientHeight,document.scrollingElement===h].join()+" "+Math.round(b.getBoundingClientRect().top)+" "+Math.round(h.getBoundingClientRect().top)+" "+h.getBoundingClientRect().height']),
+            'b.offsetHeight,b.scrollHeight,h.offsetHeight,h.scrollHeight,b.clientHeight,h.clientHeight,document.scrollingElement===h].join()+[b,h].map(e=>e.getBoundingClientRect()).map(r=>[r.left,r.top,r.width,r.height])']),
         'a page that is locked for a while': (page('body{margin:0}section{height:720px}.lock{overflow:hidden}', PARTS), ['scrollTo({top:500,behavior:"instant"})', Y, 'document.body.classList.add("lock")', 'scrollTo({top:600,behavior:"instant"})', Y,
             'document.body.classList.remove("lock")', Y, 'document.body.style.overflow="hidden"', Y, 'document.body.style.overflow=""', 'scrollTo({top:1e6,behavior:"instant"})', Y]),
         'a class that comes with the scroll': (page('body{margin:0}section{height:720px}.s section{opacity:.9}', PARTS, '<script>addEventListener("scroll",()=>document.body.classList.toggle("s",scrollY>50))</script>'), ['scrollTo({top:900,behavior:"smooth"})', '', '', '', Y]),

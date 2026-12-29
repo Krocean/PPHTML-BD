@@ -21,6 +21,7 @@ Object.defineProperty(window,"chrome",{value:{webview:host},configurable:true,wr
 const due=new Set(),T=window.setTimeout,C=window.clearTimeout,R=window.requestAnimationFrame.bind(window);
 window.setTimeout=(f,ms,...a)=>{const id=T(()=>{due.delete(id);typeof f==="function"?f(...a):(0,eval)(f)},ms);if(!(ms>4000))due.add(id);return id};
 window.clearTimeout=id=>{due.delete(id);C(id)};
+let away="";navigation.addEventListener("navigate",e=>{if(!e.destination.sameDocument&&/push|replace/.test(e.navigationType))away=e.destination.url});
 const until=(ok,ms)=>new Promise(r=>{const t0=performance.now();(function f(){const t=performance.now()-t0;if(ok(t)||t>ms)r(Math.round(t));else T(f,30)})()});
 window.__look={show:()=>host.hear&&host.hear({data:"show"}),ready:()=>until(()=>said.includes("ready"),4000).then(()=>new Promise(r=>R(()=>R(r)))),
 settle(ms,whole){__look.show();let last=performance.now();
@@ -39,7 +40,7 @@ cut(){const H=innerHeight,w=document.createTreeWalker(document.body,4),r=documen
 if([...r.getClientRects()].some(q=>Math.min(q.bottom-H,H-q.top)>q.height/4&&document.elementFromPoint((Math.max(q.left,0)+Math.min(q.right,innerWidth))/2,H-1)===p)&&p.checkVisibility({opacityProperty:true}))return n.data.trim().slice(0,40)}return null},
 info(){const e=document.documentElement,b=document.body,bg=x=>{const m=/rgba?\\((\\d+), (\\d+), (\\d+)(?:, ([\\d.]+))?/.exec(getComputedStyle(x).backgroundColor);return m&&(m[4]===undefined||+m[4]>.5)?+m[1]|m[2]<<8|m[3]<<16:null},
 s=getComputedStyle(e).overflowY+getComputedStyle(b).overflowY;
-return{over:__look.own().over,line:__look.cut(),errors:window.__ihErr,bg:bg(b)??bg(e)??16777215,tall:e.scrollHeight,wide:e.scrollWidth,cut:/hidden|clip/.test(s),text:(b.innerText||"").replace(/\\s+/g," ").trim().slice(0,240),
+return{away,over:__look.own().over,line:__look.cut(),errors:window.__ihErr,bg:bg(b)??bg(e)??16777215,tall:e.scrollHeight,wide:e.scrollWidth,cut:/hidden|clip/.test(s),text:(b.innerText||"").replace(/\\s+/g," ").trim().slice(0,240),
 frames:[...document.querySelectorAll("iframe,object,embed")].length}}}})()'''
 
 
@@ -85,6 +86,8 @@ class Page:
             deck = json.loads((re.search(r'window\.__ihDeck=(\{.*?\});</script>', self.doc) or ['', '{}'])[1])
             self.link = next((s.get('file', '') for s in deck.get('slides', ()) if s.get('n') == deck['n']), '')
             self.doc = page_prep.strip_harness(self.doc)
+        if len(self.doc) > 70 << 20:
+            raise ValueError(f'{self.name}: is {len(self.doc) >> 20} MB with all that it uses, and a page can have 70. Make its videos shorter or smaller')
         self.doc = page_prep.new_kit(self.doc)
         title = re.search(r'<title[^>]*>([\s\S]*?)</title>', self.doc, re.I)
         self.title = normalize('NFC', ' '.join(unescape(title[1]).split())) if title else ''
@@ -108,9 +111,8 @@ class Page:
     def live(self, deck, state=False):
         """The document for PowerPoint for Windows and for the web version. deck: what the page learns about its deck."""
         root = 'history.replaceState(null,"","/");' if 'pushState' in self.doc else ''       # where a router looks for its first page
-        start = f'<script>{page_prep.asset("page-head.js")}{root}window.__ihDeck={js(dict(deck, n=self.slide))};</script>'
-        end = f'<script>(()=>{{{page_prep.asset("keys.js")} {page_prep.asset("page-tail.js")}}})()</script>'
-        doc = page_prep.finish(self.doc, start, end, fonts.css(self.faces))
+        start = f'<script>(()=>{{{page_prep.asset("keys.js")} {page_prep.asset("page-head.js")}}})();{root}window.__ihDeck={js(dict(deck, n=self.slide))};</script>'
+        doc = page_prep.finish(self.doc, start, f'<script>{page_prep.asset("page-tail.js")}</script>', fonts.css(self.faces))
         if state and self.state:
             doc = doc.replace(page_prep.HEAD_CLOSE, f'{page_prep.HEAD_CLOSE}<script>window.__ihState={js(self.state)};</script>', 1)
         return doc
@@ -147,21 +149,26 @@ class Page:
                 tab.size(width, height, self.sharp)
                 if not tab.open(seconds=20):
                     self.notes.append('did not finish loading in 20 seconds')
-                tab.run('__look.ready()')
+                tab.run('__look.ready()', 10)
                 return tab.run('__look.own()')['fits']
             tab.call('Page.addScriptToEvaluateOnNewDocument', {'source': PROBE})
             size = self.width, self.height
-            own = load(*size)
-            if own and load(*own):          # that one follows the window
-                load(*size)
-            elif own:
-                self.notes.append(f'is written for {own[0]} x {own[1]} px: it is shown as large as the slide')
-            yield tab
+            try:
+                own = load(*size)
+                if own and load(*own):      # that one follows the window
+                    load(*size)
+                elif own:
+                    self.notes.append(f'is written for {own[0]} x {own[1]} px: it is shown as large as the slide')
+                yield tab
+            except BrowserError as error:
+                raise BrowserError(f'{self.name}: {error}') from None
             for url in dict.fromkeys(tab.asked):
                 name = unquote(url[len(ORIGIN):])[:200]
-                self.notes.append(f'needs the internet during the show, which a page does not have in PowerPoint for Mac: {url[:200]}' if not url.startswith(ORIGIN)
-                                  else f'asks for a file that is not there: {name}' if not self.prep.has(name)
-                                  else f'imports a module whose address it puts together, which is not in the show: write import("./{name}")')
+                if not url.startswith(ORIGIN):
+                    self.notes.append(f'needs the internet during the show, which a page does not have in PowerPoint for Mac: {url[:200]}')
+                elif not any(name in note for note in self.notes):
+                    self.notes.append(f'asks for a file that is not there: {name}' if not self.prep.has(name)
+                                      else f'imports a module whose address it puts together, which is not in the show: write import("./{name}")')
         if late:
             table = page_prep.file_table(late)
             self.doc = page_prep.insert(page_prep.whole(self.doc), r'<head\b[^>]*>', table.split('</script>')[0] + '</script>' if 'window.__ihFiles=' in self.doc else table)
@@ -183,6 +190,8 @@ class Page:
         self.errors, self.bg, self.text, self.frames = info['errors'], info['bg'], NOT_XML.sub('', info['text']), info['frames']
         if self.way != 'live':
             return
+        if info['away']:
+            self.notes.append(f'goes to another page by itself ({info["away"].replace(ORIGIN, "")[:200]}): in a deck it stays on its slide')
         files = {s.get('file') for s in deck['slides']}
         lost = {normalize('NFC', unquote(m[2]).split('/')[-1]) for m in re.finditer(r'<a\s[^>]*?\bhref\s*=\s*(["\'])(?![a-z][\w+.-]*:|//)([^"\'?#<>{}$]+)(?:[?#][^"\']*)?\1', self.doc, re.I)} - files - {''}
         if lost:

@@ -308,6 +308,8 @@ _ESCAPED = re.compile(r'\\(?:u([\da-fA-F]{4})|x([\da-fA-F]{2})|(.))')
 # a tag, and which of those that name a file; a quote is one only behind "="
 _TAG = re.compile(r'''<(?:(link|base|use|iframe|img|source|video|audio|input|image|embed|track|object)\b|[a-z/])[^>=]*(?:=(?:\s*"[^"]*"|\s*'[^']*'|(?!\s*["']))[^>=]*)*>''', IC)
 _WITHIN = re.compile(r'''(?:=\s*\\?["']|\b(?:src|href|poster|data)\s*=|\burl\(\s*\\?["']?)(?=([^"'`\s<>\\():]{2,260}))''', IC)      # in markup and styles that a script writes
+_PICTURE = re.compile(rb'\x89PNG|\xff\xd8\xff|GIF8|RIFF....WEBP|....ftypavif', re.S)
+_REFRESH = re.compile(r'''<meta\b[^>]*http-equiv\s*=\s*["']?refresh[^>]*>''', IC)
 _IMPORTS = [re.compile(r'''(?<![\w$.])((?:import|export)(?:[\w$*{},\s]|//.*|/\*[\s\S]*?\*/)*?\bfrom\s*|import\s*)(["'])([^"'\n]+)\2'''),
             re.compile(r'''(?<![\w$.])(import\s*\(\s*(?:/\*[\s\S]*?\*/\s*)*)(["'`])([^"'`\n$]+)\2(?=\s*[,)])''')]
 # import() with two arguments, for modules.js: in a script of its own, because an older browser refuses the whole script
@@ -357,9 +359,10 @@ class Prep:
         path = None if inert(url) else self.have(url, base, what)
         if not path:
             return None
-        kind = kind_of(path, MIME)
+        kind = kind_of(path, MIME) or ('image/png' if _PICTURE.match(read(path)) else None)        # without an ending: the browser looks itself
         if not kind:
-            self._once(self.notes, f'{url.strip()} ({what}): a type of file that cannot be put inside a page')
+            if not path.lower().endswith('.eot'):       # only Internet Explorer has asked for that: the next font of the list counts
+                self._once(self.notes, f'{url.strip()} ({what}): a type of file that cannot be put inside a page')
             return None
         return f'data:{kind};base64,{b64(read(path))}'
 
@@ -615,6 +618,9 @@ class Prep:
             elif s.kind == 3:
                 s.text = self.css(s.text, base)
             elif s.kind == 0:
+                if _REFRESH.search(s.text):
+                    s.text = _REFRESH.sub('', s.text)
+                    self._once(self.notes, 'goes to another page by itself (<meta http-equiv="refresh">): in a deck it stays on its slide')
                 # a content security policy is written for the web server the page comes from: it would refuse what is now inside the page
                 s.text = self.markup(re.sub(r'''<!DOCTYPE[^>]*>|<meta\b[^>]*(?:\bcharset\s*=|http-equiv\s*=\s*["']?(?:content-type|x-ua-compatible|content-security-policy))[^>]*>''', '', s.text, flags=IC), base)
             out.append(s)

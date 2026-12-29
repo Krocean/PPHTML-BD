@@ -17,6 +17,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unicodedata import normalize
 from unittest.mock import patch
 from zlib import crc32
 
@@ -183,6 +184,17 @@ PAGES = {
                            'new FontFace("x", "url(f/a.woff2) format(\'woff2\')"); fetch("data/list.json"); add("css/late.css"); add("js/more.js");</script>'),
         'data/list.json': '[{"picture": "img/6.png"}]', 'css/late.css': 'i{background:url(../img/1.png)}', 'js/more.js': 'show("img/7.png")', 'f/a.woff2': b'font',
         **{f'img/{n}.png': PNG for n in range(1, 9)}, 'set/a.png': PNG, 'set/b.png': PNG,
+    },
+    'oddnames': {
+        'index.html': page('<img src="img/\ud55c.png" alt=""><script>const a = ["img/a (1).png", "img/it\'s.png", "img/a, b.png", "img\\/5.png", "img\\/\\ud55c.png"], r = /\\d+"/.test("x\\n"), z = "img/after.png", '
+                           'l = "' + 'y' * 400 + '", k = "img/long.png", others = ["other.html"];</script>'),
+        **{f'img/{n}.png': PNG for n in ('a (1)', "it's", 'a, b', '5', normalize('NFD', '\ud55c'), 'after', 'long', 'another')}, 'other.html': page('<img src="img/another.png">'),
+    },
+    'quoted': {
+        'index.html': page('<p id="r"></p><button onclick="r.innerHTML=\'<img src=img/1.png>\'">b</button><div data-html="<img src=\'img/1.png\'>"></div><img alt="a > b" src=img/1.png><script src="v.js"></script><img src="photo">',
+                           '<style>@import url(https://fonts.example/css2?family=Inter:wght@400;700&display=swap);\nh1{color:red}</style><meta http-equiv="refresh" content="0;url=2.html">'
+                           '<style>@font-face{font-family:E;src:url(e.eot);src:url(e.eot?#iefix) format("embedded-opentype"),url(e.woff2)}</style>'),
+        'v.js': 'window.V = s => s == "<!--" || s == "<script>"', 'img/1.png': PNG, 'photo': PNG, 'e.eot': b'eot', 'e.woff2': b'woff2',
     },
     'mapscopes': {
         'index.html': page('<script type="module">import data from "./data.json" with { type: "json" };\nimport { x } from "./x.js";</script>',
@@ -524,6 +536,18 @@ class Pages(unittest.TestCase):
         self.assertEqual(sorted(files), ['css/late.css', 'data/list.json', 'f/a.woff2', 'img/1.png', 'img/2.png', 'img/3.png', 'img/4.png', 'img/5.png', 'img/6.png', 'img/7.png', 'js/more.js', 'set/a.png', 'set/b.png'])
         self.assertEqual(decoded(files['css/late.css']), b'i{background:url("data:image/png;base64,' + base64.b64encode(PNG) + b'")}')
         self.assertClean('texts')
+
+    def test_names_of_files_as_people_and_bundlers_write_them(self):
+        self.assertEqual(sorted(table(self.doc('oddnames'))), ['img/5.png', 'img/a (1).png', 'img/a, b.png', 'img/after.png', "img/it's.png", 'img/long.png', 'img/\ud55c.png', 'other.html'])
+        self.assertNotIn('\ud55c.png" alt', self.doc('oddnames'))         # the file has its name in pieces, as a Mac writes it
+        self.assertClean('oddnames')
+
+    def test_markup_in_quotes_and_what_else_is_easily_broken(self):
+        doc, about = self.doc('quoted'), self.report('quoted')
+        for piece in ('onclick="r.innerHTML=\'<img src=img/1.png>\'"', 'data-html="<img src=\'img/1.png\'>"', '<img alt="a > b" src="data:image/png;base64,', 'display=swap);\nh1{color:red}', '"\\x3C!--"', '<img src="data:image/png;base64,'):
+            self.assertIn(piece, doc)
+        self.assertNotIn('refresh', doc)
+        self.assertEqual((about['external'], [n[:30] for n in about['notes']]), (['https://fonts.example/css2?family=Inter:wght@400;700&display=swap'], ['goes to another page by itself']))
 
     def test_what_is_not_a_script_stays_as_it_is(self):
         doc = self.doc('saved')

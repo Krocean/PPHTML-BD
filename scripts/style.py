@@ -96,7 +96,7 @@ def theme(s):
     bg = colour('bg', WHITE)
     dark = light(bg) < .2
     ink = colour('ink', plain := '#F2F4F7' if dark else '#111827')
-    if contrast(ink, bg) < 4.5:
+    if contrast(ink, bg) < 4.5 and ink != plain:
         notes.append(f'text colour {ink} has too little contrast on {bg} ({contrast(ink, bg):.1f}:1): {plain} is used instead')
         ink = plain
     accent = colour('accent', '#7C8CFF' if dark else '#2563EB')

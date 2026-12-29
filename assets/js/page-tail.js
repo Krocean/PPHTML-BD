@@ -65,7 +65,6 @@
     const k = e.keyCode;
     if ([114, 116, 118, 123].includes(k) || e.ctrlKey && [48, 70, 71, 72, 74, 79, 80, 82, 83, 85, 107, 109, 187, 189].includes(k) || e.altKey && (k === 37 || k === 39)) e.preventDefault();
   }, true);
-  ihKeys(api, send, !web);
   const fire = (hook, name) => { try { if (typeof window[hook] === "function") window[hook](); } catch {} window.dispatchEvent(new Event(name)); };
   const media = () => [...document.querySelectorAll("video,audio"), ...window.__ihLoose];
   const quiet = () => { window.__ihOn = false; for (const m of media()) if (!m.paused || m.autoplay) { m.__ihResume = true; m.autoplay = false; m.pause(); } };

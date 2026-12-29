@@ -121,11 +121,13 @@ class Decks(unittest.TestCase):
 
     def test_what_a_mac_does_not_show(self):
         """A page with a frame has no block, which would say an error in its place; of sound and video the build tells."""
-        for name, more in ('frame', '<iframe srcdoc="x"></iframe>'), ('video', '<video></video>'):
+        film = f'src="data:video/mp4;base64,{"A" * 4000}"'
+        for name, more in ('frame', '<iframe srcdoc="x"></iframe>'), ('video', f'<video {film}></video>'):
             (self.folder / f'{name}.html').write_text(PAGE.format(name).replace('<h1', more + '<h1'), encoding='utf-8')
         deck = Deck(self.build(self.folder / 'frame.html', self.folder / 'video.html'))
         self.assertEqual([[piece in self.slide(deck, n) for piece in ('we:webextension', 'htmlArea')] for n in (1, 2)], [[False, True], [True, True]])
-        self.assertEqual(sorted(deck.pages()), [1, 2])
+        self.assertIn(film, deck.pages()[2]['html'])
+        self.assertNotIn('A' * 4000, deck.read(next(n for n in deck.info if b'contentBlockHtml' in deck.read(n))).decode())
         self.assertRegex(self.said, r'slide 1 frame.html: has a frame[\s\S]*slide 2 video.html: has sound or video')
 
     def test_where_the_file_goes(self):
@@ -196,6 +198,33 @@ class Decks(unittest.TestCase):
         for part in (layout, *deck.linked(deck.main, 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster', every=True)):
             for x, w in re.findall(r'<a:off x="(\d+)"[^>]*/><a:ext cx="(\d+)"', deck.dom(part).toxml()):
                 self.assertLessEqual(int(x) + int(w), deck.width + 2, part)
+
+    def test_a_page_written_for_another_size_fits_its_slide(self):
+        for name, css, more in (('cut', 'html,body{margin:0;width:1920px;height:1080px;overflow:hidden}', ''), ('small', 'body{margin:0;width:960px;height:540px}', ''), ('wide', 'body{margin:0;width:2000px;height:900px;overflow:hidden}', ''),
+                                ('own', 'body{margin:0;width:1920px;height:1080px;transform-origin:0 0}', '<script>document.body.style.transform=`scale(${innerWidth/1920})`</script>')):
+            (self.folder / f'{name}.html').write_text(f'<!DOCTYPE html><style>{css}</style><h1>{name}</h1><p>words on the page</p>{more}', encoding='utf-8')
+        pages = Deck(self.build(self.folder, web=True)).pages()
+        self.assertEqual({re.search('<h1>(.*?)</h1>', p['html'])[1]: (p['w'], p['h']) for p in pages.values()}, {'cut': (1920, 1080), 'small': (960, 540), 'wide': (1280, 720), 'own': (1280, 720)})
+        self.assertRegex(self.said, r'cut.html: is written for 1920 x 1080 px[\s\S]*small.html: is written for 960 x 540 px[\s\S]*wide.html: is 2000 x 900 px on a slide of 1280 x 720 px')
+        self.assertEqual(re.findall(r'"size": \[(\d+), (\d+)\]', next(self.folder.glob('*_web.html'), self.folder / f'{self.folder.name}.html').read_text(encoding='utf-8'))[1:], [('1920', '1080'), ('1280', '720'), ('960', '540'), ('1280', '720')])
+
+    def test_a_page_stays_on_its_slide(self):
+        """What its links name is known to the page, also after a renewal; it does not go away by itself."""
+        a, b = self.pages('a', 'b \ud55c')
+        Path(a).write_text(PAGE.format('a').replace('<h1', '<script>location.href="old.html"</script><a href="b%20%ED%95%9C.html#x">b</a><a href="docs/old.pdf">old</a><a href="https://example.org/">web</a><h1'), encoding='utf-8')
+        out = self.build(a, b)
+        for _ in range(2):
+            self.assertIn('goes to another page by itself (old.html)', self.said)
+            self.assertIn('links to old.pdf, not in the deck', self.said)
+            told = json.loads(re.search(r'window\.__ihDeck=(\{.*?\});</script>', Deck(out).pages()[1]['html'])[1])
+            self.assertEqual([s['file'] for s in told['slides']], ['a.html', 'b \ud55c.html'])
+            out = self.build(out)
+
+    def test_what_a_browser_cannot_show_does_not_stop_the_deck(self):
+        (self.folder / 'photo.jpg').write_bytes(b'\0\0\0\x18ftypheic' + os.urandom(400000))
+        (self.folder / 'odd.html').write_text(f'<!DOCTYPE html><img src="photo.jpg"><p id="p">{"x" * 239}\U0001f680</p><script>document.title="a\\u0001b";p.append("\\u0002")</script>', encoding='utf-8')
+        self.build(self.folder / 'odd.html')
+        self.assertIn('has a picture of 0 MB that no browser can show', self.said)
 
     def test_a_deck_of_an_earlier_build_is_made_anew(self):
         out = self.build(*self.pages('a', 'b'))
@@ -289,6 +318,10 @@ fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"styleshe
             self.assertEqual(new.main([str(talk), 'Why now', 'What we do', '--style', str(look)]), 0)
             self.assertEqual(new.main([str(self.folder / 'other'), 'review']), 0)
             self.assertEqual(new.main([str(self.folder / 'none'), '--style', 'no-such-theme']), 1)
+            shot = {1: 'data:image/png;base64,' + base64.b64encode(b'a picture').decode()}        # as PowerPoint for Windows gives them
+            with mock.patch.object(style.web, 'pictures', return_value=shot):
+                self.assertEqual(style.main([str(self.base('a', 'b')), '-o', str(self.folder / 'house')]), 0, said.getvalue())
+        self.assertEqual((self.folder / 'house/ref_01.png').read_bytes(), b'a picture')
         values = json.loads((look / 'style.json').read_text(encoding='utf-8'))['values']
         self.assertEqual([values[k].upper() for k in ('bg', 'surface', 'ink', 'accent')], ['#0B1020', '#161D33', '#E5E7EB', '#E11D48'])
         self.assertEqual(sorted(p.name for p in look.iterdir()), ['design.md', 'preview.png', 'ref_01.png', 'style.json', 'theme-brand.css'])

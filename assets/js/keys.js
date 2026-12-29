@@ -1,9 +1,9 @@
-/* The keys, the wheel and the links of a slide show, in a page that has the keyboard. Space, PageDown and the down arrow go
-   through a page that scrolls and at its end on to the next slide. send(command) reaches the show: "key<code>", "next", "prev"
-   (false: it did not). A link never takes a page off its slide: to a page of the deck it turns there, to another address it
-   opens a window. */
+/* The keys, the wheel and the links of a slide show, in a page that has the keyboard, from its first moment on. Space, PageDown
+   and the down arrow go through a page that scrolls and at its end on to the next slide. send(command) reaches the show:
+   "key<code>", "next", "prev" (false: it did not). A link never takes a page off its slide: to a page of the deck it turns
+   there, to another address it opens a window. */
 function ihKeys(api, send, wheel) {
-  const { Map, open } = window, { host } = api, root = document.documentElement, page = () => document.scrollingElement || root;
+  const { Map, open } = window, root = document.documentElement, page = () => document.scrollingElement || root;
   const typed = el => el.isContentEditable || /^(textarea|select)$/i.test(el.tagName) ||
     el.tagName === "INPUT" && !/^(button|checkbox|radio|range|submit|reset|image|file|color)$/.test(el.type);
   // what an element can still scroll that way (1 down, -1 up); a page whose overflow is hidden only looks taller
@@ -52,7 +52,7 @@ function ihKeys(api, send, wheel) {
         (whole ? window : box).scrollBy({ top: far, behavior: "smooth" });
         e.preventDefault();
       }
-    } else if (dir || k === 27 || k >= 35 && k <= 39 || host === "web" && (k === 70 || k === 71 || k === 78)) {
+    } else if (dir || k === 27 || k >= 35 && k <= 39 || api.host === "web" && (k === 70 || k === 71 || k === 78)) {
       if ((dir > 0 || k === 39) && more() || send("key" + (k === 32 && dir < 0 ? 33 : k)) !== false) return e.preventDefault();
       // The show gets what nobody used here. At the end of a page the browser itself may find a fraction of a pixel to
       // scroll and use the key up: nothing scrolls for this moment.
@@ -72,26 +72,25 @@ function ihKeys(api, send, wheel) {
     sent = now;
     if (dir < 0 || !more()) send(dir > 0 ? "next" : "prev");
   });
-  const deck = api.deck || {}, files = new Map((deck.slides || []).map(s => [s.file, s.n]));
   const follow = (to, e, link) => {
     if (/^(?!https?:|file:|about:)[a-z][\w+.-]*:/i.test(to)) return;        // mailto:, blob:, javascript: stay where they are
-    const bare = x => x.split(/[?#]/)[0], at = bare(to), spot = to.split("#")[1], own = !/^\w+:/.test(at) || at.startsWith(location.origin + "/");
+    const { host, deck } = api, bare = x => x.split(/[?#]/)[0], at = bare(to), spot = to.split("#")[1], own = !/^\w+:/.test(at) || at.startsWith(location.origin + "/");
     let file = "";
     try { file = decodeURIComponent(at.split("/").pop()).normalize(); } catch {}
-    const n = files.get(file), here = !at || at === bare(location.href) || at === bare(document.baseURI) || n && n === deck.n;
+    const n = deck?.slides?.find(s => s.file === file)?.n, here = !at || at === bare(location.href) || at === bare(document.baseURI) || n && n === deck.n;
     if (here && spot !== undefined) {
       if (!at && /^p/.test(host)) return;       // a browser goes there by itself, a content block does not
       try { location.hash = spot; } catch {}
       const there = spot && (document.getElementById(decodeURIComponent(spot)) || document.getElementsByName(spot)[0]);
       if (host === "native") if (there) there.scrollIntoView(); else page().scrollTo(0, 0);
     } else if (n && !here || own && /\.html?$/i.test(file) && host === "native") api.gotoSlide(n);
-    else if (!here && (host === "web" || !own)) { if (link) { link.target = "_blank"; return; } open(to, "_blank"); }
+    else if (!here && (host === "web" || !own)) { if (link) { link.target = "_blank"; return; } if (navigator.userActivation?.isActive) open(to, "_blank"); }
     e.preventDefault();
   };
   for (const [type, what, where] of [["click", "a[href],area[href]", "href"], ["submit", "form:not([method=dialog i])", "action"]]) last(type, e => {
     const link = !e.defaultPrevented && e.composedPath().find(x => x.matches?.(what));
     if (link && /^(_|$)/.test(link.getAttribute("target") || "")) follow(link.getAttribute(where) || "", e, link);        // another target: a frame of the page
   });
-  // a script that sets the address
+  // a script that sets the address; one that does so by itself stays where it is
   window.navigation?.addEventListener("navigate", e => { if (e.cancelable && /push|replace/.test(e.navigationType) && !e.destination.sameDocument && !e.downloadRequest) follow(e.destination.url, e); });
 }
