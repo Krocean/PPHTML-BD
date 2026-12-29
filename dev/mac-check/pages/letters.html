@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><title>글자 폭</title><style>
+body{margin:0;padding:14px;background:#fff;font:13px/1.35 "IBM Plex Sans KR"}.a{font-family:"Noto Sans KR"}.b{font-family:"Noto Serif KR"}.c{font-family:Pretendard}.d{font-family:"IBM Plex Sans KR"}.e{font-family:Inter}
+#w{position:absolute;left:0;top:0;height:1px;width:1px;overflow:hidden;font-size:100px}#w span{display:inline-block;white-space:pre}.t{font-variant-numeric:tabular-nums}#say{font:14px/1.4 monospace;white-space:pre}
+</style><b class="a">가나 다라 · 마바</b> <b class="b">가나 다라 · 마바</b> <b class="c">가나 다라 · 마바</b> <b class="d">가나 다라 · 마바</b> <b class="e">Ag 10</b><div id="w"></div><div id="say"></div><script>
+const T=[" ","·","가 가","가·가","a a","a·a","1 1","- -","2026 년","(가)","“가”","…","—","→","가, 나","가. 나","A B","AV To","11111","00000","11:11"],F="abcde",W=document.getElementById("w"),at=[];
+for(const t of T)for(const f of F)for(const l of ["ko","en"]){const s=document.createElement("span");s.className=f+(/11|00/.test(t)?" t":"");s.lang=l;s.textContent=t;W.append(s);at.push(s)}
+(async()=>{await new Promise(r=>setTimeout(r,500));await document.fonts.ready;await new Promise(r=>setTimeout(r,500));let i=0;
+const o=["글자           Noto ko    en  Serif ko   en  Pret. ko   en  Plex ko    en  Inter ko   en   (1/1000 em)"];
+for(const t of T){let l=(t+"            ").slice(0,14-[...t].filter(c=>c>"ᄀ"&&c<"힣").length);for(const f of F)for(const k of [0,1])l+=Math.round(at[i++].getBoundingClientRect().width*10).toString().padStart(k?6:8);o.push(l)}
+document.getElementById("say").textContent=o.join("\n")+"\n"+navigator.userAgent.slice(-60)})()
+</script></html>

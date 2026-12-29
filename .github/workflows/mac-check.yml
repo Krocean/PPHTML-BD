@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, what: fields }
           - { os: macos-26, what: fields }
+          - { os: macos-15, what: fields }
           - { os: windows-latest, what: browser }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -26,12 +26,12 @@ jobs:
       - name: What the browsers say
         continue-on-error: true
         timeout-minutes: 5
-        run: py=python3; command -v python3 >/dev/null || py=python; $py dev/mac-check/fields.py dev/mac-check/pages/fields2.html
+        run: py=python3; command -v python3 >/dev/null || py=python; $py dev/mac-check/fields.py dev/mac-check/pages/letters.html
       - name: PowerPoint
         if: matrix.what == 'fields'
         continue-on-error: true
         timeout-minutes: 35
-        run: bash dev/mac-check.sh out dev/mac-check/pages/fields2.html; cp out/00-window.jpg out/full-window.jpg; cp out/001.jpg out/full-fields.jpg
+        run: bash dev/mac-check.sh out dev/mac-check/pages/letters.html; cp out/00-window.jpg out/full-window.jpg; cp out/001.jpg out/full-fields.jpg
       - name: Bring the pictures back
         if: always() && matrix.what == 'fields'
         run: |
