@@ -44,7 +44,7 @@ jobs:
       - name: Decks in PowerPoint
         continue-on-error: true
         timeout-minutes: 35
-        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ github.run_number }}-${{ matrix.os }}" same ua presses
+        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ github.run_number }}-${{ matrix.os }}" same flash ua
       - name: Bring the pictures back
         if: always()
         run: |
