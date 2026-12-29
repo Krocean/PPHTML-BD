@@ -663,6 +663,16 @@ class Block(unittest.TestCase):
             self.assertEqual(mac.run('[window.first,note()].join()'), '1,' + text)
         self.assertTrue(mac.run('confirm("sure?")'))
 
+    def test_what_is_pressed_before_the_page_has_begun(self):
+        """On a slow Mac a click waits until the page is written. A link that the browser follows would leave the block empty."""
+        class Early(Mac):
+            before = 'Object.defineProperty(window,"written",{configurable:true,set(value){Object.defineProperty(window,"written",{value});document.querySelectorAll("a,button").forEach(e=>e.click())}});'
+        for body in ('<a href="b.html"><b>1</b></a>', '<form action="c.html"><button>2</button></form>'):
+            mac = Early(self.browser, body)
+            self.addCleanup(mac.tab.close)
+            mac.ppt('show')
+            self.assertEqual(mac.run('log.join()+location.search'), 'pptshow', body)
+
     def test_dialogs_sizes_and_the_wheel_belong_to_the_canvas(self):
         m = self.mac('<style>#g{box-sizing:border-box;padding:0;border:0;width:400px;height:200px}#g::backdrop{background:rgb(1,2,3)}p{height:400px;margin:0 0 20px}'
                      '@media (max-width:1000px){p{color:red}}@media (min-width:1200px){p{opacity:.5}}</style>' + '<p>x</p>' * 5 + '<dialog id="g"><button>ok</button></dialog>')

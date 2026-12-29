@@ -302,6 +302,8 @@
 
   rest();
   for (const type of ["pointermove", "pointerdown", "keydown", "wheel"]) add.call(window, type, nap, true);
+  // A link that somebody presses before the page has begun (keys.js does not hear it yet) would leave the block empty.
+  for (const type of ["click", "submit"]) add.call(window, type, e => { if (!begun && (type === "submit" || e.target.closest?.("a,area"))) e.preventDefault(); }, true);
   add.call(doc, "visibilitychange", look);
   add.call(window, "resize", look);
   if (office) setInterval(look, 500);

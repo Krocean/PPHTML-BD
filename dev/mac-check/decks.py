@@ -104,6 +104,20 @@ def links():
         files.append(out / f'l-{name}.html'); files[-1].write_text(text.replace('NAME', name).replace('TARGET', target), encoding='utf-8')
     build('links', files)
 
+def early():
+    """A link to the outside that is pressed again and again while its page is loaded: slides 4, 12, 20 as they are, in 8, 16, 24 without the
+    line of block-shim.js that waits for the page. The slides between keep PowerPoint from having them ready."""
+    import block
+    text, real, files = (HERE / 'pages/link.html').read_text(encoding='utf-8'), block.document, []
+    for n in range(1, 25):
+        name = f'e{n:02}-' + ('between' if n % 4 else 'without' if n % 8 == 0 else 'with')
+        files.append(out / f'{name}.html'); files[-1].write_text(text.replace('NAME', name).replace('TARGET', LINKS['outside' if n % 12 else 'page']), encoding='utf-8')
+    def document(doc, *more, **named):
+        whole = real(doc, *more, **named); guard = re.search(r'for \(const type of \["click", "submit"\]\).*?, true\);', whole)
+        return whole.replace(guard[0], '') if '-without</title>' in doc else whole
+    block.document = document
+    build('early', files)
+
 def ruler(name='ruler', size='16:9'):
     page = str(HERE / 'pages' / 'ruler.html')
     job = {'slideSize': size, 'out': f'{name}.pptm', 'pages': [page, {'html': page, 'area': {'left': 101.3, 'top': 57.7, 'width': 655.5, 'height': 397.3}}]}

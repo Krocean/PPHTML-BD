@@ -39,6 +39,10 @@ links() { local i; open_deck "$1"; sleep 8; shot full-links-edit; ui show >/dev/
     [ $i = 14 ] || { key 124; sleep 3; }; done
   for i in 13 12 11 10 9 8 7 6 5 4 3 2 1; do key 123; sleep 2; case $i in 13|9|5|1) shot full-links-back-$i ;; esac; done
   key 53; sleep 2; finish; }
+# a slide by its number, and clicks on its link from the first moment on: is the page still there?
+early() { local n m c; open_deck "$1"; sleep 6; ui show >/dev/null; sleep 6; m="$(mid | tr " " ,)"
+  for n in 4 8 12 16 20 24; do osascript -e "tell application \"System Events\" to keystroke \"$n\""; key 36; log "slide $n"
+    for c in 1 2 3 4 5 6; do cliclick -w 70 "c:$m" "c:$m" "c:$m" "c:$m"; done; log "24 clicks"; sleep 4; shot full-early-$n; done; finish; }
 # the links stand side by side at the top of the page: 200 px wide, 10 px apart, half the height 40 px
 last() { local i; open_deck "$1"; sleep 8; shot full-last-edit; ui show >/dev/null; sleep 9; shot full-last-1; key 124; sleep 3; shot full-last-2
   for i in 0 1 2 3 4 5; do click $((88 + i * 168)) 128; sleep 2.5; shot full-last-2-$((i + 1)); log "link $((i + 1)): in front $(front) | $(ui focus)"; done
