@@ -39,8 +39,14 @@ links() { local i; open_deck "$1"; sleep 8; shot full-links-edit; ui show >/dev/
     [ $i = 15 ] || { key 124; sleep 3; }; done
   for i in 14 13 12 11 10 9 8 7 6 5 4 3 2 1; do key 123; sleep 2; case $i in 13|9|5|1) shot full-links-back-$i ;; esac; done
   key 53; sleep 2; finish; }
-# the places are canvas px: 1.25 to a pixel of the screen, the page begins 96 pixels down
-press() { local p; for p in "$@"; do click $((${p%,*} * 4 / 5)) $((96 + ${p#*,} * 4 / 5)); sleep .25; done; }
+# the places are canvas px; the slide fills the width of the screen
+wide=
+press() { local p; [ -n "$wide" ] || { shot look; read -r wide high <<<"$(python3 -c "from PIL import Image; print(*Image.open('$tmp/look.jpg').size)")"; log "screen $wide x $high"; }
+  for p in "$@"; do click $((${p%,*} * wide / 1280)) $(((high - wide * 9 / 16) / 2 + ${p#*,} * wide / 1280)); sleep .25; done; }
+presses() { open_deck "$1"; sleep 6; ui show >/dev/null; sleep 14
+  press 60,60 240,80 250,60 400,60 620,60 640,80 900,60 950,70 1035,60 100,220 300,190 560,175 600,200 870,200 900,210 100,400 150,360 300,350 600,360 760,360 1100,500; sleep 2; shot full-presses-1; key 124; sleep 16; shot full-presses-2; finish; }
+# pages that compare themselves with what Chrome on Windows says
+same() { local i; open_deck "$1"; sleep 9; shot full-same-edit; ui show >/dev/null; sleep 20; shot full-same-1; for i in 2 3 4 5 6 7 8 9; do key 124; sleep 8; shot full-same-$i; done; finish; }
 facts() { local n; open_deck "$1"; sleep 6; shot full-facts-edit; ui show >/dev/null; sleep 10; shot full-facts-1; key 124; sleep 6; shot full-facts-2; key 124; sleep 4
   press 60,60 240,80 250,60 400,60 620,60 640,80 900,60 950,70 1035,60 100,220 300,190 560,175 600,200 870,200 900,210 100,400 150,360 300,350 600,360 760,360 1100,500; sleep 1; shot full-facts-3
   for n in 4 5; do key 124; sleep 5.5; shot full-facts-$n-a; sleep 9; shot full-facts-$n-b; done; key 124; sleep 3

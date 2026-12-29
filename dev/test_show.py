@@ -6,6 +6,7 @@ Mac a page that treats a content block as that does (measured, references/mac-po
 
 import base64
 import json
+import re
 import shutil
 import struct
 import sys
@@ -635,7 +636,9 @@ class Block(unittest.TestCase):
 <div id="a"><div><div class="in">1</div></div><div><div><div class="in">2</div></div></div></div><div id="b"><div><div class="in" style="height:100%">3</div></div></div>
 <div class="box"><div class="in">4</div><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'/%3E"></div><div class="wide box"><div class="in">5</div></div>
 <div class="fact"><b class="t">Title</b> <small>small</small></div><p><small>
- <b> only</b> </small></p><form><b class="t">Label</b> <input> <b class="t">End</b></form><div class="dot"><span></span></div><ul><li><small>one</small></li></ul>'''
+ <b> only</b> </small></p><form><b class="t">Label</b> <input> <b class="t">End</b></form><div class="dot"><span></span></div><ul><li><small>one</small></li></ul>
+<table style="width:400px"><tr><th style="width:90px">a</th><th>b</th></tr><tr><td class="longer">more words than there is room for</td><td>b</td></tr></table><div style="width:90px"><b class="t">1</b> <button style="width:99px;height:30px">2</button> <b class="t">3</b></div>
+<div style="position:absolute;top:0;right:0;display:flex"><span style="display:flex"><i style="flex:0 0 60px">x</i><i>y</i></span></div>'''
         places = 'JSON.stringify([...document.body.querySelectorAll("*")].filter(e=>!/^(SCRIPT|STYLE)$/.test(e.nodeName)).map(e=>{const r=e.getBoundingClientRect();return[e.nodeName+"."+e.className,r.left,r.top,r.width,r.height]}))'
 
         def same(change=''):
@@ -646,10 +649,19 @@ class Block(unittest.TestCase):
         mac.ppt('show')
         self.assertEqual((live.run('document.compatMode'), mac.run('document.compatMode')), ('CSS1Compat', 'BackCompat'))
         same()
+        self.assertEqual(mac.run('[...document.querySelectorAll(".longer,span>i")].map(e=>e.style.width).join()'), '90px,60px,')      # what WebKit does not count in that mode, or at all
         for change in ('document.querySelector(".fact").innerHTML="<b class=t>2</b><small>x</small>"', 'document.querySelector(".dot").className="box in"', 'document.querySelector("#a").className="off";document.querySelector("p").append(" text")'):
             live.run(change), mac.run(change)
             time.sleep(.1)
             same(change)
+
+    def test_a_line_breaks_beside_a_sign(self):
+        """With "keep-all" WebKit breaks a line at blanks only. What block-shim.js puts into a text is where every other browser breaks it."""
+        rule = re.search(r'const signs = (.*);', page_prep.asset('block-shim.js').split(' const mend ')[0])[1]
+        page = Show(self.browser, '<p id="p" style="word-break:keep-all;width:1px">')
+        self.assertEqual(json.loads(page.run('JSON.stringify((()=>{const r=document.createRange(),odd=[];for(const x of "·()[]{}“”.,/~:;!?%+−=×→←↔⇒&@#*|_•※★○●■▲▼℃°₩$「」《》…㎡、。・，（）😀")for(const[a,b]of x<"—"?["가나","1나","A나","가2"]:["가나"]){const t=a+x+b;p.textContent=t;'
+            'const n=p.firstChild;let s="",last=null;for(let i=0;i<t.length;i++){if(t.charCodeAt(i)>>10!==55){r.setStart(n,i-(t.charCodeAt(i)>>10===55?1:0));r.setEnd(n,i+1);const y=r.getBoundingClientRect().top;if(last!==null&&y-last>5)s+="|";last=y}s+=t[i]}'
+            'const mine=t.replace(' + rule + ',"$&|");if(mine!==s)odd.push(mine+" "+s)}return odd})())')), [])
 
     def test_what_is_in_the_body_is_in_the_body(self):
         """PowerPoint for Mac puts it into an element of its own: a body that is a flex box or a grid had one item, and a slide of 100 % no height."""

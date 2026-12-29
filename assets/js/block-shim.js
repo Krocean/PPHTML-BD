@@ -211,12 +211,16 @@
   // has anyway in other words than "auto". Where that is not enough, the height becomes one in pixels: for pictures, and up to
   // macOS 15 in a box that a row stretches. The margin that a heading or a paragraph has by itself is none at the edge of
   // <body> or a cell, unless it is written down; and the height of a cell counts without its padding.
-  const rim = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"], sum = (style, names) => names.reduce((n, k) => n + (parseFloat(style[k]) || 0), 0);
+  const rim = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"], side = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"], sum = (style, names) => names.reduce((n, k) => n + (parseFloat(style[k]) || 0), 0);
   const undo = new Map(), kin = new Map(), tall = box => box.offsetHeight - sum(getComputedStyle(box), rim);
   const grown = new ResizeObserver(list => mend(list.map(x => x.target).filter(box => tall(box) !== kin.get(box)[0]).flatMap(box => [...kin.get(box)[1]].filter(e => e.isConnected))));
   let older = false, rootless = false, bodyless = false;     // <html>, <body> without a height of their own: one in % in them is none
+  // With "word-break: keep-all" WebKit breaks a line only at blanks, every other browser also beside a sign that follows a
+  // Korean letter or stands before one: a blank without a width goes there, but only in a text whose lines it changes (what
+  // a script reads of a label stays as it is).
+  const signs = /[\p{sc=Hang}\p{sc=Hani}\p{sc=Hira}\p{sc=Kana}](?=(?![-‐-–!%,./:;?|"'°‰℃‥…、。〜・！％，．：；？｡､･\p{Pe}\p{Pf}]|\p{Pi}\w)[\p{P}\p{S}])|(?![+\\"'±−\p{Ps}\p{Pi}\p{Pf}\p{Sc}])[\p{P}\p{S}](?=[\p{sc=Hang}\p{sc=Hani}\p{sc=Hira}\p{sc=Kana}])|[\p{sc=Hang}\p{sc=Hani}]\p{Pf}(?=[\p{sc=Hang}\p{sc=Hani}])|[\p{L}\d](?=[—「『《〈【㎡])|[—…」』》〉】、。㎡?](?=[\p{L}\d])|[a-z\d][-–](?=[a-z\d])/giu;
   const mend = list => {
-    const css = getComputedStyle, off = /absolute|fixed/, plan = [], ratios = [], pictures = [];
+    const css = getComputedStyle, off = /absolute|fixed/, plan = [], ratios = [], pictures = [], texts = [], wide = new Map(), range = doc.createRange();
     const up = e => { do e = e.parentElement; while (e && css(e).display === "contents"); return e; };
     const inline = (e, name, value) => { const was = e.style.getPropertyValue(name); e.style.setProperty(name, value); return () => e.style.getPropertyValue(name) === value && e.style.setProperty(name, was); };
     const letter = (_, text) => { const was = text.data; text.data = "\uFEFF"; return () => text.data === "\uFEFF" && (text.data = was); };
@@ -226,9 +230,26 @@
       for (let x = e; x && !/^(BODY|T[DH])$/.test(x.nodeName); x = x.parentElement) for (let n = x[beside]; n; n = n[beside]) if (flows(n)) return false;
       return true;
     };
+    const lines = text => { range.selectNodeContents(text); return [...range.getClientRects()].map(b => Math.round(b.width)).join(); };
+    // what the cells of a column that have a width in pixels say, as the width of the whole cell
+    const flesh = (s, names) => s.boxSizing === "border-box" ? 0 : sum(s, names.slice(0, 2)) + sum(s, names.slice(2)) / (s.borderCollapse === "collapse" ? 2 : 1);
+    const place = cell => Math.round(cell.getBoundingClientRect().left - cell.parentNode.getBoundingClientRect().left);
+    const column = cell => {
+      const table = cell.closest("table");
+      if (!wide.has(table)) {
+        const at = new Map();
+        for (const c of table.querySelectorAll("td,th")) {
+          const w = c.colSpan === 1 && c.offsetWidth && String(c.computedStyleMap().get("width"));
+          if (/^[\d.]+px$/.test(w)) at.set(place(c), Math.max(at.get(place(c)) || 0, parseFloat(w) + flesh(css(c), side)));
+        }
+        wide.set(table, at);
+      }
+      return wide.get(table).get(place(cell));
+    };
     list.forEach(e => { (undo.get(e) || []).forEach(f => f()); undo.delete(e); });
     for (const e of list) {
       const s = css(e);
+      if (s.wordBreak === "keep-all" && !/^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(e.nodeName) && !e.isContentEditable) texts.push(...[...e.childNodes].filter(n => n.nodeType === 3 && n.data.search(signs) >= 0));
       if (/^(H[1-6]|P|PRE|[UO]L|DL|MENU|BLOCKQUOTE)$/.test(e.nodeName)) for (const [k, beside] of [["margin-top", "previousElementSibling"], ["margin-bottom", "nextElementSibling"]]) {
         const m = parseFloat(s.getPropertyValue(k));
         if (m && outer(e, beside)) plan.push([e, inline, k.replace("margin", "--pphtml"), m / parseFloat(s.fontSize) + "em"]);
@@ -243,13 +264,19 @@
         const last = runs[runs.length - 1], at = [line(runs[0], runs[0][0]) && free("before") && "before"];
         if (line(last, last[last.length - 1]) && !(at[0] && runs.length === 1) && free("after")) at.push("after");
         if (at.some(Boolean)) plan.push([e, mark, "data-pphtml-line", at.filter(Boolean).join(" ")]);
-        for (const run of runs.slice(1, -1)) if (line(run, run[0])) {       // between two blocks: the blank beside it becomes the letter
+        const room = e.clientWidth && e.clientWidth - sum(s, side.slice(0, 2));
+        for (const run of runs.slice(1, -1)) if (line(run, run[0]) && !(room && run.some(n => n.offsetWidth > room))) {       // between two blocks: the blank beside it becomes the letter
           const blank = [run[run.length - 1].nextSibling, run[0].previousSibling].find(n => n && n.nodeType === 3);
           if (blank) plan.push([e, letter, blank]);
         }
       }
       const says = !off.test(s.position) && e.computedStyleMap && e.computedStyleMap(), keys = ["height", "min-height", "max-height"].filter(k => says && /%/.test(says.get(k)));
-      if (says && /^T[DH]$/.test(e.nodeName) && s.boxSizing !== "border-box" && /^[\d.]+px$/.test(says.get("height"))) plan.push([e, inline, "height", parseFloat(says.get("height")) + sum(s, rim.slice(0, 2)) + sum(s, rim.slice(2)) / (s.borderCollapse === "collapse" ? 2 : 1) + "px"]);
+      if (says && /^T[DH]$/.test(e.nodeName)) {
+        if (s.boxSizing !== "border-box" && /^[\d.]+px$/.test(says.get("height"))) plan.push([e, inline, "height", parseFloat(says.get("height")) + flesh(s, rim) + "px"]);
+        const w = e.colSpan === 1 && e.offsetWidth && String(says.get("width")) === "auto" && column(e);
+        if (w) plan.push([e, inline, "width", w - flesh(s, side) + "px"]);
+      }
+      if (says && /px$/.test(s.flexBasis) && s.flexBasis === s.width && String(says.get("width")) === "auto") plan.push([e, inline, "width", s.width]);
       if (e === doc.body && rootless) keys.forEach(k => plan.push([e, inline, k, k === "max-height" ? "none" : "fit-content"]));
       if (!keys.length || e === doc.body) continue;
       let box = up(e);
@@ -274,6 +301,9 @@
     ratios.map(([box, b, r]) => [box, inline, "--pphtml-tall", parseFloat(b.width) * r + "px"]).forEach(act);
     pictures.map(([e, box, keys]) => [e, tall(box), keys]).forEach(([e, high, keys]) => keys.forEach(([k, v]) => act([e, inline, k, v.replace(/([\d.]+)%/g, (_, n) => n * high / 100 + "px")])));
     pictures.forEach(([e, box]) => { kin.set(box, [tall(box), new Set([e, ...(kin.get(box) || [0, []])[1]])]); grown.observe(box); });
+    const were = texts.map(n => [n, n.data, lines(n)]);
+    texts.forEach(n => { n.data = n.data.replace(signs, "$&\u200b"); });
+    were.filter(([n, , was]) => lines(n) === was).forEach(([n, data]) => { n.data = data; });
     watch.takeRecords();
   };
   const asks = e => { for (const k of ["onclick", "onchange"]) if (/\blocation\b/.test(e.getAttribute(k))) e.setAttribute(k, __ihCode(e.getAttribute(k), true)); };

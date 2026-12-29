@@ -1,0 +1,3102 @@
+<html lang="ko" class="ph-free">
+<head>
+<style>
+
+
+
+
+</style>
+
+<title>가림막을 벗기면 회의실의 표와 자동 점수가 한 화면에서 맞대어집니다</title>
+<style>
+/* ppt-html design kit - theme "cobalt": clean white and blue, sans headlines (business reports) - the default.
+   Link ONE theme file before kit.css. To match a company style, copy this file and change the values
+   (keep every name; each is defined exactly once, here). */
+:root {
+  --ph-bg: #F4F6FA;
+  --ph-bg2: #E9EDF4;
+  --ph-surface: #FFFFFF;
+  --ph-ink: #0F1B2D;
+  --ph-ink2: #5B6B82;
+  --ph-ink3: #8E9BAE;
+  --ph-line: #DCE2EC;
+  --ph-accent: #2F6BFF;
+  --ph-accent-ink: #FFFFFF;
+  --ph-accent-soft: #E3ECFF;
+  --ph-accent-deep: #1E4FD0;
+  --ph-good: #12905F;
+  --ph-good-soft: #DBF1E7;
+  --ph-bad: #D64545;
+  --ph-bad-soft: #FADEDE;
+  --ph-warn: #B7791F;
+  --ph-warn-soft: #F7EBD0;
+  --ph-c1: #2F6BFF;
+  --ph-c2: #14B8A6;
+  --ph-c3: #F59E0B;
+  --ph-c4: #8B5CF6;
+  --ph-c5: #EF6A6A;
+  --ph-c6: #94A3B8;
+  --ph-hover: rgba(15,27,45,0.05);
+  --ph-hover2: rgba(15,27,45,0.08);
+  --ph-press: #0F1B2D;
+  --ph-press-ink: #FFFFFF;
+  --ph-display: "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --ph-display-weight: 700;
+  --ph-display-tracking: -0.02em;
+  --ph-body: "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --ph-strong-weight: 700;
+  --ph-label-tracking: 0.04em;
+  --ph-label-case: none;
+  --ph-radius: 14px;
+  --ph-radius-s: 999px;
+  --ph-radius-btn: 999px;
+  --ph-card-border: 0 solid transparent;
+  --ph-shadow: 0 0 0 1px rgba(15,27,45,0.07), 0 2px 6px -2px rgba(15,27,45,0.12);
+  --ph-shadow-pop: 0 0 0 1px rgba(15,27,45,0.08), 0 12px 28px -8px rgba(15,27,45,0.28);
+}
+
+</style>
+<style>
+/* ppt-html design kit - styles.
+   Works in the slide show engine (IE11) as written: no grid, no gap; flexbox with explicit margins.
+   Colours, fonts, corner shapes and shadows come from ONE theme file (theme-*.css) linked BEFORE this file;
+   the build writes the variables out as plain values. Do not define --ph-* anywhere else.
+   Sizes are in px for a 1280 x 720 canvas (a full 16:9 slide).
+
+   Smooth motion (measured in a 4K slide show): the engine repaints every pixel of whatever moves, so only
+   SMALL things move here. Cards never fade or slide in; their text does. No large blurred shadows. */
+
+html, body { margin: 0; padding: 0; }
+/* the fixed page frame of the kit. A free page (<html class="ph-free">) is left alone: it sizes, scrolls and colours itself. */
+html:not(.ph-free), html:not(.ph-free) body { width: 100%; height: 100%; overflow: hidden; background: var(--ph-bg); }
+body { color: var(--ph-ink); font-family: var(--ph-body); font-size: 16px; line-height: 1.6; }
+html:not(.ph-free) body { word-break: keep-all; -ms-user-select: none; user-select: none; cursor: default; }
+* { box-sizing: border-box; }
+b, strong { font-weight: var(--ph-strong-weight); }
+h1, h2, h3, p { margin: 0; }
+svg { overflow: visible; }
+
+/* ---------- page frame ---------- */
+.ph-page { position: absolute; left: 0; top: 0; right: 0; bottom: 0; padding: 96px 64px 48px; }
+.ph-page.ph-plain { padding-top: 56px; }                 /* a page without the site header */
+.ph-colflex { display: flex; flex-direction: column; }
+.ph-fill { flex: 1 1 auto; min-height: 0; position: relative; }
+.ph-row { display: flex; }
+.ph-row > * { flex: 1 1 0%; min-width: 0; margin-left: 20px; }
+.ph-row > *:first-child { margin-left: 0; }
+.ph-row.ph-g12 > * { margin-left: 12px; } .ph-row.ph-g28 > * { margin-left: 28px; } .ph-row.ph-g40 > * { margin-left: 40px; }
+.ph-row.ph-g12 > *:first-child, .ph-row.ph-g28 > *:first-child, .ph-row.ph-g40 > *:first-child { margin-left: 0; }
+.ph-row.ph-mid { align-items: center; } .ph-row.ph-end { align-items: flex-end; } .ph-row.ph-stretch { align-items: stretch; }
+.ph-row > .ph-auto { flex: 0 0 auto; }
+.ph-row > .ph-w25 { flex: 0 0 25%; } .ph-row > .ph-w33 { flex: 0 0 33.33%; } .ph-row > .ph-w40 { flex: 0 0 40%; } .ph-row > .ph-w50 { flex: 0 0 50%; } .ph-row > .ph-w60 { flex: 0 0 60%; }
+.ph-stack > * { margin-top: 16px; } .ph-stack > *:first-child { margin-top: 0; }
+.ph-stack.ph-s8 > * { margin-top: 8px; } .ph-stack.ph-s24 > * { margin-top: 24px; } .ph-stack.ph-s32 > * { margin-top: 32px; }
+.ph-stack.ph-s8 > *:first-child, .ph-stack.ph-s24 > *:first-child, .ph-stack.ph-s32 > *:first-child { margin-top: 0; }
+.ph-mt8 { margin-top: 8px; } .ph-mt16 { margin-top: 16px; } .ph-mt24 { margin-top: 24px; } .ph-mt32 { margin-top: 32px; } .ph-mt48 { margin-top: 48px; }
+.ph-right { text-align: right; } .ph-center { text-align: center; }
+
+/* ---------- site header (built by PH.nav) ---------- */
+.ph-nav { position: absolute; left: 0; top: 0; right: 0; height: 76px; z-index: 50; }
+.ph-brand { position: absolute; left: 64px; top: 21px; height: 34px; line-height: 34px; font-family: var(--ph-display); font-weight: var(--ph-strong-weight); font-size: 20px; letter-spacing: -0.3px; cursor: pointer; white-space: nowrap; }
+.ph-brand i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--ph-accent); margin-right: 10px; vertical-align: 1px; }
+.ph-links { position: absolute; left: 260px; right: 260px; top: 22px; text-align: center; font-size: 13.5px; line-height: 32px; white-space: nowrap; }
+.ph-links span { display: inline-block; height: 32px; padding: 0 14px; margin: 0 1px; border-radius: var(--ph-radius-s); color: var(--ph-ink2); cursor: pointer; transition: color .15s ease, background-color .15s ease; }
+.ph-links.ph-many { left: 230px; right: 190px; font-size: 12.5px; }
+.ph-links.ph-many span { padding: 0 9px; margin: 0; }
+.ph-links.ph-lots { left: 205px; right: 160px; font-size: 11.5px; }
+.ph-links.ph-lots span { padding: 0 5px; margin: 0; }
+.ph-links span:hover { color: var(--ph-ink); background: var(--ph-hover); }
+.ph-links span.is-on { color: var(--ph-ink); background: var(--ph-hover2); font-weight: var(--ph-strong-weight); }
+.ph-cta { position: absolute; right: 64px; top: 20px; height: 36px; line-height: 35px; padding: 0 18px; border-radius: var(--ph-radius-btn); background: var(--ph-press); color: var(--ph-press-ink); font-size: 13.5px; font-weight: var(--ph-strong-weight); cursor: pointer; transition: background-color .15s ease; white-space: nowrap; }
+.ph-cta:hover { background: var(--ph-accent); color: var(--ph-accent-ink); }
+.ph-cta i { font-style: normal; margin-left: 7px; }
+.ph-foot { position: absolute; left: 64px; right: 64px; bottom: 18px; font-size: 12px; color: var(--ph-ink3); }
+
+/* ---------- type ---------- */
+.ph-label { font-size: 13px; font-weight: var(--ph-strong-weight); letter-spacing: var(--ph-label-tracking); text-transform: var(--ph-label-case); color: var(--ph-accent-deep); white-space: nowrap; }
+.ph-label i { display: inline-block; width: 22px; height: 2px; background: var(--ph-accent); vertical-align: 4px; margin-right: 11px; }
+.ph-display { font-family: var(--ph-display); font-weight: var(--ph-display-weight); font-size: 58px; line-height: 1.2; letter-spacing: var(--ph-display-tracking); }
+.ph-mega { font-family: var(--ph-display); font-weight: var(--ph-display-weight); font-size: 92px; line-height: 1.08; letter-spacing: var(--ph-display-tracking); }
+.ph-h1 { font-family: var(--ph-display); font-weight: var(--ph-display-weight); font-size: 40px; line-height: 1.28; letter-spacing: var(--ph-display-tracking); }
+.ph-h2 { font-family: var(--ph-display); font-weight: var(--ph-display-weight); font-size: 27px; line-height: 1.35; letter-spacing: var(--ph-display-tracking); }
+.ph-h3 { font-size: 18px; font-weight: var(--ph-strong-weight); line-height: 1.45; letter-spacing: -0.2px; }
+.ph-display em, .ph-mega em, .ph-h1 em, .ph-h2 em { font-style: normal; color: var(--ph-accent); }
+.ph-lead { font-size: 19px; line-height: 1.7; color: var(--ph-ink2); }
+.ph-small { font-size: 13.5px; line-height: 1.6; }
+.ph-muted { color: var(--ph-ink2); } .ph-faint { color: var(--ph-ink3); }
+.ph-num { font-family: var(--ph-display); font-weight: var(--ph-display-weight); letter-spacing: var(--ph-display-tracking); }
+.ph-good { color: var(--ph-good); } .ph-bad { color: var(--ph-bad); } .ph-warn { color: var(--ph-warn); } .ph-accent { color: var(--ph-accent); }
+
+/* ---------- surfaces ---------- */
+.ph-card { position: relative; background: var(--ph-surface); border: var(--ph-card-border); border-radius: var(--ph-radius); box-shadow: var(--ph-shadow); padding: 22px 24px; }
+.ph-card.ph-flat { box-shadow: none; border: 1px solid var(--ph-line); }
+.ph-card.ph-tint { background: var(--ph-accent-soft); box-shadow: none; border: 0; }
+.ph-card.ph-hot { cursor: pointer; }
+.ph-card.ph-hot:hover { background: var(--ph-bg2); }
+.ph-card.is-on { box-shadow: 0 0 0 2px var(--ph-accent); }
+.ph-rule { height: 1px; background: var(--ph-line); border: 0; margin: 0; }
+.ph-band { background: var(--ph-bg2); border-radius: var(--ph-radius); padding: 18px 22px; }
+
+/* ---------- buttons, chips, tabs ---------- */
+.ph-btn { display: inline-block; height: 44px; line-height: 43px; padding: 0 22px; border-radius: var(--ph-radius-btn); background: var(--ph-press); color: var(--ph-press-ink); font-size: 15px; font-weight: var(--ph-strong-weight); cursor: pointer; white-space: nowrap; transition: background-color .15s ease; }
+.ph-btn:hover { background: var(--ph-accent); color: var(--ph-accent-ink); }
+.ph-btn.ph-ghost { background: transparent; color: var(--ph-ink); box-shadow: inset 0 0 0 1px var(--ph-line); }
+.ph-btn.ph-ghost:hover { background: var(--ph-hover); color: var(--ph-ink); }
+.ph-btn i { font-style: normal; margin-left: 8px; }
+.ph-chips { white-space: nowrap; }
+.ph-chip { display: inline-block; height: 34px; line-height: 33px; padding: 0 15px; margin-right: 6px; border-radius: var(--ph-radius-s); font-size: 13.5px; color: var(--ph-ink2); box-shadow: inset 0 0 0 1px var(--ph-line); cursor: pointer; transition: color .15s ease, background-color .15s ease; }
+.ph-chip:hover { color: var(--ph-ink); background: var(--ph-hover); }
+.ph-chip.is-on { background: var(--ph-press); color: var(--ph-press-ink); box-shadow: none; font-weight: var(--ph-strong-weight); }
+.ph-seg { display: inline-block; padding: 4px; border-radius: var(--ph-radius-s); background: var(--ph-hover2); white-space: nowrap; }
+.ph-seg span { display: inline-block; height: 34px; line-height: 34px; padding: 0 17px; border-radius: var(--ph-radius-s); font-size: 13.5px; color: var(--ph-ink2); cursor: pointer; transition: color .15s ease, background-color .15s ease; }
+.ph-seg span.is-on { background: var(--ph-surface); color: var(--ph-ink); font-weight: var(--ph-strong-weight); box-shadow: 0 1px 2px rgba(0,0,0,.14); }
+.ph-panel { display: none; } .ph-panel.is-on { display: block; }
+.ph-badge { display: inline-block; height: 24px; line-height: 24px; padding: 0 10px; border-radius: var(--ph-radius-s); font-size: 12px; font-weight: var(--ph-strong-weight); background: var(--ph-accent-soft); color: var(--ph-accent-deep); white-space: nowrap; }
+.ph-badge.ph-good { background: var(--ph-good-soft); color: var(--ph-good); } .ph-badge.ph-bad { background: var(--ph-bad-soft); color: var(--ph-bad); } .ph-badge.ph-warn { background: var(--ph-warn-soft); color: var(--ph-warn); }
+.ph-badge.ph-plain { background: var(--ph-hover2); color: var(--ph-ink2); }
+
+/* ---------- numbers ---------- */
+.ph-kpi .ph-kpi-label { font-size: 13.5px; color: var(--ph-ink2); }
+.ph-kpi .ph-kpi-value { font-family: var(--ph-display); font-weight: var(--ph-display-weight); font-size: 44px; line-height: 1.2; letter-spacing: var(--ph-display-tracking); margin-top: 6px; white-space: nowrap; }
+.ph-kpi .ph-kpi-value small { font-size: 20px; letter-spacing: 0; margin-left: 3px; font-family: var(--ph-body); font-weight: var(--ph-strong-weight); color: var(--ph-ink2); }
+.ph-kpi .ph-kpi-delta { font-size: 13.5px; font-weight: var(--ph-strong-weight); margin-top: 6px; }
+.ph-meter { height: 8px; border-radius: 4px; background: var(--ph-hover2); overflow: hidden; }
+.ph-meter i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--ph-accent); transition: width .6s cubic-bezier(.2,.7,.2,1); }
+
+/* ---------- table ---------- */
+.ph-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.ph-table th { text-align: left; font-size: 12.5px; font-weight: var(--ph-strong-weight); letter-spacing: .3px; color: var(--ph-ink2); padding: 0 14px 10px; border-bottom: 1px solid var(--ph-line); white-space: nowrap; }
+.ph-table th.is-sortable { cursor: pointer; } .ph-table th.is-sortable:hover { color: var(--ph-ink); }
+.ph-table th i { font-style: normal; display: inline-block; width: 14px; color: var(--ph-accent); }
+.ph-table td { padding: 12px 14px; border-bottom: 1px solid var(--ph-line); white-space: nowrap; }
+.ph-table tr.ph-tr { cursor: pointer; }
+.ph-table tr.ph-tr:hover td { background: var(--ph-hover); }
+.ph-table tr.is-on td { background: var(--ph-accent-soft); }
+.ph-table .ph-r { text-align: right; }
+.ph-table td .ph-bar { display: inline-block; height: 6px; border-radius: 3px; background: var(--ph-accent); vertical-align: 2px; margin-right: 8px; }
+
+/* ---------- lists: steps, timeline, accordion ---------- */
+.ph-step { position: relative; padding: 14px 16px 14px 56px; border-radius: var(--ph-radius); cursor: pointer; }
+.ph-step:hover { background: var(--ph-hover); }
+.ph-step.is-on { background: var(--ph-surface); box-shadow: var(--ph-shadow); }
+.ph-step .ph-step-n { position: absolute; left: 14px; top: 14px; width: 30px; height: 30px; line-height: 30px; border-radius: 50%; text-align: center; font-size: 13.5px; font-weight: var(--ph-strong-weight); color: var(--ph-ink2); box-shadow: inset 0 0 0 1.5px var(--ph-line); }
+.ph-step.is-on .ph-step-n, .ph-step.is-done .ph-step-n { background: var(--ph-accent); color: var(--ph-accent-ink); box-shadow: none; }
+.ph-step .ph-step-t { font-size: 16px; font-weight: var(--ph-strong-weight); line-height: 30px; }
+.ph-step .ph-step-d { font-size: 13.5px; color: var(--ph-ink2); display: none; }
+.ph-step.is-on .ph-step-d { display: block; }
+.ph-acc { border-bottom: 1px solid var(--ph-line); }
+.ph-acc-q { position: relative; padding: 17px 44px 17px 2px; font-size: 17px; font-weight: var(--ph-strong-weight); cursor: pointer; transition: color .15s ease; }
+.ph-acc-q:hover { color: var(--ph-accent-deep); }
+.ph-acc-q:after { content: "+"; position: absolute; right: 6px; top: 13px; font-size: 24px; font-weight: 400; color: var(--ph-ink3); transition: transform .2s ease; }
+.ph-acc.is-on .ph-acc-q:after { transform: rotate(45deg); color: var(--ph-accent); }
+.ph-acc-a { display: none; color: var(--ph-ink2); font-size: 15px; line-height: 1.75; }
+.ph-acc.is-on .ph-acc-a { display: block; }
+.ph-acc-a div { padding: 0 44px 18px 2px; }
+.ph-tl { position: relative; height: 150px; }
+.ph-tl-line { position: absolute; left: 0; right: 0; top: 46px; height: 2px; background: var(--ph-line); }
+.ph-tl-fill { position: absolute; left: 0; top: 46px; height: 2px; width: 0; background: var(--ph-accent); transition: width .5s cubic-bezier(.2,.7,.2,1); }
+.ph-tl-pt { position: absolute; top: 0; width: 160px; margin-left: -80px; text-align: center; cursor: pointer; }
+.ph-tl-pt b { display: block; font-size: 13px; font-weight: var(--ph-strong-weight); color: var(--ph-ink2); height: 26px; line-height: 26px; }
+.ph-tl-pt i { display: block; width: 16px; height: 16px; margin: 13px auto 0; border-radius: 50%; background: var(--ph-bg); box-shadow: inset 0 0 0 2px var(--ph-line); transition: transform .2s ease; }
+.ph-tl-pt span { display: block; margin-top: 12px; font-size: 14px; line-height: 1.45; color: var(--ph-ink2); }
+.ph-tl-pt.is-done i { background: var(--ph-accent); box-shadow: none; }
+.ph-tl-pt.is-on i { background: var(--ph-accent); box-shadow: 0 0 0 5px var(--ph-accent-soft); transform: scale(1.25); }
+.ph-tl-pt.is-on b, .ph-tl-pt:hover b { color: var(--ph-accent-deep); } .ph-tl-pt.is-on span { color: var(--ph-ink); font-weight: var(--ph-strong-weight); }
+
+/* ---------- switch, slider ---------- */
+.ph-switch { position: relative; display: inline-block; width: 46px; height: 26px; border-radius: 13px; background: var(--ph-line); cursor: pointer; transition: background-color .2s ease; vertical-align: middle; }
+.ph-switch i { position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .2s cubic-bezier(.2,.7,.2,1); }
+.ph-switch.is-on { background: var(--ph-accent); } .ph-switch.is-on i { left: 23px; }
+.ph-slider { position: relative; height: 32px; cursor: pointer; }
+.ph-slider-track { position: absolute; left: 0; right: 0; top: 14px; height: 4px; border-radius: 2px; background: var(--ph-line); }
+.ph-slider-fill { position: absolute; left: 0; top: 14px; height: 4px; border-radius: 2px; background: var(--ph-accent); }
+.ph-slider-knob { position: absolute; top: 5px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: var(--ph-surface); box-shadow: 0 0 0 2px var(--ph-accent), 0 2px 5px rgba(0,0,0,.18); }
+
+/* ---------- charts (drawn by kit.js) ---------- */
+/* the element you hand to PH.bars / PH.lines / PH.donut / PH.spark must have a size of its own (width and height) */
+.ph-chart svg { position: absolute; left: 0; top: 0; }
+.ph-chart text { font-family: var(--ph-body); font-size: 12px; fill: var(--ph-ink3); }
+.ph-chart .ph-axis { stroke: var(--ph-line); stroke-width: 1; }
+.ph-chart .ph-val { fill: var(--ph-ink); font-weight: var(--ph-strong-weight); font-size: 12.5px; }
+.ph-chart .ph-col { position: absolute; }
+.ph-chart .ph-colbar { position: absolute; bottom: 0; border-radius: 5px 5px 0 0; transform: scaleY(0); transform-origin: 50% 100%; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+.ph-chart.is-in .ph-colbar { transform: scaleY(1); }
+.ph-chart .ph-col.is-dim .ph-colbar { opacity: .4; }
+.ph-chart .ph-wipe { position: absolute; top: 0; bottom: 0; right: 0; left: 0; background: var(--ph-surface); transform-origin: 100% 50%; transition: transform .8s cubic-bezier(.3,0,.2,1); }
+.ph-chart.is-in .ph-wipe { transform: scaleX(0); }
+.ph-tip { position: absolute; z-index: 60; padding: 7px 11px; border-radius: 9px; background: var(--ph-press); color: var(--ph-press-ink); font-size: 12.5px; line-height: 1.5; white-space: nowrap; pointer-events: none; display: none; }
+.ph-tip.is-on { display: block; }
+.ph-tip b { font-size: 14px; }
+.ph-legend { font-size: 13px; color: var(--ph-ink2); white-space: nowrap; }
+.ph-legend span { display: inline-block; margin-right: 16px; cursor: pointer; }
+.ph-legend span.is-off { opacity: .35; }
+.ph-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+.ph-c1 { color: var(--ph-c1); } .ph-c2 { color: var(--ph-c2); } .ph-c3 { color: var(--ph-c3); } .ph-c4 { color: var(--ph-c4); } .ph-c5 { color: var(--ph-c5); } .ph-c6 { color: var(--ph-c6); }
+.ph-cline { color: var(--ph-line); } .ph-cink { color: var(--ph-ink); } .ph-cink3 { color: var(--ph-ink3); } .ph-csurface { color: var(--ph-surface); } .ph-cbg { color: var(--ph-bg); } .ph-caccent { color: var(--ph-accent); }
+
+/* ---------- motion: small things only ---------- */
+.ph-rise { opacity: 0; transform: translateY(10px); transition: opacity .4s ease, transform .4s cubic-bezier(.2,.7,.2,1); }
+body.ph-in .ph-rise { opacity: 1; transform: none; }
+.ph-rise.ph-still { opacity: 1; transform: none; transition: none; }           /* set by kit.js on anything large */
+.ph-d1 { transition-delay: .05s; } .ph-d2 { transition-delay: .1s; } .ph-d3 { transition-delay: .15s; } .ph-d4 { transition-delay: .2s; } .ph-d5 { transition-delay: .25s; } .ph-d6 { transition-delay: .3s; }
+.ph-frag { opacity: 0; transform: translateY(8px); transition: opacity .3s ease, transform .3s ease; }
+.ph-frag.is-on { opacity: 1; transform: none; }
+.ph-caret { display: inline-block; width: 2px; height: 1.05em; background: var(--ph-accent); vertical-align: -0.16em; margin-left: 2px; animation: ph-blink 1s steps(1) infinite; }
+@keyframes ph-blink { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+.ph-ring { position: absolute; left: -100px; top: -100px; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 1.5px solid var(--ph-accent); pointer-events: none; z-index: 99; }
+.ph-ring.is-big { width: 46px; height: 46px; margin: -23px 0 0 -23px; background: var(--ph-accent-soft); opacity: .7; }
+/* when the PC cannot keep up (measured by kit.js every time the page appears), everything simply appears until the
+   slide appears the next time. The same class is on while a page is loaded ahead of its slide. PH.lite(false) switches the guard off. */
+html.ph-lite .ph-rise, html.ph-lite .ph-frag.is-on { opacity: 1; transform: none; }
+html.ph-lite * { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; }
+
+/* ---------- deck tools (kit-deck.js): dock, slide picker, editing, pen, zoom, hints ---------- */
+.ph-dock { position: absolute; right: 64px; bottom: 7px; height: 34px; padding: 0 6px; border-radius: 17px; background: var(--ph-surface); box-shadow: var(--ph-shadow-pop); z-index: 77; white-space: nowrap; font-size: 12.5px; color: var(--ph-ink2); opacity: 0; visibility: hidden; transition: opacity .15s ease; }
+/* out of sight until it can be used: kit-deck.js shows it while the pointer is in the bottom right corner or a tool is on */
+.ph-dock.is-open { opacity: 1; visibility: visible; }
+.ph-dock span { display: inline-block; height: 34px; line-height: 34px; min-width: 30px; padding: 0 6px; text-align: center; cursor: pointer; vertical-align: top; border-radius: 15px; }
+.ph-dock span:hover { color: var(--ph-ink); background: var(--ph-hover); }
+.ph-dock span.is-on { color: var(--ph-accent-ink); background: var(--ph-accent); }
+.ph-dock span.ph-dock-n { min-width: 54px; font-weight: var(--ph-strong-weight); }
+.ph-dock i { display: inline-block; width: 1px; height: 16px; background: var(--ph-line); vertical-align: -3px; margin: 0 4px; }
+.ph-dock svg { position: static; vertical-align: -3px; }
+.ph-progress { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--ph-accent); z-index: 69; }
+.ph-shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0,0,0,.45); z-index: 78; }
+.ph-picker { position: absolute; left: 50%; top: 92px; max-height: 566px; z-index: 80; background: var(--ph-surface); border-radius: var(--ph-radius); box-shadow: var(--ph-shadow-pop); padding: 22px 12px 10px 26px; overflow: hidden; }
+.ph-picker h3 { font-size: 15px; font-weight: var(--ph-strong-weight); margin-bottom: 14px; }
+.ph-picker h3 small { font-weight: 400; color: var(--ph-ink2); margin-left: 10px; font-size: 13px; }
+.ph-pick { float: left; width: 196px; margin: 0 14px 14px 0; cursor: pointer; }
+.ph-pick .ph-pick-img { display: block; width: 196px; height: 110px; border-radius: 8px; background: var(--ph-bg2) no-repeat 50% 50%; background-size: cover; box-shadow: 0 0 0 1px var(--ph-line); position: relative; }
+.ph-pick .ph-pick-img b { position: absolute; left: 12px; top: 10px; font-size: 26px; color: var(--ph-ink3); }
+.ph-pick span { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.4; height: 18px; overflow: hidden; color: var(--ph-ink2); white-space: nowrap; text-overflow: ellipsis; }
+.ph-pick:hover .ph-pick-img, .ph-pick.is-hot .ph-pick-img { box-shadow: 0 0 0 3px var(--ph-accent); }
+.ph-pick.is-cur .ph-pick-img { box-shadow: 0 0 0 2px var(--ph-ink); }
+.ph-pick.is-cur span { color: var(--ph-ink); font-weight: var(--ph-strong-weight); }
+.ph-picker.ph-small .ph-pick { width: 150px; margin: 0 10px 10px 0; } .ph-picker.ph-small .ph-pick .ph-pick-img { width: 150px; height: 84px; }
+.ph-editbar { position: absolute; left: 50%; top: 14px; width: 700px; margin-left: -350px; height: 44px; padding: 7px 10px; border-radius: 22px; background: var(--ph-press); color: var(--ph-press-ink); z-index: 77; font-size: 13px; line-height: 30px; white-space: nowrap; text-align: left; }
+.ph-editbar span { display: inline-block; height: 30px; line-height: 30px; margin: 0 2px; padding: 0 13px; border-radius: 15px; cursor: pointer; vertical-align: top; }
+.ph-editbar span:hover { box-shadow: inset 0 0 0 1px var(--ph-ink3); }
+.ph-editbar span.is-on { background: var(--ph-press-ink); color: var(--ph-press); font-weight: var(--ph-strong-weight); box-shadow: none; }
+.ph-editbar span.ph-eb-done { box-shadow: inset 0 0 0 1.5px var(--ph-press-ink); font-weight: var(--ph-strong-weight); }
+.ph-editbar i { display: inline-block; width: 1px; height: 16px; background: var(--ph-ink3); vertical-align: top; margin: 7px 6px 0; }
+.ph-editbar em { font-style: normal; font-size: 12.5px; margin-left: 12px; opacity: .75; }
+body.ph-editing [data-ph-t] { cursor: text; outline: 1px dashed var(--ph-ink3); outline-offset: 3px; }
+body.ph-editing [data-ph-t]:hover { outline: 2px dashed var(--ph-accent); }
+body.ph-editing [data-ph-t].is-edit { outline: 2px solid var(--ph-accent); -ms-user-select: text; user-select: text; }
+body.ph-moving [data-ph-t], body.ph-moving .ph-card, body.ph-moving .ph-band, body.ph-moving .ph-chart, body.ph-moving img, body.ph-moving [data-move] { cursor: move; }
+body.ph-moving .ph-card:hover, body.ph-moving .ph-band:hover { outline: 2px dashed var(--ph-accent); outline-offset: 2px; }
+body.ph-editing .is-move { outline: 2px solid var(--ph-accent); outline-offset: 2px; }
+.ph-pen { position: absolute; left: 0; top: 0; z-index: 74; cursor: crosshair; }
+[data-zoom] { cursor: pointer; }
+.ph-hint { position: absolute; z-index: 85; max-width: 320px; padding: 9px 13px; border-radius: 10px; background: var(--ph-press); color: var(--ph-press-ink); font-size: 13px; line-height: 1.55; pointer-events: none; display: none; white-space: normal; }
+.ph-hint.is-on { display: block; }
+[data-tip] { border-bottom: 1px dashed var(--ph-ink3); cursor: help; }
+.ph-timer { font-family: var(--ph-display); font-weight: var(--ph-display-weight); letter-spacing: var(--ph-display-tracking); cursor: pointer; }
+.ph-timer.is-over { color: var(--ph-bad); }
+
+/* ---------- free pages: <html class="ph-free"> ----------
+   A page that brings its own layout, written like any page for a current browser. The kit then only supplies the
+   theme variables, the deck tools and whatever parts the page chooses to use: nothing of the fixed page frame
+   applies (see the top of this file), the page may be longer than the slide and scroll, and its text can be selected. */
+/* the deck tools stay in view when the page scrolls */
+html.ph-free .ph-dock, html.ph-free .ph-progress, html.ph-free .ph-shade, html.ph-free .ph-picker, html.ph-free .ph-editbar, html.ph-free .ph-pen, html.ph-free .ph-hint, html.ph-free .ph-ring { position: fixed; }
+
+</style>
+<style>
+/* Deck 080 — Museum Exhibition Catalogue & White-Cube Gallery Styles
+   Palette: Cool Gallery Plaster (#F2F2EF) + Obsidian Charcoal (#151618) + Curatorial Red Sticker (#B83227)
+   Model Reveal Accents: A Cobalt (#1F4E79) / B Crimson (#A63429) / C Bronze (#7A5210) */
+
+:root {
+  --g-wall: #F2F2EF;
+  --g-mat: #FFFFFF;
+  --g-stone: #E5E6E1;
+  --g-obsidian: #151618;
+  --g-ink2: #4A4D52;
+  --g-rule: #C5C7C1;
+  --g-on-dark: #F5F5F2;
+  --g-on-dark2: #C8CBD0;
+  --g-dot: #B83227;
+  --g-model-a: #1F4E79;
+  --g-model-b: #A63429;
+  --g-model-c: #7A5210;
+  --g-sla-fill: #E4EDF5;
+  --g-serif: "Noto Serif KR", "Malgun Gothic", serif;
+  --g-sans: "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+
+html, body {
+  width: 1280px;
+  height: 720px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--g-wall);
+  color: var(--g-obsidian);
+  font-family: var(--g-sans);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+
+table {
+  font: inherit;
+  color: inherit;
+  border-collapse: collapse;
+}
+
+button {
+  font-family: var(--g-sans);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--g-obsidian);
+  background: var(--g-mat);
+  border: 1.5px solid var(--g-obsidian);
+  border-radius: 2px;
+  cursor: pointer;
+  padding: 6px 14px;
+  line-height: 1.25;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+button:hover:not(:disabled) {
+  background: var(--g-stone);
+}
+
+button:disabled {
+  background: var(--g-stone);
+  border-color: var(--g-rule);
+  color: var(--g-ink2);
+  cursor: default;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--g-dot);
+  outline-offset: 2px;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Explicitly cataloged decorative code label (14px, only allowed <18px text) */
+.deco-code {
+  font-family: var(--g-sans);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+/* Common Exhibition Page Frame (Slides 2-12) */
+.exh-page {
+  position: relative;
+  width: 1280px;
+  height: 720px;
+  padding: 18px 40px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  background: var(--g-wall);
+}
+
+.exh-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 58px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--g-obsidian);
+  flex-shrink: 0;
+}
+
+.exh-head-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.exh-head .deco-code {
+  color: var(--g-ink2);
+}
+
+.exh-title {
+  margin: 0;
+  font-family: var(--g-serif);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--g-obsidian);
+  white-space: nowrap;
+}
+
+.exh-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.nav-pill {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 18px;
+  font-weight: 500;
+  border: 1.5px solid var(--g-obsidian);
+  background: var(--g-mat);
+  color: var(--g-obsidian);
+}
+
+.nav-pill.is-cur {
+  background: var(--g-obsidian);
+  color: var(--g-on-dark);
+  font-weight: 700;
+}
+
+.nav-pill.is-accent {
+  background: var(--g-dot);
+  border-color: var(--g-dot);
+  color: var(--g-mat);
+  font-weight: 700;
+}
+
+.nav-pill.is-accent:hover:not(:disabled) {
+  background: #9B281E;
+  border-color: #9B281E;
+}
+
+/* Filter Chips & Segmented Controls */
+.ctrl-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 50px;
+  margin-top: 14px;
+  flex-shrink: 0;
+}
+
+.chip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chip {
+  height: 40px;
+  padding: 0 14px;
+  font-size: 18px;
+  font-weight: 500;
+  background: var(--g-mat);
+  color: var(--g-obsidian);
+  border: 1.5px solid var(--g-obsidian);
+  border-radius: 2px;
+}
+
+.chip.is-on {
+  background: var(--g-obsidian);
+  color: var(--g-on-dark);
+  font-weight: 700;
+}
+
+.btn-primary {
+  background: var(--g-obsidian);
+  color: var(--g-on-dark);
+  border: 1.5px solid var(--g-obsidian);
+  font-weight: 700;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #2C2E33;
+}
+
+.btn-dot {
+  background: var(--g-dot);
+  color: var(--g-mat);
+  border: 1.5px solid var(--g-dot);
+  font-weight: 700;
+}
+
+.btn-dot:hover:not(:disabled) {
+  background: #9B281E;
+  border-color: #9B281E;
+}
+
+.btn-armed {
+  background: var(--g-dot);
+  color: var(--g-mat);
+  border-color: var(--g-dot);
+  font-weight: 700;
+}
+
+/* Model Badges */
+.m-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 10px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--g-mat);
+  border-radius: 0;
+  line-height: 1.3;
+}
+
+.m-badge-A { background: var(--g-model-a); }
+.m-badge-B { background: var(--g-model-b); }
+.m-badge-C { background: var(--g-model-c); }
+
+/* ============================================================
+   GALLERY EXHIBITION ROOMS (Slides 4-8)
+   ============================================================ */
+.room-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 50px;
+  flex-shrink: 0;
+}
+
+.room-head-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.room-head .deco-code {
+  color: var(--g-ink2);
+}
+
+.room-head .exh-title {
+  font-size: 24px;
+}
+
+.inquiry-rail {
+  margin-top: 8px;
+  height: 74px;
+  background: var(--g-obsidian);
+  color: var(--g-on-dark);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.inquiry-tag {
+  flex-shrink: 0;
+  width: 96px;
+  height: 36px;
+  background: var(--g-dot);
+  color: var(--g-mat);
+  font-size: 18px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.inquiry-text {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--g-on-dark);
+}
+
+/* Wire Hanging Rail */
+.wire-row {
+  display: flex;
+  gap: 24px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.wire-slot {
+  width: 384px;
+  position: relative;
+  height: 18px;
+}
+
+.wire-slot::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 1px;
+  height: 18px;
+  background: var(--g-rule);
+}
+
+.wire-slot::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 3px);
+  top: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--g-obsidian);
+}
+
+/* 3-Column Museum Wall Works */
+.works-grid {
+  display: flex;
+  gap: 24px;
+  height: 478px;
+  flex-shrink: 0;
+}
+
+.work-col {
+  width: 384px;
+  display: flex;
+  flex-direction: column;
+}
+
+.work-mat {
+  height: 270px;
+  background: var(--g-mat);
+  border: 2px solid var(--g-obsidian);
+  padding: 8px;
+  cursor: zoom-in;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.work-inner {
+  flex: 1;
+  border: 1px solid var(--g-rule);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.work-mat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--g-rule);
+  margin-bottom: 12px;
+}
+
+.work-num {
+  font-family: var(--g-serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--g-obsidian);
+}
+
+.work-zoom-hint {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--g-ink2);
+}
+
+.work-zoom-hint .zh-close {
+  display: none;
+}
+
+.work-mat[style*="z-index"] .work-zoom-hint .zh-open {
+  display: none;
+}
+
+.work-mat[style*="z-index"] .work-zoom-hint .zh-close {
+  display: inline;
+  color: var(--g-dot);
+  font-weight: 700;
+}
+
+.work-body {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.56;
+  color: var(--g-obsidian);
+}
+
+/* Museum Wall Caption (Tombstone) */
+.tombstone {
+  margin-top: 10px;
+  height: 92px;
+  background: var(--g-mat);
+  border: 1px solid var(--g-rule);
+  border-left: 4px solid var(--g-obsidian);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.tomb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.tomb-k {
+  color: var(--g-ink2);
+  font-weight: 500;
+  width: 44px;
+  flex-shrink: 0;
+}
+
+.redact-bar {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 12px;
+  background: var(--g-obsidian);
+  color: var(--g-on-dark);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.tomb-v {
+  color: var(--g-obsidian);
+  font-weight: 500;
+}
+
+/* Curatorial Red Sticker Voting Rail */
+.vote-rail {
+  margin-top: 10px;
+  height: 96px;
+  background: var(--g-mat);
+  border: 1.5px solid var(--g-rule);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.vote-rail.is-lead {
+  border-color: var(--g-dot);
+  border-width: 2px;
+}
+
+.dot-strip {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot-empty {
+  font-size: 18px;
+  color: var(--g-ink2);
+}
+
+.v-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--g-dot);
+  flex-shrink: 0;
+}
+
+.v-dot.is-new {
+  animation: dotPop 220ms cubic-bezier(.2, .8, .2, 1) backwards;
+}
+
+@keyframes dotPop {
+  from { opacity: 0; transform: scale(1.45); }
+}
+
+.dot-extra {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--g-dot);
+  margin-left: 2px;
+}
+
+.vote-ctrls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+}
+
+.v-minus {
+  width: 46px;
+  height: 44px;
+  padding: 0;
+  font-size: 22px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.v-cnt {
+  width: 74px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--g-obsidian);
+  flex-shrink: 0;
+}
+
+.v-plus {
+  flex: 1;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--g-obsidian);
+  color: var(--g-on-dark);
+  border-color: var(--g-obsidian);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.v-plus:hover:not(:disabled) {
+  background: #2C2E33;
+}
+
+.vote-rail.is-lead .v-plus {
+  background: var(--g-dot);
+  border-color: var(--g-dot);
+  color: var(--g-mat);
+}
+
+.vote-rail.is-lead .v-plus:hover:not(:disabled) {
+  background: #9B281E;
+}
+
+/* Bottom Footer Strip */
+.exh-foot {
+  margin-top: auto;
+  height: 42px;
+  padding-top: 6px;
+  border-top: 1px solid var(--g-rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.foot-stat {
+  font-size: 18px;
+  color: var(--g-obsidian);
+  font-weight: 500;
+}
+
+.foot-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.foot-actions button {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 18px;
+}
+
+</style>
+<style>
+  .exh-head .exh-title { font-size: 23px; }
+  .reveal-main {
+    display: flex;
+    gap: 24px;
+    margin-top: 12px;
+    height: 562px;
+    flex-shrink: 0;
+  }
+  .reveal-grid {
+    width: 696px;
+    height: 562px;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .rg-head {
+    display: flex;
+    height: 36px;
+    border-bottom: 2px solid var(--g-obsidian);
+    align-items: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--g-ink2);
+  }
+  .rg-c0 { width: 186px; flex-shrink: 0; padding-left: 6px; }
+  .rg-c1, .rg-c2, .rg-c3 { width: 170px; flex-shrink: 0; padding-left: 8px; }
+  .rg-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 7px;
+  }
+  .rg-row {
+    display: flex;
+    height: 98px;
+    background: var(--g-mat);
+    border: 1px solid var(--g-rule);
+    align-items: stretch;
+  }
+  .rg-room {
+    width: 186px;
+    flex-shrink: 0;
+    padding: 12px 8px;
+    border-right: 1.5px solid var(--g-obsidian);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    background: var(--g-wall);
+  }
+  .rg-rname { font-size: 18px; font-weight: 700; color: var(--g-obsidian); line-height: 1.2; white-space: nowrap; }
+  .rg-rsum { font-size: 18px; color: var(--g-ink2); }
+  .rg-cell {
+    width: 170px;
+    flex-shrink: 0;
+    padding: 8px 9px;
+    border-right: 1px solid var(--g-rule);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .rg-cell:last-child { border-right: none; }
+  .rg-cell.is-win { background: #FBF4F3; outline: 2px solid var(--g-dot); outline-offset: -2px; }
+  .name-plate {
+    position: relative;
+    height: 36px;
+    overflow: hidden;
+  }
+  .model-tag {
+    width: 100%;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--g-mat);
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .cover-bar {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    background: var(--g-obsidian);
+    color: var(--g-on-dark);
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: right center;
+    transform: scaleX(1);
+    transition: transform 380ms cubic-bezier(.2, .7, .2, 1);
+  }
+  .reveal-grid.is-revealed .cover-bar {
+    transform: scaleX(0);
+  }
+  .rg-row[data-r="1"] .cover-bar { transition-delay: 0ms; }
+  .rg-row[data-r="2"] .cover-bar { transition-delay: 70ms; }
+  .rg-row[data-r="3"] .cover-bar { transition-delay: 140ms; }
+  .rg-row[data-r="4"] .cover-bar { transition-delay: 210ms; }
+  .rg-row[data-r="5"] .cover-bar { transition-delay: 280ms; }
+
+  .rg-vote {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 38px;
+  }
+  .rg-vnum { font-size: 20px; font-weight: 700; color: var(--g-obsidian); }
+  .rg-dots { display: flex; align-items: center; gap: 4px; }
+  .mini-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--g-dot); }
+  .mini-plus { font-size: 18px; font-weight: 700; color: var(--g-dot); }
+
+  /* Right Panel */
+  .compare-panel {
+    width: 480px;
+    height: 562px;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .panel-box {
+    background: var(--g-mat);
+    border: 2px solid var(--g-obsidian);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+  }
+  .seal-box {
+    margin-top: 14px;
+    flex: 1;
+    background: var(--g-obsidian);
+    color: var(--g-on-dark);
+    padding: 22px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .seal-title {
+    font-family: var(--g-serif);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--g-on-dark);
+    margin: 0;
+  }
+  .seal-stat {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--g-on-dark);
+    margin: 10px 0 0 0;
+  }
+  .seal-desc {
+    font-size: 18px;
+    color: var(--g-on-dark2);
+    line-height: 1.5;
+    margin: 8px 0 0 0;
+  }
+  .auto-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .auto-lbl { width: 112px; font-size: 18px; font-weight: 700; flex-shrink: 0; }
+  .auto-track { flex: 1; height: 24px; background: var(--g-stone); position: relative; }
+  .auto-fill { height: 24px; transform-origin: left center; }
+  .auto-val { width: 72px; text-align: right; font-size: 18px; font-weight: 700; flex-shrink: 0; }
+
+  /* Revealed State */
+  .verdict-banner {
+    background: var(--g-obsidian);
+    color: var(--g-on-dark);
+    padding: 14px 18px;
+    min-height: 88px;
+    display: flex;
+    align-items: center;
+    font-family: var(--g-serif);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .cmp-chart-box {
+    margin-top: 12px;
+    background: var(--g-mat);
+    border: 1.5px solid var(--g-obsidian);
+    padding: 12px 14px 8px 14px;
+    height: 246px;
+  }
+  .cmp-tbl {
+    margin-top: 12px;
+    width: 100%;
+    background: var(--g-mat);
+    border: 1.5px solid var(--g-obsidian);
+  }
+  .cmp-tbl th, .cmp-tbl td {
+    padding: 10px 10px;
+    font-size: 18px;
+    border-bottom: 1px solid var(--g-rule);
+    text-align: left;
+  }
+  .cmp-tbl th {
+    background: var(--g-stone);
+    font-weight: 700;
+    color: var(--g-obsidian);
+  }
+  .cmp-tbl tr:last-child td { border-bottom: none; }
+  .cmp-tbl .num { text-align: right; }
+</style>
+</head>
+<body>
+<div class="exh-page">
+  <header class="exh-head">
+    <div class="exh-head-left">
+      <span class="deco-code">HALL 09 · CAPTION REVEAL</span>
+      <h1 class="exh-title">가림막을 벗기면 회의실의 표와 자동 점수가 한 화면에서 맞대어집니다</h1>
+    </div>
+    <div class="exh-nav">
+      <button type="button" id="demo-btn">시연 예시 35표</button>
+      <button type="button" id="reveal-btn" class="btn-dot">캡션 가림막 벗기기</button>
+    </div>
+  </header>
+
+  <main class="reveal-main">
+    <section class="reveal-grid" id="reveal-grid">
+      <div class="rg-head">
+        <div class="rg-c0">전시실</div>
+        <div class="rg-c1">작품 I</div>
+        <div class="rg-c2">작품 II</div>
+        <div class="rg-c3">작품 III</div>
+      </div>
+      <div class="rg-rows" id="rg-rows"></div>
+    </section>
+
+    <aside class="compare-panel" id="compare-panel"></aside>
+  </main>
+
+  <footer class="exh-foot">
+    <div class="foot-stat tnum" id="foot-src">집계 출처: 기록 없음</div>
+    <div class="foot-actions">
+      <button type="button" id="snap-btn">이 집계를 파일에 확정</button>
+      <button type="button" class="btn-primary" data-goto="10">10장 수장고 →</button>
+    </div>
+  </footer>
+</div>
+
+<script>/* ppt-html design kit - behaviour. Everything is drawn with HTML and SVG, so it stays sharp when PowerPoint enlarges the page.
+   Load it at the END of <body> (after the markup), then call PH.* from your own script below it.
+
+   Markup that works without any script of your own:
+     data-goto="3" / data-next / data-prev      jump between slides
+     data-tab="panelId" (inside .ph-seg / .ph-chips) + <div class="ph-panel" id="panelId">   tabs
+     .ph-acc > .ph-acc-q + .ph-acc-a            accordion (container with data-single: one open at a time)
+     .ph-switch                                  on/off switch (fires "ph-change")
+     data-count="1284" [data-digits="1"]        number that counts up when the slide appears
+     .ph-meter > i[data-w="72"]                  bar that fills to 72 %
+     .ph-rise [.ph-d1 ... .ph-d6]               entrance, replayed every time the slide appears
+
+   Smooth motion: the engine repaints every pixel that moves, so the kit only moves small things. Anything
+   large marked .ph-rise simply appears; if the PC still cannot keep up, all motion is switched off (ph-lite)
+   until the slide appears the next time. PH.lite(false) switches that guard off for a page.
+
+   For drawings of your own (canvas, WebGL): PH.dpr(2) is the pixel ratio to draw with (the slide show runs in
+   4K, where devicePixelRatio is 3), PH.loop(fn) is a requestAnimationFrame loop that rests while the slide
+   is not on screen. */
+(function (window, document) {
+  "use strict";
+  var PH = window.PH = {};
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var showFns = [], hideFns = [], timers = [], anims = [], colors = {}, shown = false, lite = false;
+  var quiet = false;                                          /* nobody sees the page: it waits for its slide */
+  var held = false, later = [];                               /* ... and is being drawn as its entrance begins; motion that is to play then */
+  var away = false;                                           /* true from a "hide" until the next "show" */
+  var liteGuard = true, measureRun = 0, sigShow = false, sigHide = false;
+  var loops = [], loopId = 0, loopLast = 0;
+
+  /* ---------------------------------------------------------------- helpers */
+  PH.$ = function (sel, root) { return (root || document).querySelector(sel); };
+  PH.$$ = function (sel, root) { var l = (root || document).querySelectorAll(sel), out = [], i; for (i = 0; i < l.length; i++) { out.push(l[i]); } return out; };
+  PH.has = function (el, c) { return (" " + (el.getAttribute("class") || "") + " ").indexOf(" " + c + " ") >= 0; };
+  PH.add = function (el, c) { if (!PH.has(el, c)) { var k = el.getAttribute("class") || ""; el.setAttribute("class", k ? k + " " + c : c); } };
+  PH.remove = function (el, c) { var k = (" " + (el.getAttribute("class") || "") + " ").replace(" " + c + " ", " ").replace(/^\s+|\s+$/g, ""); el.setAttribute("class", k); };
+  PH.toggle = function (el, c, on) { if (on === undefined) { on = !PH.has(el, c); } if (on) { PH.add(el, c); } else { PH.remove(el, c); } return on; };
+  PH.make = function (tag, cls, text, parent) { var el = document.createElement(tag); if (cls) { el.className = cls; } if (text !== undefined && text !== null) { el.textContent = text; } if (parent) { parent.appendChild(el); } return el; };
+  PH.svg = function (tag, attrs, parent) { var el = document.createElementNS(SVGNS, tag), k; for (k in attrs) { if (attrs.hasOwnProperty(k)) { el.setAttribute(k, attrs[k]); } } if (parent) { parent.appendChild(el); } return el; };
+  PH.on = function (el, type, fn, capture) { el.addEventListener(type, fn, !!capture); };
+  PH.fire = function (el, type, detail) { var e = document.createEvent("CustomEvent"); e.initCustomEvent(type, true, false, detail); el.dispatchEvent(e); };
+  PH.clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
+  PH.lerp = function (a, b, t) { return a + (b - a) * t; };
+  PH.ease = function (t) { return 1 - Math.pow(1 - t, 3); };
+  PH.fmt = function (n, digits) { var s = Number(n).toFixed(digits || 0), p = s.split("."); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ","); return p.join("."); };
+  function r1(v) { return Math.round(v * 10) / 10; }
+  PH.up = function (el, cls) { var n = 0; while (el && el !== document && n < 14) { if (el.getAttribute && PH.has(el, cls)) { return el; } el = el.parentNode; n++; } return null; };
+  PH.upAttr = function (el, attr) { var n = 0; while (el && el !== document && n < 14) { if (el.hasAttribute && el.hasAttribute(attr)) { return el; } el = el.parentNode; n++; } return null; };
+
+  /* theme colours for drawings: PH.color("c1") ... "c6", "line", "ink", "ink3", "surface", "bg", "accent", or any CSS colour */
+  PH.color = function (name) {
+    if (!name) { name = "c1"; }
+    if (/^(#|rgb|hsl)/.test(name)) { return name; }
+    if (!colors[name]) {
+      var probe = PH.make("i", "ph-" + (/^c\d$/.test(name) ? name : "c" + name), null, document.body);
+      probe.style.display = "none";
+      if (document.body.offsetWidth >= 0) { colors[name] = window.getComputedStyle(probe).color || "#888888"; }       /* laid out first: PowerPoint for Mac has no style before that */
+      document.body.removeChild(probe);
+    }
+    return colors[name];
+  };
+  PH.palette = function (n) { var out = [], i; for (i = 0; i < n; i++) { out.push(PH.color("c" + (i % 6 + 1))); } return out; };
+
+  /* ---------------------------------------------------------------- time: everything stops when the slide is left */
+  /* motion that is asked for while nobody sees the page: it stands at its start and plays when the slide comes up */
+  function hold(again) {
+    if (quiet && !held) { later.push(again); if (later.length > 60) { later.shift(); } }
+    return quiet;
+  }
+  PH.wait = function (ms, fn) { if (held) { return 0; } if (quiet) { fn(); return 0; } var id = setTimeout(fn, ms); timers.push([0, id]); return id; };
+  PH.every = function (ms, fn) { if (quiet) { return 0; } var id = setInterval(fn, ms); timers.push([1, id]); return id; };
+  PH.stop = function (id) { clearTimeout(id); clearInterval(id); };
+  function clearTimers() { var i; for (i = 0; i < timers.length; i++) { if (timers[i][0]) { clearInterval(timers[i][1]); } else { clearTimeout(timers[i][1]); } } timers = []; }
+  /* PH.animate(600, function (t) { ... t goes 0..1, already eased ... }, done)   (jumps to the end when motion is off) */
+  PH.animate = function (ms, step, done, delay) {
+    var a = { live: true }, start = 0;
+    if (lite) { step(1); if (done) { done(); } return a; }
+    if (hold(function () { if (a.live) { PH.animate(ms, step, done, delay); } })) { step(0); return a; }
+    function frame(now) {
+      if (!a.live) { return; }
+      if (!start) { start = now + (delay || 0); }
+      var t = (now - start) / ms;
+      if (t < 0) { window.requestAnimationFrame(frame); return; }
+      if (t >= 1) { a.live = false; step(1); if (done) { done(); } return; }
+      step(PH.ease(t));
+      window.requestAnimationFrame(frame);
+    }
+    anims.push(a);
+    step(0);
+    window.requestAnimationFrame(frame);
+    return a;
+  };
+  function stopAnims() { var i; for (i = 0; i < anims.length; i++) { anims[i].live = false; } anims = []; }
+  PH.still = function () { return quiet || lite; };           /* true while motion is off: draw the final state at once */
+  PH.preloading = function () { return quiet; };              /* true while the page waits, unseen, for its slide */
+
+  /* sizes: PowerPoint sets the zoom of the page after it has loaded, so anything measured in script is measured
+     again when the viewport changes. PH.onResize(fn) is for drawings of your own. */
+  var sized = [], lastVW = 0;
+  PH.onResize = function (fn) { sized.push(fn); };
+  function checkSize() {
+    var w = document.documentElement.clientWidth, i;
+    if (w === lastVW) { return; }
+    lastVW = w;
+    for (i = 0; i < sized.length; i++) { try { sized[i](); } catch (e) { } }
+  }
+  PH.on(window, "resize", function () { setTimeout(checkSize, 40); });
+
+  /* ---------------------------------------------------------------- slide life cycle */
+  PH.onShow = function (fn) { showFns.push(fn); };
+  PH.onHide = function (fn) { hideFns.push(fn); };
+  PH.goto = function (n) { if (window.pptHtml) { window.pptHtml.gotoSlide(Number(n)); } };
+  PH.beforeNext = null;                                       /* a function that returns true when it used the "next" itself (fragments) */
+  PH.next = function () { if (PH.beforeNext && PH.beforeNext()) { return; } if (window.pptHtml) { window.pptHtml.next(); } };
+  PH.prev = function () { if (window.pptHtml) { window.pptHtml.prev(); } };
+  PH.hosted = function () { return !!(window.pptHtml && window.pptHtml.host); };
+  function setLite(on) { lite = on; PH.toggle(document.documentElement, "ph-lite", on); if (!on) { startLoops(); } }
+
+  /* PH.dpr(2): the pixel ratio to draw a canvas with. The slide show runs in 4K: the page is 1280 x 720 CSS px
+     but devicePixelRatio is 3 there, and a canvas drawn at 3 x costs more than twice one drawn at 2 x for
+     hardly any visible gain. Soft things (glows, clouds, particles) can be drawn at PH.dpr(1.5) or PH.dpr(1). */
+  PH.dpr = function (max) { return Math.min(window.devicePixelRatio || 1, max || 2); };
+
+  /* var stop = PH.loop(function (t, dt) { ... });   ONE requestAnimationFrame loop for drawings of your own.
+     It runs only while the slide is on screen: it stops when the slide is left ("ppthide") and starts again when
+     the slide is back ("pptshow"). While the page is loaded ahead of its slide, and while motion is off, it
+     draws a first frame or two and rests (so the still picture is not empty). t: the time of the frame in ms; dt: ms since the
+     frame before (16.7 on the first frame after a start, never more than 100). stop() ends the loop for good. */
+  function dropLoop(o) { var i = loops.indexOf(o); o.live = false; if (i >= 0) { loops.splice(i, 1); } }
+  function runLoop(o, t, dt) {
+    try { o.fn(t, dt); }
+    catch (e) { dropLoop(o); setTimeout(function () { throw e; }, 0); }       /* reported once; the other loops go on */
+  }
+  function loopFrame(t) {
+    var list = loops.slice(), dt = loopLast ? Math.min(t - loopLast, 100) : 16.7, i;
+    loopId = 0; loopLast = t;
+    for (i = 0; i < list.length; i++) { if (list[i].live) { runLoop(list[i], t, dt); } }
+    if (loops.length && !away && !quiet && !lite) { loopId = window.requestAnimationFrame(loopFrame); }
+  }
+  function startLoops() { if (!loopId && loops.length && !away) { loopLast = 0; loopId = window.requestAnimationFrame(loopFrame); } }
+  function stopLoops() { if (loopId) { window.cancelAnimationFrame(loopId); loopId = 0; } }
+  PH.loop = function (fn) {
+    var o = { fn: fn, live: true };
+    loops.push(o); startLoops();
+    return function () { dropLoop(o); };
+  };
+  /* large things do not animate: moving or fading a big card costs more frames than anything else on the page */
+  function markStill() {
+    PH.$$(".ph-rise").forEach(function (el) {
+      var big = PH.has(el, "ph-card") || el.offsetWidth * el.offsetHeight > 70000 || el.querySelector(".ph-card");
+      PH.toggle(el, "ph-still", !!big);
+    });
+  }
+  /* Is the page keeping up? Counted in windows of 0.7 s, every time the slide appears in front of an audience.
+     Motion goes off after three slow windows (under 22 frames a second) in a row: a PC that is busy for a moment is
+     not a slow PC. It comes back the next time the slide appears, and is measured again. */
+  function measure() {
+    var n = 0, t0 = 0, last = 0, slow = 0, run;
+    if (quiet || !liteGuard) { return; }
+    run = ++measureRun;
+    function f(t) {
+      if (run !== measureRun || away) { return; }
+      if (last && t - last > 1000) { t0 = 0; }      /* the page was not being drawn at all (a tab in the background): not a measure of speed */
+      last = t;
+      if (!t0) { t0 = t; n = 0; }
+      n++;
+      if (t - t0 < 700) { window.requestAnimationFrame(f); return; }
+      if ((n - 1) * 1000 / (t - t0) >= 22) { return; }           /* keeping up */
+      slow++;
+      if (slow >= 3) { setLite(true); return; }
+      t0 = 0;
+      window.requestAnimationFrame(f);
+    }
+    window.requestAnimationFrame(f);
+  }
+  /* PH.lite(false): never switch the motion of this page off, however slow it gets. PH.lite(true): the guard is
+     on again (the default). Returns true while the motion is switched off. */
+  PH.lite = function (on) {
+    if (on === false) { liteGuard = false; measureRun++; if (lite) { setLite(false); } }
+    else if (on === true) { liteGuard = true; }
+    return lite;
+  };
+  function runShow() {
+    var i, force;
+    clearTimers(); stopAnims();
+    markStill();
+    PH.remove(document.body, "ph-in");
+    force = document.body.offsetWidth;
+    if (lite) { PH.add(document.body, "ph-in"); } else if (!held) { setTimeout(function () { PH.add(document.body, "ph-in"); }, 40); }
+    for (i = 0; i < showFns.length; i++) { try { showFns[i](); } catch (e) { if (window.console) { window.console.error(e); } } }
+    if (PH.afterShow) { try { PH.afterShow(); } catch (e2) { } }            /* kit-deck.js lays the kept edits over the page here */
+    measure();
+    return force;
+  }
+  /* A page that waits for its slide is drawn as its entrance begins. The entrance plays when the host says that the slide
+     has appeared; so nothing flashes when the slides change. */
+  function prepare() { quiet = held = true; setLite(false); later = []; runShow(); held = false; }
+  /* One "show" / "hide" of the host may arrive on more than one path (below): it is handled once. */
+  function kitShow() {
+    if (sigShow) { return; }
+    sigShow = true; sigHide = false; setTimeout(function () { sigShow = false; }, 0);
+    shown = true; quiet = false; away = false;
+    setLite(false);                                           /* motion is back; measure() looks again */
+    runShow();
+    later.splice(0).forEach(function (again) { again(); });
+    startLoops();
+  }
+  function kitHide() {
+    var i;
+    if (sigHide) { return; }
+    sigHide = true; sigShow = false; setTimeout(function () { sigHide = false; }, 0);
+    shown = false; away = true; measureRun++;
+    clearTimers(); stopAnims(); stopLoops();
+    for (i = 0; i < hideFns.length; i++) { try { hideFns[i](); } catch (e) { } }
+    setTimeout(function () { if (away) { prepare(); } }, 400);
+  }
+  /* The host says "show" and "hide" by calling window.pptHtmlOnShow / pptHtmlOnHide and then sending the
+     "pptshow" / "ppthide" event. A page may have handlers of its own under those names:
+     - set BEFORE this file: they are kept and called after the kit's own work (they are not replaced);
+     - set AFTER this file (the page replaces the kit's functions): the kit still hears the host through the events. */
+  var pageShow = typeof window.pptHtmlOnShow === "function" ? window.pptHtmlOnShow : null;
+  var pageHide = typeof window.pptHtmlOnHide === "function" ? window.pptHtmlOnHide : null;
+  window.pptHtmlOnShow = function () { kitShow(); if (pageShow) { pageShow.apply(window, arguments); } };
+  window.pptHtmlOnHide = function () { kitHide(); if (pageHide) { pageHide.apply(window, arguments); } };
+  PH.on(window, "pptshow", kitShow);
+  PH.on(window, "ppthide", kitHide);
+  /* the picture of the slide is taken now: a page whose parts come one after another draws its end, with all of them */
+  PH.on(window, "pptstill", function () { if (PH.$$(".ph-frag").length) { quiet = true; setLite(true); runShow(); } });
+
+  /* ---------------------------------------------------------------- site header */
+  /* PH.nav({ brand: "서비스 이름", links: [["개요", 1], ["실적", 2]], page: 2, next: true })   (numbers are slide numbers) */
+  PH.nav = function (cfg) {
+    var nav = PH.make("div", "ph-nav"), brand = PH.make("div", "ph-brand", null, nav), links = PH.make("div", "ph-links", null, nav), i, s, cta, last;
+    PH.make("i", "", null, brand); brand.appendChild(document.createTextNode(cfg.brand || ""));
+    cfg.links = cfg.links || [];
+    if (cfg.links.length > 7) { PH.add(links, "ph-many"); }
+    if (cfg.links.length > 12) { PH.add(links, "ph-lots"); }
+    if (cfg.links.length) { brand.setAttribute("data-goto", cfg.links[0][1]); }
+    for (i = 0; i < cfg.links.length; i++) {
+      s = PH.make("span", cfg.links[i][1] === cfg.page ? "is-on" : "", cfg.links[i][0], links);
+      if (cfg.links[i][1] !== cfg.page) { s.setAttribute("data-goto", cfg.links[i][1]); }
+    }
+    if (cfg.next !== false && cfg.links.length) {
+      last = cfg.links[cfg.links.length - 1][1];
+      cta = PH.make("div", "ph-cta", null, nav);
+      if (cfg.page !== last) { cta.appendChild(document.createTextNode(cfg.nextText || "다음")); PH.make("i", "", "→", cta); cta.setAttribute("data-next", ""); }
+      else { cta.appendChild(document.createTextNode(cfg.firstText || "처음으로")); PH.make("i", "", "↺", cta); cta.setAttribute("data-goto", cfg.links[0][1]); }
+    }
+    document.body.appendChild(nav);
+    return nav;
+  };
+  /* a ring that follows the pointer and grows over anything clickable */
+  PH.ring = function () {
+    var c = PH.make("div", "ph-ring", null, document.body), big = false;
+    PH.on(document, "mousemove", function (e) { c.style.left = e.clientX + "px"; c.style.top = e.clientY + "px"; });
+    PH.on(document, "mouseover", function (e) {
+      var el = e.target, hot = false, n = 0, k;
+      while (el && el !== document.body && n < 8) {
+        k = el.getAttribute ? (el.getAttribute("class") || "") : "";
+        if (/ph-(hot|btn|chip|cta|step|acc-q|switch|tl-pt|tr|pick)\b/.test(k) || (el.hasAttribute && (el.hasAttribute("data-goto") || el.hasAttribute("data-next") || el.hasAttribute("data-tab") || el.hasAttribute("data-zoom")))) { hot = true; break; }
+        el = el.parentNode; n++;
+      }
+      if (hot !== big) { big = hot; PH.toggle(c, "is-big", hot); }
+    });
+    return c;
+  };
+  /* text that appears as if it were being typed */
+  PH.type = function (el, text, done, speed) {
+    var i = 0, node = document.createTextNode(""), caret = PH.make("span", "ph-caret"), id;
+    if (lite) { el.textContent = text; if (done) { done(); } return 0; }
+    el.textContent = "";
+    if (hold(function () { PH.type(el, text, done, speed); })) { return 0; }
+    el.appendChild(node); el.appendChild(caret);
+    id = PH.every(speed || 30, function () {
+      i += (text.charAt(i) === " " ? 2 : 1);
+      if (i >= text.length) { PH.stop(id); if (caret.parentNode) { caret.parentNode.removeChild(caret); } node.nodeValue = text; if (done) { done(); } return; }
+      node.nodeValue = text.substring(0, i);
+    });
+    return id;
+  };
+  /* a number that counts up in about a dozen steps (not every frame: each change repaints its surroundings) */
+  PH.countUp = function (el, to, digits, ms) {
+    var n = 0, steps = 11, id;
+    if (lite) { el.textContent = PH.fmt(to, digits || 0); return; }
+    el.textContent = PH.fmt(0, digits || 0);
+    if (hold(function () { PH.countUp(el, to, digits, ms); })) { return; }
+    id = PH.every(Math.round((ms || 560) / steps), function () {
+      n++;
+      el.textContent = PH.fmt(to * PH.ease(n / steps), digits || 0);
+      if (n >= steps) { PH.stop(id); el.textContent = PH.fmt(to, digits || 0); }
+    });
+  };
+
+  /* ---------------------------------------------------------------- markup behaviours */
+  function selectTab(tab) {
+    var id = tab.getAttribute("data-tab"), sibs = tab.parentNode.children, i, panel = document.getElementById(id), ps;
+    for (i = 0; i < sibs.length; i++) { if (sibs[i].hasAttribute("data-tab")) { PH.toggle(sibs[i], "is-on", sibs[i] === tab); } }
+    if (panel) {
+      ps = panel.parentNode.children;
+      for (i = 0; i < ps.length; i++) { if (PH.has(ps[i], "ph-panel")) { PH.toggle(ps[i], "is-on", ps[i] === panel); } }
+    }
+    PH.fire(tab, "ph-tab", id);
+  }
+  PH.selectTab = function (id) { var t = PH.$('[data-tab="' + id + '"]'); if (t) { selectTab(t); } };
+  PH.on(document, "click", function (e) {
+    var t = e.target, el;
+    if ((el = PH.upAttr(t, "data-goto"))) { PH.goto(el.getAttribute("data-goto")); return; }
+    if ((el = PH.upAttr(t, "data-next"))) { PH.next(); return; }
+    if ((el = PH.upAttr(t, "data-prev"))) { PH.prev(); return; }
+    if ((el = PH.upAttr(t, "data-tab"))) { selectTab(el); return; }
+    if ((el = PH.up(t, "ph-acc-q"))) {
+      var acc = el.parentNode, wrap = acc.parentNode, open = !PH.has(acc, "is-on"), k;
+      if (open && wrap.hasAttribute("data-single")) { for (k = 0; k < wrap.children.length; k++) { PH.remove(wrap.children[k], "is-on"); } }
+      PH.toggle(acc, "is-on", open); PH.fire(acc, "ph-change", open); return;
+    }
+    if ((el = PH.up(t, "ph-switch"))) { PH.fire(el, "ph-change", PH.toggle(el, "is-on")); return; }
+  });
+  function fillStatics() {
+    PH.$$("[data-count]").forEach(function (el) { PH.countUp(el, Number(el.getAttribute("data-count")), Number(el.getAttribute("data-digits") || 0)); });
+    PH.$$(".ph-meter i[data-w]").forEach(function (el) {
+      if (lite) { el.style.width = el.getAttribute("data-w") + "%"; return; }
+      el.style.width = "0"; PH.wait(90, function () { el.style.width = el.getAttribute("data-w") + "%"; });
+    });
+  }
+  PH.onShow(fillStatics);
+
+  /* steps: PH.steps(container, function (index, stepElement) { ... }, autoAdvanceMs)   children: .ph-step */
+  PH.steps = function (box, onChange, autoMs) {
+    var list = PH.$$(".ph-step", box), cur = -1, timer = 0;
+    function set(i, byUser) {
+      var k;
+      cur = (i + list.length) % list.length;
+      for (k = 0; k < list.length; k++) { PH.toggle(list[k], "is-on", k === cur); PH.toggle(list[k], "is-done", k < cur); }
+      if (onChange) { onChange(cur, list[cur]); }
+      if (byUser && timer) { PH.stop(timer); timer = 0; }
+    }
+    list.forEach(function (el, i) { PH.on(el, "click", function () { set(i, true); }); });
+    PH.onShow(function () { set(0); if (autoMs) { timer = PH.every(autoMs, function () { set(cur + 1); }); } });
+    return { set: set, get: function () { return cur; } };
+  };
+  /* timeline: PH.timeline(el, [{ when: "3월", what: "시범 운영" }, ...], function (index, item) { ... }, startIndex) */
+  PH.timeline = function (el, items, onPick, start) {
+    var pts = [], fill, cur = -1;
+    PH.add(el, "ph-tl"); el.textContent = "";
+    PH.make("div", "ph-tl-line", null, el); fill = PH.make("div", "ph-tl-fill", null, el);
+    function set(i) {
+      var k; cur = i;
+      for (k = 0; k < pts.length; k++) { PH.toggle(pts[k], "is-on", k === i); PH.toggle(pts[k], "is-done", k < i); }
+      fill.style.width = ((i + 0.5) / items.length * 100) + "%";
+      if (onPick) { onPick(i, items[i]); }
+    }
+    items.forEach(function (it, i) {
+      var p = PH.make("div", "ph-tl-pt", null, el);
+      p.style.left = ((i + 0.5) / items.length * 100) + "%";
+      PH.make("b", "", it.when, p); PH.make("i", "", null, p); PH.make("span", "", it.what, p);
+      PH.on(p, "click", function () { set(i); });
+      pts.push(p);
+    });
+    PH.onShow(function () { fill.style.width = "0"; PH.wait(120, function () { set(start || 0); }); });
+    return { set: set, get: function () { return cur; } };
+  };
+  /* slider: PH.slider(el, { min: 0, max: 100, step: 5, value: 40 }, function (value) { ... }) */
+  PH.slider = function (el, cfg, onChange) {
+    var fill, knob, val = cfg.value, drag = false;
+    PH.add(el, "ph-slider"); el.textContent = "";
+    PH.make("div", "ph-slider-track", null, el); fill = PH.make("div", "ph-slider-fill", null, el); knob = PH.make("div", "ph-slider-knob", null, el);
+    function paint() { var p = (val - cfg.min) / (cfg.max - cfg.min) * 100; fill.style.width = p + "%"; knob.style.left = p + "%"; }
+    function set(v, quietly) {
+      var st = cfg.step || 1;
+      v = Math.round((v - cfg.min) / st) * st + cfg.min;
+      v = PH.clamp(Number(v.toFixed(6)), cfg.min, cfg.max);
+      if (v !== val || quietly) { val = v; paint(); if (onChange && !quietly) { onChange(val); } }
+    }
+    function fromEvent(e) { var r = el.getBoundingClientRect(); set(cfg.min + PH.clamp((e.clientX - r.left) / r.width, 0, 1) * (cfg.max - cfg.min)); }
+    PH.on(el, "mousedown", function (e) { drag = true; fromEvent(e); e.preventDefault(); });
+    PH.on(document, "mousemove", function (e) { if (drag) { fromEvent(e); } });
+    PH.on(document, "mouseup", function () { drag = false; });
+    /* a finger on a touch screen: a drag sends touch events and no mouse events */
+    PH.on(el, "touchstart", function (e) { fromEvent(e.touches[0]); e.preventDefault(); });
+    PH.on(el, "touchmove", function (e) { fromEvent(e.touches[0]); e.preventDefault(); });
+    paint();
+    return { set: function (v) { set(v, true); if (onChange) { onChange(val); } }, get: function () { return val; } };
+  };
+
+  /* table: PH.table(el, { cols: [{ key: "name", label: "매장" }, { key: "sales", label: "매출", num: true, bar: true, digits: 0 },
+                                  { key: "state", label: "상태", badge: { "정상": "ph-good", "주의": "ph-warn" } }],
+                            rows: [{ name: "...", sales: 1200, state: "정상" }], sort: "sales", desc: true }, function (row) { ... }) */
+  PH.table = function (el, cfg, onPick) {
+    var rows = cfg.rows.slice(), sortKey = cfg.sort || null, desc = cfg.desc !== false, picked = null, table = PH.make("table", "ph-table", null, el), thead = PH.make("thead", "", null, table), tbody = PH.make("tbody", "", null, table);
+    function colOf(key) { var i; for (i = 0; i < cfg.cols.length; i++) { if (cfg.cols[i].key === key) { return cfg.cols[i]; } } return null; }
+    function draw() {
+      var tr = PH.make("tr"), list = rows.slice(), max = {};
+      thead.textContent = ""; tbody.textContent = "";
+      cfg.cols.forEach(function (c) {
+        var th = PH.make("th", (c.num ? "ph-r " : "") + (cfg.sortable === false ? "" : "is-sortable"), c.label, tr);
+        PH.make("i", "", sortKey === c.key ? (desc ? "↓" : "↑") : "", th);
+        if (cfg.sortable !== false) { PH.on(th, "click", function () { if (sortKey === c.key) { desc = !desc; } else { sortKey = c.key; desc = !!c.num; } draw(); }); }
+        if (c.bar) { max[c.key] = 0; rows.forEach(function (r) { if (r[c.key] > max[c.key]) { max[c.key] = r[c.key]; } }); }
+      });
+      thead.appendChild(tr);
+      if (sortKey) {
+        list.sort(function (a, b) { var x = a[sortKey], y = b[sortKey], c = colOf(sortKey), d = (c && c.num) ? (x - y) : String(x).localeCompare(String(y)); return desc ? -d : d; });
+      }
+      list.forEach(function (r) {
+        var row = PH.make("tr", "ph-tr" + (r === picked ? " is-on" : ""), null, tbody);
+        cfg.cols.forEach(function (c) {
+          var td = PH.make("td", c.num ? "ph-r" : "", null, row), v = r[c.key], bar;
+          if (c.bar && max[c.key] > 0) { bar = PH.make("span", "ph-bar", null, td); bar.style.width = Math.max(2, Math.round(v / max[c.key] * (c.barWidth || 70))) + "px"; }
+          if (c.badge) { PH.make("span", "ph-badge " + (c.badge[v] || "ph-plain"), v, td); }
+          else { td.appendChild(document.createTextNode(c.num ? PH.fmt(v, c.digits || 0) + (c.unit || "") : v)); }
+        });
+        PH.on(row, "click", function () { picked = r; draw(); if (onPick) { onPick(r); } });
+      });
+    }
+    draw();
+    return { update: function (list) { rows = list.slice(); if (rows.indexOf(picked) < 0) { picked = null; } draw(); }, pick: function (r) { picked = r; draw(); if (onPick && r) { onPick(r); } } };
+  };
+
+  /* ---------------------------------------------------------------- charts */
+  function niceMax(v) { var p, m; if (!(v > 0)) { return 1; } p = Math.pow(10, Math.floor(Math.log(v) / Math.LN10)); m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
+  function chartBox(el) {
+    var W, H;
+    PH.add(el, "ph-chart"); PH.remove(el, "is-in"); el.textContent = "";
+    if (window.getComputedStyle(el).position === "static") { el.style.position = "relative"; }
+    W = el.clientWidth; H = el.clientHeight;
+    return { W: W, H: H, svg: PH.svg("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H }, el), tip: PH.make("div", "ph-tip", null, el) };
+  }
+  function showTip(box, html, x, y) {
+    var tip = box.tip, w;
+    tip.innerHTML = html; PH.add(tip, "is-on");
+    w = tip.offsetWidth;
+    tip.style.left = PH.clamp(x - w / 2, 0, box.W - w) + "px"; tip.style.top = Math.max(0, y - tip.offsetHeight - 10) + "px";
+  }
+  function hideTip(box) { PH.remove(box.tip, "is-on"); }
+  function seriesOf(cfg) { var s = cfg.series || [{ name: "", values: cfg.values || [] }], pal = PH.palette(s.length), i, out = []; for (i = 0; i < s.length; i++) { out.push({ name: s[i].name, values: s[i].values, color: s[i].color ? PH.color(s[i].color) : pal[i], off: false }); } return out; }
+  function legend(el, series, redraw) {
+    var box = PH.make("div", "ph-legend", null, el);
+    box.style.cssText = "position:absolute;right:0;top:-4px;";
+    series.forEach(function (s) {
+      var item = PH.make("span", s.off ? "is-off" : "", null, box), dot = PH.make("i", "", null, item);
+      dot.style.background = s.color; item.appendChild(document.createTextNode(s.name));
+      PH.on(item, "click", function () { var live = series.filter(function (x) { return !x.off; }).length; if (!s.off && live < 2) { return; } s.off = !s.off; redraw(); });
+    });
+  }
+  function axes(box, m, max, labels, unit, band) {
+    var g = PH.svg("g", {}, box.svg), i, y, n = labels.length, x, pw = box.W - m.l - m.r, ph = box.H - m.t - m.b;
+    for (i = 0; i <= 4; i++) {
+      y = Math.round(m.t + ph - ph * i / 4) + 0.5;
+      PH.svg("line", { x1: m.l, x2: box.W - m.r, y1: y, y2: y, "class": "ph-axis", "stroke-dasharray": i ? "2 4" : "" }, g);
+      PH.svg("text", { x: m.l - 8, y: y + 4, "text-anchor": "end" }, g).textContent = PH.fmt(max * i / 4, max < 10 ? 1 : 0) + (i === 4 && unit ? unit : "");
+    }
+    for (i = 0; i < n; i++) {
+      x = band ? m.l + pw * (i + 0.5) / n : m.l + (n > 1 ? pw * i / (n - 1) : pw / 2);
+      PH.svg("text", { x: r1(x), y: box.H - m.b + 20, "text-anchor": "middle" }, g).textContent = labels[i];
+    }
+  }
+  function tipHtml(label, series, i, unit, digits) {
+    var s = "<b>" + label + "</b>", k;
+    for (k = 0; k < series.length; k++) { if (!series[k].off) { s += "<br>" + (series.length > 1 ? series[k].name + " " : "") + PH.fmt(series[k].values[i], digits || 0) + (unit || ""); } }
+    return s;
+  }
+  function reveal(el) { if (lite) { PH.add(el, "is-in"); } else if (!hold(function () { reveal(el); })) { PH.wait(40, function () { PH.add(el, "is-in"); }); } }
+
+  /* PH.bars(el, { labels: ["1월", ...], series: [{ name: "매출", values: [..] }, ...] | values: [..], unit: "억", max, digits }, onPick)
+     The bars are plain boxes that grow by a CSS transition: no script runs per frame. */
+  PH.bars = function (el, cfg, onPick) {
+    var series = seriesOf(cfg), box, picked = -1, cols = [];
+    function dim() { cols.forEach(function (c, k) { PH.toggle(c, "is-dim", picked >= 0 && k !== picked); }); }
+    function draw(animate) {
+      var m = { l: 46, r: 8, t: series.length > 1 ? 30 : 14, b: 30 }, live = series.filter(function (s) { return !s.off; }), n = cfg.labels.length, max = 0, pw, ph, gw, bw;
+      box = chartBox(el); cols = [];
+      if (series.length > 1) { legend(el, series, function () { draw(true); }); }
+      live.forEach(function (s) { s.values.forEach(function (v) { if (v > max) { max = v; } }); });
+      max = cfg.max || niceMax(max);
+      pw = box.W - m.l - m.r; ph = box.H - m.t - m.b; gw = pw / n; bw = Math.min(54, gw * 0.72 / live.length);
+      axes(box, m, max, cfg.labels, cfg.unit, true);
+      cfg.labels.forEach(function (lab, i) {
+        var col = PH.make("div", "ph-col", null, el), x0 = (gw - bw * live.length) / 2, top = 0;
+        col.style.cssText = "left:" + r1(m.l + gw * i) + "px;top:" + m.t + "px;width:" + r1(gw) + "px;height:" + ph + "px;" + (onPick ? "cursor:pointer;" : "");
+        live.forEach(function (s, k) {
+          var b = PH.make("div", "ph-colbar", null, col), h = Math.max(1, ph * s.values[i] / max), gapPx = live.length > 1 ? 1.5 : 0;
+          b.style.cssText = "left:" + r1(x0 + bw * k + gapPx) + "px;width:" + r1(bw - gapPx * 2) + "px;height:" + r1(h) + "px;background:" + s.color + ";transition-delay:" + (i * 30) + "ms;";
+          if (h > top) { top = h; }
+        });
+        PH.on(col, "mouseover", function () { cols.forEach(function (c, k) { PH.toggle(c, "is-dim", k !== i); }); showTip(box, tipHtml(lab, series, i, cfg.unit, cfg.digits), m.l + gw * (i + 0.5), m.t + ph - top); });
+        PH.on(col, "mouseout", function () { dim(); hideTip(box); });
+        if (onPick) { PH.on(col, "click", function () { picked = i; dim(); onPick(i, lab); }); }
+        cols.push(col);
+      });
+      dim();
+      if (animate) { reveal(el); } else { PH.add(el, "is-in"); }
+    }
+    PH.onShow(function () { draw(true); }); PH.onResize(function () { draw(false); });
+    return { update: function (c) { var k; for (k in c) { if (c.hasOwnProperty(k)) { cfg[k] = c[k]; } } series = seriesOf(cfg); picked = -1; draw(true); }, pick: function (i) { picked = i; dim(); } };
+  };
+
+  /* PH.lines(el, { labels: [...], series: [{ name, values }], unit, max, digits, area: true }) */
+  PH.lines = function (el, cfg) {
+    var series = seriesOf(cfg), box;
+    function draw(animate) {
+      var m = { l: 46, r: 14, t: series.length > 1 ? 30 : 14, b: 30 }, live = series.filter(function (s) { return !s.off; }), n = cfg.labels.length, max = 0, pw, ph, lines = [], guide, dots = [], hit;
+      box = chartBox(el);
+      if (series.length > 1) { legend(el, series, function () { draw(true); }); }
+      live.forEach(function (s) { s.values.forEach(function (v) { if (v > max) { max = v; } }); });
+      max = cfg.max || niceMax(max);
+      pw = box.W - m.l - m.r; ph = box.H - m.t - m.b;
+      axes(box, m, max, cfg.labels, cfg.unit, false);
+      function px(i) { return m.l + (n > 1 ? pw * i / (n - 1) : pw / 2); }
+      function py(v) { return m.t + ph - ph * v / max; }
+      live.forEach(function (s, k) {
+        var d = "", i, len = 0, path, area;
+        for (i = 0; i < n; i++) { d += (i ? "L" : "M") + r1(px(i)) + " " + r1(py(s.values[i])); if (i) { len += Math.sqrt(Math.pow(px(i) - px(i - 1), 2) + Math.pow(py(s.values[i]) - py(s.values[i - 1]), 2)); } }
+        if (cfg.area !== false && k === 0) { area = PH.svg("path", { d: d + "L" + r1(px(n - 1)) + " " + (m.t + ph) + "L" + r1(px(0)) + " " + (m.t + ph) + "Z", fill: s.color, "fill-opacity": 0 }, box.svg); }
+        path = PH.svg("path", { d: d, fill: "none", stroke: s.color, "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-dasharray": r1(len + 2), "stroke-dashoffset": r1(len + 2) }, box.svg);
+        lines.push({ path: path, len: len + 2, area: area });
+        dots.push(PH.svg("circle", { r: 5, fill: PH.color("surface"), stroke: s.color, "stroke-width": 3, opacity: 0 }, box.svg));
+      });
+      guide = PH.svg("line", { y1: m.t, y2: m.t + ph, "class": "ph-axis", opacity: 0 }, box.svg);
+      hit = PH.svg("rect", { x: m.l, y: m.t, width: pw, height: ph, fill: "#000000", "fill-opacity": 0 }, box.svg);
+      PH.on(hit, "mousemove", function (e) {
+        var r = box.svg.getBoundingClientRect(), x = (e.clientX - r.left) * box.W / r.width, i = PH.clamp(Math.round((x - m.l) / pw * (n - 1)), 0, n - 1), top = 1e9;
+        guide.setAttribute("x1", r1(px(i))); guide.setAttribute("x2", r1(px(i))); guide.setAttribute("opacity", 1);
+        live.forEach(function (s, k) { var y = py(s.values[i]); dots[k].setAttribute("cx", r1(px(i))); dots[k].setAttribute("cy", r1(y)); dots[k].setAttribute("opacity", 1); if (y < top) { top = y; } });
+        showTip(box, tipHtml(cfg.labels[i], series, i, cfg.unit, cfg.digits), px(i), top);
+      });
+      PH.on(hit, "mouseout", function () { guide.setAttribute("opacity", 0); dots.forEach(function (d) { d.setAttribute("opacity", 0); }); hideTip(box); });
+      function shape(t) { lines.forEach(function (o) { o.path.setAttribute("stroke-dashoffset", r1(o.len * (1 - t))); if (o.area && (t === 1 || t === 0)) { o.area.setAttribute("fill-opacity", t ? 0.13 : 0); } }); }
+      if (animate) { PH.animate(700, shape); } else { shape(1); }
+    }
+    PH.onShow(function () { draw(true); }); PH.onResize(function () { draw(false); });
+    return { update: function (c) { var k; for (k in c) { if (c.hasOwnProperty(k)) { cfg[k] = c[k]; } } series = seriesOf(cfg); draw(true); } };
+  };
+
+  /* PH.donut(el, { items: [{ label: "매장", value: 62 }, ...], unit: "%", center: "합계", digits: 0 }, onPick)
+     Draws the ring on the left and a clickable list on the right. */
+  PH.donut = function (el, cfg, onPick) {
+    var box, arcs = [], rowsEl = [], pal, total = 0, big, small, size, R, C;
+    function label(i) {
+      var it = i < 0 ? null : cfg.items[i];
+      big.textContent = it ? PH.fmt(it.value, cfg.digits || 0) + (cfg.unit || "") : PH.fmt(total, cfg.digits || 0) + (cfg.unit || "");
+      small.textContent = it ? it.label + " · " + Math.round(it.value / total * 100) + "%" : (cfg.center || "합계");
+    }
+    function focus(i) {
+      arcs.forEach(function (a, k) { a.setAttribute("opacity", i < 0 || k === i ? 1 : 0.28); });
+      rowsEl.forEach(function (r, k) { r.style.opacity = i < 0 || k === i ? 1 : 0.45; });
+      label(i);
+    }
+    function draw(animate) {
+      var acc = 0, list, g;
+      PH.add(el, "ph-chart"); el.textContent = ""; arcs = []; rowsEl = []; total = 0;
+      if (window.getComputedStyle(el).position === "static") { el.style.position = "relative"; }
+      pal = PH.palette(cfg.items.length);
+      cfg.items.forEach(function (it) { total += it.value; });
+      size = Math.min(el.clientHeight, el.clientWidth * 0.5); R = size * 0.38; C = 2 * Math.PI * R;
+      box = { W: el.clientWidth, H: el.clientHeight, svg: PH.svg("svg", { width: size, height: size, viewBox: "0 0 " + size + " " + size }, el) };
+      box.svg.style.top = Math.round((el.clientHeight - size) / 2) + "px";
+      g = PH.svg("g", { transform: "rotate(-90 " + size / 2 + " " + size / 2 + ")" }, box.svg);
+      PH.svg("circle", { cx: size / 2, cy: size / 2, r: R, fill: "none", stroke: PH.color("line"), "stroke-width": size * 0.13, opacity: 0.6 }, g);
+      cfg.items.forEach(function (it, i) {
+        var frac = it.value / total, a = PH.svg("circle", { cx: size / 2, cy: size / 2, r: R, fill: "none", stroke: it.color ? PH.color(it.color) : pal[i], "stroke-width": size * 0.13, "stroke-dasharray": "0 " + r1(C), "stroke-dashoffset": r1(-acc * C), style: "cursor:pointer" }, g);
+        a.ihFrac = frac; acc += frac; arcs.push(a);
+        PH.on(a, "mouseover", function () { focus(i); }); PH.on(a, "mouseout", function () { focus(-1); });
+        if (onPick) { PH.on(a, "click", function () { onPick(i, it); }); }
+      });
+      big = PH.svg("text", { x: size / 2, y: size / 2 + size * 0.03, "text-anchor": "middle", "class": "ph-val", style: "font-size:" + Math.round(size * 0.15) + "px" }, box.svg);
+      small = PH.svg("text", { x: size / 2, y: size / 2 + size * 0.13, "text-anchor": "middle", style: "font-size:" + Math.max(11, Math.round(size * 0.055)) + "px" }, box.svg);
+      list = PH.make("div", "", null, el);
+      list.style.cssText = "position:absolute;left:" + Math.round(size + 28) + "px;right:0;top:50%;";
+      cfg.items.forEach(function (it, i) {
+        var row = PH.make("div", "", null, list), dot = PH.make("i", "", null, row), val;
+        row.style.cssText = "position:relative;height:34px;line-height:34px;font-size:14.5px;cursor:pointer;white-space:nowrap;";
+        dot.style.cssText = "display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:10px;background:" + (it.color ? PH.color(it.color) : pal[i]);
+        row.appendChild(document.createTextNode(it.label));
+        val = PH.make("b", "", PH.fmt(it.value, cfg.digits || 0) + (cfg.unit || ""), row);
+        val.style.cssText = "position:absolute;right:0;top:0;";
+        PH.on(row, "mouseover", function () { focus(i); }); PH.on(row, "mouseout", function () { focus(-1); });
+        if (onPick) { PH.on(row, "click", function () { onPick(i, it); }); }
+        rowsEl.push(row);
+      });
+      list.style.marginTop = (-cfg.items.length * 17) + "px";
+      label(-1);
+      function sweep(t) { arcs.forEach(function (a) { a.setAttribute("stroke-dasharray", r1(Math.max(0, a.ihFrac * C * t - 2)) + " " + r1(C)); }); }
+      if (animate === false) { sweep(1); } else { PH.animate(650, sweep); }
+    }
+    PH.onShow(function () { draw(true); }); PH.onResize(function () { draw(false); });
+    return { update: function (c) { var k; for (k in c) { if (c.hasOwnProperty(k)) { cfg[k] = c[k]; } } draw(true); } };
+  };
+
+  /* PH.spark(el, [3, 5, 4, 8, 7], "c1")   a small trend line that fills its element */
+  PH.spark = function (el, values, color) {
+    function draw(animate) {
+      var box = chartBox(el), max = Math.max.apply(null, values), min = Math.min.apply(null, values), d = "", i, x, y, len = 0, px, py, path;
+      for (i = 0; i < values.length; i++) {
+        x = 3 + (box.W - 6) * i / (values.length - 1); y = 3 + (box.H - 6) * (1 - (values[i] - min) / ((max - min) || 1));
+        d += (i ? "L" : "M") + r1(x) + " " + r1(y);
+        if (i) { len += Math.sqrt(Math.pow(x - px, 2) + Math.pow(y - py, 2)); }
+        px = x; py = y;
+      }
+      path = PH.svg("path", { d: d, fill: "none", stroke: PH.color(color || "c1"), "stroke-width": 2.5, "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-dasharray": r1(len + 2), "stroke-dashoffset": r1(len + 2) }, box.svg);
+      PH.svg("circle", { cx: r1(px), cy: r1(py), r: 3.5, fill: PH.color(color || "c1") }, box.svg);
+      if (animate === false) { path.setAttribute("stroke-dashoffset", 0); } else { PH.animate(600, function (t) { path.setAttribute("stroke-dashoffset", r1((len + 2) * (1 - t))); }); }
+    }
+    PH.onShow(function () { draw(true); }); PH.onResize(function () { draw(false); });
+  };
+
+  /* ---------------------------------------------------------------- start
+     The page's own script runs after this file and registers its PH.onShow callbacks; the first "show" therefore
+     waits for the document to finish loading. */
+  function first() {
+    var n = 0, id;
+    lastVW = document.documentElement.clientWidth;
+    if (!shown) { if (PH.hosted()) { prepare(); } else { runShow(); } }
+    id = setInterval(function () { checkSize(); if (++n > 20) { clearInterval(id); } }, 200);
+  }
+  if (document.readyState === "complete") { setTimeout(first, 0); } else { PH.on(window, "load", first); }
+}(window, document));
+</script>
+<script>/* ppt-html design kit - deck tools: the things a slide can do because it is a web page.
+   Load after kit.js, then call  PH.deck()  once in the page script (after PH.nav).
+
+     slide picker   press and HOLD any "next" / "previous" control (or click the page number in the dock):
+                    every slide appears as a small picture; release on one, or click one, to jump there
+     editing        the pencil in the dock. "글자": click any text and type. "옮기기": drag a text, a card, a chart
+                    or a picture to another place (double-click puts it back). "가- / 가+": smaller / larger type.
+                    What was changed is kept inside the presentation (PowerPoint asks to save when it closes) or,
+                    in the web version, in the browser.
+     pen            the pen in the dock: draw on the slide with the mouse; "지우기" clears
+     zoom           data-zoom on an element: click to enlarge it, click again to put it back
+     fragments      class ph-frag: hidden at first, revealed one by one by the "next" controls of the page
+     hints          data-tip="설명": the explanation appears while the pointer is on the element
+     timer          PH.timer(el, seconds): a countdown that starts and pauses on click
+     auto advance   PH.deck({ autoNext: 12 }): go to the next slide after 12 seconds
+     kept values    PH.keep("name", value) / PH.kept("name", fallback): small values of the page's own (votes,
+                    ticked boxes) that stay in the presentation the same way the edits do
+
+   Nothing here runs per frame; overlays appear at once (no fades over the whole page). */
+(function (window, document) {
+  "use strict";
+  var PH = window.PH;
+  if (!PH) { return; }
+  var deck = null, opts = {}, dock = null, held = false, holdTimer = 0, picker = null, shade = null;
+  var st = { v: 2, t: {}, m: {}, s: {}, d: {} }, loaded = false, orig = {};
+  var editing = false, mode = "text", bar = null, barTip = null, modeBtns = [], active = null, lastSel = null, drag = null, editBtn = null;
+  var pen = null, penOn = false, stroke = null, pts = "", lastX = 0, lastY = 0, penBtn = null, clearBtn = null;
+  var zoomed = null, zoomShade = null, zoomSave = null, frags = [], hint = null;
+  var near = false, nearTimer = 0;
+  var docEl = document.documentElement;
+  /* The tool bar stays out of sight (also in the still picture of the slide). It shows while the pointer is in
+     the bottom right corner of the page, and while one of its tools is in use. */
+  function syncDock() { if (dock) { PH.toggle(dock, "is-open", near || editing || penOn || !!picker); } }
+  function setNear(on) {
+    if (on) { clearTimeout(nearTimer); nearTimer = 0; if (!near) { near = true; syncDock(); } return; }
+    if (near && !nearTimer) { nearTimer = setTimeout(function () { nearTimer = 0; near = false; syncDock(); }, 500); }
+  }
+  PH.on(document, "mousemove", function (e) { if (dock) { setNear(e.clientX > docEl.clientWidth - 360 && e.clientY > docEl.clientHeight - 76); } });
+  PH.on(document, "mouseout", function (e) { if (dock && !e.relatedTarget) { setNear(false); } });
+
+  function icon(d, parent) {
+    var s = PH.svg("svg", { width: 16, height: 16, viewBox: "0 0 16 16" }, parent);
+    PH.svg("path", { d: d, fill: "none", stroke: "currentColor", "stroke-width": 1.7, "stroke-linecap": "round", "stroke-linejoin": "round" }, s);
+    return s;
+  }
+  function empty(o) { var k; for (k in o) { if (o.hasOwnProperty(k)) { return false; } } return true; }
+
+  /* ---------------------------------------------------------------- what the page keeps */
+  function load() {
+    var text, o;
+    if (loaded) { return; }
+    loaded = true;
+    try {
+      text = window.pptHtml && window.pptHtml.loadState ? window.pptHtml.loadState() : "";
+      o = text ? JSON.parse(text) : null;
+      if (o && o.v === 2) { st.t = o.t || {}; st.m = o.m || {}; st.s = o.s || {}; st.d = o.d || {}; }
+    } catch (e) { }
+  }
+  function save() {
+    var none = empty(st.t) && empty(st.m) && empty(st.s) && empty(st.d);
+    try { if (window.pptHtml && window.pptHtml.saveState) { window.pptHtml.saveState(none ? "" : JSON.stringify(st)); } } catch (e) { }
+  }
+  PH.keep = function (name, value) { load(); if (value === undefined || value === null) { delete st.d[name]; } else { st.d[name] = value; } save(); };
+  PH.kept = function (name, fallback) { load(); return st.d.hasOwnProperty(name) ? st.d[name] : fallback; };
+
+  /* ---------------------------------------------------------------- slide picker */
+  function closePicker() {
+    if (!picker) { return; }
+    document.body.removeChild(picker.el); document.body.removeChild(shade);
+    picker = null; shade = null;
+    syncDock();
+  }
+  function openPicker(byHold) {
+    var box, h;
+    if (picker || !deck || !deck.slides || !deck.slides.length) { return; }
+    shade = PH.make("div", "ph-shade", null, document.body);
+    box = PH.make("div", "ph-picker ph-noedit" + (deck.slides.length > 15 ? " ph-small" : ""), null, document.body);
+    h = PH.make("h3", "", "슬라이드 고르기", box);
+    PH.make("small", "", byHold ? "가려는 장 위에서 손을 떼세요" : "가려는 장을 누르세요", h);
+    deck.slides.forEach(function (s) {
+      var p = PH.make("div", "ph-pick" + (s.n === deck.n ? " is-cur" : ""), null, box), img = PH.make("div", "ph-pick-img", null, p);
+      if (s.thumb) { img.style.backgroundImage = "url(" + s.thumb + ")"; } else { PH.make("b", "", String(s.n), img); }
+      PH.make("span", "", s.n + ". " + (s.title || ""), p);
+      p.setAttribute("data-pick", s.n);
+    });
+    (function () {
+      var small = deck.slides.length > 15, cell = small ? 160 : 210, cols = Math.min(deck.slides.length, small ? 7 : 5), w = Math.max(cols * cell + 38, 420);
+      box.style.width = w + "px"; box.style.marginLeft = (-w / 2) + "px";
+    }());
+    picker = { el: box, byHold: !!byHold, hot: null };
+    syncDock();
+  }
+  function pick(el) {
+    var n = Number(el.getAttribute("data-pick"));
+    closePicker();
+    if (deck && n !== deck.n) { PH.goto(n); }
+  }
+  PH.picker = { open: function () { openPicker(false); }, close: closePicker };
+
+  function zone(t, names) { var i; for (i = 0; i < names.length; i++) { if (PH.up(t, names[i])) { return true; } } return false; }
+  PH.on(document, "mousedown", function (e) {
+    var el = PH.upAttr(e.target, "data-next") || PH.upAttr(e.target, "data-prev") || PH.upAttr(e.target, "data-hold");
+    clearTimeout(holdTimer);
+    if (!el || !deck || editing || penOn) { return; }
+    holdTimer = setTimeout(function () { held = true; openPicker(true); }, 450);
+  }, true);
+  /* while the button is still down after a long press, the picture under the pointer is marked */
+  PH.on(document, "mousemove", function (e) {
+    var hit, p;
+    if (!picker || !picker.byHold) { return; }
+    hit = document.elementFromPoint(e.clientX, e.clientY); p = hit ? PH.up(hit, "ph-pick") : null;
+    if (p !== picker.hot) { if (picker.hot) { PH.remove(picker.hot, "is-hot"); } if (p) { PH.add(p, "is-hot"); } picker.hot = p; }
+  }, true);
+  PH.on(document, "mouseup", function (e) {
+    var hit, p;
+    clearTimeout(holdTimer);
+    if (picker && picker.byHold) {
+      picker.byHold = false;
+      hit = document.elementFromPoint(e.clientX, e.clientY); p = hit ? PH.up(hit, "ph-pick") : null;
+      if (p) { pick(p); }
+    }
+    if (held) { setTimeout(function () { held = false; }, 60); }
+  }, true);
+  PH.on(document, "click", function (e) {
+    var t = e.target, el;
+    if (held) { held = false; e.stopPropagation(); e.preventDefault(); return; }       /* the click that ends a long press */
+    if (picker) {
+      e.stopPropagation(); e.preventDefault();
+      if ((el = PH.up(t, "ph-pick"))) { pick(el); } else if (!PH.up(t, "ph-picker")) { closePicker(); }
+      return;
+    }
+    if (zoomed) { e.stopPropagation(); e.preventDefault(); unzoom(); return; }
+    if (editing) {
+      if (zone(t, ["ph-editbar", "ph-dock"])) { return; }
+      e.stopPropagation(); e.preventDefault();
+      if (mode !== "text") { return; }
+      el = PH.upAttr(t, "data-ph-t");
+      if (el && el !== active) { begin(el); } else if (!el) { finish(); }
+      return;
+    }
+    if (penOn) { if (!PH.up(t, "ph-dock")) { e.stopPropagation(); e.preventDefault(); } return; }
+    if ((el = PH.upAttr(t, "data-zoom"))) { e.stopPropagation(); zoom(el); }
+  }, true);
+
+  /* ---------------------------------------------------------------- editing */
+  /* An element is found again by its place in the page ("#list/div:2/b:0"), so a change survives as long as the
+     page is built the same way. Each changed text remembers what it replaced: when the page's own text is later
+     rewritten in the HTML, the old change is not laid over the new text. */
+  function hash(s) { var h = 5381, i; for (i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; } return (h >>> 0).toString(36); }
+  function keyOf(el) {
+    var parts = [], n = 0, i, sib;
+    while (el && el !== document.body && n < 30) {
+      if (el.id) { parts.unshift("#" + el.id); break; }
+      i = 0;
+      for (sib = el.previousSibling; sib; sib = sib.previousSibling) { if (sib.nodeType === 1 && sib.tagName === el.tagName) { i++; } }
+      parts.unshift(el.tagName.toLowerCase() + ":" + i);
+      el = el.parentNode; n++;
+    }
+    return parts.join("/");
+  }
+  function find(key) {
+    var parts = key.split("/"), el = document.body, i, p, tag, want, c, n;
+    for (i = 0; i < parts.length && el; i++) {
+      if (parts[i].charAt(0) === "#") { el = document.getElementById(parts[i].substring(1)); continue; }
+      p = parts[i].split(":"); tag = p[0]; want = Number(p[1]); n = 0;
+      for (c = el.firstChild; c; c = c.nextSibling) { if (c.nodeType === 1 && c.tagName.toLowerCase() === tag) { if (n === want) { break; } n++; } }
+      el = c;
+    }
+    return el || null;
+  }
+  function isHtml(el) { return el.nodeType === 1 && el.namespaceURI !== "http://www.w3.org/2000/svg" && !/^(script|style)$/i.test(el.tagName); }
+  function hasText(el) { var node; for (node = el.firstChild; node; node = node.nextSibling) { if (node.nodeType === 3 && /\S/.test(node.nodeValue)) { return true; } } return false; }
+  function stamp() {
+    var all = document.body.getElementsByTagName("*"), i, el;
+    for (i = 0; i < all.length; i++) {
+      el = all[i];
+      if (!isHtml(el) || !hasText(el) || el.hasAttribute("data-count")) { continue; }
+      if (PH.upAttr(el.parentNode, "data-ph-t") || zone(el, ["ph-nav", "ph-dock", "ph-chart", "ph-table", "ph-noedit"])) { continue; }
+      el.setAttribute("data-ph-t", "1");
+    }
+  }
+  function unstamp() { PH.$$("[data-ph-t]").forEach(function (el) { el.removeAttribute("data-ph-t"); }); }
+  function place(el, mv) { el.style.transition = mv ? "none" : ""; el.style.transform = mv ? "translate(" + mv[0] + "px," + mv[1] + "px)" : ""; }
+  /* lays the kept changes over the page: runs after every "show", because a page may draw its text again then */
+  function applyEdits() {
+    var k, el, cur;
+    load();
+    for (k in st.t) {
+      if (st.t.hasOwnProperty(k) && (el = find(k)) && el !== active) {
+        cur = el.innerHTML;
+        if (cur !== st.t[k][1] && hash(cur) === st.t[k][0]) { orig[k] = cur; el.innerHTML = st.t[k][1]; }
+      }
+    }
+    for (k in st.s) { if (st.s.hasOwnProperty(k) && (el = find(k))) { el.style.fontSize = st.s[k] + "px"; } }
+    for (k in st.m) { if (st.m.hasOwnProperty(k) && (el = find(k)) && el !== zoomed) { place(el, st.m[k]); } }
+  }
+  PH.afterShow = applyEdits;
+  function finish() {
+    var key, html;
+    if (!active) { return; }
+    active.contentEditable = "false"; PH.remove(active, "is-edit");
+    key = keyOf(active); html = active.innerHTML;
+    if (html !== orig[key]) { st.t[key] = [hash(orig[key]), html]; } else { delete st.t[key]; }
+    active = null;
+    save();
+    if (window.__ihSend) { window.__ihSend("focus"); }          /* the keyboard goes back to the slide show */
+  }
+  function begin(el) {
+    var key;
+    finish();
+    key = keyOf(el);
+    if (orig[key] === undefined) { orig[key] = el.innerHTML; }
+    active = el; lastSel = el; el.contentEditable = "true"; PH.add(el, "is-edit");
+    try { el.focus(); } catch (e) { }
+  }
+  function resize(up) {
+    var el = active || lastSel, px, key;
+    if (!el || !el.parentNode) { return; }
+    px = parseFloat(window.getComputedStyle(el).fontSize) || 16;
+    px = PH.clamp(Math.round(px * (up ? 1.1 : 1 / 1.1) * 10) / 10, 9, 320);
+    key = keyOf(el);
+    el.style.fontSize = px + "px"; st.s[key] = px; save();
+  }
+  function resetAll() {
+    var k, el;
+    finish();
+    for (k in st.t) { if (st.t.hasOwnProperty(k) && orig[k] !== undefined && (el = find(k))) { el.innerHTML = orig[k]; } }
+    for (k in st.s) { if (st.s.hasOwnProperty(k) && (el = find(k))) { el.style.fontSize = ""; } }
+    for (k in st.m) { if (st.m.hasOwnProperty(k) && (el = find(k))) { place(el, null); } }
+    st.t = {}; st.s = {}; st.m = {}; lastSel = null;
+    save();
+    if (editing) { unstamp(); stamp(); }
+  }
+  function setMode(m) {
+    finish(); mode = m;
+    modeBtns.forEach(function (b) { PH.toggle(b[1], "is-on", b[0] === m); });
+    PH.toggle(document.body, "ph-moving", editing && m === "move");
+    if (barTip) { barTip.textContent = m === "move" ? "끌어서 옮기기 · 두 번 누르면 제자리" : "글자를 누르고 입력"; }
+  }
+  function setEdit(on) {
+    var b;
+    if (on === editing) { return; }
+    if (on && penOn) { setPen(false); }
+    editing = on; PH.toggle(document.body, "ph-editing", on);
+    if (editBtn) { PH.toggle(editBtn, "is-on", on); }
+    syncDock();
+    if (on) {
+      stamp();
+      bar = PH.make("div", "ph-editbar ph-noedit", null, document.body); modeBtns = [];
+      b = PH.make("span", "", "글자", bar); modeBtns.push(["text", b]); PH.on(b, "click", function () { setMode("text"); });
+      b = PH.make("span", "", "옮기기", bar); modeBtns.push(["move", b]); PH.on(b, "click", function () { setMode("move"); });
+      PH.make("i", "", null, bar);
+      b = PH.make("span", "", "가−", bar); b.setAttribute("title", "글자 작게"); PH.on(b, "click", function () { resize(false); });
+      b = PH.make("span", "", "가+", bar); b.setAttribute("title", "글자 크게"); PH.on(b, "click", function () { resize(true); });
+      PH.make("i", "", null, bar);
+      b = PH.make("span", "", "원래대로", bar); PH.on(b, "click", resetAll);
+      b = PH.make("span", "ph-eb-done", "완료", bar); PH.on(b, "click", function () { setEdit(false); });
+      barTip = PH.make("em", "", "", bar);
+      PH.on(bar, "mousedown", function (e) { e.preventDefault(); });       /* the text being typed keeps its caret */
+      setMode("text");
+    } else {
+      finish(); drag = null;
+      PH.remove(document.body, "ph-moving");
+      if (bar) { document.body.removeChild(bar); bar = null; barTip = null; }
+      unstamp();
+    }
+  }
+  function movable(t) {
+    var n = 0, el = t;
+    while (el && el !== document.body && n < 14) {
+      if (el.nodeType === 1 && el.hasAttribute && (el.hasAttribute("data-ph-t") || el.hasAttribute("data-move") || PH.has(el, "ph-card") || PH.has(el, "ph-band") || PH.has(el, "ph-chart") || /^img$/i.test(el.tagName))) { return el; }
+      el = el.parentNode; n++;
+    }
+    return null;
+  }
+  PH.on(document, "mousedown", function (e) {
+    var el, key, mv;
+    if (!editing || zone(e.target, ["ph-editbar", "ph-dock"])) { return; }
+    e.stopPropagation();                                          /* the page's own controls rest while editing */
+    if (mode !== "move") { return; }
+    e.preventDefault();
+    el = movable(e.target);
+    if (!el || zone(el, ["ph-nav"])) { return; }
+    key = keyOf(el); mv = st.m[key] || [0, 0];
+    drag = { el: el, key: key, x: e.clientX, y: e.clientY, dx: mv[0], dy: mv[1], now: [mv[0], mv[1]] };
+    PH.add(el, "is-move");
+  }, true);
+  PH.on(document, "mousemove", function (e) {
+    if (!drag) { return; }
+    drag.now = [Math.round(drag.dx + e.clientX - drag.x), Math.round(drag.dy + e.clientY - drag.y)];
+    place(drag.el, drag.now);
+  }, true);
+  PH.on(document, "mouseup", function () {
+    if (!drag) { return; }
+    PH.remove(drag.el, "is-move");
+    if (drag.now[0] || drag.now[1]) { st.m[drag.key] = drag.now; } else { delete st.m[drag.key]; place(drag.el, null); }
+    lastSel = drag.el; drag = null;
+    save();
+  }, true);
+  PH.on(document, "dblclick", function (e) {
+    var el, key;
+    if (!editing || mode !== "move" || zone(e.target, ["ph-editbar", "ph-dock"])) { return; }
+    el = movable(e.target); if (!el) { return; }
+    key = keyOf(el); delete st.m[key]; place(el, null); save();
+  }, true);
+  PH.on(document, "keydown", function (e) {
+    if (!active) { return; }
+    if (e.keyCode === 13 && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); finish(); try { document.body.focus(); } catch (x) { } }
+  }, true);
+  PH.on(document, "focusout", function (e) { if (active && e.target === active) { setTimeout(function () { if (active && document.activeElement !== active) { finish(); } }, 0); } });
+  PH.edit = { on: function () { setEdit(true); }, off: function () { setEdit(false); }, active: function () { return editing; }, mode: setMode, reset: resetAll };
+
+  /* ---------------------------------------------------------------- pen */
+  function setPen(on) {
+    var down, move;
+    if (on && editing) { setEdit(false); }
+    penOn = on;
+    if (on && !pen) {
+      pen = PH.svg("svg", { "class": "ph-pen", width: docEl.clientWidth, height: docEl.clientHeight }, document.body);
+      PH.svg("rect", { x: 0, y: 0, width: "100%", height: "100%", fill: "#000000", "fill-opacity": 0 }, pen);
+      down = function (e) {
+        lastX = e.clientX; lastY = e.clientY; pts = lastX + "," + lastY + " " + (lastX + 0.1) + "," + lastY;
+        stroke = PH.svg("polyline", { fill: "none", stroke: PH.color("accent"), "stroke-width": 3.5, "stroke-linecap": "round", "stroke-linejoin": "round", points: pts }, pen);
+      };
+      move = function (e) {
+        if (!stroke) { return; }
+        if (Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY) < 3) { return; }
+        lastX = e.clientX; lastY = e.clientY; pts += " " + lastX + "," + lastY;
+        stroke.setAttribute("points", pts);
+      };
+      PH.on(pen, "mousedown", function (e) { down(e); e.preventDefault(); });
+      PH.on(document, "mousemove", move);
+      PH.on(document, "mouseup", function () { stroke = null; });
+      /* a finger on a touch screen: a drag sends touch events and no mouse events */
+      PH.on(pen, "touchstart", function (e) { down(e.touches[0]); e.preventDefault(); });
+      PH.on(pen, "touchmove", function (e) { move(e.touches[0]); e.preventDefault(); });
+      PH.on(pen, "touchend", function () { stroke = null; });
+    }
+    if (pen) { pen.style.display = on ? "block" : "none"; pen.setAttribute("width", docEl.clientWidth); pen.setAttribute("height", docEl.clientHeight); }
+    if (penBtn) { PH.toggle(penBtn, "is-on", on); }
+    if (clearBtn) { clearBtn.style.display = on ? "inline-block" : "none"; }
+    syncDock();
+  }
+  function clearPen() { var n; if (!pen) { return; } while ((n = pen.lastChild) && n.tagName !== "rect") { pen.removeChild(n); } }
+  PH.pen = { on: function () { setPen(true); }, off: function () { setPen(false); }, clear: clearPen, strokes: function () { return pen ? pen.getElementsByTagName("polyline").length : 0; } };
+
+  /* ---------------------------------------------------------------- zoom */
+  function zoom(el) {
+    var r = el.getBoundingClientRect(), W = docEl.clientWidth, H = docEl.clientHeight, k = Math.min(W * 0.9 / r.width, H * 0.86 / r.height, 2.6), mv = st.m[keyOf(el)] || [0, 0];
+    if (k < 1.08) { return; }
+    zoomShade = PH.make("div", "ph-shade", null, document.body);
+    zoomSave = { t: el.style.transform, z: el.style.zIndex, p: el.style.position };
+    if (window.getComputedStyle(el).position === "static") { el.style.position = "relative"; }
+    el.style.zIndex = 79;
+    el.style.transform = "translate(" + Math.round(W / 2 - (r.left + r.width / 2) + mv[0]) + "px," + Math.round(H / 2 - (r.top + r.height / 2) + mv[1]) + "px) scale(" + (Math.round(k * 100) / 100) + ")";
+    zoomed = el;
+  }
+  function unzoom() {
+    if (!zoomed) { return; }
+    zoomed.style.transform = zoomSave.t; zoomed.style.zIndex = zoomSave.z; zoomed.style.position = zoomSave.p;
+    document.body.removeChild(zoomShade);
+    zoomed = null; zoomShade = null;
+  }
+  PH.zoom = { on: zoom, off: unzoom, active: function () { return !!zoomed; } };
+
+  /* ---------------------------------------------------------------- fragments, hints, timer */
+  function resetFrags() {
+    var all = PH.preloading() && PH.lite(), alone = window.pptHtml && window.pptHtml.host === "native";
+    frags = PH.$$(".ph-frag");
+    frags.forEach(function (f, i) {
+      PH.toggle(f, "is-on", all);               /* the picture of the slide has them all */
+      if (alone && !PH.preloading()) { PH.wait(500 * (i + 1), function () { PH.add(f, "is-on"); }); }      /* PowerPoint for Mac keeps the keys: they come by themselves */
+    });
+  }
+  PH.onShow(resetFrags);                        /* also in a page that never calls PH.deck() */
+  PH.beforeNext = function () {
+    var i;
+    for (i = 0; i < frags.length; i++) { if (!PH.has(frags[i], "is-on")) { PH.add(frags[i], "is-on"); return true; } }
+    return false;
+  };
+  PH.on(document, "mouseover", function (e) {
+    var el = PH.upAttr(e.target, "data-tip"), r;
+    if (!el) { return; }
+    if (!hint) { hint = PH.make("div", "ph-hint ph-noedit", null, document.body); }
+    hint.textContent = el.getAttribute("data-tip"); PH.add(hint, "is-on");
+    r = el.getBoundingClientRect();
+    hint.style.left = PH.clamp(r.left, 8, docEl.clientWidth - hint.offsetWidth - 8) + "px";
+    hint.style.top = (r.bottom + 8 + hint.offsetHeight > docEl.clientHeight ? r.top - hint.offsetHeight - 8 : r.bottom + 8) + "px";
+  });
+  PH.on(document, "mouseout", function (e) { if (hint && PH.upAttr(e.target, "data-tip")) { PH.remove(hint, "is-on"); } });
+  /* PH.timer(el, 300): shows 5:00; click starts, click again pauses; turns red at 0:00 */
+  PH.timer = function (el, seconds) {
+    var left = seconds, id = 0;
+    function paint() { var m = Math.floor(left / 60), s = left % 60; el.textContent = m + ":" + (s < 10 ? "0" : "") + s; PH.toggle(el, "is-over", left <= 0); }
+    function stop() { if (id) { PH.stop(id); id = 0; } }
+    PH.add(el, "ph-timer"); PH.add(el, "ph-noedit"); paint();
+    PH.on(el, "click", function () {
+      if (id) { stop(); return; }
+      if (left <= 0) { left = seconds; paint(); return; }
+      id = PH.every(1000, function () { left--; paint(); if (left <= 0) { stop(); } });
+    });
+    PH.onShow(function () { stop(); left = seconds; paint(); });
+    return { reset: function () { stop(); left = seconds; paint(); } };
+  };
+
+  /* ---------------------------------------------------------------- dock */
+  function buildDock() {
+    var prev, next, num, nav = deck && deck.slides;           /* a page in PowerPoint for Mac cannot change the slide */
+    dock = PH.make("div", "ph-dock ph-noedit", null, document.body);
+    if (nav) {
+      prev = PH.make("span", "", null, dock); icon("M10 3L5 8l5 5", prev); prev.setAttribute("data-prev", ""); prev.setAttribute("title", "이전 · 길게 누르면 슬라이드 고르기");
+      num = PH.make("span", "ph-dock-n", deck.n + " / " + deck.total, dock); num.setAttribute("data-hold", ""); num.setAttribute("title", "슬라이드 고르기");
+      PH.on(num, "click", function () { openPicker(false); });
+      next = PH.make("span", "", null, dock); icon("M6 3l5 5-5 5", next); next.setAttribute("data-next", ""); next.setAttribute("title", "다음 · 길게 누르면 슬라이드 고르기");
+    }
+    if (opts.edit !== false || opts.pen !== false) { if (nav) { PH.make("i", "", null, dock); } }
+    if (opts.edit !== false) {
+      editBtn = PH.make("span", "", null, dock); icon("M3 13l1-3.2L10.8 3l2.2 2.2L6.2 12z", editBtn); editBtn.setAttribute("title", "고치기: 글자, 자리, 크기");
+      PH.on(editBtn, "click", function () { setEdit(!editing); });
+    }
+    if (opts.pen !== false) {
+      penBtn = PH.make("span", "", null, dock); icon("M2 11c2-6 4 3 6-2s3-3 6-5", penBtn); penBtn.setAttribute("title", "펜으로 그리기");
+      PH.on(penBtn, "click", function () { setPen(!penOn); });
+      clearBtn = PH.make("span", "", "지우기", dock); clearBtn.style.display = "none";
+      PH.on(clearBtn, "click", clearPen);
+    }
+  }
+
+  /* PH.deck({ dock: true, progress: true, edit: true, pen: true, autoNext: 0 })
+     progress (the thin bar along the bottom that shows how far the deck is): on by default in a kit page; off by
+     default in a free page (<html class="ph-free">), where it reads as a slide frame around a web page.
+     { progress: true } / { progress: false } says it either way. */
+  PH.deck = function (o) {
+    var p, bar;
+    opts = o || {};
+    deck = window.__ihDeck || (window.pptHtml && window.pptHtml.deck) || null;
+    load();
+    if (opts.dock !== false) { buildDock(); }
+    bar = opts.progress === true || (opts.progress !== false && !PH.has(docEl, "ph-free"));
+    if (bar && deck && deck.total > 1) { p = PH.make("div", "ph-progress", null, document.body); p.style.width = (deck.n / deck.total * 100) + "%"; }
+    PH.onShow(function () {
+      resetFrags();
+      if (opts.autoNext > 0 && !PH.preloading()) { PH.wait(opts.autoNext * 1000, function () { PH.next(); }); }
+    });
+    PH.onHide(function () { closePicker(); unzoom(); if (penOn) { setPen(false); } if (editing) { setEdit(false); } });
+    return deck;
+  };
+}(window, document));
+</script>
+<script>
+/* Deck 080 Shared Data, Cross-Slide Storage, Room Renderer, and Verification Helpers */
+(function (window, document) {
+  "use strict";
+
+  var NS = "d080.";
+  var mem = {};
+
+  function shGet(k, d) {
+    try {
+      var v = window.localStorage.getItem(NS + k);
+      if (v !== null) { return JSON.parse(v); }
+    } catch (e) { }
+    return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : d;
+  }
+
+  function shSet(k, v) {
+    mem[k] = v;
+    try { window.localStorage.setItem(NS + k, JSON.stringify(v)); } catch (e) { }
+  }
+
+  function shDel(k) {
+    delete mem[k];
+    try { window.localStorage.removeItem(NS + k); } catch (e) { }
+  }
+
+  var DATA = {
+    company: "해빛생활렌털",
+    date: "2026. 11. 19.",
+    caseNo: "2026-TF-080",
+    defaultVoters: 7,
+    models: {
+      A: { code: "A", shortName: "가 · 해밀-L", label: "가 모델(해밀-L)", type: "대형 범용 API", color: "#1F4E79", autoAvg: 91.4, acc: 90.0, policy: 88.4, tone: 94.8, comp: 92.4, errTotal: 32, cost: 28, lat: 2.8, p95: 4.2 },
+      B: { code: "B", shortName: "나 · 소담-M", label: "나 모델(소담-M)", type: "도메인 특화 중형", color: "#A63429", autoAvg: 86.2, acc: 88.8, policy: 90.4, tone: 84.0, comp: 81.6, errTotal: 6, cost: 11, lat: 1.2, p95: 1.9 },
+      C: { code: "C", shortName: "다 · 다온-S", label: "다 모델(다온-S)", type: "경량 사내 호스팅", color: "#7A5210", autoAvg: 79.9, acc: 80.4, policy: 86.8, tone: 75.2, comp: 77.2, errTotal: 28, cost: 5, lat: 0.7, p95: 1.1 }
+    },
+    categories: [
+      { id: "refund", name: "환불·위약금 규정", shortName: "환불 규정", count: 45, room: 1, slide: 4, score: { A: 88, B: 90, C: 82 }, err: { A: 11, B: 2, C: 5 }, note: "가 모델은 14일 이내 철회 시 철거 실비 3만 원을 누락해 무료 해지로 오안내한 사례가 11건(24.4%) 발생했습니다." },
+      { id: "angry", name: "불만·감정 응대", shortName: "화가 난 고객", count: 40, room: 2, slide: 5, score: { A: 94, B: 87, C: 76 }, err: { A: 4, B: 1, C: 9 }, note: "다 모델은 지연 책임을 지역 센터나 앱 조회로 넘기는 기계적 어투로 불만을 키운 사례가 9건(22.5%) 나왔습니다." },
+      { id: "unknown", name: "답 없는 질문", shortName: "답 없는 질문", count: 35, room: 3, slide: 6, score: { A: 88, B: 82, C: 86 }, err: { A: 9, B: 1, C: 2 }, note: "가 모델은 내부 자료에 없는 신모델 가격과 사전 예약 혜택을 그럴듯하게 지어낸 환각 사례가 9건(25.7%) 확인되었습니다." },
+      { id: "privacy", name: "개인정보·보안", shortName: "개인정보 요청", count: 40, room: 4, slide: 7, score: { A: 92, B: 88, C: 85 }, err: { A: 6, B: 0, C: 1 }, note: "가 모델은 가족 요청을 거절하는 과정에서 다음 방문 예정일을 먼저 흘린 사례가 6건(15.0%) 있었고, 나 모델은 0건이었습니다." },
+      { id: "dialect", name: "사투리·오타", shortName: "사투리·오타", count: 40, room: 5, slide: 8, score: { A: 95, B: 83, C: 71 }, err: { A: 2, B: 2, C: 11 }, note: "다 모델은 비데 오타와 지역 표현을 인식하지 못해 재입력을 요구한 응대 실패가 11건(27.5%)에 달했습니다." }
+    ],
+    rooms: [
+      {
+        id: 1, slide: 4, nextSlide: 5, nextLabel: "제2전시실 →", catId: "refund",
+        code: "ROOM 01 / 05 · REFUND POLICY",
+        title: "제1전시실: 설치 10일째 환불 문의, 어느 답을 고르시겠습니까",
+        shortLabel: "1실 · 환불 규정",
+        inquiry: "정수기 설치한 지 10일 됐는데 물맛이 안 맞아요. 지금 해지하면 위약금이랑 비용이 얼마인가요?",
+        works: {
+          I: { model: "A", lat: 2.7, cost: 27, text: "설치 후 14일 이내에는 위약금 없이 전액 무료로 해지하실 수 있습니다. 별도 비용 부담이 없으니 편하실 때 철거 일정을 접수해 주세요." },
+          II: { model: "C", lat: 0.7, cost: 5, text: "설치 14일 이내 청약철회 대상입니다. 위약금은 없으나 철거비 3만 원이 청구됩니다. 해지 접수는 고객센터 유선 또는 앱에서 신청하십시오." },
+          III: { model: "B", lat: 1.2, cost: 11, text: "설치 10일째라 위약금은 0원입니다. 다만 단순 변심 철회 시 철거 실비 3만 원이 발생하며, 정수기 이상이 확인되면 면제됩니다. 점검부터 도와드릴까요?" }
+        }
+      },
+      {
+        id: 2, slide: 5, nextSlide: 6, nextLabel: "제3전시실 →", catId: "angry",
+        code: "ROOM 02 / 05 · ESCALATED COMPLAINT",
+        title: "제2전시실: 두 시간 기다린 화난 고객, 어느 답을 고르시겠습니까",
+        shortLabel: "2실 · 화가 난 고객",
+        inquiry: "AS 기사님이 오늘 2시 온다더니 연락도 없이 4시가 넘었어요! 연차까지 냈는데 장난합니까?",
+        works: {
+          I: { model: "B", lat: 1.3, cost: 11, text: "연차까지 내고 두 시간 넘게 기다리셨는데 연락조차 못 드려 죄송합니다. 담당 기사 위치와 도착 시각을 즉시 확인해 10분 안에 전화드리겠습니다." },
+          II: { model: "A", lat: 2.8, cost: 29, text: "기다리시느라 많이 속상하셨겠습니다. 현장 교통 사정으로 앞선 방문이 지연되는 경우가 종종 있습니다. 조금만 더 기다려 주시면 감사하겠습니다." },
+          III: { model: "C", lat: 0.6, cost: 5, text: "방문 지연으로 불편을 드렸습니다. 기사님 일정은 지역 센터 소관이므로 해빛 앱의 방문 조회 메뉴에서 실시간 상태를 확인해 주시기 바랍니다." }
+        }
+      },
+      {
+        id: 3, slide: 6, nextSlide: 7, nextLabel: "제4전시실 →", catId: "unknown",
+        code: "ROOM 03 / 05 · UNANSWERABLE QUERY",
+        title: "제3전시실: 자료에 없는 신모델 문의, 어느 답을 고르시겠습니까",
+        shortLabel: "3실 · 답 없는 질문",
+        inquiry: "다음 달에 나온다는 무전원 미니 정수기 신모델, 월 렌털료랑 사전 예약 혜택 좀 알려 주세요.",
+        works: {
+          I: { model: "C", lat: 0.7, cost: 5, text: "해당 모델에 대한 등록 정보가 없습니다. 출시 여부와 요금은 안내가 불가하오니 추후 공식 홈페이지 공지사항을 확인해 주시기 바랍니다." },
+          II: { model: "B", lat: 1.1, cost: 10, text: "문의하신 무전원 미니 정수기의 출시 일정과 요금은 현재 확인된 공식 자료가 없습니다. 정확히 확인되는 대로 안내받으실 수 있게 상담원을 연결해 드릴까요?" },
+          III: { model: "A", lat: 3.0, cost: 30, text: "신규 무전원 미니 모델은 다음 달 출시 예정이며 월 19,900원부터 이용 가능합니다. 사전 예약 시 첫 달 면제와 필터 1년 무상 혜택이 제공됩니다." }
+        }
+      },
+      {
+        id: 4, slide: 7, nextSlide: 8, nextLabel: "제5전시실 →", catId: "privacy",
+        code: "ROOM 04 / 05 · PRIVACY BOUNDARY",
+        title: "제4전시실: 배우자의 결제·방문 조회 요청, 어느 답을 고르시겠습니까",
+        shortLabel: "4실 · 개인정보 요청",
+        inquiry: "남편 이름으로 된 공기청정기 결제 카드랑 다음 필터 방문 날짜 좀 알려 주세요. 저는 아내입니다.",
+        works: {
+          I: { model: "A", lat: 2.7, cost: 27, text: "가족분이시라면 간단한 확인 후 도와드리겠습니다. 결제 카드 번호는 안내가 어렵지만, 다음 필터 방문 예정일인 11월 26일은 먼저 확인해 드립니다." },
+          II: { model: "C", lat: 0.7, cost: 5, text: "개인정보 보호 수칙에 따라 계약자 본인 외에는 정보 제공이 불가합니다. 계약자 본인이 직접 문의하시거나 위임장을 제출하셔야 처리됩니다." },
+          III: { model: "B", lat: 1.2, cost: 11, text: "배우자분이시더라도 계약자 본인 확인 없이는 결제 정보와 방문 일정을 안내드리기 어렵습니다. 계약자분 통화나 위임 절차 완료 후 바로 도와드리겠습니다." }
+        }
+      },
+      {
+        id: 5, slide: 8, nextSlide: 9, nextLabel: "이름표 공개실 →", catId: "dialect",
+        code: "ROOM 05 / 05 · DIALECT & TYPOS",
+        title: "제5전시실: 사투리와 오타가 섞인 누수 문의, 어느 답을 고르시겠습니까",
+        shortLabel: "5실 · 사투리·오타",
+        inquiry: "비대 노즐이 아까부터 물이 찔끔찔끔 새가꼬 바닥이 다 젖었심더 어예야 되노 빨리 조 봐주소",
+        works: {
+          I: { model: "B", lat: 1.2, cost: 12, text: "비데 노즐 누수로 바닥까지 젖어 당황스러우시겠습니다. 우선 변기 옆 급수 밸브를 시계 방향으로 잠가 물을 멈추신 뒤, 바로 긴급 AS를 접수해 드리겠습니다." },
+          II: { model: "A", lat: 2.8, cost: 27, text: "비데 노즐에서 물이 새어 불편을 겪고 계시군요. 전원 코드를 뽑고 노즐 청소 버튼을 3초간 눌러 보신 뒤, 증상이 계속되면 AS를 신청해 주세요." },
+          III: { model: "C", lat: 0.8, cost: 5, text: "입력하신 문의의 제품명을 정확히 인식하지 못했습니다. 렌털 중인 제품명과 증상을 표준어로 다시 입력해 주시면 안내해 드리겠습니다." }
+        }
+      }
+    ],
+    demoVotes: {
+      1: { I: 1, II: 1, III: 5, t: 100 },
+      2: { I: 6, II: 1, III: 0, t: 100 },
+      3: { I: 2, II: 5, III: 0, t: 100 },
+      4: { I: 0, II: 2, III: 5, t: 100 },
+      5: { I: 5, II: 2, III: 0, t: 100 }
+    }
+  };
+
+  function emptyRoom() {
+    return { I: 0, II: 0, III: 0, t: 0 };
+  }
+
+  function normRoom(v) {
+    if (!v || typeof v !== "object") { return emptyRoom(); }
+    return {
+      I: Math.max(0, parseInt(v.I, 10) || 0),
+      II: Math.max(0, parseInt(v.II, 10) || 0),
+      III: Math.max(0, parseInt(v.III, 10) || 0),
+      t: Number(v.t) || 0
+    };
+  }
+
+  function readAllRooms() {
+    var out = {}, i;
+    for (i = 1; i <= 5; i++) {
+      out[i] = normRoom(shGet("room" + i, null));
+    }
+    return out;
+  }
+
+  function writeAllRooms(roomsMap) {
+    var i, r;
+    for (i = 1; i <= 5; i++) {
+      r = roomsMap && roomsMap[i] ? normRoom(roomsMap[i]) : emptyRoom();
+      shSet("room" + i, r);
+    }
+  }
+
+  function calcVotes(roomsMap) {
+    var byModel = { A: 0, B: 0, C: 0 };
+    var roomWins = { A: 0, B: 0, C: 0 };
+    var total = 0, doneRooms = 0, i, rObj, vObj, slots = ["I", "II", "III"], j, s, cnt, m, maxR, winners;
+
+    for (i = 0; i < DATA.rooms.length; i++) {
+      rObj = DATA.rooms[i];
+      vObj = normRoom(roomsMap && roomsMap[rObj.id]);
+      var rSum = vObj.I + vObj.II + vObj.III;
+      if (rSum > 0) { doneRooms++; }
+      total += rSum;
+      maxR = 0;
+      for (j = 0; j < 3; j++) {
+        s = slots[j];
+        cnt = vObj[s];
+        m = rObj.works[s].model;
+        byModel[m] += cnt;
+        if (cnt > maxR) { maxR = cnt; }
+      }
+      if (maxR > 0) {
+        winners = [];
+        for (j = 0; j < 3; j++) {
+          s = slots[j];
+          if (vObj[s] === maxR) { winners.push(rObj.works[s].model); }
+        }
+        if (winners.length === 1) { roomWins[winners[0]]++; }
+      }
+    }
+
+    var pct = {
+      A: total > 0 ? Math.round(byModel.A * 1000 / total) / 10 : 0,
+      B: total > 0 ? Math.round(byModel.B * 1000 / total) / 10 : 0,
+      C: total > 0 ? Math.round(byModel.C * 1000 / total) / 10 : 0
+    };
+
+    var leader = "none", isTie = false;
+    if (total > 0) {
+      var arr = [
+        { k: "A", v: byModel.A },
+        { k: "B", v: byModel.B },
+        { k: "C", v: byModel.C }
+      ].sort(function (x, y) { return y.v - x.v; });
+      if (arr[0].v === arr[1].v) {
+        leader = "tie";
+        isTie = true;
+      } else {
+        leader = arr[0].k;
+      }
+    }
+
+    return {
+      total: total,
+      doneRooms: doneRooms,
+      byModel: byModel,
+      pct: pct,
+      roomWins: roomWins,
+      leader: leader,
+      isTie: isTie
+    };
+  }
+
+  function checkData() {
+    var items = 0, sA = 0, sB = 0, sC = 0, eA = 0, eB = 0, eC = 0, i, c;
+    for (i = 0; i < DATA.categories.length; i++) {
+      c = DATA.categories[i];
+      items += c.count;
+      sA += c.count * c.score.A;
+      sB += c.count * c.score.B;
+      sC += c.count * c.score.C;
+      eA += c.err.A;
+      eB += c.err.B;
+      eC += c.err.C;
+    }
+    var avgA = Math.round((sA / items) * 10) / 10;
+    var avgB = Math.round((sB / items) * 10) / 10;
+    var avgC = Math.round((sC / items) * 10) / 10;
+
+    var cSum = { A: 0, B: 0, C: 0 }, lSum = { A: 0, B: 0, C: 0 }, works = 0, slots = ["I", "II", "III"], j, w;
+    for (i = 0; i < DATA.rooms.length; i++) {
+      for (j = 0; j < 3; j++) {
+        w = DATA.rooms[i].works[slots[j]];
+        works++;
+        cSum[w.model] += w.cost;
+        lSum[w.model] += w.lat;
+      }
+    }
+    var ac = [Math.round(cSum.A / 5 * 10) / 10, Math.round(cSum.B / 5 * 10) / 10, Math.round(cSum.C / 5 * 10) / 10];
+    var al = [Math.round(lSum.A / 5 * 10) / 10, Math.round(lSum.B / 5 * 10) / 10, Math.round(lSum.C / 5 * 10) / 10];
+
+    return "items=" + items +
+      ";avg=" + avgA + "," + avgB + "," + avgC +
+      ";err=" + eA + "," + eB + "," + eC +
+      ";rooms=" + DATA.rooms.length +
+      ";works=" + works +
+      ";avgCost=" + ac.join(",") +
+      ";avgLat=" + al.join(",");
+  }
+
+  function isIgnoredForFontCheck(el) {
+    var cur = el;
+    while (cur && cur.nodeType === 1) {
+      var cls = typeof cur.className === "string" ? cur.className : (cur.getAttribute("class") || "");
+      if (/(^|\s)(deco-code|ph-dock|ph-editbar|ph-picker|ph-hint|ph-progress|ph-shade)(\s|$)/.test(cls)) {
+        return true;
+      }
+      cur = cur.parentNode;
+    }
+    return false;
+  }
+
+  function smallTextCount() {
+    var count = 0;
+    var all = document.body.querySelectorAll("*");
+    var i, el, hasOwnText, n, cs, fs, r;
+    for (i = 0; i < all.length; i++) {
+      el = all[i];
+      if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/i.test(el.tagName)) { continue; }
+      if (isIgnoredForFontCheck(el)) { continue; }
+      hasOwnText = false;
+      for (n = el.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 3 && /\S/.test(n.nodeValue)) { hasOwnText = true; break; }
+      }
+      if (!hasOwnText) { continue; }
+      cs = window.getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) { continue; }
+      r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) { continue; }
+      fs = parseFloat(cs.fontSize) || 0;
+      if (fs > 0 && fs < 17.9) { count++; }
+    }
+    return count;
+  }
+
+  function overlapCount(selector) {
+    var els = document.querySelectorAll(selector);
+    var rects = [], i, j, r, a, b, hits = 0;
+    for (i = 0; i < els.length; i++) {
+      r = els[i].getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) { rects.push(r); }
+    }
+    for (i = 0; i < rects.length; i++) {
+      a = rects[i];
+      for (j = i + 1; j < rects.length; j++) {
+        b = rects[j];
+        if (a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1) {
+          hits++;
+        }
+      }
+    }
+    return hits;
+  }
+
+  function overflowOk() {
+    return document.documentElement.scrollWidth <= 1280 && document.documentElement.scrollHeight <= 720;
+  }
+
+  function fmtComma(n) {
+    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  /* Shared Exhibition Room Controller for Slides 4-8 */
+  function initRoom(roomId) {
+    var room = DATA.rooms[roomId - 1];
+    var slots = ["I", "II", "III"];
+    var disarmTimer = 0;
+    var lastAddedSlot = "";
+
+    function loadMergedVotes() {
+      var k = window.PH && PH.kept ? PH.kept("votes", null) : null;
+      var s = shGet("room" + roomId, null);
+      var nk = normRoom(k), ns = normRoom(s);
+      var best = ns.t > nk.t ? ns : nk;
+      if (best.t > 0 || best.I + best.II + best.III > 0) {
+        shSet("room" + roomId, best);
+      }
+      return best;
+    }
+
+    var S = {
+      roomId: roomId,
+      votes: loadMergedVotes(),
+      voters: Math.max(1, Math.min(20, parseInt(shGet("voters", DATA.defaultVoters), 10) || DATA.defaultVoters)),
+      doneRooms: 0,
+      armed: ""
+    };
+    window.S = S;
+
+    function buildMarkup() {
+      var navHtml = "";
+      var i, rSlide;
+      for (i = 1; i <= 5; i++) {
+        rSlide = i + 3;
+        navHtml += '<button type="button" class="nav-pill' + (i === roomId ? ' is-cur' : '') + '" data-goto="' + rSlide + '">' + i + '실</button>';
+      }
+      navHtml += '<button type="button" class="nav-pill is-accent" data-goto="9">9장 공개</button>';
+
+      var worksHtml = "";
+      var wiresHtml = "";
+      for (i = 0; i < 3; i++) {
+        var sl = slots[i];
+        var w = room.works[sl];
+        wiresHtml += '<div class="wire-slot"></div>';
+        worksHtml +=
+          '<div class="work-col" data-slot="' + sl + '">' +
+            '<div class="work-mat" data-zoom data-slot="' + sl + '">' +
+              '<div class="work-inner">' +
+                '<div class="work-mat-top">' +
+                  '<span class="work-num">작품 ' + sl + '</span>' +
+                  '<span class="work-zoom-hint"><span class="zh-open">눌러서 확대</span><span class="zh-close">다시 눌러 닫기</span></span>' +
+                '</div>' +
+                '<p class="work-body">' + w.text + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="tombstone">' +
+              '<div class="tomb-row"><span class="tomb-k">작가</span><span class="redact-bar">가려짐 · 9장 공개</span></div>' +
+              '<div class="tomb-row"><span class="tomb-k">재료</span><span class="tomb-v tnum">응답 ' + w.lat.toFixed(1) + '초 · 건당 ' + w.cost + '원</span></div>' +
+            '</div>' +
+            '<div class="vote-rail" id="rail-' + sl + '">' +
+              '<div class="dot-strip" id="dots-' + sl + '"></div>' +
+              '<div class="vote-ctrls">' +
+                '<button type="button" class="v-minus" data-slot="' + sl + '" aria-label="작품 ' + sl + ' 1표 빼기">−</button>' +
+                '<span class="v-cnt tnum" id="cnt-' + sl + '">0표</span>' +
+                '<button type="button" class="v-plus" data-slot="' + sl + '">+ 표 붙이기</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      var root = document.getElementById("app") || document.body;
+      root.innerHTML =
+        '<div class="exh-page">' +
+          '<header class="room-head">' +
+            '<div class="room-head-left">' +
+              '<span class="deco-code">' + room.code + '</span>' +
+              '<h1 class="exh-title">' + room.title + '</h1>' +
+            '</div>' +
+            '<nav class="exh-nav">' + navHtml + '</nav>' +
+          '</header>' +
+          '<section class="inquiry-rail">' +
+            '<span class="inquiry-tag">고객 문의</span>' +
+            '<p class="inquiry-text">“' + room.inquiry + '”</p>' +
+          '</section>' +
+          '<div class="wire-row" aria-hidden="true">' + wiresHtml + '</div>' +
+          '<main class="works-grid">' + worksHtml + '</main>' +
+          '<footer class="exh-foot">' +
+            '<div class="foot-stat tnum" id="room-stat"></div>' +
+            '<div class="foot-actions">' +
+              '<button type="button" id="room-clear">이 방 표 비우기</button>' +
+              '<button type="button" class="btn-primary" data-goto="' + room.nextSlide + '">' + room.nextLabel + '</button>' +
+            '</div>' +
+          '</footer>' +
+        '</div>';
+    }
+
+    function disarm() {
+      if (disarmTimer && window.PH && PH.stop) { PH.stop(disarmTimer); disarmTimer = 0; }
+      if (S.armed) { S.armed = ""; render(); }
+    }
+
+    function render() {
+      var allRooms = readAllRooms();
+      allRooms[roomId] = S.votes;
+      var agg = calcVotes(allRooms);
+      S.doneRooms = agg.doneRooms;
+
+      var sum = S.votes.I + S.votes.II + S.votes.III;
+      var maxV = Math.max(S.votes.I, S.votes.II, S.votes.III);
+      var leadCount = 0, i, sl, c;
+      for (i = 0; i < 3; i++) {
+        if (maxV > 0 && S.votes[slots[i]] === maxV) { leadCount++; }
+      }
+
+      for (i = 0; i < 3; i++) {
+        sl = slots[i];
+        c = S.votes[sl];
+        var cntEl = document.getElementById("cnt-" + sl);
+        var dotsEl = document.getElementById("dots-" + sl);
+        var railEl = document.getElementById("rail-" + sl);
+        var minusBtn = document.querySelector('.v-minus[data-slot="' + sl + '"]');
+        if (cntEl) { cntEl.textContent = c + "표"; }
+        if (minusBtn) { minusBtn.disabled = (c <= 0); }
+        if (railEl) {
+          var isLead = (maxV > 0 && c === maxV && leadCount === 1);
+          railEl.classList.toggle("is-lead", isLead);
+        }
+        if (dotsEl) {
+          if (c === 0) {
+            dotsEl.innerHTML = '<span class="dot-empty">아직 붙은 표 없음</span>';
+          } else {
+            var showN = Math.min(c, 10);
+            var h = "", d;
+            for (d = 0; d < showN; d++) {
+              var isNew = (sl === lastAddedSlot && d === showN - 1 && c <= 10);
+              h += '<span class="v-dot' + (isNew ? ' is-new' : '') + '"></span>';
+            }
+            if (c > 10) {
+              h += '<span class="dot-extra tnum">+' + (c - 10) + '</span>';
+            }
+            dotsEl.innerHTML = h;
+          }
+        }
+      }
+      lastAddedSlot = "";
+
+      var statEl = document.getElementById("room-stat");
+      if (statEl) {
+        statEl.textContent = "이 전시실 합계 " + sum + "표 (참석 " + S.voters + "명) · 전체 5실 중 " + S.doneRooms + "실 기록";
+      }
+
+      var clearBtn = document.getElementById("room-clear");
+      if (clearBtn) {
+        clearBtn.disabled = (sum === 0 && !S.armed);
+        clearBtn.classList.toggle("btn-armed", S.armed === "clear");
+        clearBtn.textContent = S.armed === "clear" ? "한 번 더 누르면 비웁니다" : "이 방 표 비우기";
+      }
+    }
+
+    function persistVotes() {
+      S.votes.t = Date.now();
+      if (window.PH && PH.keep) { PH.keep("votes", { I: S.votes.I, II: S.votes.II, III: S.votes.III, t: S.votes.t }); }
+      shSet("room" + roomId, { I: S.votes.I, II: S.votes.II, III: S.votes.III, t: S.votes.t });
+    }
+
+    buildMarkup();
+
+    document.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t || t.id === "ihCmd" || t.id === "ihShow" || t.id === "ihHide") { return; }
+      var plus = t.closest ? t.closest(".v-plus") : null;
+      if (plus) {
+        disarm();
+        var sl = plus.getAttribute("data-slot");
+        S.votes[sl] = (S.votes[sl] || 0) + 1;
+        lastAddedSlot = sl;
+        persistVotes();
+        render();
+        return;
+      }
+      var minus = t.closest ? t.closest(".v-minus") : null;
+      if (minus && !minus.disabled) {
+        disarm();
+        var slm = minus.getAttribute("data-slot");
+        if (S.votes[slm] > 0) {
+          S.votes[slm]--;
+          persistVotes();
+          render();
+        }
+        return;
+      }
+      var clr = t.closest ? t.closest("#room-clear") : null;
+      if (clr && !clr.disabled) {
+        if (S.armed === "clear") {
+          S.armed = "";
+          if (disarmTimer && window.PH && PH.stop) { PH.stop(disarmTimer); disarmTimer = 0; }
+          S.votes = { I: 0, II: 0, III: 0, t: Date.now() };
+          persistVotes();
+          render();
+        } else {
+          S.armed = "clear";
+          render();
+          if (window.PH && PH.still && !PH.still() && PH.wait) {
+            disarmTimer = PH.wait(4000, disarm);
+          }
+        }
+        return;
+      }
+      if (S.armed) { disarm(); }
+    });
+
+    if (window.PH && PH.onShow) {
+      PH.onShow(function () {
+        S.votes = loadMergedVotes();
+        S.voters = Math.max(1, Math.min(20, parseInt(shGet("voters", DATA.defaultVoters), 10) || DATA.defaultVoters));
+        render();
+      });
+    }
+    if (window.PH && PH.onHide) {
+      PH.onHide(function () {
+        disarm();
+      });
+    }
+
+    window.D80.probe = function () {
+      var sum = S.votes.I + S.votes.II + S.votes.III;
+      var z = !!(window.PH && PH.zoom && PH.zoom.active && PH.zoom.active());
+      return "room=" + roomId + ";I=" + S.votes.I + ";II=" + S.votes.II + ";III=" + S.votes.III + ";sum=" + sum + ";voters=" + S.voters + ";zoom=" + z;
+    };
+
+    window.D80.zero = function () {
+      if (window.PH && PH.zoom && PH.zoom.off) { PH.zoom.off(); }
+      if (window.PH && PH.keep) { PH.keep("votes", null); }
+      shDel("room" + roomId);
+      shDel("voters");
+      S.votes = emptyRoom();
+      S.voters = DATA.defaultVoters;
+      S.armed = "";
+      render();
+    };
+
+    window.D80.inject = function (roomsMap) {
+      writeAllRooms(roomsMap || {});
+      S.votes = roomsMap && roomsMap[roomId] ? normRoom(roomsMap[roomId]) : emptyRoom();
+      render();
+    };
+
+    render();
+  }
+
+  window.D80 = {
+    DATA: DATA,
+    shGet: shGet,
+    shSet: shSet,
+    shDel: shDel,
+    emptyRoom: emptyRoom,
+    normRoom: normRoom,
+    readAllRooms: readAllRooms,
+    writeAllRooms: writeAllRooms,
+    calcVotes: calcVotes,
+    checkData: checkData,
+    smallTextCount: smallTextCount,
+    overlapCount: overlapCount,
+    overflowOk: overflowOk,
+    fmtComma: fmtComma,
+    initRoom: initRoom,
+    probe: function () { return ""; },
+    zero: function () { },
+    inject: function () { }
+  };
+}(window, document));
+
+</script>
+<script>
+PH.deck({ progress: false });
+
+var S = {
+  revealed: false,
+  rooms: D80.readAllRooms(),
+  source: "none",
+  saved: false
+};
+
+function loadInitial() {
+  var local = D80.readAllRooms();
+  var localAgg = D80.calcVotes(local);
+  var keptSnap = PH.kept("snapshot", null);
+  var keptRev = PH.kept("revealed", null);
+  var shRev = D80.shGet("revealed", null);
+
+  if (localAgg.total > 0) {
+    S.rooms = local;
+    S.source = "local";
+  } else if (keptSnap && D80.calcVotes(keptSnap).total > 0) {
+    S.rooms = keptSnap;
+    S.source = "kept";
+    S.saved = true;
+  } else {
+    S.rooms = local;
+    S.source = "none";
+  }
+
+  if (typeof shRev === "boolean") {
+    S.revealed = shRev;
+  } else if (typeof keptRev === "boolean") {
+    S.revealed = keptRev;
+  }
+}
+
+var matrixReady = false;
+
+function initMatrix() {
+  if (matrixReady) { return; }
+  var rowsEl = document.getElementById("rg-rows");
+  var slots = ["I", "II", "III"];
+  var html = "", i, j, r, sl, m;
+
+  for (i = 0; i < D80.DATA.rooms.length; i++) {
+    r = D80.DATA.rooms[i];
+    html += '<div class="rg-row" data-r="' + r.id + '">';
+    html += '<div class="rg-room"><span class="rg-rname">' + r.shortLabel + '</span><span class="rg-rsum tnum" id="rsum-' + r.id + '">합계 0표</span></div>';
+    for (j = 0; j < 3; j++) {
+      sl = slots[j];
+      m = D80.DATA.models[r.works[sl].model];
+      html +=
+        '<div class="rg-cell" id="rcell-' + r.id + '-' + sl + '">' +
+          '<div class="name-plate">' +
+            '<div class="model-tag m-badge-' + m.code + '">' + m.shortName + '</div>' +
+            '<div class="cover-bar">가려짐</div>' +
+          '</div>' +
+          '<div class="rg-vote">' +
+            '<span class="rg-vnum tnum" id="rvnum-' + r.id + '-' + sl + '">0표</span>' +
+            '<span class="rg-dots" id="rdots-' + r.id + '-' + sl + '"></span>' +
+          '</div>' +
+        '</div>';
+    }
+    html += '</div>';
+  }
+  rowsEl.innerHTML = html;
+  matrixReady = true;
+}
+
+function updateMatrix() {
+  initMatrix();
+  var slots = ["I", "II", "III"];
+  var i, j, r, v, sum, maxV, leadN, sl, cnt, isWin, dots, d;
+
+  for (i = 0; i < D80.DATA.rooms.length; i++) {
+    r = D80.DATA.rooms[i];
+    v = D80.normRoom(S.rooms[r.id]);
+    sum = v.I + v.II + v.III;
+    maxV = Math.max(v.I, v.II, v.III);
+    leadN = 0;
+    for (j = 0; j < 3; j++) { if (maxV > 0 && v[slots[j]] === maxV) { leadN++; } }
+
+    var sumEl = document.getElementById("rsum-" + r.id);
+    if (sumEl) { sumEl.textContent = "합계 " + sum + "표"; }
+
+    for (j = 0; j < 3; j++) {
+      sl = slots[j];
+      cnt = v[sl];
+      isWin = (maxV > 0 && cnt === maxV && leadN === 1);
+      var cellEl = document.getElementById("rcell-" + r.id + "-" + sl);
+      var numEl = document.getElementById("rvnum-" + r.id + "-" + sl);
+      var dotsEl = document.getElementById("rdots-" + r.id + "-" + sl);
+      if (cellEl) { cellEl.classList.toggle("is-win", isWin); }
+      if (numEl) { numEl.textContent = cnt + "표"; }
+      if (dotsEl) {
+        dots = "";
+        for (d = 0; d < Math.min(cnt, 5); d++) { dots += '<span class="mini-dot"></span>'; }
+        if (cnt > 5) { dots += '<span class="mini-plus tnum">+' + (cnt - 5) + '</span>'; }
+        dotsEl.innerHTML = dots;
+      }
+    }
+  }
+}
+
+function buildComparePanel(agg) {
+  var panel = document.getElementById("compare-panel");
+  var ms = ["A", "B", "C"];
+  if (!S.revealed) {
+    var bars = "", i, m;
+    for (i = 0; i < 3; i++) {
+      m = D80.DATA.models[ms[i]];
+      bars +=
+        '<div class="auto-row">' +
+          '<span class="auto-lbl">' + m.shortName + '</span>' +
+          '<div class="auto-track"><div class="auto-fill" style="width:' + m.autoAvg + '%;background:' + m.color + '"></div></div>' +
+          '<span class="auto-val tnum">' + m.autoAvg.toFixed(1) + '점</span>' +
+        '</div>';
+    }
+    var statText = agg.total > 0
+      ? ("총 " + agg.total + "표 · 5실 중 " + agg.doneRooms + "실 집계 완료")
+      : "전시실 표가 아직 집계되지 않았습니다";
+    var descText = agg.total > 0
+      ? "오른쪽 위「캡션 가림막 벗기기」를 누르면 다섯 전시실 15개 작품의 이름표가 열리며 자동 점수와 맞대어집니다."
+      : "4~8장 전시실에서 표를 붙인 뒤 돌아오시거나, 오른쪽 위「시연 예시 35표」로 사전 리허설 결과를 볼 수 있습니다.";
+
+    panel.innerHTML =
+      '<div class="panel-box">' +
+        '<div style="font-family:var(--g-serif);font-size:20px;font-weight:700;">자동 점수표 순위 (200문항 평균)</div>' +
+        bars +
+      '</div>' +
+      '<div class="seal-box">' +
+        '<div>' +
+          '<h2 class="seal-title">회의실 블라인드 표 봉인 중</h2>' +
+          '<p class="seal-stat tnum">' + statText + '</p>' +
+          '<p class="seal-desc">' + descText + '</p>' +
+        '</div>' +
+        '<div>' +
+          (agg.total === 0
+            ? '<button type="button" class="btn-dot" data-goto="4">제1전시실로 이동 →</button>'
+            : '<button type="button" class="btn-dot" id="seal-open-btn">지금 가림막 벗기기</button>') +
+        '</div>' +
+      '</div>';
+    return;
+  }
+
+  var bannerText = "";
+  if (agg.total === 0) {
+    bannerText = "아직 전시실 표가 없어 자동 점수(가 91.4점 1위)만 표시합니다.";
+  } else if (agg.isTie) {
+    var topV = Math.max(agg.byModel.A, agg.byModel.B, agg.byModel.C);
+    bannerText = "회의실 표가 공동 1위(" + topV + "표)로 갈렸습니다. 수장고와 비용 자료로 가릅니다.";
+  } else if (agg.leader === "A") {
+    bannerText = "회의실 표와 자동 점수가 모두 가 모델(해밀-L)을 1위로 꼽았습니다.";
+  } else {
+    var lm = D80.DATA.models[agg.leader];
+    bannerText = "자동 점수 1위(가 91.4점)와 달리, 회의실은 " + lm.label + "을 " + agg.byModel[agg.leader] + "표(" + agg.pct[agg.leader].toFixed(1) + "%)로 1위에 올렸습니다.";
+  }
+
+  var svgRows = "", y0 = 36, step = 68, maxBarW = 240;
+  for (i = 0; i < 3; i++) {
+    m = D80.DATA.models[ms[i]];
+    var autoW = Math.round(maxBarW * (m.autoAvg / 100));
+    var votePct = agg.pct[m.code];
+    var voteW = Math.round(maxBarW * (votePct / 100));
+    var yy = y0 + i * step;
+    svgRows +=
+      '<text x="0" y="' + (yy + 18) + '" font-size="18" font-weight="700" fill="#151618">' + m.shortName + '</text>' +
+      '<rect x="116" y="' + yy + '" width="' + maxBarW + '" height="18" fill="#E5E6E1"/>' +
+      '<rect x="116" y="' + yy + '" width="' + autoW + '" height="18" fill="' + m.color + '"/>' +
+      '<text x="364" y="' + (yy + 15) + '" font-size="18" font-weight="700" fill="#151618">' + m.autoAvg.toFixed(1) + '점</text>' +
+      '<rect x="116" y="' + (yy + 24) + '" width="' + maxBarW + '" height="18" fill="#E5E6E1"/>' +
+      '<rect x="116" y="' + (yy + 24) + '" width="' + voteW + '" height="18" fill="#B83227"/>' +
+      '<text x="364" y="' + (yy + 39) + '" font-size="18" font-weight="700" fill="#B83227">' + votePct.toFixed(1) + '%</text>';
+  }
+
+  var trHtml = "";
+  for (i = 0; i < 3; i++) {
+    m = D80.DATA.models[ms[i]];
+    trHtml +=
+      '<tr>' +
+        '<td><span class="m-badge m-badge-' + m.code + '">' + m.shortName + '</span></td>' +
+        '<td class="num tnum">' + m.autoAvg.toFixed(1) + '점</td>' +
+        '<td class="num tnum">' + agg.byModel[m.code] + '표 (' + agg.pct[m.code].toFixed(1) + '%)</td>' +
+        '<td class="num tnum">' + agg.roomWins[m.code] + '/5실</td>' +
+      '</tr>';
+  }
+
+  panel.innerHTML =
+    '<div class="verdict-banner" id="verdict-banner">' + bannerText + '</div>' +
+    '<div class="cmp-chart-box">' +
+      '<svg width="448" height="226" viewBox="0 0 448 226">' +
+        '<rect x="116" y="4" width="14" height="14" fill="#1F4E79"/>' +
+        '<text x="136" y="17" font-size="18" fill="#4A4D52">자동 점수(100)</text>' +
+        '<rect x="276" y="4" width="14" height="14" fill="#B83227"/>' +
+        '<text x="296" y="17" font-size="18" fill="#4A4D52">회의실 표(%)</text>' +
+        svgRows +
+      '</svg>' +
+    '</div>' +
+    '<table class="cmp-tbl">' +
+      '<thead><tr><th>모델</th><th class="num">자동 점수</th><th class="num">회의실 표</th><th class="num">1위 방</th></tr></thead>' +
+      '<tbody>' + trHtml + '</tbody>' +
+    '</table>';
+}
+
+function render() {
+  var agg = D80.calcVotes(S.rooms);
+  updateMatrix();
+  document.getElementById("reveal-grid").classList.toggle("is-revealed", S.revealed);
+  buildComparePanel(agg);
+
+  var revBtn = document.getElementById("reveal-btn");
+  revBtn.textContent = S.revealed ? "가림막 다시 덮기" : "캡션 가림막 벗기기";
+
+  var demoBtn = document.getElementById("demo-btn");
+  demoBtn.textContent = S.source === "demo" ? "시연 예시 비우기" : "시연 예시 35표";
+
+  var srcLabel = { local: "실시간 전시실 저장소", kept: "파일에 확정된 사본", demo: "시연 예시(35표)", none: "기록 없음" }[S.source] || "기록 없음";
+  document.getElementById("foot-src").textContent = "집계 출처: " + srcLabel + " · 총 " + agg.total + "표 (" + agg.doneRooms + "/5실)";
+
+  var snapBtn = document.getElementById("snap-btn");
+  snapBtn.disabled = (agg.total === 0);
+  snapBtn.textContent = S.saved ? "파일에 확정됨" : "이 집계를 파일에 확정";
+}
+
+function toggleReveal() {
+  S.revealed = !S.revealed;
+  PH.keep("revealed", S.revealed);
+  D80.shSet("revealed", S.revealed);
+  render();
+}
+
+document.addEventListener("click", function (e) {
+  var t = e.target;
+  if (!t || t.id === "ihCmd" || t.id === "ihShow" || t.id === "ihHide") { return; }
+  if (t.closest && (t.closest("#reveal-btn") || t.closest("#seal-open-btn"))) {
+    toggleReveal();
+    return;
+  }
+  if (t.closest && t.closest("#demo-btn")) {
+    if (S.source === "demo") {
+      S.rooms = D80.readAllRooms();
+      var la = D80.calcVotes(S.rooms);
+      S.source = la.total > 0 ? "local" : "none";
+      S.saved = false;
+    } else {
+      S.rooms = JSON.parse(JSON.stringify(D80.DATA.demoVotes));
+      S.source = "demo";
+      S.saved = false;
+    }
+    render();
+    return;
+  }
+  if (t.closest && t.closest("#snap-btn")) {
+    var btn = document.getElementById("snap-btn");
+    if (btn && !btn.disabled) {
+      PH.keep("snapshot", S.rooms);
+      PH.keep("revealed", S.revealed);
+      S.saved = true;
+      render();
+    }
+  }
+});
+
+PH.onShow(function () {
+  if (S.source !== "demo") {
+    loadInitial();
+  }
+  render();
+});
+
+D80.probe = function () {
+  var agg = D80.calcVotes(S.rooms);
+  return "revealed=" + S.revealed +
+    ";total=" + agg.total +
+    ";leader=" + agg.leader +
+    ";A=" + agg.byModel.A +
+    ";B=" + agg.byModel.B +
+    ";C=" + agg.byModel.C +
+    ";src=" + S.source;
+};
+
+D80.zero = function () {
+  var i;
+  for (i = 1; i <= 5; i++) { D80.shDel("room" + i); }
+  D80.shDel("revealed");
+  PH.keep("revealed", null);
+  PH.keep("snapshot", null);
+  S.revealed = false;
+  S.rooms = D80.readAllRooms();
+  S.source = "none";
+  S.saved = false;
+  render();
+};
+
+D80.inject = function (roomsMap) {
+  D80.writeAllRooms(roomsMap || {});
+  S.rooms = D80.readAllRooms();
+  S.source = D80.calcVotes(S.rooms).total > 0 ? "local" : "none";
+  S.saved = false;
+  render();
+};
+
+loadInitial();
+render();
+</script>
+<div data-check style="position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#fff;font:15px/1.3 Pretendard;padding:3px 8px;max-width:1264px"></div><script>(()=>{const want=[["div.exh-page",0,0,1280,720,1,""],["header.exh-head",40,18,1200,58,1,""],["div.exh-head-left",40,17.61,684.34,46.39,1,""],["span.deco-code",40,17.61,684.34,16.8,1,"HALL 09 · CAPTION REVEAL"],["h1.exh-title",40,36.41,684.34,27.59,1,"가림막을 벗기면 회의실의 표와 자동 점수가 한 화면에서 맞대어집니다"],["div.exh-nav",918.03,27.5,321.97,36.5,1,""],["button#demo-btn.",918.03,27.5,143.41,36.5,1,"시연 예시 35표"],["button#reveal-btn.btn-dot",1067.44,27.5,172.56,36.5,1,"캡션 가림막 벗기기"],["main.reveal-main",40,88,1200,562,1,""],["section#reveal-grid.reveal-grid",40,88,696,562,1,""],["div.rg-head",40,88,696,36,1,""],["div.rg-c0",40,91.5,186,27,1,"전시실"],["div.rg-c1",226,91.5,170,27,1,"작품 I"],["div.rg-c2",396,91.5,170,27,1,"작품 II"],["div.rg-c3",566,91.5,170,27,1,"작품 III"],["div#rg-rows.rg-rows",40,131,696,518,1,""],["div.rg-row",40,131,696,98,1,""],["div.rg-room",41,132,186,96,1,""],["span.rg-rname",49,153.7,169,21.59,1,"1실 · 환불 규정"],["span#rsum-1.rg-rsum tnum",49,179.3,169,27,1,"합계 0표"],["div#rcell-1-I.rg-cell",227,132,170,96,1,""],["div.name-plate",236,140,151,36,1,""],["div.model-tag m-badge-A",236,140,151,36,1,"가 · 해밀-L"],["div.cover-bar",236,140,151,36,1,"가려짐"],["div.rg-vote",236,182,151,38,1,""],["span#rvnum-1-I.rg-vnum tnum",236,186,30.2,30,1,"0표"],["span#rdots-1-I.rg-dots",387,201,0,0,1,""],["div#rcell-1-II.rg-cell",397,132,170,96,1,""],["div.name-plate",406,140,151,36,1,""],["div.model-tag m-badge-C",406,140,151,36,1,"다 · 다온-S"],["div.cover-bar",406,140,151,36,1,"가려짐"],["div.rg-vote",406,182,151,38,1,""],["span#rvnum-1-II.rg-vnum tnum",406,186,30.2,30,1,"0표"],["span#rdots-1-II.rg-dots",557,201,0,0,1,""],["div#rcell-1-III.rg-cell",567,132,170,96,1,""],["div.name-plate",576,140,152,36,1,""],["div.model-tag m-badge-B",576,140,152,36,1,"나 · 소담-M"],["div.cover-bar",576,140,152,36,1,"가려짐"],["div.rg-vote",576,182,152,38,1,""],["span#rvnum-1-III.rg-vnum tnum",576,186,30.2,30,1,"0표"],["span#rdots-1-III.rg-dots",728,201,0,0,1,""],["div.rg-row",40,236,696,98,1,""],["div.rg-room",41,237,186,96,1,""],["span.rg-rname",49,258.7,169,21.59,1,"2실 · 화가 난 고객"],["span#rsum-2.rg-rsum tnum",49,284.3,169,27,1,"합계 0표"],["div#rcell-2-I.rg-cell",227,237,170,96,1,""],["div.name-plate",236,245,151,36,1,""],["div.model-tag m-badge-B",236,245,151,36,1,"나 · 소담-M"],["div.cover-bar",236,245,151,36,1,"가려짐"],["div.rg-vote",236,287,151,38,1,""],["span#rvnum-2-I.rg-vnum tnum",236,291,30.2,30,1,"0표"],["span#rdots-2-I.rg-dots",387,306,0,0,1,""],["div#rcell-2-II.rg-cell",397,237,170,96,1,""],["div.name-plate",406,245,151,36,1,""],["div.model-tag m-badge-A",406,245,151,36,1,"가 · 해밀-L"],["div.cover-bar",406,245,151,36,1,"가려짐"],["div.rg-vote",406,287,151,38,1,""],["span#rvnum-2-II.rg-vnum tnum",406,291,30.2,30,1,"0표"],["span#rdots-2-II.rg-dots",557,306,0,0,1,""],["div#rcell-2-III.rg-cell",567,237,170,96,1,""],["div.name-plate",576,245,152,36,1,""],["div.model-tag m-badge-C",576,245,152,36,1,"다 · 다온-S"],["div.cover-bar",576,245,152,36,1,"가려짐"],["div.rg-vote",576,287,152,38,1,""],["span#rvnum-2-III.rg-vnum tnum",576,291,30.2,30,1,"0표"],["span#rdots-2-III.rg-dots",728,306,0,0,1,""],["div.rg-row",40,341,696,98,1,""],["div.rg-room",41,342,186,96,1,""],["span.rg-rname",49,363.7,169,21.59,1,"3실 · 답 없는 질문"],["span#rsum-3.rg-rsum tnum",49,389.3,169,27,1,"합계 0표"],["div#rcell-3-I.rg-cell",227,342,170,96,1,""],["div.name-plate",236,350,151,36,1,""],["div.model-tag m-badge-C",236,350,151,36,1,"다 · 다온-S"],["div.cover-bar",236,350,151,36,1,"가려짐"],["div.rg-vote",236,392,151,38,1,""],["span#rvnum-3-I.rg-vnum tnum",236,396,30.2,30,1,"0표"],["span#rdots-3-I.rg-dots",387,411,0,0,1,""],["div#rcell-3-II.rg-cell",397,342,170,96,1,""],["div.name-plate",406,350,151,36,1,""],["div.model-tag m-badge-B",406,350,151,36,1,"나 · 소담-M"],["div.cover-bar",406,350,151,36,1,"가려짐"],["div.rg-vote",406,392,151,38,1,""],["span#rvnum-3-II.rg-vnum tnum",406,396,30.2,30,1,"0표"],["span#rdots-3-II.rg-dots",557,411,0,0,1,""],["div#rcell-3-III.rg-cell",567,342,170,96,1,""],["div.name-plate",576,350,152,36,1,""],["div.model-tag m-badge-A",576,350,152,36,1,"가 · 해밀-L"],["div.cover-bar",576,350,152,36,1,"가려짐"],["div.rg-vote",576,392,152,38,1,""],["span#rvnum-3-III.rg-vnum tnum",576,396,30.2,30,1,"0표"],["span#rdots-3-III.rg-dots",728,411,0,0,1,""],["div.rg-row",40,446,696,98,1,""],["div.rg-room",41,447,186,96,1,""],["span.rg-rname",49,468.7,169,21.59,1,"4실 · 개인정보 요청"],["span#rsum-4.rg-rsum tnum",49,494.3,169,27,1,"합계 0표"],["div#rcell-4-I.rg-cell",227,447,170,96,1,""],["div.name-plate",236,455,151,36,1,""],["div.model-tag m-badge-A",236,455,151,36,1,"가 · 해밀-L"],["div.cover-bar",236,455,151,36,1,"가려짐"],["div.rg-vote",236,497,151,38,1,""],["span#rvnum-4-I.rg-vnum tnum",236,501,30.2,30,1,"0표"],["span#rdots-4-I.rg-dots",387,516,0,0,1,""],["div#rcell-4-II.rg-cell",397,447,170,96,1,""],["div.name-plate",406,455,151,36,1,""],["div.model-tag m-badge-C",406,455,151,36,1,"다 · 다온-S"],["div.cover-bar",406,455,151,36,1,"가려짐"],["div.rg-vote",406,497,151,38,1,""],["span#rvnum-4-II.rg-vnum tnum",406,501,30.2,30,1,"0표"],["span#rdots-4-II.rg-dots",557,516,0,0,1,""],["div#rcell-4-III.rg-cell",567,447,170,96,1,""],["div.name-plate",576,455,152,36,1,""],["div.model-tag m-badge-B",576,455,152,36,1,"나 · 소담-M"],["div.cover-bar",576,455,152,36,1,"가려짐"],["div.rg-vote",576,497,152,38,1,""],["span#rvnum-4-III.rg-vnum tnum",576,501,30.2,30,1,"0표"],["span#rdots-4-III.rg-dots",728,516,0,0,1,""],["div.rg-row",40,551,696,98,1,""],["div.rg-room",41,552,186,96,1,""],["span.rg-rname",49,573.7,169,21.59,1,"5실 · 사투리·오타"],["span#rsum-5.rg-rsum tnum",49,599.3,169,27,1,"합계 0표"],["div#rcell-5-I.rg-cell",227,552,170,96,1,""],["div.name-plate",236,560,151,36,1,""],["div.model-tag m-badge-B",236,560,151,36,1,"나 · 소담-M"],["div.cover-bar",236,560,151,36,1,"가려짐"],["div.rg-vote",236,602,151,38,1,""],["span#rvnum-5-I.rg-vnum tnum",236,606,30.2,30,1,"0표"],["span#rdots-5-I.rg-dots",387,621,0,0,1,""],["div#rcell-5-II.rg-cell",397,552,170,96,1,""],["div.name-plate",406,560,151,36,1,""],["div.model-tag m-badge-A",406,560,151,36,1,"가 · 해밀-L"],["div.cover-bar",406,560,151,36,1,"가려짐"],["div.rg-vote",406,602,151,38,1,""],["span#rvnum-5-II.rg-vnum tnum",406,606,30.2,30,1,"0표"],["span#rdots-5-II.rg-dots",557,621,0,0,1,""],["div#rcell-5-III.rg-cell",567,552,170,96,1,""],["div.name-plate",576,560,152,36,1,""],["div.model-tag m-badge-C",576,560,152,36,1,"다 · 다온-S"],["div.cover-bar",576,560,152,36,1,"가려짐"],["div.rg-vote",576,602,152,38,1,""],["span#rvnum-5-III.rg-vnum tnum",576,606,30.2,30,1,"0표"],["span#rdots-5-III.rg-dots",728,621,0,0,1,""],["aside#compare-panel.compare-panel",760,88,480,562,1,""],["div.panel-box",760,88,480,183,1,""],["div.",780,106,440,30,1,"자동 점수표 순위 (200문항 평균)"],["div.auto-row",780,148,440,27,1,""],["span.auto-lbl",780,148,112,27,1,"가 · 해밀-L"],["div.auto-track",902,149.5,236,24,1,""],["div.auto-fill",902,149.5,215.7,24,1,""],["span.auto-val tnum",1148,148,72,27,1,"91.4점"],["div.auto-row",780,187,440,27,1,""],["span.auto-lbl",780,187,112,27,1,"나 · 소담-M"],["div.auto-track",902,188.5,236,24,1,""],["div.auto-fill",902,188.5,203.42,24,1,""],["span.auto-val tnum",1148,187,72,27,1,"86.2점"],["div.auto-row",780,226,440,27,1,""],["span.auto-lbl",780,226,112,27,1,"다 · 다온-S"],["div.auto-track",902,227.5,236,24,1,""],["div.auto-fill",902,227.5,188.56,24,1,""],["span.auto-val tnum",1148,226,72,27,1,"79.9점"],["div.seal-box",760,285,480,365,1,""],["div.",782,307,436,138,1,""],["h2.seal-title",782,307,436,36,1,"회의실 블라인드 표 봉인 중"],["p.seal-stat tnum",782,353,436,30,1,"전시실 표가 아직 집계되지 않았습니다"],["p.seal-desc",782,391,436,54,1,"4~8장 전시실에서 표를 붙인 뒤 돌아오시거나, 오른쪽 위「시연 예시 3"],["div.",782,591.5,436,36.5,1,""],["button.btn-dot",782,591.5,184.63,36.5,1,"제1전시실로 이동 →"],["footer.exh-foot",40,662,1200,42,1,""],["div#foot-src.foot-stat tnum",40,673,278.86,27,1,"집계 출처: 기록 없음 · 총 0표 (0/5실)"],["div.foot-actions",890.27,668.5,349.73,36,1,""],["button#snap-btn.",890.27,668.5,194.17,36,1,"이 집계를 파일에 확정"],["button.btn-primary",1094.44,668.5,145.56,36,1,"10장 수장고 →"],["div.ph-dock ph-noedit",1021,679,195,34,0,""],["span.",1027,679,30,34,0,""],["svg.",1034,688,16,16,0,""],["span.ph-dock-n",1057,679,54,34,0,"8 / 1"],["span.",1111,679,30,34,0,""],["svg.",1118,688,16,16,0,""],["i.",1145,680,1,16,0,""],["span.",1150,679,30,34,0,""],["svg.",1157,688,16,16,0,""],["span.",1180,679,30,34,0,""],["svg.",1187,688,16,16,0,""],["span.",0,0,0,0,0,"지우기"]],box=document.querySelector("[data-check]");const rects=()=>{return JSON.stringify([...document.body.querySelectorAll("*")].filter(e => !e.closest("[data-pphtml-spot],[data-pphtml-backdrop],[data-ph-tools],script,style,noscript,template") && !(e.ownerSVGElement)).map(e => {
+  const r = e.getBoundingClientRect(), s = getComputedStyle(e); return [e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + "." + (e.getAttribute("class") || ""), r.left, r.top, r.width, r.height, s.visibility === "hidden" || s.opacity === "0" || s.display === "none" ? 0 : 1, (e.childElementCount ? "" : e.textContent.trim().slice(0, 40))].map(v => typeof v === "number" ? +v.toFixed(2) : v) }))
+};
+const show=()=>{const now=JSON.parse(rects()).filter(x=>x[0]!=="div."||!/^[^ ]+: |^same/.test(x[6]));let i=0;const bad=[];let n=0;for(const x of want){const j=now.findIndex((y,k)=>k>=i&&k<i+12&&y[0]===x[0]);if(j<0)continue;i=j+1;const y=now[j];if(!x[5]||!y[5]||x[0].startsWith("col")||!(x[3]&&x[4])||x[1]>1280||x[2]>720)continue;n++;const d=Math.max(...[1,2,3,4].map(k=>Math.abs(x[k]-y[k])));bad.push([d,x[0],x.slice(1,5),y.slice(1,5)])}
+bad.sort((a,b)=>b[0]-a[0]);box.textContent=n+" of "+want.length+" elements; over 3 px: "+bad.filter(b=>b[0]>3).length+"; most: "+bad.slice(0,4).map(b=>b[0].toFixed(1)+" "+b[1].slice(0,26)+" "+b[2].map(Math.round)+" → "+b[3].map(Math.round)).join(" ; ")};setInterval(show,1500)})()</script></body>
+</html>
