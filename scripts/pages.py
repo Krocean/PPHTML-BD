@@ -101,6 +101,8 @@ class Page:
         if self.frames:
             self.notes.append('has a frame (<iframe>): PowerPoint for Mac shows its picture only')
             return None
+        if re.search(r'<(?:audio|video)\b|data:(?:audio|video)/', self.doc):
+            self.notes.append('has sound or video, which PowerPoint for Mac does not play: give a <video> a poster')
         return block.document('<!DOCTYPE html>\n' + page_prep.whole(self.doc), self.width, self.height, self.box, slide, {'id': deck['id'], 'n': self.slide, 'total': deck['total']}, self.faces, self.state)
 
     @contextmanager

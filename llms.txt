@@ -36,12 +36,12 @@ As a Claude Code plugin: `/plugin install ppt-html --marketplace Krocean/PPHTML-
     pptm.py style https://example.com --name brand   reads a design into a theme
     pptm.py old.pptm                                 a deck of an older version -> the one file for Windows and Mac
 
-Options: `--check` (script errors, missing files, layout), `--pictures DIR`, `--smooth` (pictures per second at 4K), `--shapes` / `--text` (editable .pptx), `--web` (one .html that opens anywhere), `--doctor` (can this computer build and show it). It needs Chrome or Edge and Python 3.9 or later (`pptm.cmd` fetches Python where there is none); PowerPoint only to show the deck. One page takes about a second, ten pages about five.
+Options: `--check` (script errors, missing files, layout), `--pictures DIR`, `--smooth` (pictures per second at 4K), `--shapes` / `--text` (editable .pptx), `--web` (one .html that opens anywhere), `--doctor` (can this computer build and show it). It needs Chrome or Edge and Python 3.9 or later (`pptm.cmd` fetches Python where there is none); PowerPoint only to show the deck. One page takes about two seconds, ten pages about five.
 
 ## Where a built deck runs
 
 - PowerPoint 2013 or later for Windows, with macros allowed: a small macro puts Microsoft Edge's engine (WebView2) over the HTML area during the slide show.
-- PowerPoint for Mac (Microsoft 365): the same page runs as an interactive content block; the answer to the macro question does not matter.
+- PowerPoint for Mac (Microsoft 365): the same page runs as an interactive content block; the answer to the macro question does not matter. Sound and video do not play there.
 - Elsewhere (phones, PowerPoint for the web, macros and add-ins both blocked): a still picture in the same place. Share the web version made with `--web`.
 
 ## What ships with it

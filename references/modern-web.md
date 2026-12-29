@@ -29,7 +29,7 @@ pptHtml.keepKeys = true;                 // 키와 휠을 전부 페이지가 �
 - 처리기는 한 가지로만 단다: 이벤트, 또는 `window.pptHtmlOnShow = fn` / `pptHtmlOnHide`, 또는 키트의 `PH.onShow` / `PH.onHide`.
 - `PH.deck()` 을 부른 페이지(빈 페이지의 기본)에서는 발표 도구가 `saveState` 를 쓴다. 값은 `PH.keep(이름, 값)` / `PH.kept(이름, 기본값)` 으로 남긴다.
 - **다음 장은 미리 불러 둔다.** 그 장의 CSS 애니메이션은 화면에 나오는 순간 시작하도록 멈춰 있으니 따로 할 일이 없다. 다시 돌아왔을 때 또 움직이게 하려면 `pptshow` 에서 한다.
-- 화면에서 나가면 재생 중인 `<video>` `<audio>` 는 멈추고, 돌아오면 이어진다. 누르지 않아도 재생이 시작된다.
+- 화면에서 나가면 재생 중인 `<video>` `<audio>` 는 멈추고, 돌아오면 이어진다. 누르지 않아도 재생이 시작된다(Mac 의 쇼에서는 소리와 영상이 나오지 않는다: 5장).
 
 ## 3. 키와 휠
 
@@ -58,7 +58,7 @@ pptHtml.keepKeys = true;                 // 키와 휠을 전부 페이지가 �
 | 실행 중에 부르는 파일: `fetch("data/a.json")`, `img.src = "img/a.png"`, `new Worker("w.js")` | 주소가 **어디든 적혀 있으면** 넣는다: 스크립트의 따옴표 안, 스크립트가 쓰는 마크업과 스타일, `onclick`, `data-*`, 읽어 오는 JSON. 만드는 동안 페이지가 실제로 부른 파일도 넣는다 |
 | 만들어 붙이는 주소: `"icons/" + name + ".png"` | 앞부분(폴더, 또는 폴더 + 이름의 앞 글자)이 적혀 있으면 그 폴더에서 맞는 파일을 모두 넣는다(페이지마다 300개, 24MB 까지) |
 
-- 안 되는 것: 폴더 이름조차 계산으로 만들면서 나중에야 부르는 주소와 계산한 주소의 `import()`(파일 이름을 목록으로 적어 두면 된다), Worker 안의 `importScripts`, 모듈 Worker, `import.meta.url` 로 만든 주소. 실행 중에 자기 조각을 찾아 읽는 라이브러리는 한 파일로 된 것을 쓴다(mermaid 는 `mermaid.min.js`).
+- 안 되는 것: 폴더 이름조차 계산으로 만들면서 나중에야 부르는 주소와 계산한 주소의 `import()`(파일 이름을 목록으로 적어 두면 된다), Worker 안의 `importScripts`, 모듈 Worker, `import.meta.url` 로 만든 주소, (Mac 에서) 스크립트가 나중에 붙이는 `<script type="module" src>`. 실행 중에 자기 조각을 찾아 읽는 라이브러리는 한 파일로 된 것을 쓴다(mermaid 는 `mermaid.min.js`).
 - 실행 중에 서버에 묻는 것(API 호출)은 인터넷이 있는 Windows 와 웹 버전에서만 되고 Mac 에서는 막힌다. 없을 때 보일 값을 페이지에 넣어 둔다.
 - 큰 동영상은 발표 파일을 그만큼 키운다. 짧게 줄인다.
 - 서버용 `<meta http-equiv="Content-Security-Policy">` 는 빌드가 뺀다. `<base>`, `<use href="icons.svg#id">`, `srcset`, 늦게 붙는 스타일시트, UTF-8 이 아닌 파일도 알아서 맞춘다.
@@ -70,7 +70,7 @@ pptHtml.keepKeys = true;                 // 키와 휠을 전부 페이지가 �
 - `<iframe>` 이 있으면 PowerPoint for Mac 이 그 장을 그림으로 바꾼다. 쓰지 않는다. 겹쳐 띄우는 창은 `popover` 보다 `<dialog>` 가 안전하다.
 - 페이지가 슬라이드를 넘기지 못한다: `pptHtml.next()` 는 "스페이스바나 → 키로 넘기세요" 안내를 띄운다. 넘기는 단추 하나에 발표를 맡기지 않는다.
 - Worker 의 일은 페이지의 스레드에서 돈다. 긴 계산은 잘게 나눈다.
-- 스크립트가 나중에 붙이는 `@font-face` 는 막힌다. 페이지의 `<style>` 에 적거나 `new FontFace()` 로 만든다.
+- **소리와 영상은 재생되지 않는다.** PowerPoint for Mac 이 막는다(빌드가 `has sound or video` 로 알린다). `<video>` 에는 `poster` 로 그림을 주고, 말할 것을 소리에만 두지 않는다.
 - 클립보드에 복사하기, 새 창 열기, 파일 내려받기는 되지 않는다.
 - 대소문자만 다른 두 클래스 이름(`.Card` 와 `.card`)은 같은 것으로 본다.
 - 페이지를 그리는 것은 그 Mac 의 WebKit 이다. macOS 15 의 것은 `animation-timeline`, `anchor-name`, `text-wrap: pretty`, `field-sizing`, `interpolate-size`, `corner-shape` 를 모른다. 없어도 읽히게 쓰고 `@supports` 로 얹는다.

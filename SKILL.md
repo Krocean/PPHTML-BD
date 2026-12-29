@@ -136,6 +136,7 @@ Windows 는 `"<스킬>\scripts\pptm.cmd" …`, Mac·Linux 는 `python3 "<스킬>
 | `cannot be had from the internet: …` | 빌드할 때 받지 못한 자원. 파일로 받아 두고 그것을 가리킨다 |
 | `is 2100 px tall … it scrolls` · `is 1400 px wide …` | 길면 스크롤된다(뜻한 것이면 둔다). 넓으면 잘린다 |
 | `has a frame (<iframe>)…` | Mac 에서는 그 장이 그림이다. `<iframe>` 없이 쓴다 |
+| `has sound or video…` | Mac 에서는 재생되지 않는다. `<video>` 에 `poster` 를 준다. Mac 에서 보일 수 있으면 사용자에게 알린다 |
 | `[perf-…] …` · `SLOW …` | 끊길 수 있는 작성법 / 재 보니 끊긴다 → `references/smooth.md` |
 | `font of Windows only: …` · `font not found on this computer: …` | 다른 기기에서 글꼴이 바뀐다. `assets/fonts` 의 글꼴이나 웹 글꼴로 바꾼다 |
 

@@ -119,6 +119,15 @@ class Decks(unittest.TestCase):
         self.assertIn('urn:ppt-html', host)
         self.assertIn('2 slides, 2 live', self.said)
 
+    def test_what_a_mac_does_not_show(self):
+        """A page with a frame has no block, which would say an error in its place; of sound and video the build tells."""
+        for name, more in ('frame', '<iframe srcdoc="x"></iframe>'), ('video', '<video></video>'):
+            (self.folder / f'{name}.html').write_text(PAGE.format(name).replace('<h1', more + '<h1'), encoding='utf-8')
+        deck = Deck(self.build(self.folder / 'frame.html', self.folder / 'video.html'))
+        self.assertEqual([[piece in self.slide(deck, n) for piece in ('we:webextension', 'htmlArea')] for n in (1, 2)], [[False, True], [True, True]])
+        self.assertEqual(sorted(deck.pages()), [1, 2])
+        self.assertRegex(self.said, r'slide 1 frame.html: has a frame[\s\S]*slide 2 video.html: has sound or video')
+
     def test_where_the_file_goes(self):
         page, = self.pages('v1.2 a')
         for to, want in (('new/deck.pptx', 'new/deck.pptm'), ('new', 'new/v1.2 a.pptm'), ('v1.2', 'v1.2.pptm')):
