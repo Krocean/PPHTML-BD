@@ -108,9 +108,9 @@
   }
 
   // ---- addresses that a script gives to an element, in markup or in a style
-  const HOLD = {}, URLS = ["src", "href", "poster", "data", "xlink:href"], TAGS = /^(img|source|video|audio|script|link|embed|object|track|input|image|iframe)$/;
+  const HOLD = {}, URLS = ["src", "href", "poster", "data", "xlink:href"], TAGS = /^(img|source|video|audio|script|link|embed|object|track|input|image|iframe|use)$/;
   const tag = e => e.nodeType === 1 ? e.localName.toLowerCase() : "", map = u => { const k = key(u); return k === null ? u : F[k]; };
-  const swap = (t, where) => t.replace(where, (all, before, q = "", quoted, bare) => { const k = key(quoted ?? bare); return k === null ? all : before + q + F[k] + q; });
+  const swap = (t, where) => t.replace(where, (all, before, q = "", quoted, bare) => { const u = quoted ?? bare, k = key(u); return k === null || /\.svg#/i.test(u) ? all : before + q + F[k] + q; });
   const css = t => typeof t === "string" && t.includes("url(") ? swap(t, /(url\(\s*)(?!["']?data:)(?:(["'])(.*?)\2|([^)"'\s]+))(?=\s*\))/gi) : t;
   const html = t => typeof t === "string" && t.includes("<") ? css(swap(t, /(\s(?:src|href|poster|data|xlink:href)\s*=\s*)(?!["']?data:)(?:(["'])(.*?)\2|([^\s"'>]+))/gi)) : t;
   const srcset = t => /data:/i.test(t) ? t : String(t).split(",").map(p => { const [u, ...size] = p.trim().split(/\s+/); return [map(u), ...size].join(" "); }).join(", ");
@@ -138,7 +138,19 @@
     r.readAsDataURL(b);
     return HOLD;
   };
-  const attr = (e, name, v) => name === "style" ? css(v) : !TAGS.test(tag(e)) ? v : name === "srcset" ? srcset(v) : !URLS.includes(name) ? v : name === "src" && tag(e) === "script" ? script(e, v) : give(e, name, v);
+  const sprites = new Set(), use = u => {         // browsers follow <use> into no data: address: the file goes into the page once
+    const k = key(u), at = String(u).split("#")[1];
+    if (k === null || !at) return u;
+    if (!sprites.has(k)) {
+      const place = doc.documentElement.appendChild(doc.createElement("div"));
+      sprites.add(k);
+      place.setAttribute("data-noshape", "");
+      place.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+      place.innerHTML = text(bytes(k).a).replace(/^[^]*?(?=<svg)/i, "");
+    }
+    return "#" + at;
+  };
+  const attr = (e, name, v) => name === "style" ? css(v) : !TAGS.test(tag(e)) ? v : tag(e) === "use" ? /href$/.test(name) ? use(v) : v : name === "srcset" ? srcset(v) : !URLS.includes(name) ? v : name === "src" && tag(e) === "script" ? script(e, v) : give(e, name, v);
 
   const prop = (P, name, f) => { const p = Object.getOwnPropertyDescriptor(P, name); if (p) Object.defineProperty(P, name, { ...p, set(v) { v = f(v, this); if (v !== HOLD) p.set.call(this, v); } }); };
   const call = (P, name, i, f) => { const m = P[name]; P[name] = function (...a) { if (i < a.length) a[i] = f(a[i], this, a); return a[i] === HOLD ? undefined : m.apply(this, a); }; };
@@ -172,7 +184,7 @@
       for (const n of removedNodes) n.__ihBy?.remove();
       if (attributeName) { mend(target, attributeName); if (attributeName === "href") mend(target, "xlink:href"); }
       else if (tag(target) === "style") fix(target);
-      else for (const n of addedNodes) if (n.nodeType === 1) for (const e of [n, ...n.querySelectorAll("img,source,video,audio,script,link,embed,object,track,input,image,iframe,style,[style*='url(']")]) fix(e);
+      else for (const n of addedNodes) if (n.nodeType === 1) for (const e of [n, ...n.querySelectorAll("img,source,video,audio,script,link,embed,object,track,input,image,iframe,use,style,[style*='url(']")]) fix(e);
     }
   });
   // Refused in PowerPoint for Mac: a late style sheet, and a script whose address went past the doors above (some functions are

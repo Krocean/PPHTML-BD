@@ -104,10 +104,13 @@ PAGES = {
     },
     # ---- what the pages above do not reach
     'cssimport': {
-        'index.html': page('<p style="background:url(pic/dot.png)">x</p><div style=\'background-image:url("pic/dot.png")\'>y</div>',
+        # the third as React writes it, the last two in ways of long ago and of today
+        'index.html': page('<p style="background:url(pic/dot.png)">x</p><div style=\'background-image:url("pic/dot.png")\'>y</div><i style="background:url(&#x27;pic/dot.png&#x27;)">z</i>'
+                           '<table background="pic/dot.png"><tr><td style="background-image:image-set(&quot;pic/dot.png&quot; 1x, \'pic/dot.png\' type(&quot;image/png&quot;) 2x)">t</td></tr></table>',
                            '<link rel="stylesheet" href="css/main.css"><style>@import "css/extra.css";\n.a{background:url(pic/dot.png)}</style>'),
         'css/main.css': '@import url(sub/deep.css);\nbody{background:url("../pic/dot.png")}',
-        'css/sub/deep.css': '.deep{background:url(../../pic/dot.png);color:rgb(9,8,7)}',
+        'css/sub/deep.css': '@import "last.css"',
+        'css/sub/last.css': '.deep{background:url(../../pic/dot.png);color:rgb(9,8,7)}',
         'css/extra.css': '.extra{margin:11px}',
         'pic/dot.png': PNG,
     },
@@ -451,7 +454,7 @@ class Pages(unittest.TestCase):
         self.assertIn('margin:11px', doc)
         self.assertNotIn('@import', doc)
         self.assertNotIn('dot.png', doc)
-        self.assertEqual(doc.count('data:image/png;base64,'), 5)
+        self.assertEqual(doc.count('data:image/png;base64,'), 9)
         self.assertClean('cssimport')
 
     def test_style_sheet_that_is_off_stays_a_link(self):

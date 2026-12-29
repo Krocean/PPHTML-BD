@@ -224,7 +224,7 @@ class Fonts:
         text = characters(doc)
         weights = {int(w) if w.isdigit() else 700 for w in re.findall(r'(?:font-weight|fontWeight|wght)["\']?\s*[:=]\s*["\']?(\d{3}|bold)\b', DATA.sub('', FACE.sub('', doc)))} | {400, 700}
         doc = self._own(doc, text, weights)
-        plain = DATA.sub('', doc).replace('&quot;', '"')
+        plain = re.sub('&(?:quot|apos|#0*3[49]|#x0*2[27]);', '"', DATA.sub('', doc), flags=re.I)
         own = {n for m in FACE.finditer(plain) for r in re.findall(r'font-family\s*:\s*([^;]+)', m[1], re.I) for n in names(r)}
         chosen, one, unknown = {}, set(), set()
         for m, script in [(m, s.kind == 2) for s in page_prep.split(FACE.sub('', plain)) if s.kind != 1 for m in (TOLD if s.kind == 2 else RULE).finditer(s.open + s.text)]:

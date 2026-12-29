@@ -77,10 +77,12 @@ function ihKeys(api, send, wheel) {
     // where the page lives: https://ppt-html.example/, file:, and osf: in a content block
     const { host, deck } = api, home = /^http/.test(location.protocol) ? location.origin + "/" : location.protocol;
     if (/^(?!https?:|file:|about:)[a-z][\w+.-]*:/i.test(to) && !to.startsWith(home)) return;        // mailto:, blob:, javascript: stay where they are
-    const bare = x => x.split(/[?#]/)[0], at = bare(to), spot = to.split("#")[1], own = !/^\w+:/.test(at) || at.startsWith(home);
-    let file = "";
-    try { file = decodeURIComponent(at.split("/").pop()).normalize(); } catch {}
-    const n = deck?.slides?.find(s => s.file === file)?.n, here = !at || at === bare(location.href) || at === bare(document.baseURI) || n && n === deck.n;
+    const bare = x => x.split(/[?#]/)[0], at = bare(to), spot = to.split("#")[1], own = !/^(\w+:|\/\/)/.test(at) || at.startsWith(home);
+    // a page of the deck: the one in that folder, else the first of that name
+    const pages = deck?.slides || [], leaf = x => (x || "").split("/").pop(), name = x => decodeURIComponent(x).normalize();
+    let file = "", path = "";
+    try { file = name(leaf(at)); path = name(new URL(at, "https://x/" + (pages.find(s => s.n === deck.n)?.file || "")).pathname.slice(1)); } catch {}
+    const n = own && file && (pages.find(s => s.file === path) || pages.find(s => leaf(s.file) === file))?.n, here = !at || at === bare(location.href) || at === bare(document.baseURI) || n && n === deck.n;
     if (here && spot !== undefined) {
       if (!at && /^p/.test(host)) return;       // a browser goes there by itself, a content block does not
       try { location.hash = spot; } catch {}

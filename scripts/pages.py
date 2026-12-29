@@ -38,7 +38,7 @@ size=f=>{const r=all.filter(f).map(at)[0];return r?[r.width,r.height].map(Math.r
 found={fits:size(fits),over:size(e=>set(e)&&most(e)&&!fits(e)&&(at(e).width>W+2||at(e).height>H+2))};s.remove();return found},
 cut(){const H=innerHeight,w=document.createTreeWalker(document.body,4),r=document.createRange();for(let n,p;n=w.nextNode();)if(n.data.trim()){p=n.parentElement;r.selectNodeContents(n);
 if([...r.getClientRects()].some(q=>Math.min(q.bottom-H,H-q.top)>q.height/4&&document.elementFromPoint((Math.max(q.left,0)+Math.min(q.right,innerWidth))/2,H-1)===p)&&p.checkVisibility({opacityProperty:true}))return n.data.trim().slice(0,40)}return null},
-info(){const e=document.documentElement,b=document.body,bg=x=>{const m=/rgba?\\((\\d+), (\\d+), (\\d+)(?:, ([\\d.]+))?/.exec(getComputedStyle(x).backgroundColor);return m&&(m[4]===undefined||+m[4]>.5)?+m[1]|m[2]<<8|m[3]<<16:null},
+info(){const e=document.documentElement,b=document.body,bg=x=>{const c=new OffscreenCanvas(1,1).getContext("2d");c.fillStyle=getComputedStyle(x).backgroundColor;c.fillRect(0,0,1,1);const[r,g,b,a]=c.getImageData(0,0,1,1).data;return a>127?r|g<<8|b<<16:null},
 s=getComputedStyle(e).overflowY+getComputedStyle(b).overflowY;
 return{away,over:__look.own().over,line:__look.cut(),errors:window.__ihErr,bg:bg(b)??bg(e)??16777215,tall:e.scrollHeight,wide:e.scrollWidth,cut:/hidden|clip/.test(s),text:(b.innerText||"").replace(/\\s+/g," ").trim().slice(0,240),
 frames:[...document.querySelectorAll("iframe,object,embed")].length}}}})()'''
@@ -139,7 +139,7 @@ class Page:
             name = self.prep.key(url[len(ORIGIN):]) if url.startswith(ORIGIN) else url
             if name == url and what not in ('Image', 'Media', 'Font', 'Script', 'Stylesheet'):
                 return None
-            found = self.prep.late(name)
+            found = self.prep.late(url.replace(ORIGIN, '', 1))      # as it was asked for: a name may have a # of its own
             if found:       # a script asked for it: it goes into the page like everything else
                 late[name] = found
                 kind, _, data = found[5:].partition(';base64,')
@@ -169,7 +169,7 @@ class Page:
                 if not url.startswith(ORIGIN):
                     self.notes.append(f'needs the internet during the show, which a page does not have in PowerPoint for Mac: {url[:200]}')
                 elif not any(name in note for note in self.notes):
-                    self.notes.append(f'asks for a file that is not there: {name}' if not self.prep.has(name)
+                    self.notes.append(f'asks for a file that is not there: {name}' if not self.prep.has(url.replace(ORIGIN, '', 1))
                                       else f'imports a module whose address it puts together, which is not in the show: write import("./{name}")')
         if late:
             table = page_prep.file_table(late)
@@ -194,7 +194,7 @@ class Page:
             return
         if info['away']:
             self.notes.append(f'goes to another page by itself ({info["away"].replace(ORIGIN, "")[:200]}): in a deck it stays on its slide')
-        files = {s.get('file') for s in deck['slides']}
+        files = {(s.get('file') or '').split('/')[-1] for s in deck['slides']}
         lost = {normalize('NFC', unquote(m[2]).split('/')[-1]) for m in re.finditer(r'<a\s[^>]*?\bhref\s*=\s*(["\'])(?![a-z][\w+.-]*:|//)([^"\'?#<>{}$]+)(?:[?#][^"\']*)?\1', self.doc, re.I)} - files - {''}
         if lost:
             self.notes.append(f'links to {", ".join(sorted(lost)[:5])}, not in the deck: a click on it does nothing (one to a page of the deck turns to its slide, one to the internet opens a window)')

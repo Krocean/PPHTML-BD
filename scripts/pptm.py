@@ -19,6 +19,7 @@ import argparse
 import glob
 import importlib
 import json
+import os
 import re
 import sys
 import time
@@ -30,7 +31,7 @@ from unicodedata import normalize
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check as test                                # noqa: E402
 from browser import Browser, BrowserError, Tool     # noqa: E402
-from deck import ASSETS, PT, Deck                   # noqa: E402
+from deck import ASSETS, PT, Deck, made             # noqa: E402
 from fonts import Fonts                             # noqa: E402
 from pages import Page                              # noqa: E402
 import shapes                                       # noqa: E402
@@ -64,12 +65,12 @@ def checked(given, rules, where):
 
 def read_job(names):
     """What the command line names, as one job: {deck, pages: [{html, slide, area}], folder, ...}."""
-    job = {'pages': [], 'folder': Path.cwd(), 'unknown': []}
+    job = {'pages': [], 'unknown': []}
     for name in names:
         found = [Path(p) for p in sorted(glob.glob(name), key=viewer.natural)] if any(c in name for c in '*?') and not Path(name).exists() else [Path(name)]
         for path in found:
             if path.is_dir():
-                inside = [path / 'job.json'] if (path / 'job.json').is_file() else sorted((p for p in path.iterdir() if p.suffix.lower() in HTML and not viewer.ours(p)), key=viewer.natural)
+                inside = [path / 'job.json'] if (path / 'job.json').is_file() else sorted((p for p in path.iterdir() if p.suffix.lower() in HTML and p.name[0] != '.' and not viewer.ours(p)), key=viewer.natural)
                 if not inside:
                     raise ValueError(f'{path}: no HTML page in this folder')
                 found.extend(inside)
@@ -101,6 +102,7 @@ def read_job(names):
                 job.update({k: home / more[k] for k in ('deck', 'out') if more.get(k)})
             else:
                 raise ValueError(f'{path.name}: ' + ('open it in PowerPoint and save it as .pptx first' if path.suffix.lower() == '.ppt' else 'neither a page, a presentation nor a job file'))
+    job.setdefault('folder', job['deck'].parent if 'deck' in job else Path.cwd())       # {{html:a.html}} is a file beside the presentation
     return job
 
 
@@ -152,12 +154,15 @@ def assign(job, deck, new, way='live'):
             rows.append((n, mark[1], file_of(mark[0]), '', '', way))
     there = deck.pages()
     for n, old in there.items():
-        if n not in taken:      # a live slide of an earlier build: its page stays, with everything around it made anew
+        if n not in taken and spots[n]:     # a live slide of an earlier build: its page stays, with everything around it made anew
             tags = deck.tags(deck.slides[n - 1])
             state = ''.join(tags.get(f'HTMLSTATE{i}', '') for i in range(1, int(tags.get('HTMLSTATE0') or 0) + 1))
-            rows.append((n, spots[n][0][1] if spots[n] else full, None, old['html'], state, way))
+            rows.append((n, spots[n][0][1], None, old['html'], state, way))
     pages = [Page(file.name if file else deck.title(n) or f'slide {n}', n, box, file, doc, state, job.get('settleMs'), way) for n, box, file, doc, state, way in sorted(rows, key=lambda r: r[0])]
+    homes = [page.file.parent for page in pages if page.file]
     for page in pages:
+        if page.file and len({p.drive for p in homes}) == 1:        # what links of the other pages call it: each folder of a site has an index.html
+            page.link = normalize('NFC', page.file.relative_to(os.path.commonpath(homes)).as_posix())
         page.part = tuple(page.box) != full
         if page.doc:
             w, h = (there[page.slide][k] for k in 'wh')
@@ -200,9 +205,12 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
         raise ValueError('no page to put in: give HTML files, or a presentation with shapes that say {{html:file.html}}')
     live, fixed = ([p for p in pages if (p.way == 'live') == on] for on in (True, False))
     kind = '.pptm' if live else '.pptx'         # without a live page there is no macro in the file
-    home, name = (pages[0].file.parent, pages[0].file.parent.name if len(pages) > 1 else pages[0].file.stem) if new else \
+    home, name = (pages[0].file.parent, len(pages) > 1 and pages[0].file.parent.name or pages[0].file.stem) if new else \
         (job['deck'].parent, job['deck'].stem + ('' if deck.ours() and job['deck'].suffix == '.pptm' == kind else '_HTML'))
     out = target(job, home, name, kind)
+    while not job.get('out') and out.is_file() and not made(out):
+        say(f'{out.name} stays: it is not from this tool')
+        out = out.with_name(out.stem + '_HTML' + kind)
     if not check:
         out.parent.mkdir(parents=True, exist_ok=True)
     with Browser() as browser, ThreadPoolExecutor(8) as pool:

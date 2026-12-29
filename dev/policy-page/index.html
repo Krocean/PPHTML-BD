@@ -47,6 +47,13 @@ way("backgrounds", async () => {
   await later(50);
   return Promise.all([one, set, css, short, ...inner.children, i({ className: "ruled" }), i({ className: "text" })].map(async e => (await heard(Object.assign(new Image(), { src: /url\("(.*)"\)/.exec(getComputedStyle(e).backgroundImage)[1] }), "load")).naturalWidth));
 });
+// signs from a file of many: in markup, and as libraries make them
+way("signs", async () => {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), use = document.createElementNS(svg.namespaceURI, "use");
+  box.append(svg); svg.innerHTML = '<use href="data/signs.svg#dot"/><use xlink:href="data/signs.svg#bar"/>'; use.setAttribute("href", "data/signs.svg#bar"); svg.append(use);
+  await later(300);
+  return [...svg.children].map(e => e.getBBox().width);
+});
 // a font made by a script, and one in a style that a script writes
 way("font", async () => {
   const u = "url(../../assets/fonts/Geist-VF.subset.ttf)", f = new FontFace("Mine", u);
@@ -71,4 +78,5 @@ put("modules", [def(2), A.counter, counter, shapes.same(7), shapes.area(3), shap
 <script type="module">
 put("plain", "ran");
 </script>
+<script type="module" src="./js/m/entry.js"></script>
 </body></html>

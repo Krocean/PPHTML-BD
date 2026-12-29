@@ -122,6 +122,25 @@ def web_part(html, rid):
             f'<we:properties><we:property name="contentBlockHtml" value="{value}"/></we:properties><we:bindings/><we:snapshot r:embed="{rid}"/></we:webextension>').encode('utf-8')
 
 
+def modules(project):
+    """The names of what is in a VBA project, a compound file [MS-CFB]: its modules among them."""
+    size, word = 1 << project[30], lambda at: int.from_bytes(project[at:at + 4], 'little')
+    found, n = set(), word(48)
+    while n < 0xFFFFFFFD:
+        found |= {project[at:at + max(0, project[at + 64] - 2)].decode('utf-16-le') for at in range((n + 1) * size, (n + 2) * size, 128)}
+        n = word((word(76 + n // (size // 4) * 4) + 1) * size + n % (size // 4) * 4)
+    return {name for name in found if not name.startswith('__SRP_')}
+
+
+def made(path):
+    """Has this tool written the file? One that somebody else has made under this name stays."""
+    try:
+        deck = Deck(path)
+    except ValueError:
+        return False
+    return 'INLINEHTML' in deck.tags(deck.main)
+
+
 class Deck:
     """Deck(file) reads a presentation, save(file) writes it. Slides are counted from 1 in the order of the show."""
 
@@ -490,7 +509,9 @@ class Deck:
         return self.tags(self.main).get('INLINEHTML') == '1'
 
     def foreign_macros(self):
-        return bool(self.linked(self.main, VBA)) and not self.ours()
+        """Macros of a person: a project in a deck that is not ours, or a module that somebody has added to one that is."""
+        project = self.linked(self.main, VBA)
+        return bool(project) and (not self.ours() or bool(modules(self.read(project)) - modules((ASSETS / 'vbaProject.bin').read_bytes())))
 
     def host(self, pages):
         """The host and its pages: {slide number: {html, w, h, settle, bg}}. Without pages it leaves the file."""
@@ -502,6 +523,7 @@ class Deck:
             for part in [self.main] + self.slides:
                 for name in [n for n in self.tags(part) if n.startswith(('HTML', 'INLINEHTML'))]:
                     self.tag(part, name, None)
+            self.tag(self.main, 'INLINEHTML', 0)
             return
         project = self.linked(self.main, VBA) or 'ppt/vbaProject.bin'
         self.put(project, (ASSETS / 'vbaProject.bin').read_bytes())

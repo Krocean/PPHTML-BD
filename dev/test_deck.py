@@ -147,11 +147,22 @@ class Decks(unittest.TestCase):
         own = self.base('mine').rename(self.folder / 'talk.pptm')
         self.assertEqual([self.build(own, page).name, self.build(self.folder / 'talk_HTML.pptm').name], ['talk_HTML.pptm'] * 2)
         self.assertRaisesRegex(ValueError, 'one presentation at a time', self.build, own, self.folder / 'a.pptm')
+        for name, way, want in (('a.pptm', 'live', 'a_HTML.pptm'), ('a.pptx', 'text', 'a_HTML.pptx')):
+            data = self.base('of a person', name=name).read_bytes()
+            self.assertEqual([self.build(page, way=way).name for _ in range(2)], [want] * 2)
+            self.assertIn(f'{name} stays: it is not from this tool', self.said)
+            self.assertEqual((self.folder / name).read_bytes(), data)
+        (self.folder / 'a.pptx').write_bytes(b'')       # no presentation at all
+        self.assertEqual(self.build(page, way='text').name, 'a_HTML.pptx')
 
     def test_pages_go_where_a_presentation_asks_for_them(self):
         self.pages('a', 'c')
         base = self.base('{{html:a.html}}', 'nothing', '{{html:other.html}}')
         self.assertRaisesRegex(ValueError, 'other.html: not found', self.build, base)
+        (self.folder / 'elsewhere').mkdir()
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.folder / 'elsewhere')
+        Path('other.html').write_text('not this one', encoding='utf-8')
         self.pages('other')
         out = self.build(base, self.folder / 'c.html')
         self.assertEqual(out.name, 'base_HTML.pptm')
@@ -260,6 +271,9 @@ class Decks(unittest.TestCase):
         self.assertEqual(size, [(1440, 2560), (1, 2), (720, 1280)])     # two pixels for a pixel of its place
         self.assertEqual([again.pages()[3][k] for k in 'wh'], [1280, 720])
         self.assertEqual(again.spots(3)[0][1][2:], (deck.width // 2, deck.height // 2))
+        for node in [node for _, _, node in again.spots(2)]:
+            node.parentNode.removeChild(node)
+        self.assertEqual(sorted(Deck(self.build(again.save(self.folder / 'less.pptm'))).pages()), [1, 3])
 
     def test_a_deck_that_is_open_in_powerpoint_stays_whole(self):
         out = self.build(*self.pages('a'))
@@ -280,17 +294,22 @@ class Decks(unittest.TestCase):
         deck = Deck(ROOT / 'assets/template.pptx')
         deck.link(deck.main, VBA, deck.put('ppt/vbaProject.bin', b'macros of somebody', 'application/vnd.ms-office.vbaProject'))
         self.assertRaisesRegex(ValueError, 'has macros of its own', self.build, deck.save(self.folder / 'own.pptm'))
+        deck = Deck(self.build(self.folder / 'good.html'))
+        parts = vba.read(deck.read('ppt/vbaProject.bin'))
+        deck.put('ppt/vbaProject.bin', vba.write({**parts, 'VBA/Module1': vba.pack(b'Attribute VB_Name = "Module1"\r\n')}))
+        self.assertRaisesRegex(ValueError, 'has macros of its own', self.build, deck.save(self.folder / 'more.pptm'))
 
     def test_what_a_page_asks_for_while_the_deck_is_made(self):
         """No text of this page names its files: the addresses are put together. What it asks for goes in, or it is said why not."""
-        for name, text in (('a.json', '{"n": 1}'), ('b.js', 'window.b = 1'), ('c.js', 'export default 1'), ('d.css', 'p{background:url(d.svg)}'), ('d.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>')):
+        for name, text in (('a.json', '{"n": 1}'), ('b.js', 'window.b = 1'), ('c.js', 'export default 1'), ('d.css', 'p{background:url(d.svg)}'), ('d.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>'), ('C# 50%.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>')):
             (self.folder / name).write_text(text, encoding='utf-8')
-        page = PAGE.format('ask').replace('window.n=', """const at=(n,x)=>[n,x].join("."),tag=(n,p)=>document.head.append(Object.assign(document.createElement(n),p));
-fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"stylesheet",href:at("d","css")});import("./"+at("c","js"));fetch(at("none","json"));window.n=""")
+        page = PAGE.format('ask').replace('#123456', 'oklch(20.8% .042 265.755)').replace('window.n=', """const at=(n,x)=>[n,x].join("."),tag=(n,p)=>document.head.append(Object.assign(document.createElement(n),p));
+fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"stylesheet",href:at("d","css")});import("./"+at("c","js"));fetch(at("none","json"));new Image().src=encodeURIComponent(at("C# 50%","svg"));window.n=""")
         (self.folder / 'ask.html').write_text(page, encoding='utf-8')
-        html = Deck(self.build(self.folder / 'ask.html')).pages()[1]['html']
+        html, ground = (Deck(self.build(self.folder / 'ask.html')).pages()[1][k] for k in ('html', 'bg'))
+        self.assertEqual(ground, 0x2B170F)      # blue, green, red
         files = json.loads(html.split('window.__ihFiles||{},', 1)[1].split(');</script>', 1)[0])
-        self.assertEqual(sorted(files), ['a.json', 'b.js', 'd.css'])
+        self.assertEqual(sorted(files), ['C# 50%.svg', 'a.json', 'b.js', 'd.css'])
         self.assertIn(b'url("data:image/svg+xml;base64,', base64.b64decode(files['d.css'].split(',')[1]))
         for text in ('asks for a file that is not there: none.json', 'write import("./c.js")'):
             self.assertIn(text, self.said)
@@ -322,6 +341,10 @@ fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"styleshe
             self.assertEqual(new.main([str(talk), 'Why now', 'What we do', '--style', str(look)]), 0)
             self.assertEqual(new.main([str(self.folder / 'other'), 'review']), 0)
             self.assertEqual(new.main([str(self.folder / 'none'), '--style', 'no-such-theme']), 1)
+            (self.folder / 'own').mkdir()
+            (self.folder / 'own/job.json').write_text('["a.html"]', encoding='utf-8')
+            self.assertEqual(new.main([str(self.folder / 'own'), 'kpi', '--no-nav']), 0)
+            self.assertEqual(json.loads((self.folder / 'own/job.json').read_text(encoding='utf-8')), {'pages': ['a.html', 'pages/01-kpi.html']})
             shot = {1: 'data:image/png;base64,' + base64.b64encode(b'a picture').decode()}        # as PowerPoint for Windows gives them
             with mock.patch.object(style.web, 'pictures', return_value=shot):
                 self.assertEqual(style.main([str(self.base('a', 'b')), '-o', str(self.folder / 'house')]), 0, said.getvalue())
@@ -382,9 +405,10 @@ fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"styleshe
         self.pages('a')
         (self.folder / 'tall.html').write_text('<body style="margin:0">' + ''.join(f'<section style="height:720px;background:#{c}">{n}</section>' for n, c in enumerate(('fee2e2', 'dbeafe', 'dcfce7'), 1)), encoding='utf-8')
         (self.folder / 'list.json').write_text(json.dumps({'w': 1280, 'h': 720, 'bg': '#f8fafc', 'items': [{'t': 'auto', 'type': 92, 'x': 10, 'y': 10, 'w': 90, 'h': 90, 'fill': '#f59e0b'}, {'t': 'text', 'x': 10, 'y': 200, 'w': 300, 'h': 50, 's': '글\n둘', 'z': 30}]}), encoding='utf-8')
-        (self.folder / 'job.json').write_text(json.dumps({'pages': [{'html': 'tall.html', 'as': 'shapes'}, 'a.html', 'list.json']}), encoding='utf-8')
+        (self.folder / 'job.json').write_text(json.dumps({'pages': [{'html': 'tall.html', 'as': 'shapes'}, 'a.html', 'list.json', {'html': 'cut.html', 'as': 'shapes'}]}), encoding='utf-8')
+        (self.folder / 'cut.html').write_text('<body style="margin:0;overflow:hidden"><div style="height:1080px">cut</div>', encoding='utf-8')
         deck = Deck(self.build(self.folder / 'job.json'))
-        self.assertEqual([len(deck.slides), sorted(deck.pages()), [deck.text(n) for n in (1, 2, 3, 5)]], [5, [4], ['1', '2', '3', '글 둘']])
+        self.assertEqual([len(deck.slides), sorted(deck.pages()), [deck.text(n) for n in (1, 2, 3, 5, 6)]], [6, [4], ['1', '2', '3', '글 둘', 'cut']])
         self.assertIn('on 3 slides', self.said)
         self.assertIn('prst="star5"', self.slide(deck, 5))
         for n, colour in ((1, 'FEE2E2'), (2, 'DBEAFE'), (5, 'F8FAFC')):

@@ -40,6 +40,7 @@
     }
     return a < 0.004 ? null : { c: "#" + [r, g, b].map(v => max(0, min(255, round(v))).toString(16).padStart(2, "0")).join(""), o: R(a) };
   });
+  const colors = str => (str.match(/\b(?:rgba?|color|(?:ok)?l(?:ab|ch))\([^)]*\)/g) || []).map(color);
   // "a, f(b, c), d" -> ["a", "f(b, c)", "d"]
   function split(str) {
     const out = [""]; let depth = 0;
@@ -158,7 +159,7 @@
   const part = v => round(max(0, min(1, v)) * 1000) / 1000;
   // one straight gradient over the whole box -> { k: "l", a: degrees as in CSS, s: [[colour, position, opacity], ...] }
   function linear(str, w, h) {
-    const m = /^linear-gradient\((.*)\)$/.exec(str), parts = m ? split(m[1]) : [], stops = [];
+    const m = /^linear-gradient\((.*)\)$/.exec(str), parts = m ? split(m[1].replace(/^([^,]*?)\s*\bin [^,]+/, "$1")) : [], stops = [];         // "135deg in oklab": the way between the colours is left to PowerPoint
     let a = 180;
     if (/^-?[\d.]+deg$/.test(parts[0])) a = parseFloat(parts.shift());
     else if (/^to /.test(parts[0])) {
@@ -246,7 +247,7 @@
   // what can be said about a background PowerPoint has no shape for, when there is no picture to cut it out of
   function roughly(L) {
     for (const layer of split(L.img)) {
-      const all = (layer.match(/rgba?\([^)]*\)/g) || []).map(color), a = all[0], z = last(all);
+      const all = colors(layer), a = all[0], z = last(all);
       if (/^radial-gradient/.test(layer) && (a || z)) { L.grad = { k: "r", a: 0, s: [[(a || z).c, 0, a ? a.o : 0], [(z || a).c, 1, z ? z.o : 0]] }; return; }
       if ((L.grad = linear(layer, 100, 100))) return;
       if (a && !L.fill) { L.fill = a; return; }
@@ -408,7 +409,7 @@
     const fill = color(cs.webkitTextFillColor);
     if (fill) return fill;
     for (let e = el, k = 0; k < 4 && e.nodeType === 1; k++, e = e.parentNode) {      // letters filled with a gradient: the gradient (a straight one), or its first colour
-      const c = getComputedStyle(e), all = (c.backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(color), col = c.webkitBackgroundClip === "text" && (all[0] || last(all) || color(c.backgroundColor));
+      const c = getComputedStyle(e), all = colors(c.backgroundImage), col = c.webkitBackgroundClip === "text" && (all[0] || last(all) || color(c.backgroundColor));
       if (!col) continue;
       const b = rect(e.getBoundingClientRect()), grad = split(c.backgroundImage).length === 1 && linear(c.backgroundImage, b.w, b.h);
       if (grad) return { ...col, g: { ...b, grad } };
@@ -996,15 +997,15 @@
   function scroller() {
     const se = doc.scrollingElement, flows = el => getComputedStyle(el).overflowY;
     if (se.scrollHeight > se.clientHeight + 4 && flows(doc.body) !== "hidden" && flows(doc.documentElement) !== "hidden") return se;
-    let best = se, area = 0.4 * innerWidth * innerHeight;
+    let best = null, area = 0.4 * innerWidth * innerHeight;       // null: nothing scrolls, what is cut off stays so
     for (const el of doc.body.querySelectorAll("*")) {
       const b = el.getBoundingClientRect();
       if (el.scrollHeight > el.clientHeight + 4 && el.clientHeight >= 40 && b.width * b.height > area && /auto|scroll/.test(flows(el))) { area = b.width * b.height; best = el; }
     }
     return best;
   }
-  S.screens = () => { const se = scroller(); return max(1, min(20, ceil((se.scrollHeight - 4) / se.clientHeight))); };
-  S.scroll = i => { const se = scroller(); se.scrollTo({ top: i * se.clientHeight, behavior: "instant" }); return se.scrollTop; };
+  S.screens = () => { const se = scroller(); return se ? max(1, min(20, ceil((se.scrollHeight - 4) / se.clientHeight))) : 1; };
+  S.scroll = i => { const se = scroller() || doc.scrollingElement; se.scrollTo({ top: i * se.clientHeight, behavior: "instant" }); return se.scrollTop; };
   // A slide has no scroll bars: takes them away. The page gets their room and hears of it as a change of its size.
   S.bars = () => {
     const root = doc.documentElement, w = root.clientWidth, h = root.clientHeight, css = doc.head.appendChild(doc.createElement("style"));

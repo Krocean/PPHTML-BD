@@ -32,7 +32,7 @@ def pictures(deck, folder=None):
     """The slides as PowerPoint draws them: {number: data URI}. folder: where a person has exported them to (File > Export);
     without one PowerPoint for Windows does it, and where that is not at hand there are none."""
     if folder:
-        found = sorted((p for p in Path(folder).iterdir() if p.suffix.lower() in ('.png', '.jpg', '.jpeg')), key=natural)
+        found = sorted((p for p in Path(folder).iterdir() if p.suffix.lower() in ('.png', '.jpg', '.jpeg') and p.name[0] != '.'), key=natural)
         numbers = [int(re.findall(r'\d+', '0' + p.stem)[-1]) for p in found]       # Slide7.PNG: also when only some slides are there
         if len(set(numbers)) < len(numbers) or found and not 1 <= min(numbers) <= max(numbers) <= len(deck.slides):
             numbers = range(1, len(found) + 1)
@@ -40,10 +40,11 @@ def pictures(deck, folder=None):
     if sys.platform != 'win32':
         return {}
     with tempfile.TemporaryDirectory(prefix='ppt-html-') as folder:
-        run = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(Path(__file__).with_name('slides.ps1')), '-Deck', str(deck.path), '-OutDir', folder],
+        run = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(Path(__file__).with_name('slides.ps1')), '-Deck', str(deck.path.resolve()), '-OutDir', folder],
                              capture_output=True, text=True, encoding='utf-8', errors='replace')
         if run.returncode or not any(Path(folder).iterdir()):
-            raise ValueError('PowerPoint did not hand over the slides: ' + (run.stdout + run.stderr).strip()[-600:])
+            print('PowerPoint did not hand over the slides:', (run.stdout + run.stderr).strip()[-600:])
+            return {}
         return pictures(deck, folder)
 
 

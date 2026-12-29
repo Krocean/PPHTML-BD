@@ -18,6 +18,7 @@ import os
 import re
 import ssl
 import threading
+from html import unescape
 from http.client import HTTPException
 from unicodedata import normalize
 from urllib.error import HTTPError
@@ -57,6 +58,7 @@ def declarations(rule):
 
 class Seg:
     """kind: 0 markup, 1 comment, 2 script, 3 style. text: the whole of it, or what stands between open and close."""
+    file = ''
 
     def __init__(self, kind, text, open_tag='', close_tag=''):
         self.kind, self.text, self.open, self.close = kind, text, open_tag, close_tag
@@ -98,9 +100,7 @@ def set_attr(tag, name, value):
 
 
 def decode_attr(s):
-    for ref, char in (('&quot;', '"'), ('&#34;', '"'), ('&#39;', "'"), ('&apos;', "'"), ('&lt;', '<'), ('&gt;', '>'), ('&amp;', '&')):
-        s = s.replace(ref, char)
-    return s
+    return re.sub(r'&(?:#\d+|#x[\da-f]+|[a-z]\w*);', lambda m: unescape(m[0]), s, flags=IC)        # "?a=1&copy=2" has none
 
 
 def encode_attr(s):
@@ -298,7 +298,7 @@ def asset(name):
 
 # a comment, a font, an @import (its address, what follows it), url(...), a string: a comment and a string name no file
 _CSS = re.compile(r'/\*[\s\S]*?\*/|(@font-face\s*\{[^}]*\})'
-                  r'''|@import\s+(?:url\(\s*)?(?:"([^"]+)"|'([^']+)'|([^"')\s]+))\s*\)?([^;]*);'''
+                  r'''|@import\s+(?:url\(\s*)?(?:"([^"]+)"|'([^']+)'|([^"')\s]+))\s*\)?([^;]*)(?:;|\Z)'''
                   r'''|url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"']*))\s*\)'''
                   r'''|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*\'''', IC)
 _URL = re.compile(r'''url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"']*))\s*\)''', IC)
@@ -306,7 +306,7 @@ _URL = re.compile(r'''url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"']*))\s*\)''', IC)
 _TEXTS = re.compile(r'''(?="([^"\\\n]*(?:\\.[^"\\\n]*)*)"|'([^'\\\n]*(?:\\.[^'\\\n]*)*)'|`([^`\\\n]*(?:\\.[^`\\\n]*)*)`)''')
 _ESCAPED = re.compile(r'\\(?:u([\da-fA-F]{4})|x([\da-fA-F]{2})|(.))')
 # a tag, and which of those that name a file; a quote is one only behind "="
-_TAG = re.compile(r'''<(?:(link|base|use|iframe|img|source|video|audio|input|image|embed|track|object)\b|[a-z/])[^>=]*(?:=(?:\s*"[^"]*"|\s*'[^']*'|(?!\s*["']))[^>=]*)*>''', IC)
+_TAG = re.compile(r'''<(?:(link|base|use|iframe|img|source|video|audio|input|image|embed|track|object|body|table|t[rdh])\b|[a-z/])[^>=]*(?:=(?:\s*"[^"]*"|\s*'[^']*'|(?!\s*["']))[^>=]*)*>''', IC)
 _WITHIN = re.compile(r'''(?:=\s*\\?["']|\b(?:src|href|poster|data)\s*=|\burl\(\s*\\?["']?)(?=([^"'`\s<>\\():]{2,260}))''', IC)      # in markup and styles that a script writes
 _PICTURE = re.compile(rb'\x89PNG|\xff\xd8\xff|GIF8|RIFF....WEBP|....ftypavif', re.S)
 _REFRESH = re.compile(r'''<meta\b[^>]*http-equiv\s*=\s*["']?refresh[^>]*>''', IC)
@@ -389,6 +389,8 @@ class Prep:
             for rule, given, what in (('@media', how[4], how[4]), ('@supports', how[3], f'({how[3]})'), ('@layer', how[1], how[2] or '')):
                 sheet = f'{rule} {what}{{{sheet}}}' if given else sheet
             return sheet
+        if 'image-set(' in css:         # image-set("a.avif" type("image/avif"), "a.png" 1x): a text there is an address too
+            css = re.sub(r'(image-set\()((?:[^()]|\([^()]*\))*)', lambda m: m[1] + re.sub(r'\w+\([^()]*\)|("[^"]+"|\'[^\']+\')', lambda t: f'url({t[1]})' if t[1] else t[0], m[2]), css)
         return _CSS.sub(token, css)
 
     # -------------------------------------------- markup
@@ -450,7 +452,7 @@ class Prep:
                     n = re.fullmatch(r'(\d+\.?\d*|\.\d+)[xw]', part.split()[-1], IC)
                     return float(n[1]) if n else 1.0
                 tag = tag[:-1].rstrip('/') + ' src="' + encode_attr(max((p for p in re.split(r',\s+|,(?=\S+\s)', sources) if p.strip()), key=width).split()[0]) + '">'
-            for a in ('data',) if name == 'object' else ('src', 'poster', 'xlink:href', 'href'):
+            for a in ('data',) if name == 'object' else ('src', 'poster', 'xlink:href', 'href', 'background'):
                 data = self.inside(decode_attr(attr(tag, a) or ''), base, f'<{name} {a}>')
                 if data:
                     tag = set_attr(tag, a, data)
@@ -459,7 +461,7 @@ class Prep:
         def style(m):
             inner, q = m[2][1:-1], m[2][0]
             plain = decode_attr(inner)
-            done = self.css(plain, base, 'style attribute', '', False) if 'url(' in inner.lower() else plain
+            done = self.css(plain, base, 'style attribute', '', False) if re.search(r'url\(|image-set\(', inner, IC) else plain
             if done == plain:
                 return m[0]
             return m[1] + q + (encode_attr(done).replace("'", '&#39;') if '&' in inner else done) + q
@@ -607,6 +609,7 @@ class Prep:
                     late = script and kind != 'module' and has_flag(s.open, 'defer')
                     path = self.have(src, base, 'script')
                     if path:
+                        s.file = path
                         s.text = '\n' + within(self.linked(self.text(path, attr(s.open, 'charset')), folder(path))) + '\n'
                         s.open = drop_attr(s.open, 'src', 'charset', 'integrity', 'crossorigin', 'async')
                     if late:
@@ -643,7 +646,9 @@ class Prep:
         # block of PowerPoint puts the scripts of a page in as plain ones; there the mark stops it and modules.js runs it.
         marked = [s for s in out if self._type(s) == 'module' and not attr(s.open, 'src') and s.text.strip()]
         for i, s in enumerate(marked):
-            s.text = f'/*ih-m{i}*/import.meta;{s.text}'
+            # what a bundler splits off imports the page's own script: that one runs once, for the page and for them
+            again = self.modules.get(s.file if is_web(s.file) else os.path.normcase(s.file))
+            s.text = f'/*ih-m{i}*/import.meta;' + (f'import "{again[0]}";' if again else s.text)
         doc = join(out).strip()
         if any(self.sprites.values()):
             doc = insert(doc, r'<body\b[^>]*>', '<div style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" data-noshape>' + ''.join(self.sprites.values()) + '</div>')

@@ -271,7 +271,7 @@ def from_deck(path, out, s, d, raw, notes):
 
     def elements(node):
         return [n for n in node.childNodes if n.nodeType == 1] if node else []
-    master = parts(deck.slides[0])[2]
+    master = parts(deck.slides[0])[2] if deck.slides else deck.linked(deck.main, R + '/slideMaster')
     look = deck.dom(deck.linked(master, R + '/theme')).documentElement
     scheme = {c.localName: '#' + (elements(c)[0].getAttribute('lastClr') or elements(c)[0].getAttribute('val')) for c in elements(kid(look, A, 'themeElements', 'clrScheme'))}
     swap = kid(deck.dom(master).documentElement, P, 'clrMap')

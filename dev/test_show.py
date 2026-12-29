@@ -263,7 +263,8 @@ class Keys(unittest.TestCase):
     def test_links(self):
         body = ('<style>body{margin:0}</style><script>location.href="x.pdf";location.replace("https://example.com/")</script><a id="a" href="#z">1</a><a id="b" href="#">2</a><a id="c" href="next%20page.html">3</a><a id="d" href="x.pdf">4</a><a id="e" href="https://example.com/">5</a><a id="g" href="#/part%">6</a><form id="f"><input name="q"></form>'
                 '<div style="height:1000px"></div><h2 id="z" style="margin:0">z</h2><div style="height:1000px"></div><script>window.hinted=()=>!!document.querySelector("[data-pphtml-tip]");addEventListener("hashchange",()=>{window.went=location.hash})</script>')
-        for s in self.both(body, slides=[{'n': 1, 'file': 'one.html'}, {'n': 2, 'file': 'next page.html'}]):
+        body += '<a id="h" href="../index.html">8</a><a id="i" href="https://example.com/next%20page.html">9</a>'
+        for s in self.both(body, slides=[{'n': 1, 'file': 'one/index.html'}, {'n': 2, 'file': 'next page.html'}, {'n': 3, 'file': 'index.html'}]):
             s.run('window.alive=1;a.click()')
             top = s.still()
             self.assertLess(s.run('Math.abs(z.getBoundingClientRect().top)'), 1.5)
@@ -285,12 +286,13 @@ class Keys(unittest.TestCase):
             time.sleep(.2)
             if isinstance(s, Show):
                 self.assertEqual((s.said(), s.run('window.alive')), (['goto2'], 1))
-                s.run('location.href="next%20page.html"')
-                time.sleep(.2)
-                self.assertEqual((s.said(), s.run('window.alive')), (['goto2'], 1))
+                for way, to in ('location.href="next%20page.html"', 2), ('h.click()', 3):
+                    s.run(way)
+                    time.sleep(.2)
+                    self.assertEqual((s.said(), s.run('window.alive')), ([f'goto{to}'], 1))
             else:
                 self.assertEqual((s.run('hinted()'), s.run('window.alive')), (True, 1))
-            self.assertEqual(s.run('e.click();e.target'), '_blank' if isinstance(s, Show) else '')      # a window of its own, not in place of the page; PowerPoint for Mac opens none
+            self.assertEqual(s.run('e.click();i.click();e.target+i.target'), '_blank_blank' if isinstance(s, Show) else '')      # a window of its own, not in place of the page; PowerPoint for Mac opens none
 
     def test_a_script_that_sets_the_address(self):
         """A page never leaves its slide, whoever asks for it, also where nothing says so in time (macOS 15)."""
@@ -582,10 +584,10 @@ class Block(unittest.TestCase):
 
     def test_a_page_with_files_says_the_same_on_windows_and_on_the_mac(self):
         """dev/policy-page asks for its files in the ways libraries do: requests, pictures and backgrounds given in eight ways each, a
-        script made by a script, a font, workers that end and fail, modules that import each other, JSON and a late one."""
+        script made by a script, a font, workers that end and fail, modules that import each other, JSON, a late one and one that imports the script of the page."""
         doc = page_prep.prepare(ROOT / 'dev/policy-page/index.html').doc
         want = {'json': '200,3,application/json;charset=utf-8', 'buffer': '31', 'sync': '200,3', 'events': 'loadstart,2,3,progress,4,load,loadend', 'aborted': 'quiet,0,0', 'script': 'classic,classic', 'sheet': '3px,true', 'blob': '3,text,2', 'request': 'true,200,31,true',
-                'bytes': '31', 'pictures': '3,' * 7 + '3', 'backgrounds': '3,' * 7 + '3', 'font': 'loaded,true,true', 'worker': '11,12,true', 'workers': '13,true,true,15,true', 'modules': '5,2,2,7,9,Shape,true,conf,late,fn,true', 'plain': 'ran'}
+                'bytes': '31', 'pictures': '3,' * 7 + '3', 'backgrounds': '3,' * 7 + '3', 'font': 'loaded,true,true', 'worker': '11,12,true', 'workers': '13,true,true,15,true', 'modules': '5,2,2,7,9,Shape,true,conf,late,fn,true', 'plain': 'ran', 'entry': '1,1', 'signs': '8,20,20'}
         mac, windows = self.mac(doc), Show(self.browser, doc)
         self.addCleanup(windows.tab.close)
         mac.ppt('show')

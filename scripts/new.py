@@ -12,6 +12,7 @@
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sys
@@ -94,6 +95,8 @@ def main(args=None):
             file.write_bytes(text.encode())
         job = folder / 'job.json'
         what = json.loads(job.read_text(encoding='utf-8-sig')) if job.exists() and not args.force else {'out': name + '.pptm', 'htmlDir': 'pages', 'pages': []}
+        what = {'pages': [], **(what if isinstance(what, dict) else {'pages': what})}       # as pptm.py takes them
+        files = [(Path(os.path.relpath(folder / 'pages', folder / what.get('htmlDir', ''))) / f).as_posix() for f in files]
         what['pages'] += [f for f in files if f not in [p if isinstance(p, str) else p.get('html') for p in what['pages']]]
         job.write_bytes(json.dumps(what, ensure_ascii=False, indent=2).encode())
     except (ValueError, OSError) as error:
