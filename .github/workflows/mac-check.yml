@@ -15,10 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15-intel, decks: "free lab over ruler ruler43" }
-          - { os: macos-15-intel, decks: "keys nine long shapes" }
-          - { os: macos-15, decks: "free lab over ruler ruler43" }
-          - { os: macos-26, decks: "keys nine long shapes free lab" }
+          - { os: macos-15-intel, decks: "turns free lab" }
+          - { os: macos-15, decks: "turns free lab ruler" }
+          - { os: macos-26, decks: "turns free lab ruler" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:

@@ -1,11 +1,12 @@
 // what a block sees, written onto the page: the first and the last lines of it
 const L = [], out = document.getElementById('log'), size = () => visualViewport.width.toFixed(1) + 'x' + visualViewport.height.toFixed(1);
-const say = s => { L.push((performance.now() / 1000).toFixed(3).padStart(8) + ' ' + s); out.textContent = (L.length < 26 ? L : [...L.slice(0, 13), '...', ...L.slice(-12)]).join('\n'); };
+const time = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(14, 23);       // as run.sh writes it
+const say = s => { L.push(time() + ' ' + s); out.textContent = (L.length < 26 ? L : [...L.slice(0, 13), '...', ...L.slice(-12)]).join('\n'); };
 const where = () => `${document.visibilityState} ${size()} focus ${document.hasFocus()}`, rgb = e => getComputedStyle(e).color.replace(/[^\d,]/g, '');
 const styles = () => `body ${rgb(document.body)} probe ${rgb(document.querySelector('.pc'))} root ${document.documentElement.offsetWidth}`;
 say('script ' + document.compatMode + ' ' + where() + ' ' + styles());
 for (const t of [0, 50, 500, 3000]) setTimeout(() => say('timer ' + t + ' ' + styles()), t);
-let frames = 0; (function f() { frames++; document.getElementById('bar').style.transform = `translateX(${performance.now() / 4 % 1100}px)`; requestAnimationFrame(f); })();
+let frames = 0; (function f() { frames++; document.getElementById('clock').textContent = time(); document.getElementById('bar').style.transform = `translateX(${performance.now() / 4 % 1100}px)`; requestAnimationFrame(f); })();
 for (const e of ['pptshow', 'ppthide', 'resize', 'load', 'focus', 'blur']) addEventListener(e, () => say(e + ' frames ' + frames + ' ' + where()));
 addEventListener('keydown', k => { const a = scrollY; setTimeout(() => say((k.key === ' ' ? 'Space' : k.key) + (k.defaultPrevented ? ' used' : ' given back') + ' ' + Math.round(a) + ' > ' + Math.round(scrollY)), 600); });
 addEventListener('pointerdown', e => say('down ' + Math.round(e.clientX) + ',' + Math.round(e.clientY)));
