@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>facts 9: a map</title><style>body{margin:0;background:#fff;color:#111}svg{position:absolute;left:0;top:0;width:1280px;height:520px;background:#eef2ff}circle{fill:#1d4ed8}
+#say{margin:0;position:absolute;left:20px;top:530px;font:14px/18px monospace;white-space:pre}</style></head><body><svg viewBox="0 0 1280 520"><g></g></svg><pre id="say"></pre><script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script><script>
+const g = d3.select('g'), L = [], say = s => { L.push(s); document.getElementById('say').textContent = L.slice(-9).join('\n'); };
+for (let i = 0; i < 84; i++) g.append('circle').attr('cx', 60 + i % 14 * 89).attr('cy', 50 + Math.floor(i / 14) * 84).attr('r', 12);
+let n = 0, kind = '';
+d3.select('svg').call(d3.zoom().scaleExtent([.2, 9]).on('start', e => { n = 0; kind = e.sourceEvent && e.sourceEvent.type; }).on('zoom', e => { n++; g.attr('transform', e.transform); }).on('end', e => say(`${kind}: ${n} times, now ${['k', 'x', 'y'].map(k => k + ' ' + e.transform[k].toFixed(2)).join(' ')}`)));
+say(`d3 ${d3.version}, will-change ${getComputedStyle(document.body).willChange}`);
+</script></body></html>

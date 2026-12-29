@@ -36,11 +36,12 @@ TALL = '<style>body{margin:0}section{height:720px}</style><section>1</section><s
 # functions cannot be replaced; links to a spot of the page and to the internet have a listener of PowerPoint's; a block that loads
 # itself again stays empty.
 # ppt.edit() and ppt.show() put it where it was measured to be in the editing view and in a show on five displays (ppt.screen):
-# in the show the edges of its area go outward to whole pixels and by one more. #slide is the slide.
+# in the show the edges of its area go outward to whole pixels and by one more. Its window is as high as the page in pixels, more
+# than is seen of it. #slide is the slide.
 MAC = '''<!DOCTYPE html><style>body{margin:0;overflow:hidden;background:#000}#slide{position:absolute;left:0;top:0;width:1024px;height:576px}
 iframe{position:absolute;border:0;width:0;height:0;transform-origin:0 0}</style><div id="slide"></div><iframe id="f" src="block"></iframe><script>
-var ppt={area:[0,0,960,540],screen:[1024,768],put(l,t,r,b,z,vis){const f=document.getElementById("f");
-f.style.cssText=`width:${(r-l)/z}px;height:${(b-t)/z}px;transform:scale(${z});left:${l}px;top:${t}px`;f.contentWindow.vis(vis)},
+var ppt={area:[0,0,960,540],screen:[1024,768],put(l,t,r,b,z,vis){const f=document.getElementById("f"),seen=(b-t)/z,high=Math.max(seen,ppt.area[3]*4/3);
+f.style.cssText=`width:${(r-l)/z}px;height:${high}px;clip-path:inset(0 0 ${high-seen}px);transform:scale(${z});left:${l}px;top:${t}px`;f.contentWindow.vis(vis)},
 edit(){const[x,y,w,h]=ppt.area;ppt.put(x,y,x+w,y+h,1,"visible")},show(vis="visible"){const k=ppt.screen[0]/960,[x,y,w,h]=ppt.area.map(v=>v*k);
 ppt.put(Math.floor(x)-1,Math.floor(y)-1,Math.ceil(x+w)+1,Math.ceil(y+h)+1,Math.floor(k*100)/100,vis)},leave(){ppt.show("hidden")}}</script>'''
 POLICY = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:"
@@ -719,6 +720,27 @@ class Block(unittest.TestCase):
         self.assertEqual(end, m.still())                                # to the very end, although the page is in quirks mode
         self.assertGreater(end, 1300)
 
+    def test_places_in_a_chart_and_the_wheel_over_something_fixed(self):
+        """WebKit leaves the scale of the page out of what getScreenCTM says of an <svg>, by which d3 and others know where in it the pointer is."""
+        class Webkit(Mac):
+            before = ('SVGGraphicsElement.prototype.getScreenCTM=function(){let o=this;while(o.ownerSVGElement)o=o.ownerSVGElement;'
+                      'const m=this.getCTM(),r=box.call(o);m.e+=r.left;m.f+=r.top;return m};const box=Element.prototype.getBoundingClientRect;')
+        for kind in Mac, Webkit:
+            m = kind(self.browser, '<style>body{margin:0}section{height:900px}svg{position:fixed;left:200px;top:100px;width:400px;height:200px}</style><section></section><svg viewBox="0 0 100 50"><g transform="translate(20,10)"><rect id="r" width="50" height="30"/></g></svg>'
+                     '<script>addEventListener("wheel",()=>{});r.onmousemove=e=>window.at=[r,r.ownerSVGElement].map(s=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());return[p.x,p.y].map(Math.round)}).join()</script>')
+            self.addCleanup(m.tab.close)
+            m.ppt('show')
+            m.tab.call('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': 320, 'y': 160})      # 400, 200 in the page
+            self.assertEqual(m.run('at'), '30,15,50,25')
+            for _ in range(4):
+                m.tab.call('Input.dispatchMouseEvent', {'type': 'mouseWheel', 'x': 320, 'y': 160, 'deltaX': 0, 'deltaY': 30})
+            self.assertAlmostEqual(m.still(), 120 / 1.06, delta=2)               # PowerPoint zooms the block by 1.06 here: the page follows the fingers
+        layer = 'getComputedStyle(document.body.shadowRoot.querySelector("b")).willChange'
+        self.assertEqual(m.run(layer), 'transform')                             # without one PowerPoint keeps the wheel for itself
+        m = self.mac('<p>x</p><script>x=1</script>')
+        m.ppt('show')
+        self.assertEqual(m.run(layer), 'auto')
+
     def test_a_block_in_powerpoint_for_windows(self):
         """It loads a block as any other page and keeps every one running that it has drawn: one that is smaller than most of the
         screen (the editing view) rests after a while, until it is used."""
@@ -752,6 +774,11 @@ def page(css, *body, head=''):
 
 def boxes(*names):
     return 'return' + json.dumps(names) + '.map(s=>{const r=document.querySelector(s).getBoundingClientRect();return[r.left,r.top,r.width,r.height].map(Math.round)}).join(" ")'
+
+
+def near(*names):
+    """What is on top of everything may stand a pixel beside its place: a block is a little larger than its slide."""
+    return boxes(*names).replace('Math.round', 'v=>Math.round(v/5)*5')
 
 
 def moved(css, body, *names):
@@ -796,6 +823,13 @@ class AsInABrowser(unittest.TestCase):
         'dialogs in all places': (page('dialog{box-sizing:border-box;width:400px;height:200px}header{position:relative;z-index:1;height:50px}#m{transform:translate(0)}main{position:relative;z-index:2;height:600px}',
             '<header><div id="m"><dialog id="a">1</dialog></div></header><main>x</main><div id="h"><template shadowrootmode="open"><style>dialog{box-sizing:border-box;width:50vw;height:10vh}</style><dialog>2</dialog></template></div>'),
             ['a.showModal()', boxes('#a') + '+(document.elementFromPoint(640,360)===a)', 'a.close()', 'const d=h.shadowRoot.querySelector("dialog");d.showModal();const r=d.getBoundingClientRect();return[r.left,r.top,r.width,r.height]+""+(document.elementFromPoint(640,360)===h)']),
+        'a dialog in a part that is just coming': (page('@keyframes c{from{transform:translateY(90px)}}main{animation:c 99s}dialog{box-sizing:border-box;width:400px;height:200px}', '<main><p>x</p><dialog id="a">1</dialog></main>'),
+            ['a.showModal()', near('#a') + '+(document.elementFromPoint(640,360)===a)', 'a.close();return a.open']),
+        'popovers in all places': (page('[popover]{margin:0;inset:auto;box-sizing:border-box;width:200px;height:100px;border:0;padding:0}button{position:absolute;box-sizing:border-box;width:100px;height:40px}#a{margin:auto;inset:0}#b{right:20px;bottom:20px}#c{left:400px;top:200px}'
+            '#d{position-anchor:--x;top:anchor(bottom);left:anchor(left)}#e{position-area:top}#f{top:10%;left:20px;height:60%}#g{top:anchor(--z bottom);left:anchor(--z left);position-try-fallbacks:flip-block}#h{position-anchor:--z;position-area:bottom right}div{transform:translateY(-5px);overflow:hidden;width:90px;height:90px}', '<button id="x" style="left:900px;top:100px;anchor-name:--x">x</button><button id="y" popovertarget="e" style="left:100px;top:600px">y</button><button id="z" style="left:400px;top:640px;anchor-name:--z">z</button>',
+            '<div><i popover="manual" id="c"></i></div>', *(f'<i popover="manual" id="{k}"></i>' for k in 'abdefgh')),
+            ['for(const p of[a,b,c,d,f,g,h])p.showPopover();y.click()', near('#a', '#b', '#c', '#d', '#e', '#f', '#g', '#h') + '+[a,b,c,d,e,f,g,h].map(p=>{const r=p.getBoundingClientRect();return document.elementFromPoint(r.left+50,r.top+50)===p})']),
+        'whole numbers': (page('body{margin:33.3px}section{height:720px}', PARTS), ['return document.documentElement.scrollHeight']),
         'the window as other functions say it': (page('body{margin:0}#a{position:absolute;left:0;top:300px;width:50vw;height:100px}', '<div id="a"></div><script>new IntersectionObserver(([r])=>{window.n=[r.boundingClientRect,r.intersectionRect].map(r=>[r.x,r.y,r.width,r.height])}).observe(a)</script>'),
             ['a.animate([{width:"10vw"},{width:"25vw"}],{duration:1,fill:"forwards"});const v=visualViewport;return[v.width,v.height,v.pageTop]+" "+n', boxes('#a')]),
         'a page that is locked for a while': (page('body{margin:0}section{height:720px}.lock{overflow:hidden}', PARTS), ['scrollTo({top:500,behavior:"instant"})', Y, 'document.body.classList.add("lock")', 'scrollTo({top:600,behavior:"instant"})', Y,

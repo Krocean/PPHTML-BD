@@ -2,7 +2,7 @@
    for Mac 16.115 (references/mac-powerpoint.md). No iframe: PowerPoint replaces a block that adds one. */
 ((W, H, A) => {
   const { screen, Event, Map, Set } = window, doc = document, root = doc.documentElement, style = root.style, EP = Element.prototype, SCROLL = "data-pphtml-scroll", quirks = () => doc.compatMode === "BackCompat";
-  let S = 1, X = 0, Y = 0, Z = 1, last = "", sheet, flat = false;
+  let S = 1, X = 0, Y = 0, Z = 1, last = "", windowHeight = 0, sheet, flat = false;
   // what the browser draws on top of everything has no scale but a zoom (below)
   const TOP = ":is(dialog:modal,:popover-open)", aloft = x => { const n = x.nodeType ? x : x.commonAncestorContainer; return !!(n.closest ? n : n.parentElement)?.closest(TOP); };
 
@@ -51,7 +51,7 @@
   }
   for (const [k, by] of [["X", () => X], ["Y", () => Y]]) {
     get(MouseEvent.prototype, "offset" + k, (v, e) => e.isTrusted && e.target?.nodeType && aloft(e.target) ? v / S : v);
-    get(MouseEvent.prototype, "layer" + k, (v, e) => e.isTrusted ? v + e["client" + k] * (1 - S) - by() : v);
+    get(MouseEvent.prototype, "layer" + k, (v, e) => { const at = e["client" + k]; return e.isTrusted ? at - (at * S + by() - v) / Z : v; });
   }
   const plain = () => S === 1 && !X, even = v => Math.round(v / S * 1e4) / 1e4;         // 1280, not 1280.00000002: scripts round up
   const box = r => plain() || !(r.left || r.top || r.width || r.height) ? r : new DOMRect(even(r.left - X), even(r.top - Y), even(r.width), even(r.height));
@@ -342,7 +342,7 @@
   // gets that as a zoom (block.py), with the lengths of its text, which it would inherit without one. Up to macOS 15 what is in
   // it says its place in canvas px then. An anchor is looked for where it would be without the scale: something stands in for it
   // there, and looks as if it were in its place.
-  const moored = new Map(), opens = e => e.popoverTargetElement || e.commandForElement;
+  const anchors = new Map(), laid = new Map(), opens = e => e.popoverTargetElement || e.commandForElement;
   let pressed = null;
   const lift = e => {
     const i = root.appendChild(doc.createElement("i")), css = e.computedStyleMap?.();
@@ -351,22 +351,54 @@
     flat = i.getBoundingClientRect().width > 15;
     i.remove();
   };
-  const moor = () => moored.forEach(([name, , by, i], p) => {
+  const moor = () => anchors.forEach((i, by) => {
     const r = by.getBoundingClientRect(), x = r.left * S + X, y = r.top * S + Y;
-    p.style.setProperty("position-anchor", name);
-    i.style.cssText = `all:unset;position:fixed;pointer-events:none;anchor-name:${name};left:${x}px;top:${y}px;width:${r.width * S}px;height:${r.height * S}px;transform-origin:0 0;transform:translate(${r.left - x}px,${r.top - y}px) scale(${1 / S})`;
+    if (!by.isConnected) i.remove();
+    i.style.cssText = `all:unset;position:fixed;pointer-events:none;anchor-name:${i.names};left:${x}px;top:${y}px;width:${r.width * S}px;height:${r.height * S}px;transform-origin:0 0;transform:translate(${r.left - x}px,${r.top - y}px) scale(${1 / S})`;
   });
+  // They stand in the window, which PowerPoint for Mac makes higher than what is seen of it: what counts from its lower end, or in
+  // per cent of its height, is to count from the canvas. An animation without a duration adds the difference: that leaves the style
+  // and the transitions of the page as they are. One that hangs on an anchor turns over or moves up where it would end below.
+  const free = e => { laid.get(e)?.forEach(a => a.cancel()); laid.delete(e); };
+  const lay = e => {
+    free(e);
+    const more = (height() - Y) / S - H, css = more > 2 && e.matches(TOP) && e.computedStyleMap?.(), low = () => e.getBoundingClientRect().bottom - H, was = low(), mine = [];
+    if (!css) return;
+    laid.set(e, mine);
+    const shift = (k, v, composite = "add") => mine.push(e.animate({ [k]: v }, { duration: 0, fill: "both", composite }));
+    const turn = (bottom = "", alignSelf = "") => Object.assign(e.style, { bottom, alignSelf });
+    anchors.forEach(i => { i.style.marginTop = "9px"; });
+    const hangs = low() !== was;
+    moor();
+    if (hangs && was > 1 && /flip-block/.test(getComputedStyle(e).positionTryFallbacks)) {
+      turn(more + "px", "start");
+      if (low() > 1) turn(); else mine.push({ cancel: turn });
+    }
+    if (hangs) return low() > 1 && shift("translate", `0 ${-low()}px`);
+    for (const [k, key = k] of [["top"], ["bottom"], ["height"], ["min-height", "minHeight"], ["max-height", "maxHeight"]]) {
+      const is = e.getAnimations().map(a => a.effect.getKeyframes().at(-1)?.[key]).find(Boolean) || String(css.get(k));      // where a transition ends
+      let share = k === "bottom" && is !== "auto" ? 1 : 0;
+      const px = is.replace(/(-?[\d.]+)%/g, (_, n) => (share -= n / 100, n * H / 100 + "px"));
+      if (/height/.test(k)) px !== is && shift(key, px, "replace"); else if (share) shift(k, share * more + "px");
+    }
+  };
+  for (const k of ["showPopover", "togglePopover"]) call(HTMLElement.prototype, k, (m, e, a) => { const r = m.apply(e, a); lay(e); return r; });
   add.call(window, "scroll", moor, true);
   add.call(window, "click", e => { pressed = e.composedPath().find(opens); }, true);
   add.call(window, "beforetoggle", e => {
-    const p = e.target, s = getComputedStyle(p);
+    const p = e.target, s = getComputedStyle(p), by = pressed && opens(pressed) === p && pressed;
     if (e.newState !== "open" || !p.popover) return;
+    requestAnimationFrame(() => lay(p));        // a button opens it by itself
     lift(p);
-    const [name, said, , i] = moored.get(p) || ["--pphtml" + moored.size, s.positionAnchor, , doc.createElement("i")];
-    const by = /^--/.test(said) ? [...doc.querySelectorAll("*")].filter(x => getComputedStyle(x).anchorName.split(/, */).includes(said)).pop() : (said === "auto" || said === "normal" && s.positionArea !== "none") && pressed && opens(pressed) === p && pressed;
-    if (!by) return;
-    root.append(i);
-    moored.set(p, [name, said, by, i]);
+    if (s.positionAnchor) for (const x of doc.querySelectorAll("body *")) {
+      const names = getComputedStyle(x).anchorName, i = anchors.get(x) || doc.createElement("i");
+      if (names === "none" && x !== by) continue;
+      i.own ||= "--pphtml" + anchors.size;
+      i.names = i.own + (names === "none" ? "" : "," + names);
+      anchors.set(x, i);
+      root.append(i);
+      if (x === by && (/^(auto|--pphtml.*)$/.test(s.positionAnchor) || s.positionArea !== "none" && s.positionAnchor === "normal")) p.style.positionAnchor = i.own;
+    }
     moor();
   }, true);
   // A dialog opens in the canvas instead, where everything is as in a browser: with an element after it for its ::backdrop; the
@@ -387,7 +419,7 @@
       }
     } catch {}
   };
-  const close = d => { d.removeAttribute("data-pphtml-modal"); if (open.has(d)) open.get(d).forEach(e => e.nodeName === "PPHTML-BACKDROP" ? e.remove() : e.removeAttribute(UNDER)); open.delete(d); setTimeout(watch); };
+  const close = d => { free(d); d.removeAttribute("data-pphtml-modal"); if (open.has(d)) open.get(d).forEach(e => e.nodeName === "PPHTML-BACKDROP" ? e.remove() : e.removeAttribute(UNDER)); open.delete(d); setTimeout(watch); };
   const closing = new MutationObserver(news => news.forEach(({ target }) => target.open || close(target)));
   const forward = e => {
     const d = e.currentTarget.__pphtmlDialog, how = {};
@@ -401,7 +433,7 @@
     if (!d.isConnected || d.open && !open.has(d)) return m.call(d);
     if (d.open) return;
     close(d);
-    const above = () => { lift(d); return m.call(d); };
+    const above = () => { lift(d); m.call(d); lay(d); };
     if (doc.querySelector("dialog:modal")) return above();
     const r = d.getRootNode(), under = [];
     if (r !== doc && !r.__pphtml) { r.__pphtml = new CSSStyleSheet(); r.__pphtml.replaceSync(stage().textContent); r.adoptedStyleSheets = [...r.adoptedStyleSheets, r.__pphtml]; }
@@ -439,10 +471,11 @@
     [X, Y, S, Z = 1] = w ? __pphtmlPlace(W, H) : [0, 0, 1];          // the page of the next slide waits in a window without a width
     if (w && h && h < H * S - 1) [X, S] = [X + (W * S - W * h / H) / 2, h / H];
     const transform = `translate(${X}px,${Y}px) scale(${S})`;
-    if (transform === last && style.getPropertyPriority("transform")) return;
-    last = transform;
+    if (transform === last && h === windowHeight && style.getPropertyPriority("transform")) return;
+    [last, windowHeight] = [transform, h];
     const rules = { width: W + "px", height: H + "px", "min-width": "0", "max-width": "none", "min-height": "0", "max-height": "none", margin: "0", overflow: "hidden", "transform-origin": "0 0", transform, "--pphtml-s": S };
     for (const k in rules) style.setProperty(k, rules[k], "important");
+    doc.querySelectorAll(TOP).forEach(lay);
   };
   fit();
   addEventListener("resize", fit);

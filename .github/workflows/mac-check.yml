@@ -15,19 +15,35 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, decks: "facts wheel" }
-          - { os: macos-26, decks: "facts wheel" }
+          - { os: macos-15, what: final }
+          - { os: macos-26, what: final }
+          - { os: macos-15, what: small }
+          - { os: macos-26, what: small }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - name: Decks in PowerPoint
+        if: matrix.what == 'final'
         continue-on-error: true
         timeout-minutes: 35
-        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ github.run_number }}-${{ strategy.job-index }}" ${{ matrix.decks }}
+        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ github.run_number }}-${{ strategy.job-index }}" final
+      - name: The small check
+        if: matrix.what == 'small'
+        continue-on-error: true
+        timeout-minutes: 35
+        run: bash dev/mac-check.sh out $PAGES
+        env: { PAGES: assets/templates }
+      - uses: actions/upload-artifact@v5
+        if: always() && matrix.what == 'small'
+        continue-on-error: true
+        with: { name: "pictures-${{ matrix.os }}", path: out }
       - name: Bring the pictures back
+        if: always()
         run: |
           killall 'Microsoft PowerPoint' || true
+          to="dev/mac-check/out/${{ github.run_number }}-${{ strategy.job-index }}"; mkdir -p "$to"
+          [ -d out ] && { ls -la out; cp out/steps.txt "$to"; python3 dev/mac-check/sheet.py out "$to"; }
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -f dev/mac-check/out && git commit -q -m 'mac-check: pictures (temporary)'

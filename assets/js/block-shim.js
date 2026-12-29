@@ -370,12 +370,14 @@
   // WebKit paints the background of a page (that of <html>, or else of <body>) as wide as the window of the block and not as the
   // page, which is scaled: a quarter was left white. A box behind everything shows it whole, over a blank one as in a browser: the
   // slide is not to shine through, and half a colour not to count twice. A picture can end a pixel before its box: there is a
-  // larger one below. Those of <body> are in its shadow, where no selector and no script of the page finds them.
+  // larger one below. Those of <body> are in its shadow, where no selector and no script of the page finds them. There is also what
+  // gives a page a height of its own (block-stage.js); and as PowerPoint hands the wheel only to a page with a layer or a box that
+  // scrolls, it is a layer on one that listens to it (a map, a chart).
   const paint = () => {
     const bare = e => { const s = getComputedStyle(e); return s.backgroundImage === "none" && /^transparent$|, 0\)$/.test(s.backgroundColor); };
     const box = (inset, ground = "inherit") => `<i style="all:unset;position:fixed;inset:${inset}px;z-index:-2147483648;background:${ground};pointer-events:none"></i>`;
     const all = (/url\(/.test(getComputedStyle(bare(root) ? doc.body : root).backgroundImage) ? box(-3) + box(2, "canvas") : box(0, "canvas")) + box(0);
-    const own = '<b style="all:unset;position:absolute;top:0;left:0;width:1px;height:var(--pphtml-own,0);visibility:hidden;pointer-events:none"></b>', mine = bare(root);
+    const own = '<b style="all:unset;position:absolute;top:0;left:0;width:1px;height:var(--pphtml-own,0);visibility:hidden;pointer-events:none' + (scripts.some(x => /wheel/i.test(x[3])) ? ";min-height:1px;will-change:transform" : "") + '"></b>', mine = bare(root);
     doc.body.attachShadow({ mode: "open" }).innerHTML = "<slot></slot>" + own + (mine ? all : "");
     root.insertAdjacentHTML("beforeend", mine ? box(0) : all);
   };
