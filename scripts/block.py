@@ -136,9 +136,9 @@ def own_faces(css, fonts):
     return FACE.sub(face, css)
 
 
-def document(doc, width, height, points, slide, deck, faces=(), state=''):
-    """The block's document. doc: the page with its files inside; width, height: its canvas; points: the width of its area on
-    the slide; slide: its width and height; deck: {id, n, total}; faces: fonts for it; state: what it saved in the presentation."""
+def document(doc, width, height, area, slide, deck, faces=(), state=''):
+    """The block's document. doc: the page with its files inside; width, height: its canvas; area: its place on the slide (left,
+    top, width, height) and slide: the size of that, in points; deck: {id, n, total}; faces: fonts for it; state: what it saved."""
     canvas, own, scripts, fonts = Canvas(width, height), {}, [], [[f['family'], f['data'], {'weight': f['weight']}] for f in faces]
 
     def token(m):
@@ -158,7 +158,7 @@ def document(doc, width, height, points, slide, deck, faces=(), state=''):
         return text + '<i data-pphtml-body></i>' * (name == 'body')        # where the body begins (block-shim.js)
     doc = TOKEN.sub(token, doc)
 
-    start = asset('block-shim.js').replace('__BLOCK__', js({'deck': deck, 'width': points, 'slide': slide, 'fonts': fonts}))
+    start = asset('block-shim.js').replace('__BLOCK__', js({'deck': deck, 'area': area, 'slide': slide, 'fonts': fonts}))
     stage = asset('block-stage.js').replace('__SIZE__', f'{width},{height}').replace('__OWN__', js(own))
     head = STAGE.replace('%W', str(width)).replace('%H', str(height)) + '<script>/* ppt-html fit stage */' + stage + '</script>'
     saved = f'window.__ihState={js(state)};' if state else ''

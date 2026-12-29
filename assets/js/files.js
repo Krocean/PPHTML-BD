@@ -2,8 +2,8 @@
    markup and styles that a script writes. In a presentation the page has no folder next to it, so the build puts those files
    inside the page (window.__ihFiles: address as the page writes it -> data: address; page_prep.py), and this hands them out. It
    stands before the first script of a page that has such files and does the same everywhere the page runs. PowerPoint for Mac
-   refuses requests, fonts, scripts and workers with a data: or blob: address (also where the policy that can be read there allows
-   them), so those get the bytes or the text itself. */
+   opens a data: address only for pictures and a blob: address for nothing (also where the policy that can be read there allows
+   it), so requests, fonts, scripts, style sheets and workers get the bytes or the text itself. */
 (() => {
   const F = window.__ihFiles, doc = document, EP = Element.prototype;
   if (!F || window.__ihFilesOn) return;
@@ -29,16 +29,23 @@
     u = parts.join("/");
     return has(u) ? u : small.get(u.toLowerCase()) ?? null;
   };
-  const bytes = k => {
-    const [, mime, more, data] = /^data:([^;,]*)([^,]*),([\s\S]*)$/.exec(F[k]), s = /;base64$/i.test(more) ? atob(data) : unescape(data), a = new Uint8Array(s.length);
+  const bytes = k => {              // k: a name, or a data: address
+    const [, mime, more, data] = /^data:([^;,]*)([^,]*),([\s\S]*)$/.exec(F[k] ?? k), s = /;base64$/i.test(more) ? atob(data) : unescape(data), a = new Uint8Array(s.length);
     for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i);
     return { a, mime, type: mime + more.replace(/;base64$/i, "") };
   };
   const text = (a, set = "utf-8") => new TextDecoder(set).decode(a), code = k => (window.__ihCode || String)(text(bytes(k).a));
 
+  // Only in PowerPoint for Mac the document has a policy (the build takes out that of the page). There what an address of
+  // URL.createObjectURL stands for is kept, and handed out in the same ways.
+  const strict = () => doc.querySelector("meta[http-equiv='content-security-policy' i]"), blobs = new Map(), { createObjectURL, revokeObjectURL } = URL;
+  URL.createObjectURL = b => { const u = createObjectURL.call(URL, b); if (b instanceof Blob && strict()) blobs.set(u, b); return u; };
+  URL.revokeObjectURL = u => { blobs.delete(String(u)); revokeObjectURL.call(URL, u); };
+
   const request = window.fetch;
   window.fetch = async (what, how) => {
-    const u = what?.url ?? what, k = key(u);
+    const u = String(what?.url ?? what), k = key(u);
+    if (blobs.has(u)) return new Response(blobs.get(u));
     if (k === null) return request.call(window, what, how);
     (how?.signal || what.signal)?.throwIfAborted();
     const { a, type } = bytes(k);
@@ -124,7 +131,14 @@
     start(e);
     return HOLD;
   };
-  const attr = (e, name, v) => name === "style" ? css(v) : !TAGS.test(tag(e)) ? v : name === "srcset" ? srcset(v) : !URLS.includes(name) ? v : name === "src" && tag(e) === "script" ? script(e, v) : map(v);
+  const give = (e, name, u) => {        // a blob has its address when it is read
+    const b = blobs.get(String(u)), r = e.__ihRead = b && new FileReader();
+    if (!b) return map(u);
+    r.onload = () => e.__ihRead === r && setAttribute.call(e, name, r.result);
+    r.readAsDataURL(b);
+    return HOLD;
+  };
+  const attr = (e, name, v) => name === "style" ? css(v) : !TAGS.test(tag(e)) ? v : name === "srcset" ? srcset(v) : !URLS.includes(name) ? v : name === "src" && tag(e) === "script" ? script(e, v) : give(e, name, v);
 
   const prop = (P, name, f) => { const p = Object.getOwnPropertyDescriptor(P, name); if (p) Object.defineProperty(P, name, { ...p, set(v) { v = f(v, this); if (v !== HOLD) p.set.call(this, v); } }); };
   const call = (P, name, i, f) => { const m = P[name]; P[name] = function (...a) { if (i < a.length) a[i] = f(a[i], this, a); return a[i] === HOLD ? undefined : m.apply(this, a); }; };
@@ -147,14 +161,15 @@
 
   // What came in another way (templates, cloned nodes, a parsed document) is put right once it is in the page.
   const watched = ["src", "href", "poster", "data", "srcset"];
-  const mend = (e, name) => { const v = e.getAttribute(name), w = v && tag(e) !== "script" ? attr(e, name, v) : v; if (w !== v) setAttribute.call(e, name, w); };
+  const mend = (e, name) => { const v = e.getAttribute(name), w = v && tag(e) !== "script" ? attr(e, name, v) : v; if (w !== v && w !== HOLD) setAttribute.call(e, name, w); };
   const fix = e => {
     start(e);
     for (const name of [...watched, "xlink:href", "style"]) mend(e, name);
     if (tag(e) === "style") { const w = css(e.textContent); if (w !== e.textContent) e.textContent = w; }
   };
   const watcher = new MutationObserver(news => {
-    for (const { target, attributeName, addedNodes } of news) {
+    for (const { target, attributeName, addedNodes, removedNodes } of news) {
+      for (const n of removedNodes) n.__ihBy?.remove();
       if (attributeName) { mend(target, attributeName); if (attributeName === "href") mend(target, "xlink:href"); }
       else if (tag(target) === "style") fix(target);
       else for (const n of addedNodes) if (n.nodeType === 1) for (const e of [n, ...n.querySelectorAll("img,source,video,audio,script,link,embed,object,track,input,image,iframe,style,[style*='url(']")]) fix(e);
@@ -162,41 +177,52 @@
   }), watch = where => watcher.observe(where, { childList: true, subtree: true, attributeFilter: watched });
   watch(doc);
   EP.attachShadow = function (how) { const inside = attachShadow.call(this, how); watch(inside); return inside; };
+  // Refused in PowerPoint for Mac: a late style sheet, and a script whose address went past the doors above (some functions are
+  // PowerPoint's own there). An element beside it gets the text of the file.
+  doc.addEventListener("error", e => {
+    const old = e.target, sheet = tag(old) === "link", u = old.getAttribute?.(sheet ? "href" : "src");
+    if (sheet ? !/^data:text\/css/.test(u) : tag(old) !== "script" || old.type === "module" || key(u) === null) return;
+    e.stopImmediatePropagation();
+    const by = doc.createElement(sheet ? "style" : "script");
+    if (sheet) { by.media = old.media; by.textContent = text(bytes(u).a); } else { by.type = old.type; by.src = u; }
+    by.onload = () => old.dispatchEvent(new Event("load"));
+    old.__ihBy?.remove();
+    old.after(old.__ihBy = by);
+  }, true);
 
-  // ---- A worker starts from a blob of its file. In PowerPoint for Mac, the only place where the document has a policy (the build
-  // takes out that of the page), the file runs in the page, behind the same two ends: it sees self, postMessage, onmessage and
-  // close, and no window or document. Its work then takes its turns on the thread of the page.
+  // ---- A worker starts from a blob of its file. In PowerPoint for Mac the file runs in the page, behind the same two ends: it
+  // sees self, postMessage, onmessage and close, and no window or document. Its work then takes its turns on the thread of the page.
   let count = 0;
   const standIn = (code, name = "") => {
     const page = Object.setPrototypeOf(new EventTarget(), Worker.prototype), self = new EventTarget(), timers = [], id = "__ihWorker" + ++count;
     let works = true, heard = true;         // close() ends its work, terminate() also what it has said before
     const stop = () => { works = false; timers.forEach(clearTimeout); };
-    const post = (to, on) => (data, how) => { data = structuredClone(data, Array.isArray(how) ? { transfer: how } : how); setTimeout(() => on() && to.dispatchEvent(new MessageEvent("message", { data }))); };
+    const post = (to, on) => (data, how) => { data = structuredClone(data, Array.isArray(how) ? { transfer: how } : how); begun.then(() => setTimeout(() => on() && to.dispatchEvent(new MessageEvent("message", { data })))); };
     const fail = error => { page.dispatchEvent(new ErrorEvent("error", { message: String(error?.message || error), error })); console.error("[ppt-html] a worker file failed:", error); };
     for (const end of [page, self]) for (const type of ["message", "messageerror", "error"]) {
       let f = null;
       end.addEventListener(type, e => { try { f?.call(end, e); } catch (x) { if (end === page) throw x; fail(x); } });
       Object.defineProperty(end, "on" + type, { get: () => f, set: v => { f = typeof v === "function" ? v : null; } });
     }
-    // self.fetch, self.crypto ...: what the stand-in does not have itself is the page's
-    const scope = new Proxy(self, { get(t, name) { const from = name in t ? t : window, v = from[name]; return typeof v === "function" && !("prototype" in v) ? v.bind(from) : v; } });
+    // self.fetch, self.crypto ...: what the stand-in does not have itself is the page's (a function needs its owner, a class does not)
+    const scope = new Proxy(self, { get(t, name) { const from = name in t ? t : window, v = from[name]; return typeof v === "function" && !Object.hasOwn(t, name) && name[0] > "Z" ? v.bind(from) : v; } });
     Object.assign(self, { self: scope, globalThis: scope, window: undefined, document: undefined, name, close: stop, postMessage: post(page, () => heard) });
     for (const name of ["setTimeout", "setInterval"]) self[name] = (...a) => { timers.push(window[name](...a)); return timers.at(-1); };
-    setTimeout(() => {
-      if (!works) return;
+    const begun = new Promise(done => setTimeout(async () => {
+      code = await code;
       const s = doc.createElement("script");
       window[id] = [scope, fail];
       s.textContent = `(function(self){try{with(self){${code}\n}}catch(e){${id}[1](e)}}).call(${id}[0],${id}[0])`;
-      doc.documentElement.append(s);
+      if (works) doc.documentElement.append(s);
       s.remove();
       delete window[id];
-    });
+      done();
+    }));
     return Object.assign(page, { postMessage: post(self, () => works), terminate() { stop(); heard = false; } });
   };
   window.Worker = new Proxy(Worker, { construct(W, [u, how]) {
-    const k = key(u);
-    if (k === null) return new W(u, how);
-    if (how?.type !== "module" && doc.querySelector("meta[http-equiv='content-security-policy' i]")) return standIn(code(k), how?.name);
-    return new W(URL.createObjectURL(new Blob([bytes(k).a], { type: "text/javascript" })), how);
+    const k = key(u), b = blobs.get(String(u));
+    if (b || k !== null && how?.type !== "module" && strict()) return standIn(b ? b.text() : code(k), how?.name);
+    return new W(k === null ? u : URL.createObjectURL(new Blob([bytes(k).a], { type: "text/javascript" })), how);
   } });
 })();

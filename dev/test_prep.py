@@ -17,6 +17,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+from zlib import crc32
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -606,6 +608,15 @@ class Pages(unittest.TestCase):
         deck = '<script>window.__ihDeck={"id":"a","slides":[{"title":"};</b>"}]};%s</script>'
         self.assertEqual(page_prep.strip_harness(f'<p>{deck % ""}{"<b>"}'), '<p><b>')
         self.assertEqual(page_prep.strip_harness(f'<p>{deck % "window.PAGE=2;"}{"<b>"}'), '<p><script>window.PAGE=2;</script><b>')      # somebody's own
+
+    def test_an_older_kit_gives_way_to_the_present_one(self):
+        old, new = '/* ppt-html design kit - behaviour. 3.x\n*/\nwindow.PH = {}', page_prep.read_text(os.path.join(page_prep.ASSETS, 'kit', 'kit.js'))
+        with patch.dict(page_prep.OLD_KIT, {crc32(old.encode()): 'kit.js'}):
+            for given in (old, f'\n{old}\n', old.replace('\n', '\r\n')):
+                self.assertEqual(page_prep.new_kit(f'<p>1</p><script>{given}</script><script>PH.nav()</script>'), f'<p>1</p><script>{new}</script><script>PH.nav()</script>')
+            own = f'<script>{old} // changed by hand</script>'
+            self.assertEqual(page_prep.new_kit(own), own)
+        self.assertEqual(page_prep.new_kit(f'<script>{new}</script>'), f'<script>{new}</script>')
 
     def test_what_names_a_file_and_what_does_not(self):
         doc = self.doc('csscomment')

@@ -224,6 +224,8 @@
   window.pptHtmlOnHide = function () { kitHide(); if (pageHide) { pageHide.apply(window, arguments); } };
   PH.on(window, "pptshow", kitShow);
   PH.on(window, "ppthide", kitHide);
+  /* the picture of the slide is taken now: a page whose parts come one after another draws its end, with all of them */
+  PH.on(window, "pptstill", function () { if (PH.$$(".ph-frag").length) { quiet = true; setLite(true); runShow(); } });
 
   /* ---------------------------------------------------------------- site header */
   /* PH.nav({ brand: "서비스 이름", links: [["개요", 1], ["실적", 2]], page: 2, next: true })   (numbers are slide numbers) */

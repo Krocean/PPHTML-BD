@@ -1,6 +1,6 @@
 /* The start of a page in a content block of PowerPoint: what the Windows host does for a page is done here by the page
    itself. All of it was measured in PowerPoint for Mac 16.115 (references/mac-powerpoint.md).
-   B: { deck (id, n, total), width (of the area) and slide (width, height), in points, fonts } */
+   B: { deck (id, n, total), area (left, top, width, height) and slide (width, height) in points, fonts } */
 (B => {
   if (window.pptHtml) return;
   const doc = document, root = doc.documentElement, native = window.requestAnimationFrame.bind(window), hidden = () => doc.visibilityState === "hidden";
@@ -19,16 +19,11 @@
   // ---- Where the block is. "wait": loaded, not seen yet. "show": the audience sees it. "edit": in the editing view the page
   // plays its entrance too, and rests when nobody has touched it for some seconds. "gone": its slide has left.
   // In the editing view a block is as wide as its area in points, to the pixel; every other width is a show (on any display, in
-  // a window too). In a show that fills the screen it is a pixel larger than its area on each side, in units of PowerPoint's
-  // zoom, of which two digits count. PowerPoint for Windows tells it by the window. The page of the next slide is loaded
-  // unseen during a show, and sees a screen without menu bar and dock.
+  // a window too). PowerPoint for Windows tells it by the window. The page of the next slide is loaded unseen during a show,
+  // and sees a screen without menu bar and dock.
   let state = "wait", begun = false, asleep = false, started = false, idle = 0, held = [];
   const ahead = hidden() && !screen.availTop && screen.availHeight === screen.height;
-  const edge = window.__pphtmlEdge = () => {
-    const z = Math.min(screen.width / B.slide[0], screen.height / B.slide[1]), zoom = Math.floor(z * 100 + 1e-6) / 100;
-    return !office && Math.abs((B.width * z + 2) / zoom - width()) < .15 ? 1 / zoom : 0;
-  };
-  const inShow = () => office ? outerWidth >= .8 * screen.width || outerHeight >= .8 * screen.height : Math.abs(width() - B.width) > .3 || ahead && !started;
+  const inShow = () => office ? outerWidth >= .8 * screen.width || outerHeight >= .8 * screen.height : Math.abs(width() - B.area[2]) > .3 || ahead && !started;
   const live = () => state === "show" || state === "edit" && !asleep;
   const sheet = text => (doc.head || root).appendChild(Object.assign(doc.createElement("style"), { textContent: "*,*::before,*::after{" + text + "!important}" }));
   let hold = null;
@@ -41,6 +36,16 @@
   const wake = () => { if (hold) hold.remove(); hold = null; held.splice(0).forEach(x => { try { x.play()?.catch?.(() => {}); } catch {} }); };
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () { if (live()) return play.call(this); if (!held.includes(this)) held.push(this); return Promise.resolve(); };
+
+  // Where a page of W px stands in its block: [left, top, scale]. In a show that fills the screen (z: pixels per point) the block
+  // reaches over its area: each edge goes out to a whole pixel and by one more, in units of PowerPoint's zoom, of which two
+  // digits count. Where the sum is another, what the block has more than its area is on both sides alike.
+  window.__pphtmlPlace = W => {
+    const [left, top, wide] = B.area, [sw, sh] = B.slide, z = Math.min(screen.width / sw, screen.height / sh), zoom = Math.floor(z * 100 + 1e-6) / 100;
+    const x = (screen.width - sw * z) / 2 + left * z, y = (screen.height - sh * z) / 2 + top * z, over = v => v - Math.floor(v + 1e-6) + 1;
+    const more = width() * zoom - wide * z, exact = Math.abs(more - over(x) - over(-x - wide * z)) < .05;
+    return office || more < .5 || more > 5 ? [0, 0, width() / W] : [exact ? over(x) : more / 2, exact ? over(y) : more / 2, wide * z / W].map(v => v / zoom);
+  };
 
   // A page that is busy in the moment it first comes to the screen may never get a picture: WebKit drops the first signal
   // of the screen while the page has not been idle. So one request always waits while nobody sees the page, and nothing

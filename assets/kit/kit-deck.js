@@ -366,10 +366,8 @@
   /* ---------------------------------------------------------------- fragments, hints, timer */
   function resetFrags() {
     frags = PH.$$(".ph-frag");
-    frags.forEach(function (f) { PH.remove(f, "is-on"); });
+    frags.forEach(function (f) { PH.toggle(f, "is-on", PH.preloading() && PH.lite()); });      /* the picture of the slide has them all */
   }
-  /* the picture of the slide is taken now: it shows everything */
-  PH.on(window, "pptstill", function () { frags.forEach(function (f) { PH.add(f, "is-on"); }); });
   PH.beforeNext = function () {
     var i;
     for (i = 0; i < frags.length; i++) { if (!PH.has(frags[i], "is-on")) { PH.add(frags[i], "is-on"); return true; } }

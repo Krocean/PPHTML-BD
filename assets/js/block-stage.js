@@ -244,18 +244,16 @@
     if (d) setTimeout(() => { if (!e.defaultPrevented && d.open && d.dispatchEvent(new Event("cancel", { cancelable: true }))) d.close(); });
   }, true);
 
-  // ---- The scale. PowerPoint for Mac reports a window taller than what is seen of it (967 x 742 for 1024 x 576 on the screen):
-  // the width decides. In a show that fills the screen the block reaches a pixel over the slide on each side (block-shim.js).
-  // !important, because a rule of the page may be; and again when a script has written the style of <html> anew. PowerPoint's own
-  // style, which makes <html> and <body> as small as what is in them, goes.
+  // ---- The scale (block-shim.js). PowerPoint for Mac reports a window taller than what is seen of it (967 x 742 for 1024 x 576 on
+  // the screen): the width decides, unless the window is too low for the page. !important, because a rule of the page may be; and
+  // again when a script has written the style of <html> anew. PowerPoint's own style, which makes <html> and <body> as small as
+  // what is in them, goes.
   const fit = () => {
-    const w = width(), h = height();
+    const h = height();
     for (const s of doc.querySelectorAll("style")) if (!s.disabled && s.textContent.includes(".parent-iframe-html-style")) s.disabled = true;
-    if (!w) return;
-    Y = window.__pphtmlEdge ? __pphtmlEdge() : 0;
-    S = (w - 2 * Y) / W;
-    if (h && h < H * S) S = h / H;
-    X = (w - W * S) / 2;
+    if (!width()) return;
+    [X, Y, S] = __pphtmlPlace(W);
+    if (h && h < H * S - 1) [X, S] = [X + (W * S - W * h / H) / 2, h / H];
     const transform = `translate(${X}px,${Y}px) scale(${S})`;
     if (transform === last && style.getPropertyPriority("transform")) return;
     last = transform;

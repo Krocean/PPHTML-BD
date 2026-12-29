@@ -32,15 +32,19 @@ TALL = '<style>body{margin:0}section{height:720px}</style><section>1</section><s
 # PowerPoint for Mac around a content block: the page is written into a document that is there already: its styles into <head>, what
 # else it has into an element inside another one of <body>, beside a third, each script made anew behind them and run before a style
 # counts. The block has no size at first and is hidden; its fonts have no address; every second picture until somebody clicks.
-# ppt.edit() and ppt.show() give it the sizes measured for the editing view and for the show on this screen; #slide is the slide.
+# ppt.edit() and ppt.show() put it where it was measured to be in the editing view and in a show on five displays (ppt.screen):
+# in the show the edges of its area go outward to whole pixels and by one more. #slide is the slide.
 MAC = '''<!DOCTYPE html><style>body{margin:0;overflow:hidden;background:#000}#slide{position:absolute;left:0;top:0;width:1024px;height:576px}
 iframe{position:absolute;border:0;width:0;height:0;transform-origin:0 0}</style><div id="slide"></div><iframe id="f" src="block"></iframe><script>
-const ppt={put(w,h,z,at,vis){const f=document.getElementById("f");f.style.cssText=`width:${w}px;height:${h}px;transform:scale(${z});left:${at}px;top:${at}px`;
-f.contentWindow.vis(vis)},edit(){ppt.put(960,540,1,0,"visible")},show(){ppt.put(1026/1.06,578/1.06,1.06,-1,"visible")},leave(){ppt.put(1026/1.06,578/1.06,1.06,-1,"hidden")}}</script>'''
-POLICY = "default-src 'self' 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src 'none'; img-src data: blob:; media-src data: blob:; style-src 'unsafe-inline' data: blob:"
+var ppt={area:[0,0,960,540],screen:[1024,768],put(l,t,r,b,z,vis){const f=document.getElementById("f");
+f.style.cssText=`width:${(r-l)/z}px;height:${(b-t)/z}px;transform:scale(${z});left:${l}px;top:${t}px`;f.contentWindow.vis(vis)},
+edit(){const[x,y,w,h]=ppt.area;ppt.put(x,y,x+w,y+h,1,"visible")},show(vis="visible"){const k=ppt.screen[0]/960,[x,y,w,h]=ppt.area.map(v=>v*k);
+ppt.put(Math.floor(x)-1,Math.floor(y)-1,Math.ceil(x+w)+1,Math.ceil(y+h)+1,Math.floor(k*100)/100,vis)},leave(){ppt.show("hidden")}}</script>'''
+POLICY = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:"
 BLOCK = f'<html class="html-style"><head><meta http-equiv="Content-Security-Policy" content="{POLICY}">' + '''<style>.parent-iframe-html-style{}.html-style{width:min-content;height:fit-content}.no-body-styles{display:block;width:fit-content}</style></head>
-<body class="no-body-styles"><div id="editor"></div><div id="root"><div id="container"></div></div><script>window.log=[];(()=>{let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
-for(const[k,o,v]of[["visibilityState",document,()=>state],["hidden",document,()=>state==="hidden"],["width",screen,()=>1024],["height",screen,()=>768],["availTop",screen,()=>25],["availHeight",screen,()=>673]])Object.defineProperty(o,k,{get:v});
+<body class="no-body-styles"><div id="editor"></div><div id="root"><div id="container"></div></div><script>window.log=[];(()=>{for(const[P,k]of[[EventTarget.prototype,"addEventListener"],[HTMLScriptElement.prototype,"setAttribute"]]){const f=P[k];P[k]=function(...a){return f.apply(this,a)}}let state="hidden",slow=true,odd=0;const raf=requestAnimationFrame.bind(window),waiting=[];addEventListener("pointerdown",()=>{slow=false},true);
+for(const[k,o,v]of[["visibilityState",document,()=>state],["hidden",document,()=>state==="hidden"],["width",screen,()=>parent.ppt.screen[0]],["height",screen,()=>parent.ppt.screen[1]],["availTop",screen,()=>25],["availHeight",screen,()=>673],
+["width",visualViewport,()=>parseFloat(frameElement.style.width)||0]])Object.defineProperty(o,k,{get:v});
 Object.defineProperty(window,"requestAnimationFrame",{value:f=>state==="hidden"?waiting.push(f):slow?raf(()=>raf(f)):raf(f)});
 window.vis=v=>{if(v!==state){state=v;document.dispatchEvent(new Event("visibilitychange"));if(v==="visible")waiting.splice(0).forEach(f=>requestAnimationFrame(f))}};
 for(const e of["pptshow","ppthide"])addEventListener(e,()=>log.push(e));addEventListener("error",e=>log.push(e.message));
@@ -125,12 +129,13 @@ class Mac(Driven):
     """One page in the content block of PowerPoint for Mac."""
     inside = 'f.contentWindow'
 
-    def __init__(self, browser, body, box=960, faces=()):
-        doc = block.document('<!DOCTYPE html>\n' + page_prep.whole(body), 1280, 720, box, (960, 540), {'id': 'test', 'n': 1, 'total': 3}, faces)
+    def __init__(self, browser, body, area=(0, 0, 960, 540), faces=()):
+        doc = block.document('<!DOCTYPE html>\n' + page_prep.whole(body), round(area[2] * 4 / 3), round(area[3] * 4 / 3), area, (960, 540), {'id': 'test', 'n': 1, 'total': 3}, faces)
         frame = BLOCK.replace('PAGE', page_prep.js(doc))
         self.tab = browser.tab(lambda url, _: ('text/html; charset=utf-8', {ORIGIN: MAC, ORIGIN + 'block': frame}[url].encode()) if url in (ORIGIN, ORIGIN + 'block') else None)
         self.tab.size(1024, 576, 1)
         self.tab.open()
+        self.tab.run(f'ppt.area={list(area)}')
         self.wait('window.written')
 
     def ppt(self, what, seconds=.3):
@@ -295,6 +300,19 @@ class Keys(unittest.TestCase):
             time.sleep(1)
             self.assertEqual(show.run(look), begin)
 
+    def test_parts_that_come_one_after_another_are_all_in_the_picture(self):
+        kit = ''.join(f'<script>{(ROOT / "assets/kit" / name).read_text(encoding="utf-8")}</script>' for name in ('kit.js', 'kit-deck.js'))
+        s = self.show(f'<p class="ph-frag">1</p><p class="ph-frag">2</p><b id="n"></b>{kit}<script>PH.deck();const on=()=>document.querySelectorAll(".ph-frag.is-on").length;'
+                      'PH.onShow(()=>{n.textContent=on()+" of 2"})</script>')
+        look = 'n.textContent+", "+on()'
+        self.assertEqual(s.run(look), '0 of 2, 0')
+        s.run('PH.next()')
+        self.assertEqual([s.run(look), s.said()], ['0 of 2, 1', []])
+        s.run('dispatchEvent(new Event("pptstill"))')
+        self.assertEqual(s.run(look), '2 of 2, 2')
+        s.run('hear("hide");hear("show")')
+        self.assertEqual(s.run(look), '0 of 2, 0')
+
     def test_a_page_with_a_global_named_chrome(self):
         """At the top of a script "var chrome" is window.chrome, the way to PowerPoint: the page keeps its own, the host hears it all the same."""
         s = self.show('<script>var chrome={finish:"mirror"}</script>')
@@ -325,16 +343,22 @@ class Block(unittest.TestCase):
         return mac
 
     def test_the_slide_is_filled_and_measured_in_its_own_pixels(self):
-        m = self.mac('<style>body{margin:0;background:#fff}i{position:fixed;width:100vw;height:100vh;left:0;top:0;box-sizing:border-box;border:20px solid #f00}</style><i></i>'
-                     '<script>addEventListener("pointerdown",e=>window.at=[e.clientX,e.clientY].map(Math.round))</script>')
-        for state, width, height in (('edit', 960, 540), ('show', 1024, 576)):
-            m.ppt(state)
-            box = m.tab.run('(()=>{const f=document.getElementById("f"),k=new DOMMatrix(getComputedStyle(f).transform).a,b=f.getBoundingClientRect(),m=new DOMMatrix(f.contentWindow.getComputedStyle(f.contentDocument.documentElement).transform);'
-                            'return[b.left+m.e*k,b.top+m.f*k,1280*m.a*k,720*m.a*k]})()')
-            self.assertLess(max(abs(a - b) for a, b in zip(box, (0, 0, width, height))), .2, f'{state} {box}')
-            self.assertEqual(m.run('[innerWidth,innerHeight,document.querySelector("i").getBoundingClientRect().width].map(Math.round).join()'), '1280,720,1280')
-            m.click(width * .75, height / 2)
-            self.assertEqual(m.run('at.join()'), '960,360', state)
+        page = ('<style>body{margin:0;background:#fff}i{position:fixed;width:100vw;height:100vh;left:0;top:0;box-sizing:border-box;border:20px solid #f00}</style><i></i>'
+                '<script>addEventListener("pointerdown",e=>window.at=[e.clientX,e.clientY].map(Math.round))</script>')
+        for area, wide, tall in (((0, 0, 960, 540), 1280, 720), ((101.3, 57.7, 655.5, 397.3), 874, 530)):
+            m = self.mac(page, area=area)
+            for state, *screen in ('edit', 1024, 768), ('show', 1024, 768), ('show', 1280, 720), ('show', 1344, 1008), ('show', 1600, 900), ('show', 1920, 1080):
+                m.tab.run(f'ppt.screen={screen}')
+                m.ppt(state, .2)
+                place = m.tab.run('(()=>{const f=document.getElementById("f"),k=new DOMMatrix(getComputedStyle(f).transform).a,b=f.getBoundingClientRect(),m=new DOMMatrix(f.contentWindow.getComputedStyle(f.contentDocument.documentElement).transform);'
+                                  f'return[b.left+m.e*k,b.top+m.f*k,b.left+(m.e+{wide}*m.a)*k]}})()')
+                k = 1 if state == 'edit' else screen[0] / 960
+                for is_, want in zip(place, (area[0] * k, area[1] * k, (area[0] + area[2]) * k)):
+                    self.assertAlmostEqual(is_, want, delta=.02, msg=f'{state} {screen} {area}')
+                self.assertEqual(m.run('[innerWidth,innerHeight,document.querySelector("i").getBoundingClientRect().width].map(Math.round).join()'), f'{wide},{tall},{wide}')
+                if screen[0] == 1024:
+                    m.click((area[0] + area[2] * .5) * k, (area[1] + area[3] * .5) * k)
+                    self.assertEqual(m.run('at.join()'), f'{wide // 2},{tall // 2}', state)
 
     def test_sixty_pictures_a_second_before_a_click(self):
         m = self.mac('<script>window.n=0;let id=0;(function f(){n++;id=requestAnimationFrame(f)})();window.slow=0;(function f(){slow++;window["requestAnimationFrame"](f)})();window.stop=()=>cancelAnimationFrame(id)</script>')
@@ -396,17 +420,18 @@ class Block(unittest.TestCase):
         self.assertEqual(m.run('document.querySelectorAll("[data-pphtml-tip]").length'), 1)
 
     def test_a_page_with_files_says_the_same_on_windows_and_on_the_mac(self):
-        """dev/policy-page asks for its files in the ways libraries do: XMLHttpRequest as JSON, as bytes, without waiting, given up
-        half way; a script made by a script; a worker that is ended; modules that import each other, JSON and a late one."""
+        """dev/policy-page asks for its files in the ways libraries do: requests, pictures and backgrounds given in eight ways each, a
+        script made by a script, a font, workers that end and fail, modules that import each other, JSON and a late one."""
         doc = page_prep.prepare(ROOT / 'dev/policy-page/index.html').doc
-        want = {'json': '200:3:application/json;charset=utf-8', 'buffer': '31', 'sync': '200:3', 'events': 'loadstart,2,3,progress,4,load,loadend', 'aborted': 'quiet:0:0', 'script': 'classic', 'request': 'true:200:31:true',
-                'bytes': '31', 'worker': '11,12:true', 'modules': '5,2,7,9,Shape,true,conf,late,fn,true', 'plain': 'ran'}
+        want = {'json': '200,3,application/json;charset=utf-8', 'buffer': '31', 'sync': '200,3', 'events': 'loadstart,2,3,progress,4,load,loadend', 'aborted': 'quiet,0,0', 'script': 'classic,classic', 'sheet': '3px,true', 'blob': '3,text,2', 'request': 'true,200,31,true',
+                'bytes': '31', 'pictures': '3,' * 7 + '3', 'backgrounds': '3,' * 7 + '3', 'font': 'loaded,true', 'worker': '11,12,true', 'workers': '13,true,true,15,true', 'modules': '5,2,2,7,9,Shape,true,conf,late,fn,true', 'plain': 'ran'}
         mac, windows = self.mac(doc), Show(self.browser, doc)
         self.addCleanup(windows.tab.close)
         mac.ppt('show')
+        found = 'JSON.stringify(Object.fromEntries([...document.documentElement.attributes].filter(a=>a.name.startsWith("data-t-")).map(a=>[a.name.slice(7),a.value])))'
         for place in (mac, windows):
-            place.wait(f'[...document.documentElement.attributes].filter(a=>a.name.startsWith("data-t-")).length==={len(want)}')
-            self.assertEqual(json.loads(place.run('JSON.stringify(Object.fromEntries([...document.documentElement.attributes].filter(a=>a.name.startsWith("data-t-")).map(a=>[a.name.slice(7),a.value])))')), want, type(place).__name__)
+            place.wait(f'Object.keys(JSON.parse({found})).length==={len(want)}', 5)
+            self.assertEqual(json.loads(place.run(found)), want, type(place).__name__)
 
     def test_the_old_mode_of_its_document_moves_nothing(self):
         """The document of PowerPoint for Mac is in quirks mode; every element is where it is in a page of its own."""
@@ -478,7 +503,7 @@ class Block(unittest.TestCase):
         """It loads a block as any other page and keeps every one running that it has drawn: one that is smaller than most of the
         screen (the editing view) rests after a while, until it is used."""
         doc = block.document('<!DOCTYPE html>\n' + page_prep.whole('<style>@keyframes a{to{margin-left:9px}}p{animation:a 1s infinite}</style><p>x</p><script>log=[];for(const e of["load","pptshow","ppthide"])addEventListener(e,()=>log.push(e))</script>'),
-                             1280, 720, 960, (960, 540), {'id': 'test', 'n': 1, 'total': 3}, ()).encode()
+                             1280, 720, (0, 0, 960, 540), (960, 540), {'id': 'test', 'n': 1, 'total': 3}, ()).encode()
 
         def windows(width, height):
             tab = self.browser.tab(lambda *_: ('text/html; charset=utf-8', doc))

@@ -71,6 +71,7 @@ class Page:
             self.notes += heavy(self.doc)
         else:
             self.doc = page_prep.strip_harness(self.doc)
+        self.doc = page_prep.new_kit(self.doc)
         title = re.search(r'<title[^>]*>([\s\S]*?)</title>', self.doc, re.I)
         self.title = normalize('NFC', ' '.join(unescape(title[1]).split())) if title else ''
 
@@ -100,7 +101,7 @@ class Page:
         if self.frames:
             self.notes.append('has a frame (<iframe>): PowerPoint for Mac shows its picture only')
             return None
-        return block.document('<!DOCTYPE html>\n' + page_prep.whole(self.doc), self.width, self.height, self.box[2], slide, {'id': deck['id'], 'n': self.slide, 'total': deck['total']}, self.faces, self.state)
+        return block.document('<!DOCTYPE html>\n' + page_prep.whole(self.doc), self.width, self.height, self.box, slide, {'id': deck['id'], 'n': self.slide, 'total': deck['total']}, self.faces, self.state)
 
     @contextmanager
     def tab(self, browser, deck):

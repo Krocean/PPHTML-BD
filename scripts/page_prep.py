@@ -22,6 +22,7 @@ from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
 from urllib.request import Request, urlopen
+from zlib import crc32
 
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets')
 IC = re.I
@@ -553,7 +554,7 @@ class Prep:
 
     @staticmethod
     def key(name):
-        """The name of a file in the table; files.js brings what the page asks for into the same form (clean)."""
+        """The name of a file in the table; files.js brings what the page asks for into the same form (key there)."""
         parts = []
         for part in bare(name).split('/'):
             if part == '..' and parts and parts[-1] != '..':
@@ -629,7 +630,7 @@ class Prep:
         doc = join(out).strip()
         if any(self.sprites.values()):
             doc = insert(doc, r'<body\b[^>]*>', '<div style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" data-noshape>' + ''.join(self.sprites.values()) + '</div>')
-        block = file_table(self.files)
+        block = file_table(self.files, 'createObjectURL' in doc)
         named = {k: self.module(k, base) if not k.endswith('/') and not is_web(v) else None for k, v in self.imports.items()}
         if self.modules or marked or self.imports:
             inside = {name: address for name, address in self.modules.values()}
@@ -644,9 +645,9 @@ class Prep:
         return (attr(seg.open, 'type') or '').strip().lower() if seg.kind == 2 else None
 
 
-def file_table(files):
-    """The script that hands files out to the page: {address: data: address}."""
-    return f'<script>window.__ihFiles=Object.assign(window.__ihFiles||{{}},{js(files)});</script><script>{asset("files.js")}</script>' if files else ''
+def file_table(files, blobs=False):
+    """The script that hands files out to the page: {address: data: address}, and on the Mac what URL.createObjectURL made."""
+    return f'<script>window.__ihFiles=Object.assign(window.__ihFiles||{{}},{js(files)});</script><script>{asset("files.js")}</script>' if files or blobs else ''
 
 
 def prepare(path):
@@ -677,6 +678,18 @@ def strip_harness(doc):
         rest = doc[json.JSONDecoder().raw_decode(doc, doc.index('=', deck) + 1)[1]:].lstrip(';')
         doc = doc[:deck] + (rest[9:] if rest.startswith('</script>') else '<script>' + rest)
     return re.sub(TAIL_OPEN + r'[\s\S]*?' + TAIL_CLOSE, '', doc)
+
+
+# the scripts of the design kit as they came with 3.0 to 3.7
+OLD_KIT = {3030253400: 'kit.js', 3591382828: 'kit.js', 1944555050: 'kit.js', 632123035: 'kit-deck.js', 3309656111: 'kit-deck.js', 2020224360: 'kit-deck.js'}
+
+
+def new_kit(doc):
+    """An older kit gives way to the present one, which does not flash when the slides change; one that somebody has changed stays."""
+    def newer(m):
+        name = OLD_KIT.get(crc32(m[0].replace('\r\n', '\n').strip().encode()))
+        return read_text(os.path.join(ASSETS, 'kit', name)) if name else m[0]
+    return re.sub(r'(?<=>)\s*/\* ppt-html design kit - (?:behaviour|deck tools)[\s\S]*?(?=</script)', newer, doc)
 
 
 # what a browser puts into the head of a page that does not say where its body begins

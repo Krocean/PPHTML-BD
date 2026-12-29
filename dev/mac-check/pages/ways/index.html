@@ -152,6 +152,12 @@ way("? blob fetch", async () => { try { return (await fetch(await made("data/t.t
 way("? blob sheet", async () => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = await made("css/late.css", "text/css"); const e = ev(l, "load"); document.head.append(l); return e; });
 way("? localStorage", () => { try { localStorage.setItem("x", "1"); return localStorage.getItem("x"); } catch (e) { return e.name; } });
 way("? origin", () => [location.protocol, origin === "null", isSecureContext, typeof SharedArrayBuffer, navigator.hardwareConcurrency].join(" "));
+const no = []; document.addEventListener("securitypolicyviolation", e => { const t = e.effectiveDirective + " " + e.blockedURI.slice(0, 5); if (!no.includes(t)) no.push(t); });
+for (const [tag, file, type] of [["audio", "snd/beep.wav", "audio/wav"], ["video", "snd/clip.mp4", "video/mp4"]]) for (const how of ["address", "object"]) way(`? ${tag} by ${how}`, async () => {
+  const m = make(tag, { preload: "auto", muted: true }); if (how === "address") m.src = file; else m.srcObject = new Blob([await (await fetch(file)).arrayBuffer()], { type });
+  const p = await Promise.race([m.play().then(() => "plays", e => e.name), wait(2500).then(() => "no answer")]); return [p, "error", m.error?.code, "net", m.networkState, "ready", m.readyState, m.duration].join(" "); });
+way("? audio context", async () => { const c = new AudioContext(), was = c.state; await wait(300); return was + " " + c.state + " " + c.sampleRate; });
+way("? refused", async () => { await wait(4500); return no.join(", "); });
 addEventListener("error", e => (R["! window"] ??= []).push(String(e.message).slice(0, 90)));
 addEventListener("unhandledrejection", e => (R["! promise"] ??= []).push(String(e.reason).slice(0, 90)));
 let ran = false;

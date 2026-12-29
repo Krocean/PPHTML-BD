@@ -55,10 +55,10 @@ pptHtml.keepKeys = true;                 // 키와 휠을 전부 페이지가 �
 | CSS·JS·그림·글꼴·소리·동영상 | 평소처럼 상대 경로로. `/assets/app.js` 같은 사이트 뿌리 주소는 페이지 폴더나 그 위에서 찾는다. 글꼴은 쓰인 글자만 잘라 넣고, 큰 그림은 화면에 필요한 만큼 줄인다 |
 | CDN 라이브러리, 웹 글꼴, 인터넷의 그림 | 주소 그대로 적어도 된다. **만들 때 한 번 받아서 넣는다.** 못 받으면 `cannot be had from the internet` 으로 알린다 |
 | ES 모듈, `import("./page.js")`, import map, React·Vue·Svelte 빌드 결과 | 그대로 된다. 가져오는 파일을 모두 넣고 이어 준다 |
-| 실행 중에 부르는 파일: `fetch("data/a.json")`, `img.src = "img/a.png"`, `new Worker("w.js")` | 주소가 스크립트에 **따옴표로 적혀 있으면** 넣어 둔다 |
+| 실행 중에 부르는 파일: `fetch("data/a.json")`, `img.src = "img/a.png"`, `new Worker("w.js")` | 주소가 **어디든 적혀 있으면** 넣는다: 스크립트의 따옴표 안, 스크립트가 쓰는 마크업과 스타일, `onclick`, `data-*`, 읽어 오는 JSON. 만드는 동안 페이지가 실제로 부른 파일도 넣는다 |
 | 만들어 붙이는 주소: `"icons/" + name + ".png"` | 앞부분(폴더, 또는 폴더 + 이름의 앞 글자)이 적혀 있으면 그 폴더에서 맞는 파일을 모두 넣는다(페이지마다 300개, 24MB 까지) |
 
-- 안 되는 것: 폴더 이름조차 계산으로 만드는 주소(파일 이름을 목록으로 적어 두면 된다), Worker 안의 `importScripts`, 모듈 Worker, `import.meta.url` 로 만든 주소.
+- 안 되는 것: 폴더 이름조차 계산으로 만들면서 나중에야 부르는 주소와 계산한 주소의 `import()`(파일 이름을 목록으로 적어 두면 된다), Worker 안의 `importScripts`, 모듈 Worker, `import.meta.url` 로 만든 주소. 실행 중에 자기 조각을 찾아 읽는 라이브러리는 한 파일로 된 것을 쓴다(mermaid 는 `mermaid.min.js`).
 - 실행 중에 서버에 묻는 것(API 호출)은 인터넷이 있는 Windows 와 웹 버전에서만 되고 Mac 에서는 막힌다. 없을 때 보일 값을 페이지에 넣어 둔다.
 - 큰 동영상은 발표 파일을 그만큼 키운다. 짧게 줄인다.
 - 서버용 `<meta http-equiv="Content-Security-Policy">` 는 빌드가 뺀다. `<base>`, `<use href="icons.svg#id">`, `srcset`, 늦게 붙는 스타일시트, UTF-8 이 아닌 파일도 알아서 맞춘다.
@@ -69,8 +69,8 @@ pptHtml.keepKeys = true;                 // 키와 휠을 전부 페이지가 �
 
 - `<iframe>` 이 있으면 PowerPoint for Mac 이 그 장을 그림으로 바꾼다. 쓰지 않는다. 겹쳐 띄우는 창은 `popover` 보다 `<dialog>` 가 안전하다.
 - 페이지가 슬라이드를 넘기지 못한다: `pptHtml.next()` 는 "스페이스바나 → 키로 넘기세요" 안내를 띄운다. 넘기는 단추 하나에 발표를 맡기지 않는다.
-- 이름으로 가져온 모듈 값(`import { count }`)은 가져온 때의 값이다. 나중에 바뀌는 값은 함수로 내보내거나 `import * as m` 으로 읽는다.
 - Worker 의 일은 페이지의 스레드에서 돈다. 긴 계산은 잘게 나눈다.
+- 스크립트가 나중에 붙이는 `@font-face` 는 막힌다. 페이지의 `<style>` 에 적거나 `new FontFace()` 로 만든다.
 - 클립보드에 복사하기, 새 창 열기, 파일 내려받기는 되지 않는다.
 - 대소문자만 다른 두 클래스 이름(`.Card` 와 `.card`)은 같은 것으로 본다.
 - 페이지를 그리는 것은 그 Mac 의 WebKit 이다. macOS 15 의 것은 `animation-timeline`, `anchor-name`, `text-wrap: pretty`, `field-sizing`, `interpolate-size`, `corner-shape` 를 모른다. 없어도 읽히게 쓰고 `@supports` 로 얹는다.
