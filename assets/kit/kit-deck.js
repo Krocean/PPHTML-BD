@@ -372,6 +372,7 @@
       if (alone && !PH.preloading()) { PH.wait(500 * (i + 1), function () { PH.add(f, "is-on"); }); }      /* PowerPoint for Mac keeps the keys: they come by themselves */
     });
   }
+  PH.onShow(resetFrags);                        /* also in a page that never calls PH.deck() */
   PH.beforeNext = function () {
     var i;
     for (i = 0; i < frags.length; i++) { if (!PH.has(frags[i], "is-on")) { PH.add(frags[i], "is-on"); return true; } }

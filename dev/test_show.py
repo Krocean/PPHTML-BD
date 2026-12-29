@@ -128,12 +128,12 @@ class Show(Driven):
 
 class Mac(Driven):
     """One page in the content block of PowerPoint for Mac."""
-    inside = 'f.contentWindow'
+    inside, before = 'f.contentWindow', ''
 
     def __init__(self, browser, body, area=(0, 0, 960, 540), faces=(), slides=()):
         deck = {'id': 'test', 'n': 1, 'total': 3, **({'slides': list(slides)} if slides else {})}
         doc = block.document('<!DOCTYPE html>\n' + page_prep.whole(body), round(area[2] * 4 / 3), round(area[3] * 4 / 3), area, (960, 540), deck, faces)
-        frame = BLOCK.replace('PAGE', page_prep.js(doc))
+        frame = BLOCK.replace('PAGE', page_prep.js(doc)).replace('window.log=[];', 'window.log=[];' + self.before)
         self.tab = browser.tab(lambda url, _: ('text/html; charset=utf-8', {ORIGIN: MAC, ORIGIN + 'block': frame}[url].encode()) if url in (ORIGIN, ORIGIN + 'block') else None)
         self.tab.size(1024, 576, 1)
         self.tab.open()
@@ -149,6 +149,11 @@ class Mac(Driven):
     def ppt(self, what, seconds=.3):
         self.tab.run(f'ppt.{what}()')
         time.sleep(seconds)
+
+
+class OlderMac(Mac):
+    """Up to macOS 15 nothing tells a page that a script is about to set its address."""
+    before = 'delete window.navigation;'
 
 
 class Web(Driven):
@@ -185,9 +190,9 @@ class Keys(unittest.TestCase):
         self.addCleanup(show.tab.close)
         return show
 
-    def both(self, body, slides=()):
+    def both(self, body, slides=(), shows=(Show, Mac)):
         """The page in both shows, one after another, with the keyboard in it."""
-        for place in (Show(self.browser, body, slides=slides), Mac(self.browser, body, slides=slides)):
+        for place in (show(self.browser, body, slides=slides) for show in shows):
             self.addCleanup(place.tab.close)
             if isinstance(place, Mac):
                 place.ppt('show')
@@ -276,6 +281,36 @@ class Keys(unittest.TestCase):
             else:
                 self.assertEqual((s.run('hinted()'), s.run('window.alive')), (True, 1))
             self.assertEqual(s.run('e.click();e.target'), '_blank')     # a window of its own, not in place of the page
+
+    def test_a_script_that_sets_the_address(self):
+        """A page never leaves its slide, whoever asks for it, also where nothing says so in time (macOS 15)."""
+        body = ('<p>x</p><button id="a" onclick="location.href=\'b.html\'">1</button><button id="b" onclick="location=\'b.html\'">2</button><button id="c">3</button><button id="d" onclick="window.location.replace(\'c.pdf\')">4</button><p id="late"></p>'
+                '<script>window.alive=1;window.hinted=()=>{const t=document.querySelector("[data-pphtml-tip]"),on=t&&t.style.opacity==="1";if(on)t.style.opacity=0;return !!on};c.onclick=()=>{document.location.assign("b.html")};'
+                'late.innerHTML="<button id=e onclick=\\"location.href=\'b.html\'\\">5</button>";(()=>{const location={href:"own"};location.href="mine";window.mine=location.href})()</script>')
+        for s in self.both(body, slides=[{'n': 1, 'file': 'a.html'}, {'n': 2, 'file': 'b.html'}], shows=(Show, Mac, OlderMac)):
+            for name in 'abcde':
+                s.run(f'{name}.click()')
+                time.sleep(.15)
+                told = s.said() == ['goto2'] if isinstance(s, Show) else s.run('hinted()')
+                self.assertEqual((told, s.run('window.alive')), (name != 'd', 1), name)
+
+    def test_back_is_the_slide_before_where_the_page_began(self):
+        for s in self.both('<p>x</p><script>window.went=[];addEventListener("popstate",e=>went.push(e.state));window.alive=1</script>', shows=(Show, Mac, OlderMac)):
+            if not isinstance(s, OlderMac):     # what the page adds itself it can go through; there nothing tells where it stands
+                s.run('went.length=0;history.pushState({a:1},"");history.pushState({a:2},"");history.back()')
+                s.wait('window.went.length===1')
+                self.assertEqual(s.run('went[0].a+","+!!document.querySelector("[data-pphtml-tip]")'), '1,false')
+                s.run('history.go(-1)')
+                s.wait('window.went.length===2')
+            s.run('history.back()')
+            time.sleep(.15)
+            self.assertEqual((s.said() if isinstance(s, Show) else s.run('!!document.querySelector("[data-pphtml-tip]")'), s.run('window.alive')), (['prev'] if isinstance(s, Show) else True, 1))
+
+    def test_a_page_that_loads_itself_again_begins_again(self):
+        s = self.show('<style>@keyframes go{to{margin-left:300px}}#b{animation:go .1s linear both}</style><button id="again" onclick="location.reload()">again</button><p id="b">x</p><script>window.n=sessionStorage.n=+(sessionStorage.n||0)+1;addEventListener("pptshow",()=>{window.on=true})</script>')
+        for n in (1, 2):
+            s.wait(f'window.n==={n}&&window.on&&getComputedStyle(b).marginLeft==="300px"')
+            s.run('again.click()')
 
     def test_names_that_a_page_takes_for_itself(self):
         body = '<script>const screen=[1],performance=1,parent=2,history=3,event=4;class Event{}class Map{}function scrollTo(){window.hit=1}function open(){window.hit=2}addEventListener("pptshow",()=>{window.shown=1})</script>' + TALL
@@ -538,6 +573,15 @@ class Block(unittest.TestCase):
         for place in (mac, windows):
             place.wait(f'Object.keys(JSON.parse({found})).length==={len(want)}', 5)
             self.assertEqual(json.loads(place.run(found)), want, type(place).__name__)
+
+    def test_what_a_script_calls_by_another_name(self):
+        """The builder and the block find the same places, and leave alone what is a text or may be a variable of the page."""
+        texts = {'location.href="a.html"': '__ihPlace.href="a.html"', 'window.location.href = x': '__ihPlace.href = x', 'top.location=u': '__ihPlace.href=u', 'location.assign(u);location.reload()': '__ihPlace.assign(u);__ihPlace.reload()',
+                 'window.location.replace(u)': '__ihPlace.replace(u)', 'document.location =u': '__ihPlace.href=u', 'cancelAnimationFrame(requestAnimationFrame(f))': 'cancelIhFrame(requestIhFrame(f))',
+                 **{t: t for t in ('location="a"', 'location.replace(/a/g,"")', 'a.location.href=1', 'location.href==1', 'x=location.href', '"location.href=1"', "'requestAnimationFrame'", 'my_location.href=2', 'const location=1', 'x=>location=>1')}}
+        mac = self.mac('<p>x</p>')
+        self.assertEqual([[block.renamed(t) for t in texts], json.loads(mac.run(f'JSON.stringify({json.dumps(list(texts))}.map(t=>__ihCode(t)))'))], [list(texts.values())] * 2)
+        self.assertEqual([block.renamed('location = "a";location.replace(u)', True), mac.run('__ihCode(\'location = "a";location.replace(u)\',true)')], ['__ihPlace.href= "a";__ihPlace.replace(u)'] * 2)
 
     def test_the_old_mode_of_its_document_moves_nothing(self):
         """The document of PowerPoint for Mac is in quirks mode; every element is where it is in a page of its own."""

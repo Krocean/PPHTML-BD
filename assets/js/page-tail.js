@@ -98,7 +98,12 @@
   // The fonts in the page are read before it says that it is ready: a view that is not on screen lays nothing out, so
   // they would not load by themselves.
   let late = 0;
-  const ready = () => { if (late) { clearTimeout(late); late = 0; send("ready"); } };
+  const ready = () => {
+    if (!late) return;
+    clearTimeout(late); late = 0; send("ready");
+    // a page that loads itself again on its slide (a button "once more") gets no second "show" from PowerPoint
+    if (wv && document.visibilityState === "visible" && performance.getEntriesByType("navigation")[0]?.type === "reload") onShow();
+  };
   late = setTimeout(ready, 900);
   Promise.all([...document.fonts || []].map(f => f.load().catch(() => {}))).then(ready);
 })();

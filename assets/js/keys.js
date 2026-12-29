@@ -95,6 +95,10 @@ function ihKeys(api, send, wheel) {
   });
   // A page in a frame or a content block cannot change its address: its history goes on without one.
   for (const k of ["pushState", "replaceState"]) { const was = history[k]; history[k] = function (state, title, url) { try { was.call(this, state, title, url); } catch { was.call(this, state, title); } }; }
+  // "back" where the page began is the slide before
+  const { go } = history, place = () => window.navigation?.currentEntry?.key || history.length, first = place();
+  history.go = n => n < 0 && place() === first ? api.prev() : go.call(history, n);
+  history.back = () => history.go(-1);
   // a script that sets the address; one that does so by itself stays where it is
   window.navigation?.addEventListener("navigate", e => { if (e.cancelable && /push|replace/.test(e.navigationType) && !e.destination.sameDocument && !e.downloadRequest) follow(e.destination.url, e); });
   return to => follow(String(to), { preventDefault() {} });
