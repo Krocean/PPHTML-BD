@@ -1,0 +1,100 @@
+[38:17.837] macOS 15.8.3 arm64
+[38:22.567] building: Python 3.15.3
+  slide 3 facts3.html: is 2880 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.T8XQX2tRda/decks/facts.pptm
+3 slides, 3 live, 1.0 MB, 13.9 s. One file for PowerPoint on Windows and on Mac.
+  slide 1, 2, 3, 4, 5: is 5040 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.T8XQX2tRda/decks/wheel.pptm
+13 slides, 13 live, 1.5 MB, 12.3 s. One file for PowerPoint on Windows and on Mac.
+  slide 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15: is 2300 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 8 l-form.html: is 2321 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 12 l-reload.html: loads itself again (location.reload()), which PowerPoint for Mac does not do: let a function of the page set it back
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.T8XQX2tRda/decks/links.pptm
+15 slides, 15 live, 2.4 MB, 11.8 s. One file for PowerPoint on Windows and on Mac.
+[39:29.469] PowerPoint 16.115.3
+[40:27.003] screen: displayplacer "id:4CEC42C5-A2BF-4028-BA53-9EDD5ED3D71B res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[41:03.440] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[41:06.334] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[41:09.204] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[41:11.910] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[41:19.103] probe 1: 5 % yellow
+[41:21.266] == facts
+[42:10.631] == wheel
+[47:37.918] == links
+[48:12.115] link 1: in front Microsoft PowerPoint; browsers 557 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 1495 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari. 
+[48:21.227] link 2: in front Microsoft PowerPoint; browsers 557 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 1495 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari. 
+[48:30.685] link 3: in front Microsoft PowerPoint; browsers 557 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 1495 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari. 
+[48:39.717] link 4: in front Microsoft PowerPoint; browsers 557 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 1495 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari. 
+[48:48.841] link 5: in front Microsoft PowerPoint; browsers 557 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 1495 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari. 
+[48:57.786] link 6: in front Microsoft PowerPoint; browsers 557 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 1495 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari. 
+[49:06.592] link 7: in front Microsoft PowerPoint; browsers 557 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 1495 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari. 
+[49:15.547] link 8: in front Microsoft PowerPoint; browsers 557 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 1495 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari. 
+[49:24.560] link 9: in front Microsoft PowerPoint; browsers 557 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 1495 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari. 
+[49:33.719] link 10: in front Microsoft PowerPoint; browsers 557 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 1495 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari. 
+[49:42.825] link 11: in front Microsoft PowerPoint; browsers 557 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 1495 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari. 
+[49:51.661] link 12: in front Microsoft PowerPoint; browsers 557 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 1495 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari. 
+[50:07.275] link 13: in front Microsoft PowerPoint; browsers 557 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 1495 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari. 
+[50:16.013] link 14: in front Microsoft PowerPoint; browsers 557 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 1495 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari. 
+[50:25.123] link 15: in front Microsoft PowerPoint; browsers 557 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.a 1495 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari. 
+[51:06.806] lost first signals: 0
+total 4392
+drwxr-xr-x  60 runner  staff    1920 Dec 29 07:51 .
+drwxr-xr-x  17 runner  staff     544 Dec 29 07:38 ..
+-rw-r--r--   1 runner  staff    1164 Dec 29 07:40 displays.txt
+-rw-r--r--   1 runner  staff   49288 Dec 29 07:51 full-facts-1.jpg
+-rw-r--r--   1 runner  staff   54657 Dec 29 07:51 full-facts-2.jpg
+-rw-r--r--   1 runner  staff   41860 Dec 29 07:51 full-facts-3.jpg
+-rw-r--r--   1 runner  staff   35793 Dec 29 07:51 full-links-1-a.jpg
+-rw-r--r--   1 runner  staff   35793 Dec 29 07:51 full-links-1-b.jpg
+-rw-r--r--   1 runner  staff   34848 Dec 29 07:51 full-links-10-a.jpg
+-rw-r--r--   1 runner  staff   34848 Dec 29 07:51 full-links-10-b.jpg
+-rw-r--r--   1 runner  staff   36453 Dec 29 07:51 full-links-11-a.jpg
+-rw-r--r--   1 runner  staff   36453 Dec 29 07:51 full-links-11-b.jpg
+-rw-r--r--   1 runner  staff   35870 Dec 29 07:51 full-links-12-a.jpg
+-rw-r--r--   1 runner  staff   35870 Dec 29 07:51 full-links-12-b.jpg
+-rw-r--r--   1 runner  staff   35095 Dec 29 07:51 full-links-12-c.jpg
+-rw-r--r--   1 runner  staff   32876 Dec 29 07:51 full-links-12-d.jpg
+-rw-r--r--   1 runner  staff   30220 Dec 29 07:51 full-links-13-a.jpg
+-rw-r--r--   1 runner  staff   28838 Dec 29 07:51 full-links-13-b.jpg
+-rw-r--r--   1 runner  staff   30419 Dec 29 07:51 full-links-14-a.jpg
+-rw-r--r--   1 runner  staff   30419 Dec 29 07:51 full-links-14-b.jpg
+-rw-r--r--   1 runner  staff   35755 Dec 29 07:51 full-links-15-a.jpg
+-rw-r--r--   1 runner  staff   35437 Dec 29 07:51 full-links-15-b.jpg
+-rw-r--r--   1 runner  staff   31486 Dec 29 07:51 full-links-2-a.jpg
+-rw-r--r--   1 runner  staff   31486 Dec 29 07:51 full-links-2-b.jpg
+-rw-r--r--   1 runner  staff   30290 Dec 29 07:51 full-links-3-a.jpg
+-rw-r--r--   1 runner  staff   29034 Dec 29 07:51 full-links-3-b.jpg
+-rw-r--r--   1 runner  staff   31506 Dec 29 07:51 full-links-4-a.jpg
+-rw-r--r--   1 runner  staff   30252 Dec 29 07:51 full-links-4-b.jpg
+-rw-r--r--   1 runner  staff   36448 Dec 29 07:51 full-links-5-a.jpg
+-rw-r--r--   1 runner  staff   35205 Dec 29 07:51 full-links-5-b.jpg
+-rw-r--r--   1 runner  staff   34520 Dec 29 07:51 full-links-6-a.jpg
+-rw-r--r--   1 runner  staff   34520 Dec 29 07:51 full-links-6-b.jpg
+-rw-r--r--   1 runner  staff   36900 Dec 29 07:51 full-links-7-a.jpg
+-rw-r--r--   1 runner  staff   36900 Dec 29 07:51 full-links-7-b.jpg
+-rw-r--r--   1 runner  staff   30708 Dec 29 07:51 full-links-8-a.jpg
+-rw-r--r--   1 runner  staff   30708 Dec 29 07:51 full-links-8-b.jpg
+-rw-r--r--   1 runner  staff   28177 Dec 29 07:51 full-links-9-a.jpg
+-rw-r--r--   1 runner  staff   28177 Dec 29 07:51 full-links-9-b.jpg
+-rw-r--r--   1 runner  staff   36762 Dec 29 07:51 full-links-back-1.jpg
+-rw-r--r--   1 runner  staff   30057 Dec 29 07:51 full-links-back-13.jpg
+-rw-r--r--   1 runner  staff   33251 Dec 29 07:51 full-links-back-5.jpg
+-rw-r--r--   1 runner  staff   29369 Dec 29 07:51 full-links-back-9.jpg
+-rw-r--r--   1 runner  staff   35112 Dec 29 07:51 full-links-edit.jpg
+-rw-r--r--   1 runner  staff   36058 Dec 29 07:51 full-wheel-1.jpg
+-rw-r--r--   1 runner  staff   29888 Dec 29 07:51 full-wheel-10.jpg
+-rw-r--r--   1 runner  staff   28301 Dec 29 07:51 full-wheel-11.jpg
+-rw-r--r--   1 runner  staff   18334 Dec 29 07:51 full-wheel-12.jpg
+-rw-r--r--   1 runner  staff   18815 Dec 29 07:51 full-wheel-13.jpg
+-rw-r--r--   1 runner  staff   35858 Dec 29 07:51 full-wheel-2.jpg
+-rw-r--r--   1 runner  staff   35652 Dec 29 07:51 full-wheel-3.jpg
+-rw-r--r--   1 runner  staff   38525 Dec 29 07:51 full-wheel-4.jpg
+-rw-r--r--   1 runner  staff   36651 Dec 29 07:51 full-wheel-5.jpg
+-rw-r--r--   1 runner  staff   16600 Dec 29 07:51 full-wheel-6.jpg
+-rw-r--r--   1 runner  staff   17713 Dec 29 07:51 full-wheel-7.jpg
+-rw-r--r--   1 runner  staff   18159 Dec 29 07:51 full-wheel-8.jpg
+-rw-r--r--   1 runner  staff   31256 Dec 29 07:51 full-wheel-9.jpg
+-rw-r--r--@  1 runner  staff  390115 Dec 29 07:41 probe-1.jpg
+-rw-r--r--   1 runner  staff    1580 Dec 29 07:50 shots.txt
+-rw-r--r--   1 runner  staff    6231 Dec 29 07:51 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 07:51 webkit.txt
