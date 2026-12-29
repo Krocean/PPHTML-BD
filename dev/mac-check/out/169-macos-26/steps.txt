@@ -1,0 +1,38 @@
+[57:31.886] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[57:37.253] building: Python 3.15.3
+  slide 1, 2: has sound or video, which PowerPoint for Mac does not play: give a <video> a poster
+  slide 3, 4, 5: [perf-backdrop-filter] backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour
+  slide 3, 4, 5: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.RM3AVVg4YQ/decks/zoom.pptm
+5 slides, 5 live, 1.9 MB, 85.3 s. One file for PowerPoint on Windows and on Mac.
+[59:02.972] PowerPoint 16.115.3
+[00:13.016] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[00:53.825] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[01:05.871] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[01:09.129] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[01:12.907] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[01:16.570] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[01:20.704] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[01:24.347] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[01:47.190] probe 1: 5 % yellow
+[01:49.521] == zoom
+[05:25.702] lost first signals: 0
+total 1808
+drwxr-xr-x  18 runner  staff     576 Dec 29 13:05 .
+drwxr-xr-x  33 runner  staff    1056 Dec 29 12:57 ..
+-rw-r--r--   1 runner  staff    1164 Dec 29 13:00 displays.txt
+-rw-r--r--   1 runner  staff   17573 Dec 29 13:05 full-zoom-1344x756-1.jpg
+-rw-r--r--   1 runner  staff   17573 Dec 29 13:05 full-zoom-1344x756-2.jpg
+-rw-r--r--   1 runner  staff   70330 Dec 29 13:05 full-zoom-1344x756-3.jpg
+-rw-r--r--   1 runner  staff   68774 Dec 29 13:05 full-zoom-1344x756-4.jpg
+-rw-r--r--   1 runner  staff   63481 Dec 29 13:05 full-zoom-1344x756-5.jpg
+-rw-r--r--   1 runner  staff   34185 Dec 29 13:05 full-zoom-1920x1080-1.jpg
+-rw-r--r--   1 runner  staff   34185 Dec 29 13:05 full-zoom-1920x1080-2.jpg
+-rw-r--r--   1 runner  staff  113612 Dec 29 13:05 full-zoom-1920x1080-3.jpg
+-rw-r--r--   1 runner  staff  109407 Dec 29 13:05 full-zoom-1920x1080-4.jpg
+-rw-r--r--   1 runner  staff  108450 Dec 29 13:05 full-zoom-1920x1080-5.jpg
+-rw-r--r--   1 runner  staff  106156 Dec 29 13:05 full-zoom-edit.jpg
+-rw-r--r--@  1 runner  staff  144294 Dec 29 13:01 probe-1.jpg
+-rw-r--r--   1 runner  staff     355 Dec 29 13:04 shots.txt
+-rw-r--r--   1 runner  staff    3851 Dec 29 13:05 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 13:05 webkit.txt
