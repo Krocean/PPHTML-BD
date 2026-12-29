@@ -29,13 +29,13 @@ new MutationObserver(()=>last=performance.now()).observe(document,{subtree:true,
 const drawn=whole||!!document.querySelector("canvas,video,iframe"),moving=()=>document.getAnimations().some(a=>a.playState==="running"&&a.effect.getComputedTiming().endTime<1e5);
 return until(t=>moving()?false:t>=ms||t>300&&!drawn&&!due.size&&performance.now()-last>200,Math.max(ms,5000))
 .then(()=>{dispatchEvent(new Event("pptstill"));return until(t=>t>40&&!moving(),1500)})},
-own(){const W=innerWidth,H=innerHeight,b=document.body,s=document.head.appendChild(document.createElement("style")),text=e=>(e.innerText||"").length,at=e=>e.getBoundingClientRect();
+own(){const W=innerWidth,H=innerHeight,b=document.body,s=document.head.appendChild(document.createElement("style")),text=e=>(e.innerText||"").length,at=e=>e.getBoundingClientRect(),flat=e=>e.offsetWidth?[e.offsetWidth,e.offsetHeight]:[at(e).width,at(e).height];
 s.textContent="body,body>*,body>*>*{flex-shrink:0!important}";
 const all=[b,...b.querySelectorAll(":scope>*,:scope>*>*")].filter(e=>at(e).width&&!/^(IMG|VIDEO|PICTURE|IFRAME)$/.test(e.nodeName)),most=e=>2*text(e)>text(b),
 set=e=>["height","min-height"].some(k=>/px/.test(e.computedStyleMap().get(k))),
-fits=e=>{const r=at(e),k=r.width/W;return Math.abs(r.height/H/k-1)<.01&&(k>1.02&&k<3.1||k>.3&&k<.98&&set(e)&&(e===b||r.x<9&&r.y<9&&all.every(x=>x.contains(e)||e.contains(x))))&&(most(e)||!/absolute|fixed/.test(getComputedStyle(e).position))},
-size=f=>{const r=all.filter(f).map(at)[0];return r?[r.width,r.height].map(Math.round):null},
-found={fits:size(fits),over:size(e=>set(e)&&most(e)&&!fits(e)&&(at(e).width>W+2||at(e).height>H+2))};s.remove();return found},
+fits=e=>{const r=at(e),[w,h]=flat(e),k=w/W;return Math.abs(r.width/W-1)>.02&&Math.abs(h/H/k-1)<.01&&(k>1.02&&k<3.1||k>.3&&k<.98&&set(e)&&(e===b||r.x<9&&r.y<9&&all.every(x=>x.contains(e)||e.contains(x))))&&(most(e)||!/absolute|fixed/.test(getComputedStyle(e).position))},
+least=e=>[Math.min(at(e).width,flat(e)[0]),Math.min(at(e).height,flat(e)[1])],one=(f,g)=>{const e=all.find(f);return e?g(e).map(Math.round):null},
+found={fits:one(fits,flat),over:one(e=>set(e)&&most(e)&&!fits(e)&&(least(e)[0]>W+2||least(e)[1]>H+2),least)};s.remove();return found},
 cut(){const H=innerHeight,w=document.createTreeWalker(document.body,4),r=document.createRange();for(let n,p;n=w.nextNode();)if(n.data.trim()){p=n.parentElement;r.selectNodeContents(n);
 if([...r.getClientRects()].some(q=>Math.min(q.bottom-H,H-q.top)>q.height/4&&document.elementFromPoint((Math.max(q.left,0)+Math.min(q.right,innerWidth))/2,H-1)===p)&&p.checkVisibility({opacityProperty:true}))return n.data.trim().slice(0,40)}return null},
 info(){const e=document.documentElement,b=document.body,bg=x=>{const c=new OffscreenCanvas(1,1).getContext("2d");c.fillStyle=getComputedStyle(x).backgroundColor;c.fillRect(0,0,1,1);const[r,g,b,a]=c.getImageData(0,0,1,1).data;return a>127?r|g<<8|b<<16:null},

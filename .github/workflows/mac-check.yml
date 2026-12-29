@@ -15,6 +15,7 @@ permissions:
 
 jobs:
   mac:
+    if: github.event_name == 'workflow_dispatch'
     strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15-intel] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -36,7 +37,7 @@ jobs:
           git add -f dev/mac-check/out && git commit -q -m 'mac-check: pictures (temporary)'
           for i in 1 2 3 4 5 6 7 8; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 9 + 2)); done
   final:
-    strategy: { fail-fast: false, matrix: { include: [{ os: macos-26, decks: packs zoom real }, { os: macos-15, decks: packs }] } }
+    strategy: { fail-fast: false, matrix: { include: [{ os: macos-26, decks: stops packs }, { os: macos-26, decks: zoom real, part: -b }, { os: macos-15, decks: stops }, { os: macos-15-intel, decks: stops }] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 66
     steps:
@@ -44,7 +45,7 @@ jobs:
       - name: Decks in PowerPoint
         continue-on-error: true
         timeout-minutes: 56
-        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ github.run_number }}-${{ matrix.os }}" ${{ matrix.decks }}
+        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ github.run_number }}-${{ matrix.os }}${{ matrix.part }}" ${{ matrix.decks }}
       - name: Bring the pictures back
         if: always()
         run: |

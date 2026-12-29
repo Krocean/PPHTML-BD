@@ -78,3 +78,6 @@ last() { local i; open_deck "$1"; sleep 8; shot full-last-edit; ui show >/dev/nu
   open -a "$app"; sleep 2; shot full-last-2-7; key 124; sleep .6; shot full-last-3-1; sleep 3; shot full-last-3-2; key 49; sleep 2; shot full-last-3-3; log "in front $(front)"; finish; }
 # every page twice: some seconds after it came, and later
 packs() { local i n; display 1920x1080; open_deck "$1"; sleep 12; shot mid-packs-edit; ui show >/dev/null; sleep 5; for i in 01 02 03 04 05 06 07; do shot mid-packs-$i-0; sleep 2.5; shot mid-packs-$i-a; sleep 7; shot mid-packs-$i-b; key 124; done; finish; display 1024x768; }
+# a page in its first seconds; the second one soon after the start of the show, a photograph every second
+stops() { local n k; display 1920x1080; open_deck "$1"; sleep 9; shot mid-stops-edit; ui show >/dev/null; sleep 8; shot mid-stops-01; key 124; for k in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do shot mid-stops-02-$k; sleep .6; done
+  for n in 03 04 05 06 07 08 09 10 11 12; do key 124; sleep 1; shot mid-stops-$n-a; sleep 6.5; [ $rest = 6 ] || sleep 5; shot mid-stops-$n-b; done; finish; display 1024x768; }

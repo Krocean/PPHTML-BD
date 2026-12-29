@@ -205,6 +205,50 @@ h1{{margin:14px 40px 0;font-size:40px}}p{{margin:0 40px}}div{{position:absolute;
     for n in sorted((n for n in d.info if b'contentBlockHtml' in d.read(n)), key=lambda n: int(re.search(r'\d+', n.split('/')[-1])[0])):
         print(n.split('/')[-1], *(f"{len(json.loads(p.get('value')))} letters, {len(p.get('value'))} in the file" for p in ElementTree.fromstring(d.read(n)).iter() if p.get('name') == 'contentBlockHtml'))
 
+def stops():
+    """Does a page stand still just after it has come, and does one whose whole body moves come at all? Every page says itself how many
+    pictures it got in its first four seconds and where the longest gaps were. Those called late-... begin when the pictures come evenly."""
+    import block
+    normal = block.document
+    def document(doc, *a, **k):
+        done = normal(doc, *a, **k)
+        if 'name="late"' not in doc: return done
+        old = 'line.push(f); native(awake); setTimeout(awake, 700); };'
+        assert done.count(old) == 1, 'block-shim.js has changed'
+        return done.replace(old, """line.push(f); const from = performance.now(); let n = 0, was = 0; const step = () => { const t = performance.now(), d = t - was; was = t; if (++n > 3 && d < 45 || t - from > 1600) awake(); else native(step); }; native(step); setTimeout(awake, 2500); };
+const dot = root.appendChild(doc.createElement("i")); dot.style.cssText = "all:unset;position:fixed;left:0;top:0;font:2px sans-serif;opacity:.02;pointer-events:none"; dot.textContent = ".";""")
+    block.document = document
+    LOG = """const raw=window["request"+"AnimationFrame"].bind(window),now=()=>performance.now(),T=now(),N=[],F=[],M=[],V=[];let seen=0,shown=0;
+const see=()=>{V.push(Math.round(now()-T)+" "+document.visibilityState+" "+Math.round(innerWidth));if(document.visibilityState==="visible"&&!seen){seen=now();raw(function f(){N.push(now());if(now()-seen<4000)raw(f)});const m=setInterval(()=>{M.push(now());if(now()-seen>4000)clearInterval(m)},5)}};
+document.addEventListener("visibilitychange",see);see();
+addEventListener("pptshow",()=>{V.push(Math.round(now()-T)+" pptshow "+Math.round(innerWidth));if(shown)return;shown=now();(function f(){F.push(now());if(now()-shown<4000)requestAnimationFrame(f)})();
+setTimeout(()=>{const gaps=(name,l)=>name+": "+l.length+" in 4 s; first "+l.slice(0,9).map(t=>Math.round(t-seen)).join(" ")+"; longest "+l.slice(1).map((t,i)=>[t-l[i],l[i]-seen]).sort((a,b)=>b[0]-a[0]).slice(0,4).map(([d,at])=>Math.round(d)+" at "+Math.round(at)).join(", ");
+const p=document.createElement("pre");p.style.cssText="position:fixed;left:0;right:0;bottom:0;margin:0;z-index:9;background:#036;color:#fff;font:14px/19px monospace;padding:8px 40px 26px;white-space:pre-wrap";
+p.textContent=[V.join(" | "),"pptshow "+Math.round(shown-seen)+" ms after the page is seen",gaps("pictures",N),gaps("the page's",F),gaps("timer",M)].join("\\n");document.body.append(p)},4700)});
+"""
+    GL = """const c=document.querySelector("canvas"),g=c.getContext("webgl"),s=(k,x)=>{const o=g.createShader(k);g.shaderSource(o,x);g.compileShader(o);return o},P=g.createProgram();
+g.attachShader(P,s(g.VERTEX_SHADER,"attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));g.attachShader(P,s(g.FRAGMENT_SHADER,"precision mediump float;uniform float t;void main(){vec2 u=gl_FragCoord.xy/vec2(1280.,720.);gl_FragColor=vec4(.55+.3*sin(t+u.x*7.),.62+.25*sin(t*1.3+u.y*5.),.85,1.);}"));
+g.linkProgram(P);g.useProgram(P);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+const U=g.getUniformLocation(P,"t");(function f(){g.uniform1f(U,performance.now()/300);g.drawArrays(g.TRIANGLES,0,3);requestAnimationFrame(f)})();"""
+    text = '<h1>%s</h1>' + ''.join(f'<p>{n}. 첫 화면에 나오는 보통 글입니다. Plain text of the first screen, line {n}.</p>' for n in range(1, 8))
+    bar, move = '<i id="b"></i>', '(function f(){document.getElementById("b").style.transform=`translateX(${performance.now()/4%1100}px)`;requestAnimationFrame(f)})();'
+    drift = '@keyframes d{from{transform:scale(1)}to{transform:scale(1.08) translate(-20px,-10px)}}%s{animation:d 9s ease-in-out infinite alternate}'
+    many = text + '<div class="m">' + ''.join(f'<span style="animation-delay:{n * 20}ms">{"가나다라마바사아자차카타파하 "[n % 7:] * 3}</span>' for n in range(60)) + '</div>'
+    rise = '@keyframes r{from{opacity:0;transform:translateY(30px)}}h1,p,.m span{animation:r .8s both}'
+    files = []
+    for n, (name, css, body, script) in enumerate((
+            ('first', '', text + bar, move), ('text', '', text + bar, move), ('late-text', '', text + bar, move), ('gl-text', '', '<canvas width="1280" height="720"></canvas>' + text, GL),
+            ('late-gl-text', '', '<canvas width="1280" height="720"></canvas>' + text, GL), ('gl', 'h1,p{display:none}', '<canvas width="1280" height="720"></canvas>' + text, GL),
+            ('rise', rise, many, ''), ('late-rise', rise, many, ''), ('body-css', drift % 'body', text, ''), ('main-css', drift % 'main', '<main style="position:absolute;inset:0;background:#d9f99d">' + text + '</main>', ''),
+            ('body-waapi', '', text, 'document.body.animate([{transform:"scale(1)"},{transform:"scale(1.08) translate(-20px,-10px)"}],{duration:9000,iterations:Infinity,direction:"alternate"});'),
+            ('body-js', '', text, '(function f(){document.body.style.transform=`scale(${1.04+.04*Math.sin(performance.now()/1500)})`;requestAnimationFrame(f)})();')), 1):
+        files.append(out / f'{n:02d}-{name}.html')
+        files[-1].write_text(f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>{name}</title>{'<meta name="late" content="1">' if 'late' in name else ''}<style>
+body{{margin:0;height:720px;overflow:hidden;background:#dbeafe;font:24px/1.4 "Noto Sans KR",sans-serif}}canvas{{position:absolute;inset:0;z-index:-1}}h1{{margin:18px 40px 6px;font-size:44px}}p{{margin:0 40px}}
+#b{{position:absolute;left:40px;top:470px;width:100px;height:40px;background:#e11d48}}.m{{margin:10px 40px;font-size:15px}}.m span{{display:inline-block}}{css}</style></head><body>{body.replace('%s', f'{n:02d} {name}')}<script>{LOG}{script}</script></body></html>""", encoding='utf-8')
+    build('stops', files)
+    block.document = normal
+
 def quick():
     flash('quick', (('f1', ''), ('f2', ''), ('f3', ''), ('f2', 'green'), ('f3', 'green'), ('f4', ''), ('f3', 'green'), ('f2', '')))
 
