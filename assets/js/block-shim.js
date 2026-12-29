@@ -67,11 +67,11 @@
   // ---- requestAnimationFrame. A block nobody has clicked gets every second picture only; a ResizeObserver is served with
   // every one, so an element out of sight changes its width each time. Should that ever stop, the slow way goes on.
   // PowerPoint has nailed down the function of that name in its document: the scripts of the page call this one instead
-  // (scripts/block.py and __ihCode write the other name into them, and __ihPlace where they set the address).
+  // (scripts/block.py and __ihCode write the other name into them, and __ihAt(location) where they set the address).
   let list = new Map(), id = 1e6, last = 0, even = 0, step = 16.7, watched = false, seen = 0, next = 0, beating = false;
   const port = new MessageChannel(), spot = root.appendChild(doc.createElement("i"));
   spot.setAttribute("data-pphtml-spot", "");
-  window.__ihCode = (text, bare) => text.replace(/__NAMES__/g, (all, kind, of, set) => kind ? kind + "IhFrame" : !set || !of && !bare && /^(\s*=|\.replace)/.test(set) ? all : "__ihPlace" + set.replace(/^\s*=/, ".href="));
+  window.__ihCode = (text, bare) => text.replace(/__NAMES__/g, (all, kind, of, set) => kind ? kind + "IhFrame" : of === undefined || set && !of && !bare ? all : `__ihAt(${all})${set ? ".href" : ""}`);
   window.requestIhFrame = f => { list.set(++id, f); if (list.size === 1) run(); return id; };
   window.cancelIhFrame = n => { if (!list.delete(n)) cancelAnimationFrame(n); };
   // the clock of a page there counts whole milliseconds: the pictures come at even steps all the same
@@ -363,7 +363,9 @@
     // frame loses the keyboard while it is handled counts as used.)
     const go = ihKeys(window.pptHtml, key => { if (/^key(13|32)$/.test(key)) setTimeout(() => parent.focus()); return false; }, false);
     // A script that sets the address would take the page out of the block, and up to macOS 15 nothing could stop it.
-    window.__ihPlace = { get href() { return location.href; }, set href(to) { go(to); }, assign: go, replace: go, reload: () => location.reload() };
+    const place = { get href() { return location.href; }, set href(to) { go(to); }, assign: go, replace: go, reload: () => location.reload() };
+    window.__ihAt = x => [location, doc.location, parent.location, top.location].includes(x) ? place : x;
+    HTMLFormElement.prototype.submit = HTMLFormElement.prototype.requestSubmit;
     scripts.forEach(x => put(...x));
     doc.querySelectorAll("[onclick],[onchange]").forEach(asks);
     phase = "interactive";

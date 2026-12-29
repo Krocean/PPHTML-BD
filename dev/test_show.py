@@ -259,9 +259,9 @@ class Keys(unittest.TestCase):
 
     def test_links(self):
         body = ('<style>body{margin:0}</style><script>location.href="x.pdf";location.replace("https://example.com/")</script><a id="a" href="#z">1</a><a id="b" href="#">2</a><a id="c" href="next%20page.html">3</a><a id="d" href="x.pdf">4</a><a id="e" href="https://example.com/">5</a><form id="f"><input name="q"></form>'
-                '<div style="height:1000px"></div><h2 id="z" style="margin:0">z</h2><div style="height:1000px"></div><script>window.alive=1;window.hinted=()=>!!document.querySelector("[data-pphtml-tip]")</script>')
+                '<div style="height:1000px"></div><h2 id="z" style="margin:0">z</h2><div style="height:1000px"></div><script>window.hinted=()=>!!document.querySelector("[data-pphtml-tip]")</script>')
         for s in self.both(body, slides=[{'n': 1, 'file': 'one.html'}, {'n': 2, 'file': 'next page.html'}]):
-            s.run('a.click()')
+            s.run('window.alive=1;a.click()')
             top = s.still()
             self.assertLess(s.run('Math.abs(z.getBoundingClientRect().top)'), 1.5)
             self.assertGreater(top, 900)
@@ -284,15 +284,20 @@ class Keys(unittest.TestCase):
 
     def test_a_script_that_sets_the_address(self):
         """A page never leaves its slide, whoever asks for it, also where nothing says so in time (macOS 15)."""
-        body = ('<p>x</p><button id="a" onclick="location.href=\'b.html\'">1</button><button id="b" onclick="location=\'b.html\'">2</button><button id="c">3</button><button id="d" onclick="window.location.replace(\'c.pdf\')">4</button><p id="late"></p>'
-                '<script>window.alive=1;window.hinted=()=>{const t=document.querySelector("[data-pphtml-tip]"),on=t&&t.style.opacity==="1";if(on)t.style.opacity=0;return !!on};c.onclick=()=>{document.location.assign("b.html")};'
-                'late.innerHTML="<button id=e onclick=\\"location.href=\'b.html\'\\">5</button>";(()=>{const location={href:"own"};location.href="mine";window.mine=location.href})()</script>')
+        body = ('<p>x</p><button id="a" onclick="location.href=\'b.html\'">1</button><button id="b" onclick="location=\'b.html\'">2</button><button id="c">3</button><button id="d" onclick="window.location.replace(\'c.pdf\')">4</button><form><input name="q"></form><p id="late"></p>'
+                '<script>window.hinted=()=>{const t=document.querySelector("[data-pphtml-tip]"),on=t&&t.style.opacity==="1";if(on)t.style.opacity=0;return !!on};c.onclick=()=>{document.location.assign("b.html")};'
+                'late.innerHTML="<button id=e onclick=\\"location.href=\'b.html\'\\">5</button>";(()=>{const location={href:"own"};location.href="mine";window.mine=location.href+"a-b".replace("-",location.href)})()</script>')
         for s in self.both(body, slides=[{'n': 1, 'file': 'a.html'}, {'n': 2, 'file': 'b.html'}], shows=(Show, Mac, OlderMac)):
+            self.assertEqual(s.run('window.mine'), 'mineamineb')        # a variable of the page
+            s.run('window.alive=1')
             for name in 'abcde':
                 s.run(f'{name}.click()')
                 time.sleep(.15)
                 told = s.said() == ['goto2'] if isinstance(s, Show) else s.run('hinted()')
                 self.assertEqual((told, s.run('window.alive')), (name != 'd', 1), name)
+            s.run('document.forms[0].submit()')
+            time.sleep(.15)
+            self.assertEqual(s.run('window.alive'), 1)
 
     def test_back_is_the_slide_before_where_the_page_began(self):
         for s in self.both('<p>x</p><script>window.went=[];addEventListener("popstate",e=>went.push(e.state));window.alive=1</script>', shows=(Show, Mac, OlderMac)):
@@ -307,10 +312,15 @@ class Keys(unittest.TestCase):
             self.assertEqual((s.said() if isinstance(s, Show) else s.run('!!document.querySelector("[data-pphtml-tip]")'), s.run('window.alive')), (['prev'] if isinstance(s, Show) else True, 1))
 
     def test_a_page_that_loads_itself_again_begins_again(self):
-        s = self.show('<style>@keyframes go{to{margin-left:300px}}#b{animation:go .1s linear both}</style><button id="again" onclick="location.reload()">again</button><p id="b">x</p><script>window.n=sessionStorage.n=+(sessionStorage.n||0)+1;addEventListener("pptshow",()=>{window.on=true})</script>')
-        for n in (1, 2):
+        s = self.show('<style>@keyframes go{to{margin-left:300px}}#b{animation:go .1s linear both}</style><button onclick="location.reload()">1</button><a href="">2</a><a href="own page.html">3</a><button onclick="location.href=location.href">4</button>'
+                      '<p id="b">x</p><form><input name="a"></form><script>window.n=sessionStorage.n=+(sessionStorage.n||0)+1;addEventListener("pptshow",()=>{window.on=true})</script>', slides=[{'n': 1, 'file': 'own page.html'}])
+        for n in range(1, 6):
             s.wait(f'window.n==={n}&&window.on&&getComputedStyle(b).marginLeft==="300px"')
-            s.run('again.click()')
+            s.run('document.forms[0].requestSubmit()')          # a form that is for no server is no such button
+            time.sleep(.1)
+            self.assertEqual(s.run('window.n'), n)
+            if n < 5:
+                s.run(f'document.querySelectorAll("a,button")[{n - 1}].click()')
 
     def test_names_that_a_page_takes_for_itself(self):
         body = '<script>const screen=[1],performance=1,parent=2,history=3,event=4;class Event{}class Map{}function scrollTo(){window.hit=1}function open(){window.hit=2}addEventListener("pptshow",()=>{window.shown=1})</script>' + TALL
@@ -576,12 +586,12 @@ class Block(unittest.TestCase):
 
     def test_what_a_script_calls_by_another_name(self):
         """The builder and the block find the same places, and leave alone what is a text or may be a variable of the page."""
-        texts = {'location.href="a.html"': '__ihPlace.href="a.html"', 'window.location.href = x': '__ihPlace.href = x', 'top.location=u': '__ihPlace.href=u', 'location.assign(u);location.reload()': '__ihPlace.assign(u);__ihPlace.reload()',
-                 'window.location.replace(u)': '__ihPlace.replace(u)', 'document.location =u': '__ihPlace.href=u', 'cancelAnimationFrame(requestAnimationFrame(f))': 'cancelIhFrame(requestIhFrame(f))',
-                 **{t: t for t in ('location="a"', 'location.replace(/a/g,"")', 'a.location.href=1', 'location.href==1', 'x=location.href', '"location.href=1"', "'requestAnimationFrame'", 'my_location.href=2', 'const location=1', 'x=>location=>1')}}
+        texts = {'location.href="a.html"': '__ihAt(location).href="a.html"', 'window.location.href = x': '__ihAt(window.location).href = x', 'top.location=u': '__ihAt(top.location).href=u', 'location.assign(u);location.reload()': '__ihAt(location).assign(u);__ihAt(location).reload()',
+                 'location.replace(u)': '__ihAt(location).replace(u)', 'document.location =u': '__ihAt(document.location).href =u', 'cancelAnimationFrame(requestAnimationFrame(f))': 'cancelIhFrame(requestIhFrame(f))',
+                 **{t: t for t in ('location="a"', 'a.location.href=1', 'location.href==1', 'x=location.href', '"location.href=1"', "'requestAnimationFrame'", 'my_location.href=2', 'const location=1', 'x=>location=>1')}}
         mac = self.mac('<p>x</p>')
         self.assertEqual([[block.renamed(t) for t in texts], json.loads(mac.run(f'JSON.stringify({json.dumps(list(texts))}.map(t=>__ihCode(t)))'))], [list(texts.values())] * 2)
-        self.assertEqual([block.renamed('location = "a";location.replace(u)', True), mac.run('__ihCode(\'location = "a";location.replace(u)\',true)')], ['__ihPlace.href= "a";__ihPlace.replace(u)'] * 2)
+        self.assertEqual([block.renamed('location = "a"', True), mac.run('__ihCode(\'location = "a"\',true)')], ['__ihAt(location).href = "a"'] * 2)
 
     def test_the_old_mode_of_its_document_moves_nothing(self):
         """The document of PowerPoint for Mac is in quirks mode; every element is where it is in a page of its own."""
@@ -809,6 +819,8 @@ class Browsers(unittest.TestCase):
         self.assertEqual(w.run('[...document.querySelectorAll("#grid div")].map(e=>e.textContent).join()'), '1. one,2. 2.html,3. ten')
         w.run('document.querySelectorAll("#grid div")[2].click()')
         w.at(3)
+        w.run('window.end=[...document.querySelectorAll("iframe")].find(f=>f.contentWindow.n===3);end.contentWindow.first=1;end.contentWindow.location.reload()')       # a button "once more"
+        w.wait('!end.contentWindow.first&&end.contentWindow.on')
 
 
 if __name__ == '__main__':

@@ -13,9 +13,9 @@ TOKEN = re.compile(r'<!--[\s\S]*?(?:-->|$)|(<(script|style|textarea|title|xmp|no
                    r'|<([a-zA-Z][\w:-]*)(?:"[^"]*"|\'[^\']*\'|[^\'">])*>', re.I)
 ATTRIBUTE = re.compile(r'([^\s"\'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+)))?')
 # What a script of the page calls by another name there (block-shim.js, which has this pattern too): the clock, which PowerPoint has
-# nailed down in its document, and what sets the address. A bare "location =" or "location.replace(" may be a variable of its own.
+# nailed down in its document, and the address where it is set. A bare "location =" may be a variable of the page.
 NAMES = re.compile(r'''"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(request|cancel)AnimationFrame\b'''
-                   r'''|(?<![\w$.])((?:(?:window|self|document|top|parent|globalThis)\.)*)location(\.href\s*=(?![=>])|\.(?:assign|reload|replace)\(|\s*=(?![=>]))''')
+                   r'''|(?<![\w$.])((?:(?:window|self|document|top|parent|globalThis)\.)*)location(?=\.href\s*=(?![=>])|\.(?:assign|reload|replace)\(|(\s*=(?![=>])))''')
 # The rules in the layer are weaker than every rule of the page: what PowerPoint's document (quirks mode) has other than a page's own
 STAGE = ('<style>/* ppt-html fit stage */' + re.sub(r'\s*\n\s*', '', '''
 html{width:%Wpx!important;height:%Hpx!important;min-width:0!important;max-width:none!important;min-height:0!important;
@@ -83,7 +83,7 @@ def renamed(text, bare=False):
     def name(m):
         if m[1]:
             return m[1] + 'IhFrame'
-        return m[0] if not m[3] or not (m[2] or bare) and re.match(r'\s*=|\.replace', m[3]) else '__ihPlace' + re.sub(r'^\s*=', '.href=', m[3])
+        return m[0] if m[2] is None or m[3] and not m[2] and not bare else f'__ihAt({m[0]})' + '.href' * bool(m[3])
     return NAMES.sub(name, text)
 
 

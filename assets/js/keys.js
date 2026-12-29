@@ -85,8 +85,9 @@ function ihKeys(api, send, wheel) {
       try { location.hash = spot; } catch {}
       const there = spot && (document.getElementById(decodeURIComponent(spot)) || document.getElementsByName(spot)[0]);
       if (host === "native") if (there) there.scrollIntoView(); else page().scrollTo(0, 0);
-    } else if (n && !here || own && /\.html?$/i.test(file) && host === "native") api.gotoSlide(n);
-    else if (!here && (host === "web" || !own)) { if (link) { link.target = "_blank"; return; } if (navigator.userActivation?.isActive && document.hasFocus()) open(to, "_blank"); }
+    } else if (here) { if (e.type !== "submit" && !to.includes("?") && navigator.userActivation?.isActive) location.reload(); }       // once more from the beginning
+    else if (n || own && /\.html?$/i.test(file) && host === "native") api.gotoSlide(n);
+    else if (host === "web" || !own) { if (link) { link.target = "_blank"; return; } if (navigator.userActivation?.isActive && document.hasFocus()) open(to, "_blank"); }
     e.preventDefault();
   };
   for (const [type, what, where] of [["click", "a[href],area[href]", "href"], ["submit", "form:not([method=dialog i])", "action"]]) last(type, e => {
