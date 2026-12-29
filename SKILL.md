@@ -104,7 +104,7 @@ Windows 는 `"<스킬>\scripts\pptm.cmd" …`, Mac·Linux 는 `python3 "<스킬>
 
 ## B. 이미 있는 HTML 올리기
 
-`pptm.py a.html b.html -o 결과.pptm` (폴더를 주면 이름 순서대로). 파일마다 슬라이드 한 장을 꽉 채우고, **쓴 그대로** 올라간다. 볼 것은 둘이다: ① 1280 × 720 창에서 보기 좋은가 ② 실행 중에 서버를 부르지 않는가(부르면 `cannot be had from the internet` 이나 `asks for a file that is not there` 로 나온다). React·Vue 같은 빌드 결과물도 된다.
+`pptm.py a.html b.html -o 결과.pptm` (폴더를 주면 이름 순서대로). 파일마다 슬라이드 한 장을 꽉 채우고, **쓴 그대로** 올라간다. 볼 것은 둘이다: ① 1280 × 720 창에서 보기 좋은가(1920 × 1080 처럼 정한 크기의 틀로 쓴 페이지는 그 크기로 배치해서 슬라이드에 맞춘다) ② 실행 중에 서버를 부르지 않는가(부르면 `cannot be had from the internet` 이나 `asks for a file that is not there` 로 나온다). React·Vue 같은 빌드 결과물도 된다. 페이지끼리의 링크(`<a href="b.html">`)는 그 슬라이드로 가고, 인터넷 링크는 새 창으로 열린다.
 
 ## C. 기존 PPT 에 넣기
 
@@ -114,12 +114,12 @@ Windows 는 `"<스킬>\scripts\pptm.cmd" …`, Mac·Linux 는 `python3 "<스킬>
 | PPT 에 자리 표시가 있다(도형의 글자나 대체 텍스트가 `{{html:a.html}}`) | `pptm.py 덱.pptx` (HTML 은 PPT 와 같은 폴더에 둔다) |
 | "3번 슬라이드 아래쪽 절반에" | `job.json` 의 `pages[].slide` · `area` → `references/job-file.md` |
 
-결과는 새 파일 `덱_HTML.pptm` 이다. 슬라이드 한 장에 페이지는 하나. 영역 뒤에 있는 글자는 페이지에 가려지고, 영역 위에 놓은 도형(로고, 쪽 번호)은 Windows 쇼에서 정지 그림으로 페이지 위에 보인다. 영역이 작으면 창도 작다(아래쪽 65% = 1280 × 468): 그 크기에 맞춰 페이지를 짠다.
+결과는 새 파일 `덱_HTML.pptm` 이다. 슬라이드 한 장에 페이지는 하나. 영역 뒤에 있는 글자는 페이지에 가려지고, 영역 위에 놓은 도형(로고, 쪽 번호)은 Windows 쇼에서만 페이지 위에 보인다(Mac 쇼에서는 가려진다. 빌드가 알린다): 두 곳에서 보여야 하면 영역 밖에 두거나 페이지 안에 그린다. 영역이 작으면 창도 작다(아래쪽 65% = 1280 × 468): 그 크기에 맞춰 페이지를 짠다.
 
 ## D. PPT → HTML
 
 `pptm.py 덱.pptx --web` → 어디서나 열리는 `덱.html` 하나. 슬라이드 그림은 Windows 의 PowerPoint 가 그린다. 다른 기기에서는 PowerPoint 에서 슬라이드를 PNG 로 내보내고 `--slides 폴더` 로 준다. HTML 장은 살아 있는 페이지 그대로 들어간다.
-넘기기 ←/→·Space·클릭·스와이프, 목록 G, 발표자 메모 N, 전체 화면 F, 인쇄.
+넘기기 ←/→·Space·아래 단추(그림인 장은 클릭·스와이프도), 목록 G, 발표자 메모 N, 전체 화면 F, 인쇄. 준 페이지와 이름이 같으면 `이름_web.html` 로 나온다.
 
 ## E. 고칠 수 있는 도형으로
 
@@ -134,7 +134,9 @@ Windows 는 `"<스킬>\scripts\pptm.cmd" …`, Mac·Linux 는 `python3 "<스킬>
 | `script error: …` | 페이지 자신의 스크립트 오류. 고친다 |
 | `not found: …` · `asks for a file that is not there: …` | 없는 파일을 가리킨다. 경로를 고친다 |
 | `cannot be had from the internet: …` | 빌드할 때 받지 못한 자원. 파일로 받아 두고 그것을 가리킨다 |
-| `is 2100 px tall … it scrolls` · `is 1400 px wide …` | 길면 스크롤된다(뜻한 것이면 둔다). 넓으면 잘린다 |
+| `is 2100 px tall … it scrolls` · `is 1400 px wide …` · `the lower edge … cuts` | 길면 스크롤된다(뜻한 것이면 둔다). 넓으면 잘린다. 글자가 아래 끝에 걸렸으면 그림을 보고 줄인다 |
+| `goes to another page by itself …` · `links to …, not in the deck` | 덱에서는 그 장에 머문다. 가려던 페이지도 함께 주거나 링크를 지운다 |
+| `no answer from the browser …` · `is N MB …, and a page can have 70` | 끝나지 않는 스크립트(그 페이지 이름이 앞에 있다) / 너무 큰 동영상을 줄인다 |
 | `has a frame (<iframe>)…` | Mac 에서는 그 장이 그림이다. `<iframe>` 없이 쓴다 |
 | `has sound or video…` | Mac 에서는 재생되지 않는다. `<video>` 에 `poster` 를 준다. Mac 에서 보일 수 있으면 사용자에게 알린다 |
 | `[perf-…] …` · `SLOW …` | 끊길 수 있는 작성법 / 재 보니 끊긴다 → `references/smooth.md` |

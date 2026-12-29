@@ -31,7 +31,7 @@
 
 ## 2. 만드는 순서
 
-`scripts/pptm.py` → `pages.py`(장마다, 네 장씩 함께) → `deck.py`.
+`scripts/pptm.py` → `pages.py`(장마다, 여덟 장씩 함께) → `deck.py`.
 
 1. **읽기** (`page_prep.py`): 페이지가 부르는 그림·글꼴·CSS·스크립트·모듈·데이터를 페이지 안에 넣는다. 인터넷 주소는 이때 한 번 받는다. 실행 중에 부르는 파일은 `files.js` 가, 모듈은 import map 이나 `modules.js` 가 내준다.
 2. **글꼴** (`fonts.py`): 페이지가 쓰는 글꼴을 묶음(`assets/fonts`)이나 이 컴퓨터에서 찾아 쓰인 글자만 남겨 넣는다. 자르기는 숨은 브라우저 안의 HarfBuzz(`assets/tools/fonttool.js`)가 한다.
@@ -64,7 +64,7 @@ PowerPoint 가 블록의 HTML 을 제 WebKit 프레임에 써 넣는다. Office.
 
 ## 5. 페이지와 쇼 사이의 약속
 
-모든 페이지는 머리(`page-head.js`)와 끝(`page-tail.js` + `keys.js`), 블록에서는 `block-shim.js` 를 달고 있다. 페이지가 쓰는 것은 [modern-web.md](modern-web.md) 에 있다. 안쪽의 약속:
+모든 페이지는 머리(`keys.js` + `page-head.js`)와 끝(`page-tail.js`)을, 블록에서는 `block-stage.js` + `block-shim.js` 를 달고 있다. 키와 링크는 페이지의 첫 스크립트보다 먼저 듣는다. 페이지가 쓰는 것은 [modern-web.md](modern-web.md) 에 있다. 안쪽의 약속:
 
 - 페이지 → Windows: `chrome.webview.postMessage("명령\n인자")`: `ready` `vp` `err` `tick`(0.4초마다) `warm` `key<번호>` `next` `prev` `goto<n>` `save` `shapes`. 통로는 페이지의 스크립트보다 먼저 `window.__ihWv` 에 잡아 둔다.
 - Windows → 페이지: `show` `hide` `warm` `over:…` `shapes:…`. 웹 버전은 같은 말을 `postMessage({ ppthtml: 1, cmd })` 로 한다.

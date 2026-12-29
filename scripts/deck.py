@@ -242,25 +242,31 @@ class Deck:
 
     @staticmethod
     def _shape(node):
-        """(name, alternative text) of a shape; one in mc:AlternateContent is looked at in its Choice."""
+        """(name, alternative text, shape); one in mc:AlternateContent is looked at in its Choice."""
+        if node.localName == 'AlternateContent':
+            node = next((n for n in (kid(node, MC, 'Choice') or node).childNodes if n.nodeType == n.ELEMENT_NODE), node)
         props = next((n for n in node.getElementsByTagNameNS(P, 'cNvPr')), None) if node.nodeType == node.ELEMENT_NODE else None
-        return (props.getAttribute('name'), props.getAttribute('descr')) if props else ('', '')
+        return (props.getAttribute('name'), props.getAttribute('descr'), node) if props else ('', '', node)
 
     def spots(self, number):
         """Where a slide wants a page: [(file or None, place, shape)]. file: from {{html:file}}, None: a page is there already."""
         part, found = self.slides[number - 1], []
         for node in self.tree(number).childNodes:
-            name, words = self._shape(node)
-            inner = node
-            if node.localName == 'AlternateContent':
-                inner = next((n for n in (kid(node, MC, 'Choice') or node).childNodes if n.nodeType == n.ELEMENT_NODE), node)
-            text = ''.join(t.firstChild.data for t in inner.getElementsByTagNameNS(A, 't') if t.firstChild) if inner.localName == 'sp' else ''
+            name, words, shape = self._shape(node)
+            text = ''.join(t.firstChild.data for t in shape.getElementsByTagNameNS(A, 't') if t.firstChild) if shape.localName == 'sp' else ''
             mark = MARK.match(text) or MARK.match(words)
             if mark or name == AREA:
-                place = self._box(inner, part)
+                place = self._box(shape, part)
                 if place:
                     found.append((mark[1] if mark else None, place, node))
         return found
+
+    def above(self, number, box):
+        """The names of the shapes that stand above the page of a slide."""
+        shapes = [self._shape(n) for n in self.tree(number).childNodes]
+        last = max(i for i, (name, _, _) in enumerate(shapes) if name in OWN)
+        places = [(name, self._box(shape, self.slides[number - 1])) for name, _, shape in shapes[last + 1:] if name]
+        return [name for name, at in places if at and all(at[i] < box[i] + box[i + 2] and box[i] < at[i] + at[i + 2] for i in (0, 1))]
 
     def title(self, number):
         for shape in self.tree(number).getElementsByTagNameNS(P, 'sp'):

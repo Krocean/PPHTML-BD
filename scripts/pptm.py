@@ -262,7 +262,11 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
     host = {}
     for page in live:
         words = (page.title or page.name) + ('. ' + page.text if page.text else '')
-        deck.place(page.slide, words, page.still, page.first, page.mac, tuple(round(v * PT) for v in page.box))
+        box = tuple(round(v * PT) for v in page.box)
+        deck.place(page.slide, words, page.still, page.first, page.mac, box)
+        above = deck.above(page.slide, box)
+        if above:
+            say(f'  slide {page.slide}: PowerPoint for Mac does not show in the show what stands above a page: {", ".join(above)}')
         host[page.slide] = {'html': page.live(about), 'w': page.width, 'h': page.height, 'settle': page.settle or 1500, 'bg': page.bg}
     deck.host(host)
     for n in range(1, len(deck.slides) + 1):

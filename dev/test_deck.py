@@ -164,6 +164,10 @@ class Decks(unittest.TestCase):
         self.assertNotIn('still says', self.said)
         page = deck.pages()[1]
         self.assertEqual([page['w'], page['h']], [667, 400])
+        self.assertNotIn('above a page', self.said)
+        old.draw(1, [MARKER.format(id=30, text='a logo')], None)            # where the page comes, and above it
+        self.build(old.save(self.folder / 'logo.pptx'))
+        self.assertRegex(self.said, 'slide 1: PowerPoint for Mac does not show in the show what stands above a page: [^,\n]+\n')
 
     def test_a_job_file(self):
         self.pages('a', 'b', 'c')
