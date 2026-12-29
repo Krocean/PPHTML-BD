@@ -36,7 +36,7 @@ jobs:
           git add -f dev/mac-check/out && git commit -q -m 'mac-check: pictures (temporary)'
           for i in 1 2 3 4 5 6 7 8; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 9 + 2)); done
   final:
-    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15-intel] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -44,7 +44,7 @@ jobs:
       - name: Decks in PowerPoint
         continue-on-error: true
         timeout-minutes: 35
-        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ github.run_number }}-${{ matrix.os }}" zoom
+        run: bash dev/mac-check/run.sh "dev/mac-check/out/${{ github.run_number }}-${{ matrix.os }}" zoom real
       - name: Bring the pictures back
         if: always()
         run: |

@@ -123,7 +123,44 @@ def same():
 
 def zoom():
     """What does PowerPoint's zoom do to lengths of every kind, to painted things and to letters under a filter? The pages know what Chrome says."""
-    build('zoom', [HERE / f'pages/{n}.html' for n in ['nums', 'svg1', 'paint1', 'li1', 'li3', *(f's{i:02}' for i in range(1, 16))]])
+    build('zoom', [HERE / f'pages/{n}.html' for n in ['nums', 'facts10', 'tab1', 'tab2', 'svg1', 'paint1', 'li1', 'li3', *(f's{i:02}' for i in range(1, 16))]])
+
+REAL = """051-exchange-rate-chalkboard:4 010-twelfth-cat-card:5 094-band-bias-pitch:4 095-dog-adoption-proposal:3 028-eink-note-keynote:3,4,9 027-score-marks-rebrand:1 039-open-both-envelopes:3
+024-closing-route-map:2,5 059-school-route-safety-map:4,8 087-lifetime-cashflow:2 088-wall-knockdown-plan:3 071-regex-backtracking-freeze:5 081-bus-route-reorg:4
+005-market-size-by-hands:1 007-price-increase-breakeven:6 032-interview-assumptions:5 040-handover-calendar:9 056-class-golden-bell:7 057-parent-meeting-duty:3 063-privacy-training-hands:2 030-festival-sponsorship-scale:3
+044-causal-dag-proposal:3 046-exit-pillar-talk:5 018-org-reorg-blueprint:5 068-vanishing-chalkboard-cram:3 016-retro-promises:2 076-three-strike-roadmap:2 084-court-timeline-argument:5 037-promotion-evidence-audit:1
+002-laundry-receipt-ir:9 019-live-annual-roadmap:5 043-thesis-defense:7,15 003-grant-rubric-eval:11 022-callcenter-bid-tracker:6 075-ab-test-peeking:3 100-apartment-council-meeting:10"""
+
+def real():
+    """Two very large pages, one of them packed (block.py), and slides of the published decks, renewed here."""
+    import os
+    import urllib.request
+    from base64 import b64encode
+    from io import BytesIO
+    from PIL import Image
+    from deck import Deck
+    def noise():
+        b = BytesIO(); Image.frombytes('RGB', (360, 270), os.urandom(360 * 270 * 3)).save(b, 'PNG'); return b64encode(b.getvalue()).decode()
+    files = []
+    for name, count, fill in ('big1', 20, 0), ('big2', 12, 330000):
+        files.append(out / f'{name}.html')
+        files[-1].write_text(f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>{name}</title><style>body{{margin:0;height:720px;overflow:hidden;background:#fef9c3;font:24px/1.4 "Noto Sans KR",sans-serif}}
+h1{{margin:14px 40px 0;font-size:40px}}p{{margin:0 40px}}div{{position:absolute;left:40px;right:40px;bottom:20px;display:grid;grid-template-columns:repeat(7,1fr);gap:8px}}img{{width:100%;display:block}}</style></head><body>
+<h1>아주 큰 장 {name}: 그림 {count}장</h1><p id="o">스크립트가 아직 돌지 않았습니다</p><div>{"".join(f'<img alt="" src="data:image/png;base64,{noise()}">' for _ in range(count))}</div><script type="text/plain">{"A" * fill}</script>
+<script>const t=performance.now();setInterval(()=>{{const all=[...document.images];document.getElementById("o").textContent="그려진 그림 "+all.filter(i=>i.complete&&i.naturalWidth).length+" / "+all.length+", 첫 스크립트 "+Math.round(t)+" ms, 문서 "+document.documentElement.outerHTML.length+"자"}},700)</script></body></html>''', encoding='utf-8')
+    for x in REAL.split():
+        name, slides = x.split(':')
+        local = Path(os.environ.get('OLD', '/nowhere')) / f'{name}.pptm'
+        data = local if local.is_file() else BytesIO(urllib.request.urlopen(f'https://github.com/Krocean/ppt-html-100-decks/releases/download/v1.0/{name}.pptm').read())
+        pages = Deck(data).pages()
+        for n in slides.split(','):
+            files.append(out / f'{name[:3]}-{int(n):02}.html'); files[-1].write_text(pages[int(n)]['html'], encoding='utf-8')
+    build('real', files)
+    from xml.etree import ElementTree
+    d = Deck(out / 'real.pptm')
+    for n in sorted((n for n in d.info if b'contentBlockHtml' in d.read(n)), key=lambda n: int(re.search(r'\d+', n.split('/')[-1])[0]))[:2]:
+        print(n, *(len(json.loads(p.get('value'))) for p in ElementTree.fromstring(d.read(n)).iter() if p.get('name') == 'contentBlockHtml'), 'letters')
+    print('slides:', *(f.stem for f in files))
 
 def quick():
     flash('quick', (('f1', ''), ('f2', ''), ('f3', ''), ('f2', 'green'), ('f3', 'green'), ('f4', ''), ('f3', 'green'), ('f2', '')))
