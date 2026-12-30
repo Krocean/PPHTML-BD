@@ -1,0 +1,8 @@
+[in#0 @ 0xb78c08000] Error opening input: No such file or directory
+Error opening input file /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.VwtLVLB3Ru/film1.mov.
+Error opening input files: No such file or directory
+Traceback (most recent call last):
+  File "/Users/runner/work/PPHTML-BD/PPHTML-BD/dev/mac-check/film.py", line 15, in <module>
+    print(f'{len(frames)} pictures, {times[-1]:.2f} s')
+                                     ~~~~~^^^^
+IndexError: list index out of range
