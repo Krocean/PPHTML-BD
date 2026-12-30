@@ -1,0 +1,74 @@
+[45:51.060] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[46:14.605] building: Python 3.15.3
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.8K0LclrlRr/decks/own.pptm
+100 slides, 100 live, 21.4 MB, 96.9 s. One file for PowerPoint on Windows and on Mac.
+  slide 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100: is written for 960 x 540 px: it is shown as large as the slide
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.8K0LclrlRr/decks/bare.pptm
+100 slides, 100 live, 35.0 MB, 73.6 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.8K0LclrlRr/decks/two.pptm
+5 slides, 5 live, 1.1 MB, 7.8 s. One file for PowerPoint on Windows and on Mac.
+[49:13.777] PowerPoint 16.115.3
+[49:22.456] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[50:05.183] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[50:19.097] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[50:22.677] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[50:27.059] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[50:30.761] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[50:34.783] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[50:38.335] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[50:57.470] probe 1: 5 % yellow
+[50:59.819] == own
+[51:35.562] own is open: 707 MB in 5 processes
+slide 1: PowerPoint 1 x, 738 MB, 0 %; WebContent 2 x, 449 MB, 0 %; WindowServer 1 x, 71 MB, 0 %; others 600 x, 10992 MB, 0 % | total = 1024.00M  used = 0.88M  free = 1023.12M  (encrypted) | e: 75%
+slide 10, of the last ten seen/shown/drawn/photographed after -332195/-332195/-332067/694 ms, slowest drawn 4631: PowerPoint 1 x, 582 MB, 43 %; WebContent 11 x, 1812 MB, 59 %; WindowServer 1 x, 61 MB, 22 %; others 620 x, 10419 MB, 72 % | total = 1024.00M  used = 0.88M  free = 1023.12M  (encrypted) | e: 69%
+slide 20, of the last ten seen/shown/drawn/photographed after -344794/-344794/-344767/595 ms, slowest drawn -340290: PowerPoint 1 x, 465 MB, 43 %; WebContent 21 x, 2358 MB, 59 %; WindowServer 1 x, 51 MB, 23 %; others 634 x, 9751 MB, 44 % | total = 1024.00M  used = 0.88M  free = 1023.12M  (encrypted) | e: 59%
+slide 30, of the last ten seen/shown/drawn/photographed after -358370/-358370/-358341/1320 ms, slowest drawn -349405: PowerPoint 1 x, 468 MB, 37 %; WebContent 31 x, 2469 MB, 60 %; WindowServer 1 x, 51 MB, 20 %; others 654 x, 9667 MB, 56 % | total = 1024.00M  used = 0.88M  free = 1023.12M  (encrypted) | e: 52%
+slide 40, of the last ten seen/shown/drawn/photographed after -376424/-376424/-376366/1218 ms, slowest drawn -371923: PowerPoint 1 x, 428 MB, 44 %; WebContent 41 x, 2383 MB, 75 %; WindowServer 1 x, 46 MB, 22 %; others 677 x, 9663 MB, 73 % | total = 1024.00M  used = 0.88M  free = 1023.12M  (encrypted) | e: 43%
+slide 50, of the last ten seen/shown/drawn/photographed after -389450/-389450/-389412/447 ms, slowest drawn 962: PowerPoint 1 x, 256 MB, 45 %; WebContent 51 x, 2675 MB, 87 %; WindowServer 1 x, 44 MB, 18 %; others 687 x, 9629 MB, 60 % | total = 1024.00M  used = 0.88M  free = 1023.12M  (encrypted) | e: 37%
+slide 60, of the last ten seen/shown/drawn/photographed after -399672/-399672/-399627/710 ms, slowest drawn 686: PowerPoint 1 x, 205 MB, 40 %; WebContent 61 x, 2720 MB, 80 %; WindowServer 1 x, 43 MB, 15 %; others 691 x, 9456 MB, 60 % | total = 1024.00M  used = 39.25M  free = 984.75M  (encrypted) | e: 30%
+slide 70, of the last ten seen/shown/drawn/photographed after -406296/-406296/-406276/1172 ms, slowest drawn 745: PowerPoint 1 x, 206 MB, 56 %; WebContent 71 x, 3010 MB, 75 %; WindowServer 1 x, 42 MB, 20 %; others 691 x, 9408 MB, 49 % | total = 1024.00M  used = 406.81M  free = 617.19M  (encrypted) | e: 30%
+slide 80, of the last ten seen/shown/drawn/photographed after -427820/-427820/-427752/904 ms, slowest drawn 2161: PowerPoint 1 x, 199 MB, 45 %; WebContent 81 x, 3221 MB, 70 %; WindowServer 1 x, 41 MB, 20 %; others 687 x, 9063 MB, 55 % | total = 2048.00M  used = 864.62M  free = 1183.38M  (encrypted) | e: 30%
+slide 90, of the last ten seen/shown/drawn/photographed after -438316/-438316/-438295/1547 ms, slowest drawn 2132: PowerPoint 1 x, 172 MB, 41 %; WebContent 91 x, 3633 MB, 77 %; WindowServer 1 x, 38 MB, 21 %; others 681 x, 8347 MB, 47 % | total = 2048.00M  used = 1209.25M  free = 838.75M  (encrypted) | e: 28%
+slide 100, of the last ten seen/shown/drawn/photographed after -460007/-460007/-459974/976 ms, slowest drawn 1391: PowerPoint 1 x, 165 MB, 45 %; WebContent 100 x, 4314 MB, 82 %; WindowServer 1 x, 40 MB, 17 %; others 696 x, 8378 MB, 0 % | total = 2048.00M  used = 1604.69M  free = 443.31M  (encrypted) | e: 34%
+lost: 0
+[56:02.011] own after its show: 4706 MB in 102 processes
+[56:22.170] == bare
+[56:59.679] bare is open: 685 MB in 3 processes
+slide 1: PowerPoint 1 x, 707 MB, 0 %; WebContent 2 x, 434 MB, 0 %; WindowServer 1 x, 46 MB, 0 %; others 504 x, 8062 MB, 0 % | total = 2048.00M  used = 412.31M  free = 1635.69M  (encrypted) | e: 80%
+slide 10, of the last ten seen/shown/drawn/photographed after -562370/-562370/-562368/693 ms, slowest drawn -556079: PowerPoint 1 x, 1177 MB, 45 %; WebContent 10 x, 2163 MB, 58 %; WindowServer 1 x, 46 MB, 29 %; others 511 x, 8166 MB, 54 % | total = 2048.00M  used = 396.31M  free = 1651.69M  (encrypted) | e: 77%
+slide 20, of the last ten seen/shown/drawn/photographed after -572753/-572753/-572752/547 ms, slowest drawn -566734: PowerPoint 1 x, 894 MB, 44 %; WebContent 20 x, 2771 MB, 61 %; WindowServer 1 x, 46 MB, 19 %; others 513 x, 7985 MB, 34 % | total = 2048.00M  used = 396.31M  free = 1651.69M  (encrypted) | e: 72%
+slide 30, of the last ten seen/shown/drawn/photographed after -584896/-584896/-584894/521 ms, slowest drawn -579942: PowerPoint 1 x, 614 MB, 39 %; WebContent 30 x, 3549 MB, 82 %; WindowServer 1 x, 38 MB, 20 %; others 514 x, 7487 MB, 36 % | total = 2048.00M  used = 396.31M  free = 1651.69M  (encrypted) | e: 67%
+slide 40, of the last ten seen/shown/drawn/photographed after -594890/-594890/-594888/787 ms, slowest drawn -590280: PowerPoint 1 x, 470 MB, 47 %; WebContent 41 x, 3461 MB, 72 %; WindowServer 1 x, 39 MB, 18 %; others 516 x, 7461 MB, 42 % | total = 2048.00M  used = 396.31M  free = 1651.69M  (encrypted) | e: 57%
+slide 50, of the last ten seen/shown/drawn/photographed after -606682/-606682/-606681/460 ms, slowest drawn 2479: PowerPoint 1 x, 528 MB, 54 %; WebContent 51 x, 3120 MB, 65 %; WindowServer 1 x, 38 MB, 20 %; others 520 x, 7457 MB, 38 % | total = 2048.00M  used = 396.31M  free = 1651.69M  (encrypted) | e: 49%
+slide 60, of the last ten seen/shown/drawn/photographed after -621706/-621706/-621703/449 ms, slowest drawn 3138: PowerPoint 1 x, 455 MB, 49 %; WebContent 60 x, 3126 MB, 65 %; WindowServer 1 x, 38 MB, 25 %; others 524 x, 7248 MB, 39 % | total = 2048.00M  used = 396.31M  free = 1651.69M  (encrypted) | e: 42%
+slide 70, of the last ten seen/shown/drawn/photographed after -636122/-636122/-636118/547 ms, slowest drawn 3623: PowerPoint 1 x, 271 MB, 42 %; WebContent 71 x, 3402 MB, 62 %; WindowServer 1 x, 38 MB, 21 %; others 524 x, 7217 MB, 47 % | total = 2048.00M  used = 396.31M  free = 1651.69M  (encrypted) | e: 36%
+slide 80, of the last ten seen/shown/drawn/photographed after -651082/-651082/-651081/800 ms, slowest drawn -644931: PowerPoint 1 x, 224 MB, 45 %; WebContent 81 x, 3406 MB, 63 %; WindowServer 1 x, 38 MB, 28 %; others 502 x, 6926 MB, 24 % | total = 2048.00M  used = 388.31M  free = 1659.69M  (encrypted) | e: 30%
+slide 90, of the last ten seen/shown/drawn/photographed after -664284/-664284/-664282/815 ms, slowest drawn 3590: PowerPoint 1 x, 237 MB, 46 %; WebContent 91 x, 3572 MB, 58 %; WindowServer 1 x, 38 MB, 22 %; others 479 x, 6614 MB, 19 % | total = 2048.00M  used = 634.88M  free = 1413.12M  (encrypted) | e: 28%
+slide 100, of the last ten seen/shown/drawn/photographed after -686704/-686704/-686702/797 ms, slowest drawn 2627: PowerPoint 1 x, 217 MB, 44 %; WebContent 100 x, 3863 MB, 63 %; WindowServer 1 x, 38 MB, 24 %; others 467 x, 6266 MB, 29 % | total = 2048.00M  used = 922.56M  free = 1125.44M  (encrypted) | e: 29%
+lost: 0
+[00:50.846] bare after its show: 3937 MB in 102 processes
+[01:02.280] == two
+[02:03.981] the first show is over
+[02:16.283] second show
+[02:55.783] lost first signals: 0
+total 1432
+drwxr-xr-x  20 runner  staff     640 Dec 30 05:02 .
+drwxr-xr-x  61 runner  staff    1952 Dec 30 04:45 ..
+-rw-r--r--   1 runner  staff    1164 Dec 30 04:49 displays.txt
+-rw-r--r--   1 runner  staff   75501 Dec 30 05:02 mid-bare-end.jpg
+-rw-r--r--   1 runner  staff   53117 Dec 30 05:02 mid-own-end.jpg
+-rw-r--r--   1 runner  staff   57571 Dec 30 05:02 mid-two-0.jpg
+-rw-r--r--   1 runner  staff   30066 Dec 30 05:02 mid-two-1-2.jpg
+-rw-r--r--   1 runner  staff   32735 Dec 30 05:02 mid-two-1-3.jpg
+-rw-r--r--   1 runner  staff   29094 Dec 30 05:02 mid-two-1-4.jpg
+-rw-r--r--   1 runner  staff   33630 Dec 30 05:02 mid-two-2-1.jpg
+-rw-r--r--   1 runner  staff   35850 Dec 30 05:02 mid-two-2-2.jpg
+-rw-r--r--   1 runner  staff   38235 Dec 30 05:02 mid-two-2-3.jpg
+-rw-r--r--   1 runner  staff   41630 Dec 30 05:02 mid-two-2-4.jpg
+-rw-r--r--   1 runner  staff   60936 Dec 30 05:02 mid-two-between.jpg
+-rw-r--r--   1 runner  staff   10534 Dec 30 05:00 pace-bare.txt
+-rw-r--r--   1 runner  staff   10415 Dec 30 04:55 pace-own.txt
+-rw-r--r--@  1 runner  staff  174702 Dec 30 04:50 probe-1.jpg
+-rw-r--r--   1 runner  staff     260 Dec 30 05:02 shots.txt
+-rw-r--r--   1 runner  staff   11205 Dec 30 05:02 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 30 05:02 webkit.txt
