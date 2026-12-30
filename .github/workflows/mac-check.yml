@@ -36,7 +36,7 @@ jobs:
           git add -f dev/mac-check/out && git commit -q -m 'mac-check: pictures (temporary)'
           for i in 1 2 3 4 5 6 7 8; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 9 + 2)); done
   final:
-    strategy: { fail-fast: false, matrix: { include: [{ os: macos-15, decks: scroll cases fast, part: -p }, { os: macos-26, decks: scroll fast cases, part: -p }] } }
+    strategy: { fail-fast: false, matrix: { include: [{ os: macos-15, decks: fast fastbare fastown scroll, part: -q }, { os: macos-26, decks: scroll fast fastbare fastown, part: -q }] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 66
     steps:

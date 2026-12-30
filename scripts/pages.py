@@ -41,8 +41,9 @@ found={fits:one(fits,flat)||stack&&Math.abs(stack.offsetWidth/W-1)>.02&&flat(sta
 cut(){const H=innerHeight,w=document.createTreeWalker(document.body,4),r=document.createRange();for(let n,p;n=w.nextNode();)if(n.data.trim()){p=n.parentElement;r.selectNodeContents(n);
 if([...r.getClientRects()].some(q=>Math.min(q.bottom-H,H-q.top)>q.height/4&&document.elementFromPoint((Math.max(q.left,0)+Math.min(q.right,innerWidth))/2,H-1)===p)&&p.checkVisibility({opacityProperty:true}))return n.data.trim().slice(0,40)}return null},
 info(){window.__ihDraws?.(false);const e=document.documentElement,b=document.body,bg=x=>{const c=new OffscreenCanvas(1,1).getContext("2d");c.fillStyle=getComputedStyle(x).backgroundColor;c.fillRect(0,0,1,1);const[r,g,b,a]=c.getImageData(0,0,1,1).data;return a>127?r|g<<8|b<<16:null},
-s=getComputedStyle(e).overflowY+getComputedStyle(b).overflowY;
-return{away,over:__look.own().over,line:__look.cut(),errors:window.__ihErr,bg:bg(b)??bg(e)??16777215,tall:e.scrollHeight,wide:e.scrollWidth,cut:/hidden|clip/.test(s),text:(b.innerText||"").replace(/\\s+/g," ").trim().slice(0,240),
+f=getComputedStyle(e),s=f.overflowY+getComputedStyle(b).overflowY,r=e.getBoundingClientRect(),p=k=>parseFloat(f[k])||0,
+room=[r.top+scrollY+p("paddingTop"),e.clientWidth-r.right-scrollX+p("paddingRight"),p("paddingBottom")+p("marginBottom"),r.left+scrollX+p("paddingLeft")].map(v=>Math.max(0,Math.round(v*100)/100));
+return{away,room:f.transform==="none"&&room.some(v=>v)?room.join("px ")+"px":"",over:__look.own().over,line:__look.cut(),errors:window.__ihErr,bg:bg(b)??bg(e)??16777215,tall:e.scrollHeight,wide:e.scrollWidth,cut:/hidden|clip/.test(s),text:(b.innerText||"").replace(/\\s+/g," ").trim().slice(0,240),
 fonts:[...new Set([b,...b.querySelectorAll("*:not(script,style)")].filter(e=>e.matches("input,textarea,select")||[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim())).map(e=>getComputedStyle(e).fontFamily.toLowerCase()))].join(),
 frames:[...document.querySelectorAll("iframe,object,embed")].length}}}})()'''
 
@@ -82,7 +83,7 @@ class Page:
         self.slide, self.box, self.file, self.doc, self.state, self.way, self.deck = slide, box, file, doc, state, way, deck          # deck: it is to be divided (split); None: find out
         self.width, self.height, self.sharp = round(box[2] * 4 / 3), round(box[3] * 4 / 3), 2
         self.link = normalize('NFC', file.name) if file else ''         # what links of the other pages call it
-        self.settle, self.notes, self.errors, self.title, self.faces, self.before, self.used, self.prep = settle, [], [], '', [], None, None, page_prep.Prep('')
+        self.settle, self.notes, self.errors, self.title, self.faces, self.before, self.used, self.prep = settle, [], [], '', [], None, [], page_prep.Prep('')
 
     def read(self):
         """The page with everything it uses inside; of a page that is in the deck already, what an earlier build added goes out."""
@@ -181,7 +182,7 @@ class Page:
             self.notes.append('has sound or video, which PowerPoint for Mac does not play: give a <video> a poster')
         if re.search(r'\blocation\.reload\(|\bhistory\.go\(0?\)', own):
             self.notes.append('loads itself again (location.reload()), which PowerPoint for Mac does not do: let a function of the page set it back')
-        doc = block.packed(block.document('<!DOCTYPE html>\n' + page_prep.whole(self.doc), self.width, self.height, self.box, slide, {'id': deck['id'], 'n': self.slide, 'total': deck['total']}, self.faces, self.state, self.step, self.cover), self.height)
+        doc = block.packed(block.document('<!DOCTYPE html>\n' + page_prep.whole(self.doc), self.width, self.height, self.box, slide, {'id': deck['id'], 'n': self.slide, 'total': deck['total']}, self.faces, self.state, self.step, self.cover, self.room), self.height)
         if not doc:
             self.notes.append('has more than PowerPoint for Mac can hold in one page (9 MB of pictures and data): it shows its picture only')
         return doc
@@ -255,7 +256,7 @@ class Page:
                     self.notes.append('has no <!DOCTYPE html>: a browser lays it out by its old rules, the deck by those of today, and the two look different. '
                                       'With that as its first line it is the same in both (a height in % then needs html, body { height: 100% })')
             self.notes = list(dict.fromkeys(self.notes))
-        self.errors, self.bg, self.text, self.frames = info['errors'], info['bg'], NOT_XML.sub('', info['text']), info['frames']
+        self.errors, self.bg, self.text, self.frames, self.room = info['errors'], info['bg'], NOT_XML.sub('', info['text']), info['frames'], info['room']
         self.notes = [note for note in self.notes if not (font := FONT.match(note)) or font[1] in info['fonts']]        # libraries name more than a page uses
         if self.way != 'live':
             return

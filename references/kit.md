@@ -87,7 +87,7 @@ PH.onShow(() => { /* 화면 채우기 */ });
 | 카드 | `<div class="ph-card">` + `ph-flat`(선) `ph-tint`(옅은 바탕) `ph-hot`(누를 수 있음) `is-on`(선택됨) |
 | 단추 · 칩 | `<span class="ph-btn">글자<i>→</i></span>`, `ph-btn ph-ghost` · `<span class="ph-chip is-on">` |
 | 묶음 단추 | `<div class="ph-seg"><span class="is-on">1분기</span><span>2분기</span></div>` |
-| 탭 | 단추에 `data-tab="p1"`, 내용은 같은 부모 아래 `<div class="ph-panel is-on" id="p1">` |
+| 탭 | `ph-seg` 나 `ph-chips` 안의 단추에 `data-tab="p1"`, 내용 `<div class="ph-panel is-on" id="p1">` 들은 서로 형제로. 누른 단추와 그 내용에 `is-on` 이 붙는다 |
 | 배지 | `<span class="ph-badge ph-good">정상</span>` (`ph-bad` `ph-warn` `ph-plain`) |
 | 숫자 카드 | `<div class="ph-card ph-kpi"><div class="ph-kpi-label">…</div><div class="ph-kpi-value"><span data-count="1284"></span><small>명</small></div><div class="ph-kpi-delta ph-good">+12%</div></div>` |
 | 진행 막대 | `<div class="ph-meter"><i data-w="72"></i></div>` |
@@ -130,7 +130,7 @@ PH.onShow(() => { /* 화면 채우기 */ });
 
 **머리와 포인터**: `PH.nav({ brand, links: [[이름, 장번호], …], page, next: true })` 사이트 머리 · `PH.ring()` 포인터를 따라다니는 고리(청중이 어디를 누르는지 본다)
 
-**차트**: 첫 인자는 크기가 정해진 빈 요소다. 장이 나타날 때 그려지고, 마우스를 올리면 값이 뜬다. 돌려받은 것의 `update({ … })` 로 내용을 바꾼다. 색은 테마의 `c1`~`c6` 순서, 따로 정하려면 계열에 `color: "c3"`.
+**차트**: 첫 인자는 크기가 정해진 빈 요소다. `onPick` 은 누른 것의 `(번호, 그 항목)` 을 받는다(막대는 이름표, 표는 `(그 행)`). 장이 나타날 때 그려지고, 마우스를 올리면 값이 뜬다. 돌려받은 것의 `update({ … })` 로 내용을 바꾼다. 색은 테마의 `c1`~`c6` 순서, 따로 정하려면 계열에 `color: "c3"`.
 - `PH.bars(el, { labels, values, unit, max, digits }, onPick)`, 여러 계열은 `series: [{ name, values }, …]`
 - `PH.lines(el, { labels, series, unit, digits, area: true })` · `PH.donut(el, { items: [{ label, value }, …], unit, center }, onPick)` · `PH.spark(el, [3, 5, 4], "c2")`
 

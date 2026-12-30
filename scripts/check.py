@@ -60,13 +60,13 @@ def computer():
 
 def use(page, chrome, deck, steps):
     """Does in the page what a person would do: clicks, drags, turns the wheel, types. What "eval" answers becomes a note of
-    the page, a script error one of its errors; page.used is how it looks afterwards."""
+    the page, a script error one of its errors; page.used: [(number of the step, how the page looks after it)]."""
     with page.tab(chrome, deck) as tab:
         tab.run('__look.settle(1500)')
 
         def mouse(kind, x, y, **more):
             tab.call('Input.dispatchMouseEvent', {'type': kind, 'x': x, 'y': y, **more})
-        for step in steps:
+        for n, step in enumerate(steps, 1):
             if 'click' in step:
                 spot = tab.run(f'(e=>{{if(!e)return null;e.scrollIntoView({{block:"nearest"}});const r=e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]}})(document.querySelector({js(step["click"])}))')
                 if not spot:
@@ -88,10 +88,11 @@ def use(page, chrome, deck, steps):
             if 'text' in step:
                 tab.call('Input.insertText', {'text': step['text']})
             if 'eval' in step:
-                page.notes.append(f'{step["eval"][:80]} => {js(tab.run(step["eval"]))}')
+                page.notes.append(f'step {n}: {step["eval"][:50]} => {js(tab.run(step["eval"]))}')
             tab.run(f'new Promise(r=>setTimeout(r,{step.get("wait", 0 if "eval" in step else 600)}))')
+            if 'eval' not in step:
+                page.used.append((n, tab.picture()))
         page.errors += [e for e in tab.run('__ihErr') if e not in page.errors]
-        page.used = tab.picture()
 
 
 # Frames of a page at rest, under a moving pointer and while it scrolls: [pictures per second, longest wait in ms, waits over 25 ms]

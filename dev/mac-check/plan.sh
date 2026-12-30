@@ -115,18 +115,17 @@ filmed() { local n i cap names count secs f; (sleep 600; log "still at the film"
   case "$(sw_vers -productVersion)" in 26*) short "$1" $count ${3:-2} ${4:-6}; kill $watch; display 1024x768; return ;; esac
   for n in $(seq 1 ${3:-2}); do f="$tmp/$1$n.mov"; rec "$f" $secs; sleep 3; ui show >/dev/null; sleep 11; for i in $(seq 2 $count); do key 49; log "key to $i"; sleep ${4:-6}; done; log "show $n is over"; finish
     reel $cap; log "film $n: $(ls -la "$f" | awk '{print $5}')"; done
-  for n in $(seq 1 ${3:-2}); do f="$tmp/$1$n.mov"; log "film $n: $(ffprobe -v error -select_streams v -show_entries stream=avg_frame_rate,nb_frames,width,height -of csv=p=0 "$f")"; case "$1" in fsplit|flock|fast) ;; *) python3 "$here/film.py" "$f" "$out/$1$n.jpg" $names 2>&1 | tee "$out/$1$n.txt" ;; esac
+  for n in $(seq 1 ${3:-2}); do f="$tmp/$1$n.mov"; log "film $n: $(ffprobe -v error -select_streams v -show_entries stream=avg_frame_rate,nb_frames,width,height -of csv=p=0 "$f")"; case "$1" in fsplit|flock|fast*) ;; *) python3 "$here/film.py" "$f" "$out/$1$n.jpg" $names 2>&1 | tee "$out/$1$n.txt" ;; esac
     ffmpeg -y -v error -i "$f" -vf scale=640:-2,fps=60 -c:v libx264 -crf 30 -pix_fmt yuv420p "$out/$1$n.mp4"; log "read"; done; kill $watch; display 1024x768; }
 # every page some seconds after it came
 libs() { local i; display 1920x1080; open_deck "$1"; sleep 12; ui show >/dev/null; sleep 9; for i in $(seq -w 1 44); do shot mid-libs-$i; key 124; sleep 5.5; done; finish; display 1024x768; }
 # decks in one HTML file, a slide for each of theirs: just after the space bar, and later
 split() { local i n=$(wc -w < "$tmp/decks/split.names"); display 1920x1080; open_deck "$1"; sleep 12; ui show >/dev/null; sleep 9; for i in $(seq -w 1 $n); do sleep .3; shot split-$i; sleep 1.9; shot mid-split-$i; key 49; done; finish; display 1024x768; }
 cases() { local i=0 n; display 1920x1080; open_deck "$1"; sleep 12; ui show >/dev/null; sleep 9; for n in $(cat "$tmp/decks/cases.names"); do i=$((i + 1))
-    case $n in late) sleep 5 ;; short) sleep 3; cliclick m:1000,500; "$tmp/wheel" swipe d; sleep 2.5; "$tmp/wheel" notch d; sleep 2.5 ;; esac; sleep 3.6; shot mid-cases-$(printf %02d $i)-$n; key 124; sleep .8; done; finish
-  "$here/gl" 2>&1 | cut -c1-600 | tee -a "$out/steps.txt"; display 1024x768; }
+    case $n in late) sleep 5 ;; short) sleep 3; cliclick m:1000,500; "$tmp/wheel" swipe d; sleep 2.5; "$tmp/wheel" notch d; sleep 2.5 ;; esac; sleep 3.6; shot mid-cases-$(printf %02d $i)-$n; key 124; sleep .8; done; finish; display 1024x768; }
 # pages that scroll and say themselves, twice, how far they are from what Chrome does: the corner with that of all of them in one picture
 scroll() { local i n=$(wc -w < "$tmp/decks/scroll.names"); display 1920x1080; open_deck "$1"; sleep 12; ui show >/dev/null; sleep 9; for i in $(seq -w 1 $n); do shot scroll-$i; key 124; sleep 4.4; done; finish
-  python3 -c "import glob; from PIL import Image; a = [Image.open(f).convert('RGB') for f in sorted(glob.glob('$tmp/scroll-*.jpg'))]; w = a[0].width; a = [i.crop((0, 0, w // 2, w // 20)).resize((960, 96)) for i in a]; o = Image.new('RGB', (1920, 96 * -(-len(a) // 2))); [o.paste(x, (k % 2 * 960, k // 2 * 96)) for k, x in enumerate(a)]; o.save('$out/full-scroll.jpg', quality=80)" 2>&1 | tail -2 | tee -a "$out/steps.txt"; display 1024x768; }
+  python3 -c "import glob; from PIL import Image; a = [Image.open(f).convert('RGB') for f in sorted(glob.glob('$tmp/scroll-*.jpg'))]; w = a[0].width; h = w * 5 // 64; a = [i.crop((0, 0, w // 2, h)).resize((960, 150)) for i in a]; o = Image.new('RGB', (1920, 150 * -(-len(a) // 2))); [o.paste(x, (k % 2 * 960, k // 2 * 150)) for k, x in enumerate(a)]; o.save('$out/full-scroll.jpg', quality=80)" 2>&1 | tail -2 | tee -a "$out/steps.txt"; display 1024x768; }
 # the show from the slide that is chosen in the editing view, filmed: NAME SECONDS
 small() { ffmpeg -y -v error -i "$1" -vf scale=640:-2,fps=60 -c:v libx264 -crf 30 -pix_fmt yuv420p "$2" 2>&1 | tail -2 | tee -a "$out/steps.txt"; }
 # macOS 26 never writes a film of more than a quarter of a minute: one of the beginning, then one for every few slides. NAME SLIDES SHOWS SECONDS
@@ -144,6 +143,10 @@ win() { local i; display 1920x1080; open_deck "$1"; sleep 8; shot mid-win-edit; 
   ui show >/dev/null; sleep 1; for i in a b c d; do shot mid-win-again-$i; sleep .7; done; finish; display 1024x768; }
 # (on macOS 26 a film that sees the first show of all does not end)
 fast() { filmed fast "$1" 1 1 "$(sw_vers -productVersion | grep '^26')"; }
+# other pages at the same pace, after PowerPoint has been started anew
+anew() { osascript -e 'quit app "Microsoft PowerPoint"' >/dev/null 2>&1; sleep 6; filmed $1 "$2" 1 1 "$(sw_vers -productVersion | grep '^26')"; }
+fastbare() { anew fastbare "$1"; }
+fastown() { anew fastown "$1"; }
 # every page just after it came and some seconds later, in two shows
 made() { local i k; display 1920x1080; open_deck "$1"; sleep 10; shot mid-made-edit; for k in 1 2; do ui show >/dev/null; sleep 9; for i in 1 2 3 4 5 6; do shot made-$k-$i; sleep 3.5; shot mid-made-$k-$i; key 124; sleep .5; done; finish; sleep 4; done; "$here/gl" "$tmp/decks/exif.html" 6 2>&1 | tee -a "$out/steps.txt"; swift "$here/props.swift" "$tmp"/decks/exif-*.jpg 2>&1 | tr -s "\n\t " " " | sed "s/exif-/\n&/g" | cut -c1-900 >> "$out/steps.txt"; display 1024x768; }
 # two screens, both filmed while the slides turn

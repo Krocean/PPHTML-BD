@@ -387,13 +387,20 @@ def stamped(name, count, bare):
 h1{{position:absolute;left:40px;top:14px;margin:0;font-size:34px;line-height:44px}}section{{position:absolute;width:250px;height:90px;background:#1e3a8a;color:#fff;border-radius:10px;padding:8px 14px}}#b{{position:absolute;left:40px;top:400px;width:384px;height:96px;background:#ddd}}</style></head><body><main><h1>{name} {n}</h1>
 {"".join(f'<section style="left:{40 + k % 3 * 290}px;top:{70 + k // 3 * 110}px"><b>{n * 137 + k}</b><br>장 {n}의 조각 {k + 1}입니다. A piece with some words of text.</section>' for k in range(9))}<div id="b"></div></main><script>{STAMP.replace("[N,", f"[{n},")}</script></body></html>''', encoding='utf-8')
     if bare: block.document = lambda doc, *a, **k: doc
-    build(name, files); block.document = real
+    (out / f'{name}.names').write_text(' '.join(['x'] * count)); build(name, files); block.document = real
 
 def bare():
     stamped('bare', 100, True)
 
 def own():
     stamped('own', 100, False)
+
+def fastbare():
+    """As many slides as fast has, without anything of this tool and with it: what does PowerPoint itself show when they turn so quickly?"""
+    stamped('fastbare', 37, True)
+
+def fastown():
+    stamped('fastown', 37, False)
 
 def two(name='two', more=()):
     """What does a page hear when it is left, when one comes back to it, and in the next show? Five pages with a log."""

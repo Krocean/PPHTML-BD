@@ -490,9 +490,10 @@
     return [...cells.filter(([c, col, more]) => col.to && !(Math.abs(col.to - more - parseFloat(said(c))) < .01)).map(([c, col, more]) => [c, col.to - more + "px"]), ...own.filter(([c]) => /px$/.test(said(c))).map(([c]) => [c, "auto"])];
   };
   const tail = e => [...e.children].reverse().find(n => !aside(n, css(n))), foot = e => e.getBoundingClientRect().bottom;
+  const leaks = (e, s = css(e)) => free(e) && /^(block|list-item)$/.test(s.display) && !sum(s, under);        // a margin goes through its lower edge
   const text = n => n && n.nodeType === 3 && n, dot = e => ["::before", "::after"].some(at => /^inline-/.test(css(e, at).display) && !/^(none|normal)$/.test(css(e, at).content));
   const mend = (list, calm) => {
-    const plan = [], ratios = [], pictures = [], texts = [], pieces = [], flexes = new Set(), tables = [...new Set(list.map(e => e.closest("table")).filter(e => e))];
+    const plan = [], ratios = [], pictures = [], texts = [], pieces = [], least = [], flexes = new Set(), tables = [...new Set(list.map(e => e.closest("table")).filter(e => e))];
     if (calm) soon(tables.splice(0));
     list = [...new Set([...list, ...tables])];
     const attribute = (e, name, value) => { const was = e.getAttribute(name), were = e.__pphtmlWas ||= {}; e.setAttribute(name, value); were[name] = [value, was]; return () => { delete were[name]; if (e.getAttribute(name) === value) e.setAttribute(name, was); }; };
@@ -548,13 +549,7 @@
         if (more) keys.forEach(k => plan.push([e, inline, k, `calc(${String(says.get(k)).replace(/([\d.]+)%/g, (_, n) => `(${n}% + ${n * more / 100}px)`)})`]));
         continue;
       }
-      // the margin of what is last in a box goes on below it also where "min-height" has made the box higher: a stripe between two screens, and a page
-      // that needs no scrolling would scroll by it
-      const open = (n, c = css(n)) => free(n) && /^(block|list-item)$/.test(c.display) && !sum(c, under);
-      if (leaky && parseFloat(s.minHeight) && open(e, s)) {
-        let n = tail(e), room = n && foot(e) - foot(n);
-        if (room > .5) for (plan.push([e, inline, "padding-bottom", ".02px"]); n; n = open(n) && tail(n)) if (parseFloat(css(n).marginBottom) > room) plan.push([n, inline, "margin-bottom", room + "px"]);
-      }
+      if (leaky && parseFloat(s.minHeight) && leaks(e, s)) least.push([e, tail(e)]);
       if (says && /^T[DH]$/.test(e.nodeName) && s.boxSizing !== "border-box" && /^[\d.]+px$/.test(says.get("height"))) plan.push([e, inline, "height", parseFloat(says.get("height")) + flesh(s, rim) + "px"]);
       if (says && parseFloat(s.flexBasis) && /px$/.test(s.flexBasis)) {
         const k = /^column/.test(css(up(e)).flexDirection) ? "height" : "width";
@@ -603,6 +598,11 @@
       for (const [box, high] of was) if (tall(box) > high + .5 && !/\d/.test(css(box).aspectRatio)) set(box, free(box) && box.hasAttribute("data-pphtml-auto") ? "--pphtml-tall" : "height", high + (css(box).boxSizing === "border-box" ? sum(css(box), rim) : 0) + "px");
     };
     fill();
+    // the margin of what is last in a box goes on below it also where "min-height" has made the box higher: a stripe between two screens, and a page
+    // that needs no scrolling would scroll by it
+    least.map(([e, n]) => [e, n, n ? foot(e) - foot(n) : 0]).forEach(([e, n, room]) => {
+      if (room > .5) for (act([e, inline, "padding-bottom", ".02px"]); n; n = leaks(n) && tail(n)) if (parseFloat(css(n).marginBottom) > room) act([n, inline, "margin-bottom", room + "px"]);
+    });
     for (const [e, s, runs] of pieces) if (s.display !== "list-item" || !lined) {
       const at = [], room = parseFloat(s.width) - (s.boxSizing === "border-box" ? sum(s, side) : 0) + .1, last = runs.length - 1;
       // what follows each other without a break of the page's own may still stand in several lines

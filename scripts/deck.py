@@ -134,6 +134,11 @@ def modules(project):
     return {name for name in found if not name.startswith('__SRP_')}
 
 
+def said(node, between=''):
+    """The text of a shape, of a line of it, of a slide."""
+    return between.join(t.firstChild.data for t in node.getElementsByTagNameNS(A, 't') if t.firstChild)
+
+
 def kept(path):
     """Why a file with the name of a new one stays; None for one of this tool that nobody has saved since."""
     try:
@@ -275,7 +280,7 @@ class Deck:
         part, found = self.slides[number - 1], []
         for node in self.tree(number).childNodes:
             name, words, shape = self._shape(node)
-            text = ''.join(t.firstChild.data for t in shape.getElementsByTagNameNS(A, 't') if t.firstChild) if shape.localName == 'sp' else ''
+            text = said(shape) if shape.localName == 'sp' else ''
             mark = MARK.match(text) or MARK.match(words)
             if mark or name == AREA:
                 place = self._box(shape, part)
@@ -283,17 +288,24 @@ class Deck:
                     found.append((mark[1] if mark else None, place, node))
         return found
 
-    def above(self, number, box):
-        """The names of the shapes that stand above the page of a slide."""
-        shapes = [self._shape(n) for n in self.tree(number).childNodes]
-        last = max(i for i, (name, _, _) in enumerate(shapes) if name in OWN)
-        places = [(name, self._box(shape, self.slides[number - 1])) for name, _, shape in shapes[last + 1:] if name]
-        return [name for name, at in places if at and all(at[i] < box[i] + box[i + 2] and box[i] < at[i] + at[i + 2] for i in (0, 1))]
+    def around(self, number, box):
+        """What has to be said of the shapes of a slide that share the place of its page."""
+        shapes, above, below = [self._shape(n) for n in self.tree(number).childNodes], [], []
+        mine = [i for i, (name, words, shape) in enumerate(shapes) if name in OWN or MARK.match(words) or MARK.match(said(shape))]
+        for i, (name, _, shape) in enumerate(shapes):
+            at, text = name and i not in mine and self._box(shape, self.slides[number - 1]), ' '.join(said(shape, ' ').split())
+            if at and all(at[k] < box[k] + box[k + 2] and box[k] < at[k] + at[k + 2] for k in (0, 1)):
+                if mine and i > mine[-1]:
+                    above.append(name)
+                elif text:
+                    below.append(f'"{text[:40]}"')
+        return ['PowerPoint for Mac does not show in the show what stands above a page: ' + ', '.join(above)] * bool(above) \
+            + ['covers what the slide says there: ' + ', '.join(below)] * bool(below)
 
     def title(self, number):
         for shape in self.tree(number).getElementsByTagNameNS(P, 'sp'):
             if any(ph.getAttribute('type') in ('title', 'ctrTitle') for ph in shape.getElementsByTagNameNS(P, 'ph')):
-                return ' '.join(''.join(t.firstChild.data for t in shape.getElementsByTagNameNS(A, 't') if t.firstChild).split())
+                return ' '.join(said(shape).split())
         return ''
 
     def hidden(self, number):
@@ -304,11 +316,11 @@ class Deck:
         part = self.linked(self.slides[number - 1], R + '/notesSlide')
         for shape in self.dom(part).getElementsByTagNameNS(P, 'sp') if part else ():
             if any(ph.getAttribute('type') == 'body' for ph in shape.getElementsByTagNameNS(P, 'ph')):
-                return '\n'.join(''.join(t.firstChild.data for t in line.getElementsByTagNameNS(A, 't') if t.firstChild) for line in shape.getElementsByTagNameNS(A, 'p')).strip()
+                return '\n'.join(said(line) for line in shape.getElementsByTagNameNS(A, 'p')).strip()
         return ''
 
     def text(self, number):
-        return ' '.join(' '.join(t.firstChild.data for t in self.tree(number).getElementsByTagNameNS(A, 't') if t.firstChild).split())
+        return ' '.join(said(self.tree(number), ' ').split())
 
     def links(self, number):
         """What a click does on a slide: [((left, top, width, height), address or None, slide or None)]."""

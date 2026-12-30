@@ -204,8 +204,7 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
     home, name = (pages[0].file.parent, len(pages) > 1 and pages[0].file.parent.name or pages[0].file.stem) if new else \
         (job['deck'].parent, job['deck'].stem + ('' if deck.ours() and job['deck'].suffix == '.pptm' == kind else '_HTML'))
     out = target(job, home, name, kind)
-    named = job.get('out') and not Path(job['out']).is_dir()
-    while out.is_file() and (why := (None if deck.ours() else 'the job starts from it') if not new and out.samefile(job['deck']) else None if named else kept(out)):
+    while out.is_file() and (why := (None if deck.ours() else 'the job starts from it') if not new and out.samefile(job['deck']) else kept(out)):
         say(f'{out.name} stays: {why}')
         out = out.with_name(out.stem + '_HTML' + kind)
     if not check:
@@ -258,6 +257,8 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
             page.notes.append(shapes.write(page, deck, tool))
     said = {}
     for page in pages:
+        if page in live:
+            page.notes += deck.around(page.slide, tuple(round(v * PT) for v in page.box))
         if page in live and not check:
             page.mac = page.block(about, (deck.width / PT, deck.height / PT))
         bad = bad or int(bool(page.errors))
@@ -270,8 +271,8 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
         Path(pictures).mkdir(parents=True, exist_ok=True)
         for page in [p for p in pages if p.doc]:
             Path(pictures, f'page-{page.slide:02}.jpg').write_bytes(page.still)
-            if page.used:
-                Path(pictures, f'page-{page.slide:02}-used.jpg').write_bytes(page.used)
+            for n, used in page.used:
+                Path(pictures, f'page-{page.slide:02}-step{n}.jpg').write_bytes(used)
         say(f'pictures: {Path(pictures).resolve()}')
     if check:
         say(f'{len(pages)} pages looked at in {time.time() - began:.1f} s: ' + ('see above' if bad else 'fine'))
@@ -284,9 +285,6 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
         words = (page.title or page.name) + ('. ' + page.text if page.text else '')
         box = tuple(round(v * PT) for v in page.box)
         deck.place(page.slide, words, page.still, page.first, page.mac, box)
-        above = deck.above(page.slide, box)
-        if above:
-            say(f'  slide {page.slide}: PowerPoint for Mac does not show in the show what stands above a page: {", ".join(above)}')
         host[page.slide] = {'html': page.live(about), 'w': page.width, 'h': page.height, 'settle': page.settle or 1500, 'bg': page.bg}
     deck.host(host)
     for n in range(1, len(deck.slides) + 1):

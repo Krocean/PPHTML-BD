@@ -96,6 +96,8 @@ class Browser:
         self.waiting, self.tabs, self.number, self.lock, self.closed = {}, {}, 0, threading.Lock(), False
         root = ['--no-sandbox'] if hasattr(os, 'geteuid') and os.geteuid() == 0 else []
         env = {**os.environ, **{k: f'{os.environ.get(k, "")},{HOST}' for k in ('no_proxy', 'NO_PROXY')}}
+        if len(env.get('TMPDIR', '')) > 60:         # Chrome makes a socket there, whose name may have about 100 letters
+            env['TMPDIR'] = '/tmp'
         try:
             self.process = subprocess.Popen([self.path, *ARGS, *root, '--user-data-dir=' + self.home, 'about:blank'],
                                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)

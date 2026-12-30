@@ -205,13 +205,14 @@ class Decks(unittest.TestCase):
             self.assertEqual((self.folder / name).read_bytes(), data)
         (self.folder / 'a.pptx').write_bytes(b'')       # no presentation at all
         self.assertEqual(self.build(page, way='text').name, 'a_HTML.pptx')
-        # what somebody has saved in PowerPoint since, the presentation that a job starts from, and what is in a folder named with -o
+        # what somebody has saved in PowerPoint since, also when -o names it, and the presentation that a job starts from
         made, job = self.build(page, way='text'), self.folder / 'job.json'
         self.saved(made, 'Kim')
         data = made.read_bytes()
-        with contextlib.redirect_stdout(io.StringIO()) as said:
-            self.assertEqual(pptm.main([page, '--text', '-o', str(self.folder)]), 0)
-        self.assertIn('a_HTML.pptx stays: Kim has saved it in PowerPoint since', said.getvalue())
+        for to in (self.folder, made):
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(pptm.main([page, '--text', '-o', str(to)]), 0)
+            self.assertIn('a_HTML.pptx stays: Kim has saved it in PowerPoint since', said.getvalue())
         self.assertEqual([made.read_bytes() == data, (self.folder / 'a_HTML_HTML.pptx').is_file()], [True, True])
         job.write_text(json.dumps({'deck': 'mine.pptx', 'out': 'mine.pptx', 'pages': [{'html': 'a.html', 'slide': 1, 'as': 'text'}]}))
         data = self.base('of a person', name='mine.pptx').read_bytes()
@@ -266,7 +267,7 @@ class Decks(unittest.TestCase):
         self.assertNotIn('above a page', self.said)
         old.draw(1, [MARKER.format(id=30, text='a logo')], None)            # where the page comes, and above it
         self.build(old.save(self.folder / 'logo.pptx'))
-        self.assertRegex(self.said, 'slide 1: PowerPoint for Mac does not show in the show what stands above a page: [^,\n]+\n')
+        self.assertRegex(self.said, 'slide 1 a.html: PowerPoint for Mac does not show in the show what stands above a page: [^,\n]+\n')
 
     def test_a_job_file(self):
         self.pages('a', 'b', 'c')
@@ -279,6 +280,7 @@ class Decks(unittest.TestCase):
         deck = Deck(run())
         self.assertEqual([sorted(deck.pages()), [round(v / PT) for v in deck.spots(3)[0][1]]], [[1, 3, 4], [480, 100, 432, 270]])
         self.assertIn('not used (any more) in a job file: mac', self.said)
+        self.assertRegex(self.said, 'slide 3[^\n]*: covers what the slide says there: "3", "own 3"\n')
         for pages, message in (([{'html': 'a.html', 'slide': 9}], 'there is no slide 9'), (['none.html'], 'none.html: not found'), ([{'html': 'a.html', 'slide': 1}, {'html': 'b.html', 'slide': 1}], 'one slide shows one page'),
                                ([{'html': 'a.html', 'as': 'pdf'}], 'not "pdf"'), ([{'html': 'a.html', 'slide': 1, 'area': 'marker'}], 'has no shape with')):
             self.assertRaisesRegex(ValueError, message, run, pages=pages)
@@ -504,9 +506,9 @@ fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"styleshe
         self.assertEqual(self.build(self.folder / 'job.json', check=True), 1)
         self.assertIn('testClicks: nothing in the page is #nobody', self.said)
         self.said = said
-        for text in ('b.textContent => "clicked 2"', 'i.value => "\uae40\ud558\ub298"', 'box.style.left => "500px"', 'scrollY => 150', 'script error: Uncaught ReferenceError: nothere is not defined'):
+        for text in ('step 3: b.textContent => "clicked 2"', 'i.value => "\uae40\ud558\ub298"', 'box.style.left => "500px"', 'scrollY => 150', 'script error: Uncaught ReferenceError: nothere is not defined'):
             self.assertIn(text, self.said)
-        self.assertEqual(sorted(p.name for p in (self.folder / 'shots').iterdir()), ['page-01-used.jpg', 'page-01.jpg'])
+        self.assertEqual({p.name for p in (self.folder / 'shots').iterdir()}, {'page-01.jpg', *(f'page-01-step{n}.jpg' for n in (1, 2, 4, 5, 7, 9, 11))})
 
     def test_a_deck_starts_in_the_look_of_a_reference(self):
         (self.folder / 'site.html').write_text('''<!DOCTYPE html><html lang="ko"><title>Site</title><style>body{margin:0;padding:60px;background:#0B1020;color:#E5E7EB;font:18px Inter}h1{font-size:64px}

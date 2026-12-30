@@ -156,7 +156,7 @@
   // away, and PowerPoint for Mac hands the wheel only to a box that scrolls. So <body> scrolls instead, inside the canvas, and all that
   // tells or changes the place of the document goes to <body>. A page that fits is left as it is.
   let want = "", classes = "", seen = false, fixedAt = 0, hash = location.hash, goal = null, goneAt = 0, ground = "", rolledAt = 0;
-  let changed = [], tender = false, stale = false, young = Date.now(), natural = 0, reach = 0, fits = false, handed = false;
+  let changed = [], tender = false, stale = false, young = Date.now(), natural = 0, reach = 0, grown = 0, fits = false, handed = false;
   const high = Object.getOwnPropertyDescriptor(EP, "scrollHeight").get, wide = Object.getOwnPropertyDescriptor(EP, "scrollWidth").get;
   const stage = () => sheet = sheet || [...doc.querySelectorAll("style")].find(s => s.textContent.startsWith("/* ppt-html fit stage */"));
   // while the page is asked and changed here, nothing begins to glide, as with "* { transition: all .3s }" (block.py): what the page has set
@@ -189,16 +189,19 @@
     // how high <html> is in a browser, where its window is the canvas: that of PowerPoint is higher, and <html> would fill it
     for (const [k, auto] of [["height", "fit-content"], ["min-height", 0]]) style.setProperty(k, String(root.computedStyleMap().get(k)).replace("auto", auto).replace(/([\d.]+)%/g, (_, n) => n * H / 100 + "px"));
     root.removeAttribute(LONG);
-    natural = tall.call(root);
-    let edge = H + 1;
+    const ends = () => [tall, high].map(f => f.call(root)), edge = quirks ? H + 1 : most;
+    let size = ends();
     // <body> is as high as its contents (block.py) and keeps their last margin in itself so. With "auto" that goes on below it, as in a browser, but
-    // in WebKit also where a "min-height" has made <body> higher, and it fills the window of PowerPoint: the lower page of the two is right.
-    if (natural > edge) {
+    // in WebKit also where a "min-height" has made <body> higher: the lower page of the two is right. "auto" would fill the window of PowerPoint,
+    // too, which is much higher for a moment as a show begins: not where as much stands above it.
+    if (Math.max(...size) > H + 1) {
+      style.setProperty("margin-top", height() + "px", "important");
       root.setAttribute(LONG, "");
-      const auto = tall.call(root);
-      if (auto < natural) { edge = most; natural = auto > most ? auto : H; } else root.removeAttribute(LONG);
+      const auto = ends();
+      if (Math.max(...auto) < Math.max(...size)) { size = auto; grown = tall.call(doc.body); } else root.removeAttribute(LONG);
+      style.setProperty("margin-top", 0, "important");
     }
-    const over = high.call(root), beside = wide.call(root) > W + 1, below = natural > edge || over > (quirks ? edge : most), own = high.call(doc.body) > most;
+    const over = size[1], beside = wide.call(root) > W + 1, below = (natural = size[0]) > H + 1 || over > edge, own = high.call(doc.body) > most;
     const to = (beside && free.test(across) ? " x" : "") + (free.test(down) && (below || own && free.test(b.overflowY)) ? " y" : "");
     reach = Math.max(natural, over > edge ? over : H);
     fits = !beside && !below && !own;
@@ -245,10 +248,10 @@
   const still = b => {
     const css = getComputedStyle, s = css(b), n = v => parseFloat(v) || 0, at = e => e.getBoundingClientRect(), r = at(b), say = (name, v) => b.style.setProperty(name, v + "px");
     const set = (e, all) => { for (const [k, v] of Object.entries(all)) { const was = [e.style.getPropertyValue(k), e.style.getPropertyPriority(k)]; e.style.setProperty(k, v, "important"); changed.push([e, k, e.style.getPropertyValue(k), ...was]); } };
-    const hung = e => e.offsetParent === b && css(e).position === "absolute", loose = s.position === "static", rim = k => n(s["border" + k + "Width"]), whole = (blank(root) || blank(b)) && !rim("Top") && !rim("Left") && s.boxShadow === "none", [top, bottom] = [n(s.marginTop), n(s.marginBottom)];
+    const hung = e => e.offsetParent === b && css(e).position === "absolute", loose = s.position === "static", rim = k => n(s["border" + k + "Width"]), whole = (blank(root) || blank(b)) && !rim("Top") && !rim("Left") && s.boxShadow === "none", around = css(root), [top, bottom] = ["Top", "Bottom"].map(k => n(s["margin" + k]) + n(around["padding" + k]));
     const flex = /flex/.test(s.display) && s.flexDirection, tracks = /grid/.test(s.display) && s.gridTemplateRows, col = /^col/.test(flex), wraps = col && s.flexWrap !== "nowrap", outside = whole ? 0 : top + bottom;
     // <body> becomes as high as the window, and not wider than it: by so much it was higher and wider
-    const first = r.top - (whole ? 0 : top), higher = tall.call(b) - H + outside, wider = Math.max(0, r.right - W), over = [];
+    const first = r.top - (whole ? 0 : top), higher = (root.hasAttribute(LONG) ? grown : tall.call(b)) - H + outside, wider = Math.max(0, r.right - W), over = [];
     const were = [...b.children].filter(e => at(e).height && !/absolute|fixed/.test(css(e).position)).sort((p, q) => css(p).order - css(q).order).map(e => [e, at(e), css(e).width, css(e).height]);
     // (not by "width": WebKit does not ask for the width of a text then, and after PowerPoint's zoom has changed it goes on with the old one)
     const firm = width => ({ "min-width": width, "max-width": width });
@@ -268,6 +271,7 @@
     if (/rev/.test(col && flex)) were.reverse().forEach(([e], order) => set(e, { order }));
     if (col) set(b, { "flex-flow": "column", "justify-content": "flex-start" }); else if (tracks) set(b, { "align-content": "start" });
     if (Math.abs(r.left) + Math.abs(W - r.right) > .1 || top || bottom) {
+      set(root, { padding: whole ? 0 : `${around.paddingTop} 0 ${around.paddingBottom}` });
       if (whole) for (const [k, v] of [["top", r.top], ["bottom", bottom], ["left", r.left], ["right", Math.max(0, W - r.right)]]) set(b, { ["margin-" + k]: 0, ["padding-" + k]: v + n(s["padding-" + k]) + "px" });
       set(b, { "max-width": "none", "min-width": 0, width: (whole ? W : r.width - wider) + "px", "margin-left": whole ? 0 : r.left + "px", "margin-right": 0 });
     }

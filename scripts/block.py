@@ -145,11 +145,11 @@ def packed(doc, height, most=5200000):
     return doc if fits(doc) else None
 
 
-def document(doc, width, height, area, slide, deck, faces=(), state='', step=None, look=('', '', False)):
+def document(doc, width, height, area, slide, deck, faces=(), state='', step=None, look=('', '', False), room=''):
     """The block's document. doc: the page with its files inside; width, height: its canvas; area: its place on the slide (left,
     top, width, height) and slide: the size of that, in points; deck: {id, n, total}; faces: fonts for it; state: what it saved; step: Page.split;
     look: what lies over it until it has begun: the colour of its ground, the address of its finished picture, and whether who turns
-    to it too early may see that."""
+    to it too early may see that; room: what is left free around <body> by <html>, which is as wide as the canvas here."""
     own, scripts, fonts = {}, [], [[f['family'], f['data'], {'weight': f['weight']}] for f in faces]
     lid = LID.replace(';', '!important;') % (f'{width}/{height}', look[0], 'visible' if look[2] else 'hidden', look[1]) if look[1] else ''
 
@@ -181,6 +181,6 @@ def document(doc, width, height, area, slide, deck, faces=(), state='', step=Non
 
     start = asset('block-shim.js').replace('__NAMES__', NAMES.pattern).replace('__BLOCK__', js({'deck': deck, 'area': area, 'slide': slide, 'fonts': fonts, 'look': look[2]}))
     stage = asset('block-stage.js').replace('__SIZE__', f'{width},{height}').replace('__OWN__', js(own))
-    head = STAGE.replace('%W', str(width)).replace('%H', str(height)) + '<script>/* ppt-html fit stage */' + stage + '</script>'
+    head = STAGE.replace('%W', str(width)).replace('%H', str(height)).replace('</style>', f'html{{padding:{room}!important}}</style>' if room else '</style>') + '<script>/* ppt-html fit stage */' + stage + '</script>'
     saved = (f'window.__ihState={js(state)};' if state else '') + (f'window.__ihStep={js(step)};{asset("step.js")} ' if step else '')
     return insert_early(doc, f'<script>{saved}{asset("time.js")} {asset("keys.js")}{start}</script>{head}')
