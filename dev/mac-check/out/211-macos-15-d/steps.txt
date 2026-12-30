@@ -1,0 +1,92 @@
+[03:37.421] macOS 15.8.3 arm64, WebKit 20621.3.11.11.3
+[03:56.640] building: Python 3.15.3
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.HlqpqfuPcc/decks/duo.pptm
+8 slides, 8 live, 5.0 MB, 31.1 s. One file for PowerPoint on Windows and on Mac.
+  slide 1, 9: [perf-backdrop-filter] backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour
+  slide 1 reveal.html: holds a whole deck: slides 1 to 8 here. ("split": false in a job file keeps it one page)
+  slide 9 marp-bespoke.html: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+  slide 9 marp-bespoke.html: holds a whole deck: slides 9 to 14 here. ("split": false in a job file keeps it one page)
+  slide 15 void.html: holds a whole deck: slides 15 to 19 here. ("split": false in a job file keeps it one page)
+  slide 20 replay.html: holds a whole deck: slides 20 to 24 here. ("split": false in a job file keeps it one page)
+  slide 25 active.html: holds a whole deck: slides 25 to 29 here. ("split": false in a job file keeps it one page)
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.HlqpqfuPcc/decks/fast.pptm
+29 slides, 29 live, 7.0 MB, 62.4 s. One file for PowerPoint on Windows and on Mac.
+fast 29 slides
+[05:41.620] PowerPoint 16.115.3
+[06:00.340] screen: displayplacer "id:4CEC42C5-A2BF-4028-BA53-9EDD5ED3D71B res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[06:36.521] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[06:39.903] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[06:43.345] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[06:46.553] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[06:54.081] probe 1: 5 % yellow
+[06:56.330] == duo
+mode 1024 x 768 of 1024 x 768
+mode 1280 x 720 of 1280 x 720
+taken: 0
+now 1280,0 1280 x 720, dots 1280, main 1, mirrors 0
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[08:27.061] clear AXUnknown,AXUnknown,AXStandardWindow 
+[08:27.216] key to 2
+[08:31.361] key to 3
+[08:35.656] key to 4
+[08:39.908] key to 5
+[08:44.214] key to 6
+[08:48.481] key to 7
+[08:52.879] key to 8
+-rw-r--r--  1 runner  staff  17952819 Dec 30 10:09 /var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.HlqpqfuPcc/duo1.mov
+-rw-r--r--  1 runner  staff  17827622 Dec 30 10:09 /var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.HlqpqfuPcc/duo2.mov
+[09:40.903] == fast
+[09:40.951] ffmpeg is there;       29 slides, 50 s
+[10:07.484] the first film: 254737
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[10:31.222] key to 2
+[10:32.655] key to 3
+[10:34.285] key to 4
+[10:35.946] key to 5
+[10:37.189] key to 6
+[10:38.619] key to 7
+[10:40.008] key to 8
+[10:41.544] key to 9
+[10:42.745] key to 10
+[10:44.586] key to 11
+[10:45.738] key to 12
+[10:47.445] key to 13
+[10:48.893] key to 14
+[10:50.062] key to 15
+[10:51.311] key to 16
+[10:52.609] key to 17
+[10:53.907] key to 18
+[10:55.721] key to 19
+[10:57.875] key to 20
+[10:59.043] key to 21
+[11:00.368] key to 22
+[11:01.605] key to 23
+[11:02.831] key to 24
+[11:04.688] key to 25
+[11:06.554] key to 26
+[11:08.409] key to 27
+[11:09.647] key to 28
+[11:11.092] key to 29
+[11:12.356] show 1 is over
+[11:14.949] film 1: 2485743
+[11:15.698] film 1: 1280,720,27180/751,1812
+[11:19.959] read
+[11:29.669] lost first signals: 0
+total 4448
+drwxr-xr-x  16 runner  staff     512 Dec 30 10:11 .
+drwxr-xr-x  73 runner  staff    2336 Dec 30 10:03 ..
+-rw-r--r--   1 runner  staff    3399 Dec 30 10:11 displays.txt
+-rw-r--r--   1 runner  staff  417005 Dec 30 10:09 duo1.mp4
+-rw-r--r--   1 runner  staff  602323 Dec 30 10:09 duo2.mp4
+-rw-r--r--   1 runner  staff  175120 Dec 30 10:11 fast1.mp4
+-rw-r--r--   1 runner  staff   16265 Dec 30 10:11 full-duo-0-ii.jpg
+-rw-r--r--   1 runner  staff   79023 Dec 30 10:11 full-duo-0.jpg
+-rw-r--r--   1 runner  staff   67354 Dec 30 10:11 full-duo-1-ii.jpg
+-rw-r--r--   1 runner  staff   71841 Dec 30 10:11 full-duo-1.jpg
+-rw-r--r--   1 runner  staff   16287 Dec 30 10:11 full-duo-2-ii.jpg
+-rw-r--r--   1 runner  staff   76592 Dec 30 10:11 full-duo-2.jpg
+-rw-r--r--@  1 runner  staff  614751 Dec 30 10:06 probe-1.jpg
+-rw-r--r--   1 runner  staff      63 Dec 30 10:09 shots.txt
+-rw-r--r--   1 runner  staff    4831 Dec 30 10:11 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 30 10:11 webkit.txt
