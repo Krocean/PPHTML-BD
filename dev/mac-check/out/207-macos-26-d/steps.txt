@@ -1,0 +1,92 @@
+[21:15.736] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[21:37.938] building: Python 3.15.3
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.wQ2lEfKXvl/decks/duo.pptm
+8 slides, 8 live, 4.9 MB, 21.1 s. One file for PowerPoint on Windows and on Mac.
+  slide 1, 9: [perf-backdrop-filter] backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour
+  slide 1 reveal.html: holds a whole deck: slides 1 to 8 here. ("split": false in a job file keeps it one page)
+  slide 9 marp-bespoke.html: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+  slide 9 marp-bespoke.html: holds a whole deck: slides 9 to 14 here. ("split": false in a job file keeps it one page)
+  slide 15 void.html: holds a whole deck: slides 15 to 19 here. ("split": false in a job file keeps it one page)
+  slide 20 replay.html: holds a whole deck: slides 20 to 24 here. ("split": false in a job file keeps it one page)
+  slide 25 active.html: holds a whole deck: slides 25 to 29 here. ("split": false in a job file keeps it one page)
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.wQ2lEfKXvl/decks/fast.pptm
+29 slides, 29 live, 6.9 MB, 48.3 s. One file for PowerPoint on Windows and on Mac.
+fast 29 slides
+[23:01.876] PowerPoint 16.115.3
+[23:52.738] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[24:29.375] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[24:40.072] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[24:43.130] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[24:46.742] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[24:50.161] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[24:53.494] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[24:56.655] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[25:11.117] probe 1: 5 % yellow
+[25:13.333] == duo
+mode 1024 x 768 of 1024 x 768
+mode 1280 x 720 of 1280 x 720
+taken: 0
+now 1280,0 1280 x 720, dots 1280, main 1, mirrors 0
+[26:39.298] clear AXUnknown,AXUnknown,AXStandardWindow 
+[26:39.392] key to 2
+[26:43.569] key to 3
+[26:47.739] key to 4
+[26:51.904] key to 5
+[26:56.097] key to 6
+[27:00.226] key to 7
+[27:04.448] key to 8
+-rw-------  1 runner  staff  11516301 Dec 30 06:27 /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.wQ2lEfKXvl/duo1.mov
+-rw-------  1 runner  staff  18540753 Dec 30 06:27 /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.wQ2lEfKXvl/duo2.mov
+[27:49.244] == fast
+[27:49.296] ffmpeg is there;       29 slides, 50 s
+[28:16.043] the first film: 114838
+[28:31.431] key to 2
+[28:32.747] key to 3
+[28:34.357] key to 4
+[28:35.618] key to 5
+[28:37.160] key to 6
+[28:39.598] key to 7
+[28:41.259] key to 8
+[28:42.538] key to 9
+[28:45.323] key to 10
+[28:46.859] key to 11
+[28:48.393] key to 12
+[28:50.149] key to 13
+[28:52.172] key to 14
+[28:53.855] key to 15
+[28:55.404] key to 16
+[28:57.582] key to 17
+[28:59.333] key to 18
+[29:01.149] key to 19
+[29:02.512] key to 20
+[29:04.377] key to 21
+[29:06.573] key to 22
+[29:08.089] key to 23
+[29:09.905] key to 24
+[29:11.551] key to 25
+[29:13.143] key to 26
+[29:14.403] key to 27
+[29:15.942] key to 28
+[29:18.080] key to 29
+[29:19.195] show 1 is over
+[29:48.491] the film did not end by itself
+[29:52.562] film 1: 
+[29:52.763] film 1: 
+[29:52.879] read
+[30:03.511] lost first signals: 0
+total 3496
+drwxr-xr-x  15 runner  staff     480 Dec 30 06:30 .
+drwxr-xr-x  69 runner  staff    2208 Dec 30 06:21 ..
+-rw-r--r--   1 runner  staff    3399 Dec 30 06:29 displays.txt
+-rw-r--r--   1 runner  staff  460619 Dec 30 06:27 duo1.mp4
+-rw-r--r--   1 runner  staff  696374 Dec 30 06:27 duo2.mp4
+-rw-r--r--   1 runner  staff   18683 Dec 30 06:30 full-duo-0-ii.jpg
+-rw-r--r--   1 runner  staff   76906 Dec 30 06:30 full-duo-0.jpg
+-rw-r--r--   1 runner  staff   67210 Dec 30 06:30 full-duo-1-ii.jpg
+-rw-r--r--   1 runner  staff   72412 Dec 30 06:30 full-duo-1.jpg
+-rw-r--r--   1 runner  staff   18636 Dec 30 06:30 full-duo-2-ii.jpg
+-rw-r--r--   1 runner  staff   74285 Dec 30 06:30 full-duo-2.jpg
+-rw-r--r--@  1 runner  staff  226234 Dec 30 06:25 probe-1.jpg
+-rw-r--r--   1 runner  staff      63 Dec 30 06:27 shots.txt
+-rw-r--r--   1 runner  staff    5935 Dec 30 06:30 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 30 06:30 webkit.txt
