@@ -301,11 +301,14 @@ if(more){let s=0;for(let i=at(CMAP);u16(s)!==4;i+=8)s=at(CMAP)+u32(i+8);const n=
 for(const r of own){const s=list+u16(r);add(GSUB,s-g,kor(s)-u16(s))}
 if(own[0])for(const r of scripts)if(u32(r-4)===DFLT)add(GSUB,r-g,u16(own[0])-u16(r))}
 x.remove();document.fonts.delete(face);return b64(IHFont.toWoff(f))}
+/* WebKit takes the size that an EXIF tells only when 72 / resolution x pixels, in its 32 bit numbers, is exactly that */
 async function shrink(n,side,kind,quality){const p=await createImageBitmap(new Blob([await file(n)]),{imageOrientation:"from-image"}),{width:W,height:H}=p,
-draw=k=>{const c=new OffscreenCanvas(Math.round(W*k),Math.round(H*k)),x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(p,0,0,c.width,c.height);return c},
+draw=k=>{const f=Math.fround,c=new OffscreenCanvas(...[W,H].map(all=>{let n=Math.round(all*k);while(n>1&&f(72*n/f(72*n/all))!==all)n--;return n})),x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(p,0,0,c.width,c.height);return c},
 k=Math.min(1,side/Math.max(W,H));let c=draw(k),size=[];
 if(!kind){if(k<1&&new Uint32Array(c.getContext("2d").getImageData(0,0,c.width,c.height).data.buffer).every(v=>v>>>24===255)){kind="jpeg";size=[c.width,c.height,W,H]}else{kind="webp";c=draw(1)}}
 return[b64(new Uint8Array(await(await c.convertToBlob({type:"image/"+kind,quality})).arrayBuffer())),...size]}
+async function ground(n){const p=await createImageBitmap(new Blob([await file(n)])),x=new OffscreenCanvas(16,9).getContext("2d");x.drawImage(p,0,0,16,9);
+const d=[...x.getImageData(0,0,16,9).data];return"#"+[0,1,2].map(k=>d.filter((_,i)=>i%4===k).sort((a,b)=>a-b)[72].toString(16).padStart(2,0)).join("")}
 async function png(n,type,w,h){const p=new Image();p.src=URL.createObjectURL(new Blob([await file(n)],{type}));await p.decode();
 const k=type==="image/svg+xml"?Math.min(3,2400/Math.max(w,h)):Math.min(1,2400/Math.max(p.naturalWidth,p.naturalHeight)),c=new OffscreenCanvas(...(type==="image/svg+xml"?[w,h]:[p.naturalWidth,p.naturalHeight]).map(v=>Math.max(1,Math.round(v*k))));
 c.getContext("2d").drawImage(p,0,0,c.width,c.height);return b64(new Uint8Array(await(await c.convertToBlob()).arrayBuffer()))}
@@ -344,6 +347,10 @@ c.getContext("2d").drawImage(p,0,0,c.width,c.height);return b64(new Uint8Array(a
     def shrink(self, data, side, quality=.88):
         """The picture as WebP of at most side px, base64."""
         return self._on('shrink', data, side, 'webp', quality)[0]
+
+    def ground(self, data):
+        """The colour that most of a picture has."""
+        return self._on('ground', data)
 
     def lighter(self, data, side):
         """A large picture made smaller, (kind, base64). One of more than side px gets that size, and its EXIF tells how large it was: a page

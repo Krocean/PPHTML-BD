@@ -244,7 +244,7 @@ class Page:
                 self.first = None
             if self.before and tab.picture() != self.still:     # it still moves: the picture it had shows it at its best
                 self.still = tool.jpeg(self.before) or self.still
-            self.cover = 'data:image/webp;base64,' + tool.shrink(self.still, 1920, .6)
+            self.cover = tool.ground(start), 'data:image/webp;base64,' + tool.shrink(self.still, 1920, .6), not self.first or bool(self.step)
             info = tab.run('__look.info()')
             small = (self.width, self.height, 192 / self.width / self.sharp)
             self.thumb = 'data:image/webp;base64,' + page_prep.b64(tab.picture(45, small, 'webp'))

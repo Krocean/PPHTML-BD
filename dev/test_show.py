@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 import unittest
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -60,7 +61,7 @@ window.vis=v=>{if(v!==state){state=v;document.dispatchEvent(new Event("visibilit
 for(const e of["pptshow","ppthide"])addEventListener(e,()=>log.push(e));addEventListener("error",e=>log.push(e.message));
 addEventListener("load",()=>performance.getEntriesByType("navigation")[0].type==="reload"||setTimeout(()=>{const page=new DOMParser().parseFromString(PAGE,"text/html"),styles=[...page.querySelectorAll("style")],scripts=[...page.scripts];
 const late=styles.map((n,i)=>{const s=document.importNode(n,true);s.id="dynamic-style-"+i;document.head.append(s);return s}).filter(s=>!s.media);late.forEach(s=>s.media="not all");setTimeout(()=>late.forEach(s=>s.removeAttribute("media")),40);[...styles,...scripts].forEach(n=>n.remove());
-document.getElementById("container").append(...[...page.head.childNodes,...page.body.childNodes].map(n=>document.importNode(n,true)));
+document.getElementById("container").innerHTML=page.head.innerHTML+page.body.innerHTML;
 const links=(what,f)=>document.querySelectorAll(what).forEach(a=>a.addEventListener("click",e=>{e.preventDefault();f(a.getAttribute("href"))}));
 links('a[href*=":"]',()=>{});links('a[href^="#"]:not([href="#"])',to=>document.getElementById(to.slice(1))?.scrollIntoView());document.querySelectorAll('a[href*=":"]').forEach(a=>a.setAttribute("href","#"));
 scripts.forEach((n,i)=>{const s=document.createElement("script");s.id="dynamic-script-"+i;s.textContent=n.textContent;document.body.append(s)});window.written=true}))})()</script></body></html>'''
@@ -139,11 +140,11 @@ class Show(Driven):
 
 class Mac(Driven):
     """One page in the content block of PowerPoint for Mac. covered: does the picture of the finished page lie over it?"""
-    inside, before, most, covered = 'f.contentWindow', '', 5200000, '!!document.querySelector("html>pphtml-i[style*=data]")'
+    inside, before, most, covered = 'f.contentWindow', '', 5200000, '!!document.querySelector("html>pphtml-i[style*=visible]")'
 
     def __init__(self, browser, body, area=(0, 0, 960, 540), faces=(), slides=(), step=None):
         deck = {'id': 'test', 'n': 1, 'total': 3, **({'slides': list(slides)} if slides else {})}
-        doc = block.document('<!DOCTYPE html>\n' + page_prep.whole(body), round(area[2] * 4 / 3), round(area[3] * 4 / 3), area, (960, 540), deck, faces, step=step, look='data:image/gif;base64,R0lGODlhAQABAIAAAAAAgAAAACwAAAAAAQABAAACAkQBADs=')
+        doc = block.document('<!DOCTYPE html>\n' + page_prep.whole(body), round(area[2] * 4 / 3), round(area[3] * 4 / 3), area, (960, 540), deck, faces, step=step, look=('#c0ffee', 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAgAAAACwAAAAAAQABAAACAkQBADs=', bool(step)))
         frame = BLOCK.replace('PAGE', page_prep.js(block.packed(doc, round(area[3] * 4 / 3), self.most))).replace('window.log=[];', 'window.log=[];' + self.before)
         self.tab = browser.tab(lambda url, _: ('text/html; charset=utf-8', {ORIGIN: MAC, ORIGIN + 'block': frame}[url].encode()) if url in (ORIGIN, ORIGIN + 'block') else None)
         self.tab.size(1024, 576, 1)
@@ -654,6 +655,9 @@ let n=0;(function f(){b.textContent=++n;n<9&&requestAnimationFrame(f)})();window
         for turn in range(3):
             m.ppt('edit', 1.2 if turn == 0 else .3)                     # after a show its entrance stands at the beginning at once
             self.assertEqual(m.run(waits.replace('+', '+" "+') + '+(n<3)'), 'true false' + ('true' if turn == 0 else 'false'))
+            if turn == 2:                                               # and only once: another slide has been looked at meanwhile
+                m.ppt('leave')
+                m.wait('later.splice(0).map(f=>f()).length')
             m.ppt('show', .05)
             self.assertTrue(m.run(f'!{m.covered}&&{start}&&made==={turn}'), m.run('at()+" "+made'))
             m.wait(end)
@@ -693,6 +697,10 @@ window.at=()=>[b.innerHTML,p.innerHTML,i.style.cssText,s.textContent,q.textConte
             self.assertEqual(m.run('b.textContent'), '900 & up')
             m.wait(end)
             m.ppt('edit', .1)
+            self.assertTrue(m.run('parseInt(b.innerText)<99&&p.textContent.length<4&&L[0].style.opacity<.5'), m.run('at()'))          # before anybody turns to it
+        m.ppt('show', .05)
+        m.run('for(const T=performance.now();performance.now()-T<600;);')          # the screen stands still, the film goes on from there
+        self.assertLess(m.run('parseInt(b.innerText)'), 400)
         m = PatientMac(self.browser, page.replace('to=+s.textContent', 'to=7'))
         self.addCleanup(m.tab.close)
         m.ppt('show', .2)
@@ -832,6 +840,23 @@ window.at=()=>[Math.round(document.documentElement.scrollTop/100),d.scrollTop+d.
         m.run('go()')
         m.wait('!' + m.covered)
         self.assertEqual(m.run(m.covered + left), 'false 200px')
+
+    def test_a_page_that_somebody_turns_to_too_early(self):
+        """It has not begun, or is still being unpacked: the colour of its ground is seen, and its finished picture where that gives no entrance
+        away. The page is not seen as it comes. A mistake in what this tool does does not leave it covered."""
+        hold = 'window.held=[];setTimeout=(t=>(f,ms,...a)=>window.__ihRun&&!window.free?held.push(()=>f(...a)):t(f,ms,...a))(setTimeout);'
+        ground = lambda m: zlib.decompressobj().decompress(m.tab.picture(kind='png', clip=(8, 8, 1)).split(b'IDAT', 1)[1], 4)[1:].hex()
+        for most, before, step, first in ((Mac.most, hold, None, 'c0ffee'), (LargeMac.most, hold, None, 'c0ffee'), (Mac.most, hold, {'key': ' ', 'at': 0, 'click': 0}, '000080'),
+                                          (Mac.most, 'Object.defineProperty(document,"readyState",{get(){throw 1}});', None, None)):
+            m = type('Early', (Mac,), {'before': before, 'most': most})(self.browser, '<style>body{margin:0;background:#fedcba}</style><p>x</p>', step=step)
+            self.addCleanup(m.tab.close)
+            m.ppt('show')
+            if first:
+                self.assertEqual(ground(m), first)
+                m.run('free=true;held.splice(0).forEach(f=>f())')
+            m.wait('!document.querySelector("[data-pphtml-lid]")&&!' + m.covered)
+            time.sleep(.1)
+            self.assertEqual(ground(m), 'fedcba')
 
     def test_keys_go_on_to_powerpoint(self):
         m = self.mac(TALL + '<script>addEventListener("keydown",e=>setTimeout(()=>(window.kept=window.kept||[]).push(e.defaultPrevented||!document.hasFocus())))</script>')

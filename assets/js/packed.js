@@ -7,6 +7,8 @@
     bits = bits << 15 | c - (c < 0xAC00 ? 0x3400 : 0x3C00);
     for (n += 15; n > 7;) bytes[k++] = bits >> (n -= 8);
   }
-  box.innerHTML = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))).text();
+  const page = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))).text(), lid = box.querySelectorAll("[data-pphtml-lid]");
+  box.innerHTML = page;
+  box.prepend(...lid);
   for (const old of box.querySelectorAll("script")) { document.body.append(Object.assign(document.createElement("script"), { text: old.text })); old.remove(); }
 })(__PAGE__);

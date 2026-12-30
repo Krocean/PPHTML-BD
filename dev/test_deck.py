@@ -162,7 +162,7 @@ class Decks(unittest.TestCase):
         self.assertIn('slide 1 a.html: has more than PowerPoint for Mac can hold', self.said)
 
     def test_a_large_picture_keeps_its_size_on_the_page(self):
-        """It is made smaller, and says how large it was; one that lets see through is only packed better."""
+        """It is made smaller, and says how large it was, in numbers that WebKit finds exact; one that lets see through is only packed better."""
         def png(width, height, dots):
             rows = b''.join(b'\0' + os.urandom(width * dots) for _ in range(height))
             parts = (b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 2 if dots == 3 else 6, 0, 0, 0)), (b'IDAT', zlib.compress(rows, 1)), (b'IEND', b'')
@@ -175,6 +175,11 @@ class Decks(unittest.TestCase):
         job.write_text(json.dumps({'pages': ['a.html'], 'testClicks': [{'slide': 1, 'eval': size}]}))
         self.build(job, check=True)
         self.assertIn('4000 x 100 image/jpeg,4000 x 100 image/webp', self.said)
+        photo = base64.b64decode(re.search('data:image/jpeg;base64,([^"]+)', Deck(self.build(page)).pages()[1]['html'])[1])
+        near, note = lambda x: struct.unpack('<f', struct.pack('<f', x))[0], photo.index(b'Exif') + 6
+        for dots, was in struct.iter_unpack('<2I', photo[note + 62:note + 78]):
+            self.assertEqual(near(dots / near(dots / was)), was)
+        self.assertEqual(photo[note + 62:note + 66], struct.pack('<I', 72 * 2559))
 
     def test_where_the_file_goes(self):
         page, = self.pages('v1.2 a')

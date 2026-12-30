@@ -123,24 +123,34 @@ def renamed(text, bare=False):
     return NAMES.sub(name, text)
 
 
+# What lies over a page until it has begun (cover in block-shim.js). It stands in the page itself: no picture of that is without it.
+LID = ('<i data-pphtml-lid style="all:unset;position:fixed;left:0;top:0;width:100%%;aspect-ratio:%s;z-index:2147483647;pointer-events:none;background:%s;">'
+       '<img decoding="sync" style="all:unset;display:block;width:100%%;height:100%%;visibility:var(--pphtml-seen,%s);" src="%s"></i>')
+
+
 def packed(doc, height, most=5200000):
     """A document that a block can hold: with more than 5 x 1024 x 1024 letters (UTF-16) of JSON in the file it stays white in PowerPoint
     for Mac. A longer one is compressed, with 15 bits in each letter (assets/js/packed.js opens it), and as high as its canvas from the
     start. None: that is still too much."""
-    if len(json.dumps(doc, ensure_ascii=False).encode('utf-16-le', 'replace')) // 2 <= most:
+    fits = lambda doc: len(json.dumps(doc, ensure_ascii=False).encode('utf-16-le', 'replace')) // 2 <= most
+    if fits(doc):
         return doc
-    data = zlib.compress(doc.encode('utf-8', 'replace'), 9)
+    lid = re.search('<i data-pphtml-lid.*?</i>|$', doc)[0]          # it is seen while the rest is being unpacked
+    data = zlib.compress(doc.replace(lid, '', 1).encode('utf-8', 'replace'), 9)
     size, data = len(data), data + bytes(-len(data) % 15)
     letters = [chr(0x3400 + n) for n in range(0x7000)] + [chr(0xAC00 + n) for n in range(0x1000)]
     text = ''.join([letters[n >> k & 0x7FFF] for n in (int.from_bytes(data[i:i + 15], 'big') for i in range(0, len(data), 15)) for k in range(105, -1, -15)])
-    return f'<!DOCTYPE html><body><div style="height:{height}px"></div><script>' + asset('packed.js').replace('__PAGE__', f'"{text}",{size}') + '</script>' if len(text) < most else None
+    doc = f'<!DOCTYPE html><body>{lid}<div style="height:{height}px"></div><script>' + asset('packed.js').replace('__PAGE__', f'"{text}",{size}') + '</script>'
+    return doc if fits(doc) else None
 
 
-def document(doc, width, height, area, slide, deck, faces=(), state='', step=None, look=''):
+def document(doc, width, height, area, slide, deck, faces=(), state='', step=None, look=('', '', False)):
     """The block's document. doc: the page with its files inside; width, height: its canvas; area: its place on the slide (left,
     top, width, height) and slide: the size of that, in points; deck: {id, n, total}; faces: fonts for it; state: what it saved; step: Page.split;
-    look: the address of its finished picture."""
+    look: what lies over it until it has begun: the colour of its ground, the address of its finished picture, and whether who turns
+    to it too early may see that."""
     own, scripts, fonts = {}, [], [[f['family'], f['data'], {'weight': f['weight']}] for f in faces]
+    lid = LID.replace(';', '!important;') % (f'{width}/{height}', look[0], 'visible' if look[2] else 'hidden', look[1]) if look[1] else ''
 
     def token(m):
         if m[1]:
@@ -165,10 +175,10 @@ def document(doc, width, height, area, slide, deck, faces=(), state='', step=Non
         to = dict(attributes(tag)).get('href', '').strip() if name in ('a', 'area') else ''
         if re.match(r'(https?|mailto|tel):', to, re.I):        # PowerPoint for Mac does nothing for one outside: block-shim.js says where it goes
             tag = tag[:len(name) + 1] + f' data-pphtml-to="{entities.escape(to)}"' + tag[len(name) + 1:]
-        return tag + '<i data-pphtml-body><a href="#-"></a></i>' * (name == 'body')        # where the body begins, and a link to try (block-shim.js)
+        return tag + (lid + '<i data-pphtml-body><a href="#-"></a></i>') * (name == 'body')        # where the body begins, and a link to try (block-shim.js)
     doc = TOKEN.sub(token, doc)
 
-    start = asset('block-shim.js').replace('__NAMES__', NAMES.pattern).replace('__BLOCK__', js({'deck': deck, 'area': area, 'slide': slide, 'fonts': fonts, 'look': look}))
+    start = asset('block-shim.js').replace('__NAMES__', NAMES.pattern).replace('__BLOCK__', js({'deck': deck, 'area': area, 'slide': slide, 'fonts': fonts, 'look': look[2]}))
     stage = asset('block-stage.js').replace('__SIZE__', f'{width},{height}').replace('__OWN__', js(own))
     head = STAGE.replace('%W', str(width)).replace('%H', str(height)) + '<script>/* ppt-html fit stage */' + stage + '</script>'
     saved = (f'window.__ihState={js(state)};' if state else '') + (f'window.__ihStep={js(step)};{asset("step.js")} ' if step else '')

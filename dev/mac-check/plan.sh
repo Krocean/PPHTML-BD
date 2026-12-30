@@ -111,7 +111,7 @@ rec() { screencapture -x -v -V $2 ${3:+-D $3} "$1" >>"$out/steps.txt" 2>&1 & cap
 reel() { local i; for i in $(seq 1 90); do kill -0 $1 2>/dev/null || return; sleep 1; done; kill -INT $1; log "the film did not end by itself"; sleep 12; }
 filmed() { local n i cap names count secs f; (sleep 600; log "still at the film"; screencapture -x -t jpg "$out/full-stuck.jpg"; ps -axo pid,etime,command | grep -E 'brew|screencapture|osascript|ffmpeg|film.py' | grep -v grep | cut -c1-160 | tee -a "$out/steps.txt"; log "$(ui dump | tr '\n' ' ' | cut -c1-600)"; pkill -INT screencapture; pkill brew) & watch=$!
   command -v ffmpeg >/dev/null || brew install ffmpeg >"$tmp/brew2.txt" 2>&1; command -v ffmpeg >/dev/null || { log "no ffmpeg: $(tail -2 "$tmp/brew2.txt" | tr '\n' ' ')"; return; }
-  names="$(cat "$tmp/decks/$1.names")"; count=$(wc -w <<<"$names"); secs=$((22 + ${4:-6} * (count - 1))); log "ffmpeg is there; $count slides, $secs s"; display 1280x720; open_deck "$2"; sleep 9; perl -e 'alarm 25; exec @ARGV' screencapture -x -v -V 2 "$tmp/none.mov" >/dev/null 2>&1; log "the first film: $(ls -la "$tmp/none.mov" 2>&1 | awk '{print $5}')"; sleep 8
+  names="$(cat "$tmp/decks/$1.names")"; count=$(wc -w <<<"$names"); secs=$((22 + ${4:-6} * (count - 1))); log "ffmpeg is there; $count slides, $secs s"; display 1280x720; open_deck "$2"; sleep 9; [ -z "$5" ] || { ui show >/dev/null; sleep 4; finish; sleep 2; }; perl -e 'alarm 25; exec @ARGV' screencapture -x -v -V 2 "$tmp/none.mov" >/dev/null 2>&1; log "the first film: $(ls -la "$tmp/none.mov" 2>&1 | awk '{print $5}')"; sleep 8
   for n in $(seq 1 ${3:-2}); do f="$tmp/$1$n.mov"; rec "$f" $secs; sleep 3; ui show >/dev/null; sleep 11; for i in $(seq 2 $count); do key 49; log "key to $i"; sleep ${4:-6}; done; log "show $n is over"; finish
     reel $cap; log "film $n: $(ls -la "$f" | awk '{print $5}')"; done
   for n in $(seq 1 ${3:-2}); do f="$tmp/$1$n.mov"; log "film $n: $(ffprobe -v error -select_streams v -show_entries stream=avg_frame_rate,nb_frames,width,height -of csv=p=0 "$f")"; case "$1" in fsplit|flock|fast) ;; *) python3 "$here/film.py" "$f" "$out/$1$n.jpg" $names 2>&1 | tee "$out/$1$n.txt" ;; esac
@@ -133,7 +133,8 @@ play() { local i; filmed play "$1" 2 4; display 1280x720; sleep 3
   current play-woken 14; finish; sleep 2; shot mid-play-edit-end; display 1024x768; }
 win() { local i; display 1920x1080; open_deck "$1"; sleep 8; shot mid-win-edit; ui show >/dev/null; sleep 1; for i in a b c d; do shot mid-win-1-$i; sleep .7; done; sleep 2; log "$(ui state)"; for i in 2 3 4; do key 49; sleep .4; shot mid-win-$i-a; sleep .5; shot mid-win-$i-b; sleep 3; shot mid-win-$i-c; done; finish; sleep 3; shot mid-win-after
   ui show >/dev/null; sleep 1; for i in a b c d; do shot mid-win-again-$i; sleep .7; done; finish; display 1024x768; }
-fast() { filmed fast "$1" 1 1; }
+# (on macOS 26 a film that sees the first show of all does not end)
+fast() { filmed fast "$1" 1 1 "$(sw_vers -productVersion | grep '^26')"; }
 # every page just after it came and some seconds later, in two shows
 made() { local i k; display 1920x1080; open_deck "$1"; sleep 10; shot mid-made-edit; for k in 1 2; do ui show >/dev/null; sleep 9; for i in 1 2 3 4 5 6; do shot made-$k-$i; sleep 3.5; shot mid-made-$k-$i; key 124; sleep .5; done; finish; sleep 4; done; display 1024x768; }
 # two screens, both filmed while the slides turn

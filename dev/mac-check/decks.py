@@ -504,7 +504,9 @@ def made():
     big.save(out / 'big.jpg', quality=92); big.save(out / 'big2.jpg', quality=91); big.resize((2000, 1125)).save(out / 'small.jpg', quality=90)
     for f in P.iterdir(): shutil.copy(f, out)
     for name, w, h in ('2els', 1280, 720), ('3raw', 960, 540):
-        (out / f'{name}.html').write_text((P / 'els.html').read_text(encoding='utf-8').replace('NAME', name).replace('WIDE', str(w)).replace('HIGH', str(h)), encoding='utf-8')
+        text = (P / 'els.html').read_text(encoding='utf-8').replace('NAME', name).replace('WIDE', str(w)).replace('HIGH', str(h))
+        if name == '3raw': text = text.replace('fetch("data', 'window["fet"+"ch"]("data').replace('new XMLHttpRequest', 'new window["XMLHttp"+"Request"]')          # or the answer would come from files.js
+        (out / f'{name}.html').write_text(text, encoding='utf-8')
     real = block.document; block.document = lambda doc, *a, **k: doc if '<title>3raw' in doc else real(doc, *a, **k)
     build('made', [out / f'{n}.html' for n in '1pics 2els 3raw 4shoelace 5iconify 6lottie'.split()]); block.document = real
 

@@ -35,10 +35,20 @@
     if (!office && !full && (begun && since - begun > 500 || Math.abs(covers - first) > .02)) woken = true;
     return woken ? "window" : "edit";
   };
-  // A page that waits has the picture of the finished one over it: in the editing view, beside the notes as the next slide, and when it is
-  // asked for before it is there (step.js). Without that it would be white: once a page has been drawn, nothing behind it is seen.
-  const lid = doc.createElement("pphtml-i"), cover = on => { if (on && B.look) lid.parentNode || root.append(lid); else lid.remove(); };
-  lid.style.cssText = `all:unset;position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:url(${B.look}) 0 0/100% 100%`;
+  // Something lies over the page until it has begun, from the first moment on (LID in block.py): once a page has been drawn, nothing
+  // behind it is seen. A page that waits (the editing view, the next slide beside the notes) has the picture of the finished one there. Who
+  // turns to a page before it is there sees that, too (B.look), or the colour of its ground: an entrance must not begin with its end.
+  let lid;
+  const cover = (on, seen) => {
+    const first = !lid && doc.querySelector("[data-pphtml-lid]");
+    if (first) {
+      lid = doc.createElement("pphtml-i");
+      lid.style.cssText = first.style.cssText;
+      lid.attachShadow({ mode: "closed" }).append(first.firstChild);           // no picture for the scripts of the page
+      first.remove();
+    }
+    if (lid) { lid.style.setProperty("--pphtml-seen", seen ? "visible" : "hidden"); if (!on) lid.remove(); else if (!lid.parentNode) root.append(lid); }
+  };
   const sheet = (text, place = doc.head || root) => place.appendChild(Object.assign(doc.createElement("style"), { textContent: "*,*::before,*::after{" + text + "!important}", __pphtml: true }));
   let hold = null;
   const rest = () => {
@@ -102,7 +112,7 @@
     const off = t - even - step;
     return even = Math.abs(off) > step * .6 ? Math.max(even, t) : even + step + off * .1;
   };
-  const serve = () => { if (live()) { time.serve(stamp(clock())); __pphtmlFrames(2); } };
+  const serve = () => { if (live()) { open(); time.serve(stamp(clock())); __pphtmlFrames(2); } };
   const run = () => {
     if (!time.wants() || !live()) return;
     if (!office) port.port2.postMessage(0);
@@ -119,7 +129,7 @@
   // what the style sheets move, charts and drawings (time.js), what has moved once in its first seconds, and what a script has written again
   // and again then, numbers, letters, the styles of GSAP. That is played as a film, and where nothing else has moved also what has changed
   // a few times only, such as lines that come one by one. (The kit does all this itself.)
-  let came = 0, from = 0, over = 0, size = 0, back = false, busy = false, copies = [], roll = [], boxes = [], home = null, reel = 0;
+  let came = 0, from = 0, beat = 0, over = 0, size = 0, back = false, busy = false, copies = [], roll = [], boxes = [], home = null, reel = 0;
   const moves = new Map(), film = new Map(), OFF = "data-pphtml-off";
   // A place of the film: an attribute (none that loads or empties something), the letters of a text, the children of an element. The empty
   // letters that this script puts into lines are no part of the page.
@@ -213,14 +223,29 @@
     roll.forEach(x => { x[4] = told(x[0], x[1]); });
     return said;
   };
-  const project = () => { time.cancel(reel); turn(clock() - from); if (roll.length) reel = time.request(project); };
+  // (Where the screen has stood still meanwhile, it goes on from there, if nothing moves beside it that does not wait.)
+  const project = () => {
+    const t = clock();
+    if (t - beat > 100 && !copies.length && !echo.size) from += t - beat - 17;
+    beat = t;
+    time.cancel(reel);
+    turn(t - from);
+    if (roll.length) reel = time.request(project);
+  };
+  const open = () => { if (from === 1e9) { came = doc.timeline.currentTime; from = clock(); } };          // the first picture of the first show
   const gather = n => {
     if (over) return;
     for (const a of time.moving()) if (a.timeline === doc.timeline && a.startTime !== null && !moves.has(a) && a.effect.getComputedTiming().endTime < 1e5) moves.set(a, [a.startTime]);
     for (const [a, [t]] of moves) if (a.playState === "idle" && doc.timeline.currentTime < t + a.effect.getComputedTiming().endTime - 50) moves.delete(a);          // broken off
     if (n) setTimeout(gather, 100, n - 1);
   };
+  const hush = f => made(f).forEach(a => a.transitionProperty && a.cancel()), rewind = () => {
+    roll = load();
+    boxes = roll.length ? [...doc.body.querySelectorAll("*")].filter(e => e.scrollTop || e.scrollLeft).map(e => [e, at(e)]) : [];
+    hush(() => turn(0));
+  };
   const again = () => {
+    if (back) return;
     const off = time.roots(doc).map(r => sheet("animation:none", r === doc ? undefined : r)), nodes = [], id = ({ target, pseudoElement }) => (nodes.includes(target) || nodes.push(target), nodes.indexOf(target) + "," + pseudoElement + ",");
     root.getBoundingClientRect();
     off.forEach(s => s.remove());
@@ -244,15 +269,16 @@
       copies.push(copy);
       held.push(copy);
     });
+    rewind();          // already now: the page is seen before its scripts hear of it
     back = true;
     root.scrollTo(home);
     time.stand();
     rest();
   };
   const look = () => {
-    if (!hidden() && width() < 40 && !office) return;          // it gets its size next, and then __pphtmlPlace asks
-    const was = live(), to = where();
-    cover(to === "edit" || inner && !begun || to === "gone" && !started && covers < .9);
+    if (!hidden() && width() < 40 && !office) return void (begun || cover(true));          // it gets its size next, and then __pphtmlPlace asks
+    const was = live(), to = where(), waits = to === "edit" || to === "gone" && !started && covers < .9;
+    cover(waits || !begun, B.look || waits && (covers || hidden()));
     if (!begun || to === state) return;                 // the scripts and styles of the page come first (below)
     state = to;
     clearTimeout(idle);
@@ -264,13 +290,16 @@
       if (!live()) return;
       wake();
       time.begin();
-      from = clock();
-      if (!started && !window.PH) { came = from = 1e9; native(() => { came = doc.timeline.currentTime; from = clock(); }); gather(50); tape.observe(root, { attributeFilter: ["class"], attributeOldValue: true }); tape.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true, characterDataOldValue: true }); }
+      from = beat = clock();
+      if (!started && !window.PH) { from = 1e9; native(open); gather(50); tape.observe(root, { attributeFilter: ["class"], attributeOldValue: true }); tape.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true, characterDataOldValue: true }); }
       run();
       inner?.begin();
       started = true;
+      const by = back && (shows.size || onShow);          // a page that begins anew by itself finds what it had come to: a number, its end
+      if (by) hush(() => turn(1e9));
       fire("pptHtmlOnShow", "pptshow");
-      if (back) { back = false; roll = load(); boxes = roll.length ? [...doc.body.querySelectorAll("*")].filter(e => e.scrollTop || e.scrollLeft).map(e => [e, at(e)]) : []; made(project).forEach(a => a.transitionProperty && a.cancel()); }
+      if (by) rewind();
+      if (back) { back = false; project(); }
       __pphtmlGround();
     });
   };
@@ -710,17 +739,18 @@
     }
     mark.remove();
   };
+  const come = () => { begun ||= clock(); look(); };
+  const start = left => { try { begin(left); } catch (e) { come(); throw e; } };         // whatever happens: it is seen
   const begin = left => {
     const there = doc.readyState === "complete";        // PowerPoint for Windows loads the page as any other
-    if (!there || left > 0 && getComputedStyle(spot).position !== "fixed") return void setTimeout(begin, 5, left - there);
-    if (left >= 0) return void setTimeout(begin, 5, -1);        // the first style counts: so do the others by then
+    if (!there || left > 0 && getComputedStyle(spot).position !== "fixed") return void setTimeout(start, 5, left - there);
+    if (left >= 0) return void setTimeout(start, 5, -1);        // the first style counts: so do the others by then
+    look();
     Object.defineProperty(doc, "readyState", { configurable: true, get: () => phase });
     Object.defineProperty(doc, "compatMode", { configurable: true, value: "CSS1Compat" });          // mending() sees to it; KaTeX draws nothing in the other mode
     sized();
     const probe = doc.querySelector("[data-pphtml-body] a"), links = new WeakSet(doc.querySelectorAll("a[href],area[href]"));
     unpack();
-    // the elements that a script will define (customElements): copied into this document as PowerPoint does it, they would stay dead on macOS 26
-    for (const e of doc.body.querySelectorAll(":not(:defined)")) if (/-/.test(e.localName)) { const n = doc.createElement(e.localName); for (const a of [...e.attributes]) n.setAttributeNode(a.cloneNode()); n.append(...e.childNodes); e.replaceWith(n); }
     for (const t of doc.querySelectorAll("template[shadowrootmode]")) { t.parentNode.attachShadow({ mode: t.getAttribute("shadowrootmode") }).append(t.content); t.remove(); }
     // PowerPoint has a listener on the links of the markup. To a spot of the page it goes itself and leaves the address as it was: no
     // hashchange, no :target. So there its preventDefault, the first on the link, does not count, and keys.js goes. For an address
@@ -764,9 +794,8 @@
     __pphtmlGround();
     __pphtmlFrames();
     loaded();
-    const come = () => { begun = clock(); look(); };
     if (!inner) { doc.fonts.ready.then(() => setTimeout(time.ready)); return come(); }
     inner.walk(doc.fonts.ready, () => !/gone|edit/.test(where())).then(() => { time.ready(); come(); });
   };
-  setTimeout(begin, 0, 300);
+  setTimeout(start, 0, 300);
 })(__BLOCK__);
