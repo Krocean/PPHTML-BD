@@ -1,0 +1,80 @@
+[04:15.929] macOS 15.8.3 arm64, WebKit 20621.3.11.11.3
+[04:37.838] building: Python 3.15.3
+  slide 2, 3: script error: promise: Transition was aborted because of invalid state. Prepaint layout check failed
+  slide 34 long.html: is 1420 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 35 longhtml.html: is 1440 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 36 longpct.html: is 1404 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 47 placed.html: has sound or video, which PowerPoint for Mac does not play: give a <video> a poster
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.IeKWqpOHQW/decks/cases.pptm
+53 slides, 53 live, 15.9 MB, 63.7 s. One file for PowerPoint on Windows and on Mac.
+[06:14.777] PowerPoint 16.115.3
+[07:19.709] screen: displayplacer "id:4CEC42C5-A2BF-4028-BA53-9EDD5ED3D71B res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[07:55.628] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[07:58.928] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[08:02.206] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[08:05.279] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[08:12.849] probe 1: 5 % yellow
+[08:15.221] == cases
+Swift/ContiguousArrayBuffer.swift:690: Fatal error: Index out of range
+[14:07.255] lost first signals: 0
+total 5824
+drwxr-xr-x  60 runner  staff    1920 Dec 30 08:14 .
+drwxr-xr-x  72 runner  staff    2304 Dec 30 08:04 ..
+-rw-r--r--   1 runner  staff    1164 Dec 30 08:07 displays.txt
+-rw-r--r--   1 runner  staff   24912 Dec 30 08:14 mid-cases-01-s01.jpg
+-rw-r--r--   1 runner  staff   81734 Dec 30 08:14 mid-cases-02-locks-A.jpg
+-rw-r--r--   1 runner  staff   81740 Dec 30 08:14 mid-cases-03-locks-B.jpg
+-rw-r--r--   1 runner  staff   58630 Dec 30 08:14 mid-cases-04-01-l1.jpg
+-rw-r--r--   1 runner  staff   58991 Dec 30 08:14 mid-cases-05-02-l2.jpg
+-rw-r--r--   1 runner  staff   56886 Dec 30 08:14 mid-cases-06-03-l3.jpg
+-rw-r--r--   1 runner  staff   40390 Dec 30 08:14 mid-cases-07-04-l4.jpg
+-rw-r--r--   1 runner  staff   74421 Dec 30 08:14 mid-cases-08-05-tws.jpg
+-rw-r--r--   1 runner  staff   88583 Dec 30 08:14 mid-cases-09-06-p00100.jpg
+-rw-r--r--   1 runner  staff   71897 Dec 30 08:14 mid-cases-10-07-p00101.jpg
+-rw-r--r--   1 runner  staff   96988 Dec 30 08:14 mid-cases-11-08-p00102.jpg
+-rw-r--r--   1 runner  staff   71439 Dec 30 08:14 mid-cases-12-09-p00103.jpg
+-rw-r--r--   1 runner  staff   86147 Dec 30 08:14 mid-cases-13-10-p00500.jpg
+-rw-r--r--   1 runner  staff   73170 Dec 30 08:14 mid-cases-14-11-p00501.jpg
+-rw-r--r--   1 runner  staff   89060 Dec 30 08:14 mid-cases-15-12-p00502.jpg
+-rw-r--r--   1 runner  staff   59450 Dec 30 08:14 mid-cases-16-13-p00503.jpg
+-rw-r--r--   1 runner  staff   85105 Dec 30 08:14 mid-cases-17-14-p00504.jpg
+-rw-r--r--   1 runner  staff   75331 Dec 30 08:14 mid-cases-18-15-p00505.jpg
+-rw-r--r--   1 runner  staff   66971 Dec 30 08:14 mid-cases-19-16-p00506.jpg
+-rw-r--r--   1 runner  staff   74153 Dec 30 08:14 mid-cases-20-17-p00507.jpg
+-rw-r--r--   1 runner  staff   70280 Dec 30 08:14 mid-cases-21-18-p00508.jpg
+-rw-r--r--   1 runner  staff   21409 Dec 30 08:14 mid-cases-22-blend.jpg
+-rw-r--r--   1 runner  staff   43443 Dec 30 08:14 mid-cases-23-collapse.jpg
+-rw-r--r--   1 runner  staff   18337 Dec 30 08:14 mid-cases-24-corner.jpg
+-rw-r--r--   1 runner  staff   16325 Dec 30 08:14 mid-cases-25-dark.jpg
+-rw-r--r--   1 runner  staff   16403 Dec 30 08:14 mid-cases-26-faded.jpg
+-rw-r--r--   1 runner  staff   17050 Dec 30 08:14 mid-cases-27-fixed.jpg
+-rw-r--r--   1 runner  staff   19621 Dec 30 08:14 mid-cases-28-full.jpg
+-rw-r--r--   1 runner  staff   16956 Dec 30 08:14 mid-cases-29-gradient.jpg
+-rw-r--r--   1 runner  staff   78949 Dec 30 08:14 mid-cases-30-grid.jpg
+-rw-r--r--   1 runner  staff   18261 Dec 30 08:14 mid-cases-31-half.jpg
+-rw-r--r--   1 runner  staff   20190 Dec 30 08:14 mid-cases-32-html.jpg
+-rw-r--r--   1 runner  staff   17204 Dec 30 08:14 mid-cases-33-imgbody.jpg
+-rw-r--r--   1 runner  staff   17549 Dec 30 08:14 mid-cases-34-long.jpg
+-rw-r--r--   1 runner  staff   17924 Dec 30 08:14 mid-cases-35-longhtml.jpg
+-rw-r--r--   1 runner  staff   21171 Dec 30 08:14 mid-cases-36-longpct.jpg
+-rw-r--r--   1 runner  staff   19650 Dec 30 08:14 mid-cases-37-min.jpg
+-rw-r--r--   1 runner  staff   16205 Dec 30 08:14 mid-cases-38-none.jpg
+-rw-r--r--   1 runner  staff   26564 Dec 30 08:14 mid-cases-39-photo.jpg
+-rw-r--r--   1 runner  staff   16360 Dec 30 08:14 mid-cases-40-plain.jpg
+-rw-r--r--   1 runner  staff   65196 Dec 30 08:14 mid-cases-41-short.jpg
+-rw-r--r--   1 runner  staff   20143 Dec 30 08:14 mid-cases-42-shortm.jpg
+-rw-r--r--   1 runner  staff  174114 Dec 30 08:14 mid-cases-43-tiles.jpg
+-rw-r--r--   1 runner  staff   17698 Dec 30 08:14 mid-cases-44-zistyle.jpg
+-rw-r--r--   1 runner  staff   17475 Dec 30 08:14 mid-cases-45-zrtl.jpg
+-rw-r--r--   1 runner  staff   17232 Dec 30 08:14 mid-cases-46-zvert.jpg
+-rw-r--r--   1 runner  staff   15832 Dec 30 08:14 mid-cases-47-placed.jpg
+-rw-r--r--   1 runner  staff   34694 Dec 30 08:14 mid-cases-48-late.jpg
+-rw-r--r--   1 runner  staff   48022 Dec 30 08:14 mid-cases-49-fo.jpg
+-rw-r--r--   1 runner  staff   44837 Dec 30 08:14 mid-cases-50-fo2.jpg
+-rw-r--r--   1 runner  staff   50521 Dec 30 08:14 mid-cases-51-apex.jpg
+-rw-r--r--   1 runner  staff   66767 Dec 30 08:14 mid-cases-52-controls.jpg
+-rw-r--r--   1 runner  staff   27254 Dec 30 08:14 mid-cases-53-short.jpg
+-rw-r--r--@  1 runner  staff  336587 Dec 30 08:08 probe-1.jpg
+-rw-r--r--   1 runner  staff    1611 Dec 30 08:13 shots.txt
+-rw-r--r--   1 runner  staff    2838 Dec 30 08:14 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 30 08:14 webkit.txt
