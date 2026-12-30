@@ -114,12 +114,13 @@
   const written = text => typeof text !== "string" || !/\d[sld]?v[whibm]|@media|-timeline|-gradient\(|::marker|decoration|user-select|initial-letter|:open|stroke-[wd]/i.test(text) ? text
     : known(text).replace(/(::marker\s*\{[^{}]*?)(?<![\w-])content\s*:/gi, "$1--pphtml-mark:").replace(/\/\*[^]*?\*\/|(?:url\(\s*)?(?:"[^"\\]*(?:\\[^][^"\\]*)*"|'[^'\\]*(?:\\[^][^'\\]*)*')|url\([^)]*\)|((?:(?<!-webkit-)radial)?-gradient\()((?:(?!url\()[^;{}"'])*?)(?<![\w.#-])(-?(?:\d+\.?\d*|\.\d+)(?:p[xtc]|in|[cm]m|q|[sld]?v(?:[whib]|min|max))\b)(\s+circle)?(?=(\s*(?:,|(?:at|in)\b))?)|(?<![\w.#-]|\\.)(-?(?:\d+\.?\d*|\.\d+))[sld]?v([whib]|min|max)\b|@media[^{;]*|animation-timeline\b(?!\s*:\s*(?:auto|none|initial|unset))|\bscroll\([^()]*\broot\b[^()]*\)/gi,
       (all, kind, to, first, circle, ends, n, of) => kind ? soft(kind, to, first, circle, ends) : of ? +(n * unit[of.toLowerCase()] / 100).toFixed(4) + "px" : /^@/.test(all) ? asked(all) : /^s/i.test(all) ? /\b(x|inline)\b/i.test(all) ? "--pphtml-x" : "--pphtml-y" : /^a/i.test(all) ? (timed = true, all) : all);
+  const sheets = text => written(text).replace(/(?<![\w-])display\s*:\s*((?:inline-)?block|inline)(?=\s*[;}!])/gi, "display:var(--pphtml-b,$1)");           // or a list item: there block-shim.js wants one
   const Scroll = window.ScrollTimeline, lines = new Set();
   let pen;
   for (const name of ["ScrollTimeline", "ViewTimeline"]) { const T = window[name]; if (T) window[name] = class extends T { constructor(o = {}) { super(name[0] === "S" && (!o.source || o.source === root) ? { ...o, source: doc.body } : o); timed = true; } }; }
   window.__pphtmlWritten = e => {
     const css = /^style$/i.test(e.nodeName) && !e.__pphtml && e.textContent, change = (name, f) => { const was = e.getAttribute(name), now = was && f(was); if (now !== was) if (name === "style") e.style.cssText = now; else e.setAttribute(name, now); };
-    if (css && css !== e.__pphtmlSaid) { stale = true; e.__pphtmlSaid = written(css); if (css !== e.__pphtmlSaid) e.textContent = e.__pphtmlSaid; }
+    if (css && css !== e.__pphtmlSaid) { stale = true; e.__pphtmlSaid = sheets(css); if (css !== e.__pphtmlSaid) e.textContent = e.__pphtmlSaid; }
     change("style", written);
     change("media", asked);
     if (!(e instanceof SVGSVGElement)) return;
@@ -134,7 +135,7 @@
   call(window, "matchMedia", (m, _, [query]) => m.call(window, asked(query)));
   const deep = v => typeof v === "string" ? written(v) : Array.isArray(v) ? v.map(deep) : v && v.constructor === Object ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])) : v;
   call(EP, "animate", (m, e, [frames, ...more]) => m.call(e, deep(frames), ...more));
-  for (const name of ["insertRule", "replace", "replaceSync"]) call(CSSStyleSheet.prototype, name, (m, s, [text, ...more]) => { stale = true; return m.call(s, written(text), ...more); });
+  for (const name of ["insertRule", "replace", "replaceSync"]) call(CSSStyleSheet.prototype, name, (m, s, [text, ...more]) => { stale = true; return m.call(s, sheets(text), ...more); });
   const rules = CSSStyleDeclaration.prototype, whole = Object.getOwnPropertyDescriptor(rules, "cssText");
   call(rules, "setProperty", (m, s, [name, v, ...more]) => {
     const is = name + ":" + v, as = known(is), set = (n, x) => m.call(s, n, written(x), ...more);
@@ -144,6 +145,10 @@
   const says = (name, css) => Object.defineProperty(Object.getPrototypeOf(style), name, { configurable: true, enumerable: true, get() { return this.getPropertyValue(css); }, set(v) { this.setProperty(css, v); } });
   for (const name in style) if (typeof style[name] === "string" && !/^\d|^cssText$/.test(name)) says(name, name === "cssFloat" ? "float" : name.replace(/^webkit(?=[A-Z])|[A-Z]/g, c => "-" + c.toLowerCase()));
   says("userSelect", "-webkit-user-select");
+  // what is a list item only for the height of its lines (block-shim.js) says that it is a block
+  const whose = new WeakMap();
+  call(window, "getComputedStyle", (m, _, [e, part]) => { const s = m.call(window, e, part); if (!part) whose.set(s, e); return s; });
+  call(rules, "getPropertyValue", (m, s, [name]) => { const v = m.call(s, name); return v === "list-item" && whose.get(s)?.hasAttribute("data-pphtml-item") ? "block" : v; });
   // the style sheets of the page are the first ones
   get(Document.prototype, "styleSheets", v => Object.assign([...v].filter(s => s.ownerNode !== stage() && !(s.ownerNode && s.ownerNode.__pphtml)), { item(i) { return this[i] || null; } }));
 
@@ -154,12 +159,14 @@
   let changed = [], tender = false, stale = false, young = Date.now(), natural = 0, handed = false;
   const high = Object.getOwnPropertyDescriptor(EP, "scrollHeight").get, wide = Object.getOwnPropertyDescriptor(EP, "scrollWidth").get;
   const stage = () => sheet = sheet || [...doc.querySelectorAll("style")].find(s => s.textContent.startsWith("/* ppt-html fit stage */"));
-  // while the page is asked and changed here, nothing in it glides, as with "* { transition: all .3s }" (block.py)
+  // while the page is asked and changed here, nothing begins to glide, as with "* { transition: all .3s }" (block.py): what the page has set
+  // going has begun by then, because getAnimations is also a look, and goes on
   const ask = f => {
     const first = !root.hasAttribute(ASKED);
+    if (first) doc.getAnimations();
     root.setAttribute(ASKED, "");
     const said = f();
-    if (first && getComputedStyle(root).color) root.removeAttribute(ASKED);
+    if (first) root.toggleAttribute(ASKED, !doc.getAnimations());
     return said;
   };
   // what the page itself says: for a moment without what holds it in the canvas

@@ -337,9 +337,9 @@ def cases():
     files = [HERE / 'pages/s01.html', *files, *sorted((HERE / 'pages/c').glob('*.html')), *sorted((HERE / 'pages/g').glob('*.html')), HERE / 'pages/placed.html', late, HERE / 'pages/fo.html', HERE / 'pages/fo2.html', apex, HERE / 'pages/controls.html', short]
     (out / 'cases.names').write_text(' '.join(f.stem for f in files)); build('cases', files)
 
-STAMP = """(()=>{const B=document.getElementById("b"),T=[Date.now(),0,0,0],own=window.pptHtml&&pptHtml.host,
+STAMP = """(()=>{const B=document.getElementById("b"),T=[Date.now(),0,0,0],own=window.pptHtml,
 put=()=>{const n=[N,...T.map(t=>t%16777216)];n.push(n.reduce((a,x)=>a^x,0xAAAAAA));B.innerHTML=n.map((x,y)=>{let s="";for(let k=0;k<24;k++)s+='<i style="position:absolute;left:'+k*16+'px;top:'+y*16+'px;width:16px;height:16px;background:'+(x>>>k&1?"#000":"#e11")+'"></i>';return s}).join("")};
-if(own){if(own!=="native")return;document.addEventListener("visibilitychange",()=>{T[1]=T[1]||Date.now()});addEventListener("pptshow",()=>{if(T[2])return;T[2]=Date.now();T[1]=T[1]||T[2];requestAnimationFrame(()=>{T[3]=Date.now();put()})})}
+if(own){if(own.host!=="native")return;document.addEventListener("visibilitychange",()=>{T[1]=T[1]||Date.now()});addEventListener("pptshow",()=>{if(T[2])return;T[2]=Date.now();T[1]=T[1]||T[2];requestAnimationFrame(()=>{T[3]=Date.now();put()})})}
 else{const go=()=>{if(T[1]||document.visibilityState!=="visible")return;T[1]=T[2]=Date.now();requestAnimationFrame(()=>{T[3]=Date.now();put()})};document.addEventListener("visibilitychange",go);go()}})()"""
 
 def stamped(name, count, bare):
@@ -360,12 +360,27 @@ def bare():
 def own():
     stamped('own', 100, False)
 
-def two():
+def two(name='two', more=()):
     """What does a page hear when it is left, when one comes back to it, and in the next show? Five pages with a log."""
     files = []
     for k in 'ABCDE':
-        files.append(out / f'two-{k}.html'); files[-1].write_text((HERE / 'pages/facts12.html').read_text(encoding='utf-8').replace('NAME', k), encoding='utf-8')
-    build('two', files)
+        files.append(out / f'{name}-{k}.html'); files[-1].write_text((HERE / 'pages/facts12.html').read_text(encoding='utf-8').replace('NAME', k), encoding='utf-8')
+    build(name, files + list(more))
+
+def pick():
+    """And what when another slide is chosen in the editing view?"""
+    two('pick')
+
+def stage():
+    """Two screens: the show with the presenter's view beside it, the other screen with two dots to a point. The log pages, then real ones."""
+    two('stage', [T / f'{n}.html' for n in ('kpi', 'trend', 'table')] + [HERE / f'pages/{n}.html' for n in ('letters', 'tab1', 'lines')])
+
+def hold():
+    """What is seen of a page that is on the screen but holds back?"""
+    text, files = (HERE / 'pages/hold.html').read_text(encoding='utf-8'), []
+    for n, kind in enumerate('edit opacity busy hidden none block ground late plain'.split(), 1):
+        files.append(out / f'hold-{n}-{kind}.html'); files[-1].write_text(text.replace('KIND', kind), encoding='utf-8')
+    build('hold', files)
 
 SAYS = """<script>(()=>{if(!window.pptHtml||pptHtml.host!=="native")return;const P=Performance.prototype.now.bind(performance),t0=P(),c=()=>new Date(performance.timeOrigin+P()).toISOString().slice(14,23),L=["read "+c()],G=window.__ihGo;
 if(G){const w=G.walk;G.walk=async r=>{const a=P();r.then(()=>L.push("fonts "+Math.round(P()-a)));try{await w(r)}finally{L.push("walk from "+Math.round(a-t0)+" for "+Math.round(P()-a)+" ms")}}}

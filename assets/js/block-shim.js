@@ -355,7 +355,7 @@
       if (e.nodeName === "SUMMARY" && (item || s.display !== "list-item" || /^(none|"")$/.test(s.listStyleType))) plan.push([e, mark, "data-pphtml-bare", ""]);       // up to macOS 15 its triangle is there all the same
       if (e instanceof HTMLElement && /^(inline|block|inline-block|table-cell|table-caption|flow-root)$/.test(s.display) && (e.firstElementChild || dot(e))) {
         const runs = [[]], pre = /^(pre|break)/.test(s.whiteSpace);
-        let whole = s.display === "block" && !/^(BODY|BUTTON|FIELDSET|LEGEND|SUMMARY)$/.test(e.nodeName);
+        let whole = s.display === "block" && !e.style.display && !/^(BODY|BUTTON|FIELDSET|LEGEND|SUMMARY)$/.test(e.nodeName);
         for (const n of e.childNodes) {
           const c = n.nodeType === 1 && css(n), run = runs[runs.length - 1];
           if (aside(n, c, pre)) { run.blank = run.blank || text(n); run.beside = run.beside || c && c.float !== "none" && !run.length; }

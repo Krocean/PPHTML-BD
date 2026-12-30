@@ -43,7 +43,7 @@ TALL = '<style>body{margin:0}section{height:720px}</style><section>1</section><s
 # than is seen of it. #slide is the slide. A display 960 px wide needs no zoom, by which a browser rounds the lines of a text.
 MAC = '''<!DOCTYPE html><style>body{margin:0;overflow:hidden;background:#000}#slide{position:absolute;left:0;top:0;width:960px;height:540px}
 iframe{position:absolute;border:0;width:0;height:0}</style><div id="slide"></div><iframe id="f" src="block"></iframe><script>
-var ppt={area:[0,0,960,540],screen:[960,720],put(l,t,r,b,z,vis){const f=document.getElementById("f"),seen=(b-t)/z,high=Math.max(seen,ppt.area[3]*4/3);
+var ppt={area:[0,0,960,540],screen:[960,720],put(l,t,r,b,z,vis){const f=document.getElementById("f"),seen=(b-t)/z,high=Math.max(seen,ppt.high||ppt.area[3]*4/3);
 f.style.cssText=`width:${(r-l)/z}px;height:${high}px;clip-path:inset(0 0 ${high-seen}px);zoom:${z};left:${l/z}px;top:${t/z}px`;f.contentWindow.vis(vis)},
 edit(){const[x,y,w,h]=ppt.area;ppt.put(x,y,x+w,y+h,1,"visible")},show(vis="visible"){const k=ppt.screen[0]/960,[x,y,w,h]=ppt.area.map(v=>v*k);
 ppt.put(Math.floor(x)-1,Math.floor(y)-1,Math.ceil(x+w)+1,Math.ceil(y+h)+1,Math.floor(k*100)/100,vis)},leave(){ppt.show("hidden")}}</script>'''
@@ -585,7 +585,7 @@ class Block(unittest.TestCase):
         What a script has begun before starts with the slide, from where it stood."""
         m = self.mac('<style>*{transition:all 1s}body{margin:0}</style><p id="a" style="width:640px">a</p><p id="b" style="width:100px">b</p><p id="c" style="width:100px">c</p>'
                      '<script>window.wide=(e,w)=>{document.body.offsetWidth;e.style.width=w+"px";document.body.offsetWidth};wide(b,500);wide(c,400);c.style.width="100px"</script>')
-        m.wait('window.wide')
+        m.wait('window.wide&&b.getAnimations()[0].playState==="paused"')
         m.run('wide(a,320);for(const x of a.getAnimations())x.effect.setKeyframes([{width:"320px"},{width:"320px"}])')
         wide = '[a,b,c].map(e=>Math.round(e.getBoundingClientRect().width)).join()'
         self.assertEqual(m.run(wide), '320,100,100')
@@ -594,6 +594,48 @@ class Block(unittest.TestCase):
         self.assertEqual(m.run('[document.documentElement,a].map(e=>e.getAnimations().length).join()'), '0,0')
         m.wait('b.getAnimations().length===0')
         self.assertEqual(m.run(wide), '320,500,100')
+
+    def test_a_page_where_everything_glides(self):
+        """With "* { transition: all }" only what the page itself does glides: not the way out of PowerPoint's styles, nor what the block asks and changes."""
+        m = self.mac('<style>*{transition:all 1s}body{margin:0;background:#123;font-size:30px}div{width:300px;height:100px}</style><div id="a"></div><p>x</p>')
+        m.ppt('show')
+        gliding = 'document.getAnimations().map(a=>a.transitionProperty+" of "+a.effect.target.nodeName).join()'
+        for change, then in ('', '1'), ('__pphtmlRoom(1)', '1'), ('document.body.insertAdjacentHTML("beforeend","<p>y</p><p style=height:900px>z</p>")', 'document.documentElement.hasAttribute("data-pphtml-scroll")'):
+            m.run(change)
+            m.wait(then)
+            self.assertEqual(m.run(gliding), '', change)
+        self.assertEqual(m.run('a.style.width="400px";' + gliding), 'width of DIV')
+
+    def test_a_block_that_is_a_list_item_for_its_lines(self):
+        """Only there WebKit gives every line the height that the block says. It may be one also where the page states what it is, gives way to "none", and nobody is told."""
+        m = self.mac('<style>.a{display:block}.b{display:flex}.b i{display:inline-block!important}.off{display:none}</style><p class="a">x</p><div class="b"><i>y</i></div>')
+        said = '[...document.querySelectorAll("p,.b>i")].map(e=>[e.computedStyleMap().get("display"),getComputedStyle(e).display].join("/")).join()'
+        self.assertEqual(m.run(said), 'block/block,block/block')
+        m.run('for(const e of document.querySelectorAll("p,.b>i"))e.setAttribute("data-pphtml-item","")')
+        self.assertEqual(m.run(said), 'list-item/block,list-item/block')
+        self.assertEqual(m.run('document.querySelector("p").className="off";' + said), 'none/none,list-item/block')
+
+    def test_the_window_of_the_block_is_higher_than_the_page(self):
+        """By a pixel or two in the show, by much more in the editing view: what is as high as the window does not scroll for that."""
+        for style, high in ('', 720), ('html{height:100%}body{margin:40px;height:300px}', 720), ('html{padding:10px}body{margin:30px}', 720), ('body{height:900px;margin:0}p{margin:0}', 900):
+            m = self.mac(f'<style>{style}</style><p>x</p>')
+            for window in 720, 722, 960:
+                m.tab.run(f'ppt.high={window}')
+                m.ppt('show')
+                self.assertEqual(m.run('[document.documentElement.getAttribute("data-pphtml-scroll")?.slice(0,2)||"",document.documentElement.scrollHeight].join()'), f'{"on" * (high > 720)},{high}', (style, window))
+
+    def test_a_page_rests_when_its_slide_has_gone(self):
+        """PowerPoint for Mac keeps all of them."""
+        m = self.mac('<p>x</p>')
+        m.ppt('show')
+        m.run('window.n=0;{const look=__pphtmlGround;window.__pphtmlGround=()=>{n++;look()}}')
+        m.wait('n')
+        m.ppt('leave', .1)
+        n = m.run('n')
+        time.sleep(1.1)
+        self.assertEqual(m.run('n'), n)
+        m.ppt('show', .1)
+        m.wait(f'n>{n}')
 
     def test_the_editing_view_shows_the_finished_page_and_rests(self):
         m = self.mac('<style>@keyframes a{from{opacity:0}}p{animation:a .3s}b{animation:a 1s infinite}</style><p>x</p><b>y</b>')

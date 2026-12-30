@@ -27,7 +27,8 @@ NAMES = re.compile(r'''\/\*[\s\S]*?\*\/|(?<!:)\/\/[^\n]{0,300}'''
 STAGE = ('<style>/* ppt-html fit stage */' + re.sub(r'\s*\n\s*', '', '''
 html:not([data-pphtml-asked]){width:%Wpx!important;height:%Hpx!important;min-width:0!important;max-width:none!important;min-height:0!important;
 max-height:none!important;margin:0!important;overflow:hidden!important;transform-origin:0 0!important}
-html[data-pphtml-asked]{transition:none!important}html[data-pphtml-asked] :is(body,body>*){transition-property:opacity,transform,translate,scale,rotate,filter,color,background-color!important}
+html[data-pphtml-asked],html[data-pphtml-asked] :is(body,body>*){transition-duration:0s!important;transition-delay:0s!important}
+@property --pphtml-b{syntax:"*";inherits:false}
 @layer pphtml{table{font:inherit;white-space:inherit;text-align:inherit;color:inherit;border-color:currentcolor}
 body{height:fit-content}
 form{margin-block-end:0}
@@ -50,7 +51,7 @@ button,input:is([type=button],[type=submit],[type=reset]){align-items:normal;pad
 ::placeholder{color:#757575;opacity:1}
 textarea,input:not([type=search],[type=color],[type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=image]){box-sizing:content-box}
 [data-pphtml-auto]{height:var(--pphtml-tall)}
-[data-pphtml-item]{display:list-item;list-style:none;counter-increment:list-item 0}
+[data-pphtml-item]{--pphtml-b:list-item;display:list-item;list-style:none;counter-increment:list-item 0}
 foreignObject{display:flow-root}
 dialog[data-pphtml-modal]{position:fixed;inset-block:0;max-width:calc(100% - 6px - 2em);max-height:calc(100% - 6px - 2em);overflow:auto}
 [data-pphtml-backdrop]{background:rgba(0,0,0,.1)}}

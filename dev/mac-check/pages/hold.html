@@ -1,0 +1,21 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>hold KIND</title><style>html,body{margin:0}body{width:1280px;height:720px;overflow:hidden;font:40px/60px sans-serif}main{position:absolute;inset:0;background:#0a7a2f;color:#fff;padding:40px}</style></head><body><main id="m">KIND: BEHIND (first look)</main><script>
+{ // Drawn by PowerPoint: green (behind the block, the first look), orange (above it, the finished one). The page: blue, after a while in which it holds back in one of several ways.
+  const kind = "KIND", native = window.pptHtml && pptHtml.host === "native", root = document.documentElement, m = document.getElementById("m"), P = Performance.prototype.now.bind(performance), busy = ms => { for (const t = P(); P() - t < ms;); };
+  const long = kind === "edit" ? 45000 : 4000, set = (e, k, v) => v ? e.style.setProperty(k, v, "important") : e.style.removeProperty(k), clock = () => new Date(performance.timeOrigin + P()).toISOString().slice(14, 23), said = ["read " + clock()];
+  if (!native) addEventListener("pptstill", () => { m.style.background = "#b45309"; m.textContent = kind + ": ABOVE (finished look)"; });
+  else {
+    const how = { edit: v => set(root, "opacity", v && "0"), opacity: v => set(root, "opacity", v && "0"), busy: v => set(root, "opacity", v && "0"), ground: v => { set(root, "background", "#7c3aed"); set(root, "opacity", v && "0"); }, hidden: v => set(root, "visibility", v && "hidden"), none: v => set(document.body, "display", v && "none") }[kind] || (() => {});
+    m.style.background = "#1d4ed8"; m.textContent = kind + ": LIVE"; how(true);
+    if (kind === "late") busy(13000);
+    document.addEventListener("visibilitychange", () => said.push(document.visibilityState + " " + clock()));
+    let once = 0;
+    addEventListener("pptshow", () => {
+      said.push("show " + clock()); if (once++) return;
+      const t = P(), end = () => { how(false); m.innerHTML = kind + ": LIVE<br><small style='font-size:22px'>" + said.join(" | ") + " | there " + clock() + "</small>"; };
+      if (kind === "block") { busy(long); return end(); }
+      if (kind === "busy") { const c = new MessageChannel(), next = () => c.port2.postMessage(0); c.port1.onmessage = () => { busy(60); P() - t < long ? next() : end(); }; return next(); }
+      setTimeout(end, kind === "late" || kind === "plain" ? 0 : long);
+    });
+  }
+}
+</script></body></html>
