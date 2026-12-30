@@ -39,11 +39,11 @@
   // asked for before it is there (step.js). Without that it would be white: once a page has been drawn, nothing behind it is seen.
   const lid = doc.createElement("pphtml-i"), cover = on => { if (on && B.look) lid.parentNode || root.append(lid); else lid.remove(); };
   lid.style.cssText = `all:unset;position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:url(${B.look}) 0 0/100% 100%`;
-  const sheet = text => (doc.head || root).appendChild(Object.assign(doc.createElement("style"), { textContent: "*,*::before,*::after{" + text + "!important}", __pphtml: true }));
+  const sheet = (text, place = doc.head || root) => place.appendChild(Object.assign(doc.createElement("style"), { textContent: "*,*::before,*::after{" + text + "!important}", __pphtml: true }));
   let hold = null;
   const rest = () => {
     hold = hold || sheet("animation-play-state:paused");
-    held = [...held, ...doc.getAnimations().filter(a => a.playState === "running")];
+    held = [...held, ...time.moving().filter(a => a.playState === "running")];
     held.forEach(a => a.pause());
     doc.querySelectorAll("video,audio").forEach(m => { if (!m.paused || m.autoplay) { m.autoplay = false; m.pause(); held.push(m); } });
   };
@@ -81,7 +81,9 @@
   // sight changes its width each time. Should that ever stop, the slow way goes on.
   let last = 0, even = 0, step = 16.7, watched = false, seen = 0, next = 0, beating = false;
   const time = ihTime(() => run()), inner = window.__ihStep && ihStep(window.__ihStep, time);
-  Object.assign(window, { requestIhAnimationFrame: time.request, cancelIhAnimationFrame: time.cancel, setIhTimeout: time.setTimeout, setIhInterval: time.setInterval, clearIhTimeout: time.clear, clearIhInterval: time.clear });
+  // the timers of the page that are still to come: with one it goes on by itself
+  const due = new Set(), timer = (start, once) => (f, ...a) => { const n = start(typeof f === "function" ? (...x) => { if (once) due.delete(n); f(...x); } : f, ...a); due.add(n); return n; }, clear = n => { due.delete(+n); time.clear(n); };
+  Object.assign(window, { requestIhAnimationFrame: time.request, cancelIhAnimationFrame: time.cancel, setIhTimeout: timer(time.setTimeout, true), setIhInterval: timer(time.setInterval), clearIhTimeout: clear, clearIhInterval: clear });
   const port = new MessageChannel(), spot = root.appendChild(doc.createElement("pphtml-i"));
   spot.setAttribute("data-pphtml-spot", "");
   window.__ihCode = (text, bare) => text.replace(/__NAMES__/g, (all, verb, of, set) => verb ? verb + "Ih" : of === undefined || set && !of && !bare ? all : `__ihAt(${all})${set ? ".href" : ""}`);
@@ -115,71 +117,136 @@
   const fire = (hook, name) => { try { if (typeof window[hook] === "function") window[hook](); } catch (e) { console.error(e); } window.dispatchEvent(new Event(name)); };
   // PowerPoint keeps the page for the next show; on Windows it is loaded anew. So after a while its entrance stands at the beginning again:
   // what the style sheets move, charts and drawings (time.js), what has moved once in its first seconds, and what a script has written again
-  // and again then, numbers, letters, the styles of GSAP: that is played as a film. (The kit does all this itself.)
-  let came = 0, from = 0, over = 0, size = 0, back = false, copies = [], roll = [], reel = 0;
-  const moves = new Map(), film = new Map(), end = looks => looks[looks.length - 1];
-  const told = (n, k) => k ? n.getAttribute(k) : n.nodeType === 3 ? n.data : n.getElementsByTagName("*")[8] || n.innerHTML.length > 2000 ? undefined : n.innerHTML;
-  const tell = (n, k, v) => { if (!k) n[n.nodeType === 3 ? "data" : "innerHTML"] = v; else if (v === null) n.removeAttribute(k); else n.setAttribute(k, v); };
-  // what was in n before the changes of the list
-  const before = (n, list) => {
-    const parts = [...n.childNodes], box = doc.createElement("i");
-    for (const { target, type, addedNodes: put, removedNodes: out, previousSibling: left } of [...list].reverse()) if (target === n && type === "childList") parts.splice(put[0] ? parts.indexOf(put[0]) : parts.indexOf(left) + 1, put.length, ...out);
-    box.append(...parts.map(x => x.cloneNode(true)));
-    return box.innerHTML;
-  };
-  const tape = new MutationObserver(list => {
-    const t = clock() - from;
-    if (over || t > 5000 || (size += list.length) > 3e4) return tape.disconnect();
-    for (const { target: n, type, attributeName, oldValue } of list) {
-      if (/^data-pphtml/.test(attributeName)) continue;
-      const k = attributeName || "", places = film.get(n) || film.set(n, {}).get(n), v = told(n, k), looks = places[k] ||= [[-1, type !== "childList" ? oldValue : v === undefined ? v : before(n, list)]];
-      if (end(looks)[0] === t) looks.pop();
-      if (end(looks)[1] !== v) looks.push([t, v]);
+  // and again then, numbers, letters, the styles of GSAP. That is played as a film, and where nothing else has moved also what has changed
+  // a few times only, such as lines that come one by one. (The kit does all this itself.)
+  let came = 0, from = 0, over = 0, size = 0, back = false, busy = false, copies = [], roll = [], boxes = [], home = null, reel = 0;
+  const moves = new Map(), film = new Map(), OFF = "data-pphtml-off";
+  // A place of the film: an attribute (none that loads or empties something), the letters of a text, the children of an element. The empty
+  // letters that this script puts into lines are no part of the page.
+  const plays = (n, k) => !/^data-pphtml/.test(k) && ("ownerSVGElement" in n || /^(class|style|hidden|value|placeholder|(data|aria)-.*)$/.test(k));
+  const clean = s => s && s.replace(/[\u200b\ufeff]/g, ""), real = x => x.nodeType !== 3 || !x.data || clean(x.data);
+  const told = (n, k) => k ? n.getAttribute(k) : n.nodeType === 1 ? [...n.childNodes].filter(real) : n.data;
+  const same = (a, b) => Array.isArray(a) ? a.length === b.length && a.every((x, i) => x === b[i] || x.isEqualNode(b[i])) : clean(a) === clean(b);
+  // An element that is there in the end stays where the scripts of the page have put it and look for it, only out of sight.
+  const tell = (x, j) => {
+    const [n, k, looks, i] = x, v = looks[x[3] = j][1], end = looks.at(-1)[1];
+    if (k) return v === null ? n.removeAttribute(k) : n.setAttribute(k, v);
+    if (n.nodeType !== 1) return n.data = v;
+    for (const e of looks[i][1]) if (!v.includes(e)) e.nodeType === 1 && end.includes(e) ? e.setAttribute(OFF, "") : e.remove();
+    let next = null;
+    for (const e of [...v].reverse()) {
+      e.removeAttribute?.(OFF);
+      if (e.parentNode !== n || next && e.compareDocumentPosition(next) & 2) n.insertBefore(e, next);
+      next = e;
     }
-  });
-  // What still moves at the end of the tape has no end; and a page that was left or clicked in the midst of its entrance has no film.
-  const load = () => {
-    const last = Math.min(over, 5000) - 300, late = x => end(x[2])[0] > last, all = [...film].flatMap(([n, places]) => Object.entries(places).map(([k, looks]) => [n, k, looks, looks.length - 1, end(looks)[1], !k && n.children && [...n.childNodes]]));
-    const good = over < 2500 && all.some(late) ? [] : all.filter(x => !late(x) && x[2].every(l => l[1] !== undefined) && told(x[0], x[1]) === x[4]), many = x => x[3] > 3, kinds = new Set(good.filter(many).map(x => x[1]));
-    const play = good.filter(x => many(x) || x[1] && kinds.has(x[1])), boxes = play.filter(x => x[5]);          // on a busy computer some of many styles have changed a few times only
-    return play.filter(([n]) => !boxes.some(([box]) => box !== n && box.contains(n)));
   };
-  // The picture of the film at a time, the first one before the show; where somebody else has written meanwhile, that stays.
-  // An element has other children while it plays and gets its own back at the end: scripts know them.
-  const turn = t => {
-    roll = roll.filter(x => {
-      const [n, k, looks, i, said, own] = x, j = looks.findLastIndex(l => l[0] <= t), more = looks[j + 1];
-      if (!n.isConnected || told(n, k) !== said) return false;
-      if (i !== j) { if (own && !more) n.replaceChildren(...own); else tell(n, k, looks[j][1]); x[3] = j; x[4] = told(n, k); }
-      return more;
+  const note = list => {
+    const t = clock() - from, was = new Map();
+    if (over || t > 8000) return tape.disconnect();
+    if (/^(pointer|mouse)/.test(window.event?.type)) return;          // a tip that follows the pointer
+    for (const { target: n, type, attributeName, oldValue, addedNodes, removedNodes, previousSibling: left, nextSibling: right } of list.reverse()) {
+      const k = attributeName || "", places = !k || plays(n, k) ? was.get(n) || was.set(n, {}).get(n) : {};
+      if (type !== "childList") { places[k] = oldValue; continue; }
+      const [put, out] = [addedNodes, removedNodes].map(x => [...x].filter(real)), v = places[k] ||= told(n, k);
+      v.splice(put[0] ? v.indexOf(put[0]) : Math.max(v.indexOf(left) + 1, v.indexOf(right)), put.length, ...out);
+      put.forEach(x => { size += x.getElementsByTagName?.("*").length || 0; });
+    }
+    for (const [n, places] of was) for (const k in places) {
+      const v = told(n, k), all = film.get(n) || film.set(n, {}).get(n), looks = all[k] ||= [[-1, places[k]]];
+      size += Array.isArray(v) ? v.length + 1 : 1;
+      if (t < 50) { looks[0][1] = v; continue; }          // there with the first picture
+      if (looks.at(-1)[0] === t) looks.pop();
+      if (!same(looks.at(-1)[1], v)) looks.push([t, v]);
+    }
+    if (size > 6e4) { film.clear(); tape.disconnect(); }
+  };
+  const tape = new MutationObserver(note);
+  // From the first touch on, or when it is left, a page is no more in its entrance; there it stands again before the next show.
+  const at = e => ({ left: e.scrollLeft, top: e.scrollTop && e.scrollTop + e.clientHeight > e.scrollHeight - 2 ? 1e9 : e.scrollTop, behavior: "instant" }), touched = () => { over ||= clock() - from; home ||= at(root); };
+  // Where somebody has changed what an entrance had led to, a panel that was closed, it does not come in again.
+  const led = a => { const { target: n, pseudoElement } = a.effect || {}, s = n?.isConnected && css(n, pseudoElement); return s ? Object.keys(a.effect.getKeyframes()[0] || {}).map(k => s[k]).join(" ").split(/(-?[\d.]+)/) : []; };
+  const compare = hand => {
+    if ([...copies, ...echo].some(a => a.playState === "running")) return;
+    for (const [a, m] of moves) if (hand) m[1] ||= a.playState === "running" ? [] : led(a); else if (m[1]?.[0] !== undefined && !led(a).every((v, i) => i % 2 ? Math.abs(v - m[1][i]) < (Math.abs(v) > 2 ? 2 : .1) : v === m[1][i])) moves.delete(a);
+  };
+  // What still changes after five seconds has no end; and a page that was left or clicked in the midst of its entrance has no film. A few
+  // changes are a state of the page: they stay when it goes on by itself, with a timer, or has gone on.
+  const load = () => {
+    const last = Math.min(over - 300, 5000), many = x => x[3] > 3, late = x => x[2].at(-1)[0] > last, off = x => late(x) || !same(x[2].at(-1)[1], x[4]);
+    const all = [...film].flatMap(([n, places]) => Object.entries(places).map(([k, looks]) => [n, k, looks, looks.length - 1, told(n, k)])).filter(x => x[3]);
+    const stays = busy || due.size || all.some(x => !many(x) && off(x));
+    if (over < 2500 && all.some(late)) return [];
+    return all.filter(x => !off(x) && (many(x) || !stays)).map(x => { x[2].at(-1)[1] = x[4]; return x; });
+  };
+  // Where somebody else has written meanwhile, that stays: with a class or a style what the film had still to do, too.
+  const check = () => {
+    roll = roll.filter(([n, k, looks, j, was]) => {
+      const end = looks.at(-1)[1], now = told(n, k), by = { class: " ", style: ";" }[k];
+      if (!k && n.nodeType === 1) {
+        const there = [...looks[j][1], ...end.filter(e => e.nodeType === 1)];
+        return there.every(e => e.parentNode === n) || there.forEach(e => { if (end.includes(e)) e.removeAttribute?.(OFF); else e.remove(); });
+      }
+      if (clean(was) === clean(now)) return true;
+      if (!by) return false;
+      const [a, b, c] = [was, now, end].map(v => (v || "").split(by));
+      n.setAttribute(k, [...c.filter(x => b.includes(x) || !a.includes(x)), ...b.filter(x => !a.includes(x) && !c.includes(x))].join(by));
     });
+  };
+  // The style sheets move again what the film sets, and so did what comes in anew: the scripts of the page have heard of that (below).
+  const echo = new Set(), heard = new WeakMap(), made = f => { const old = time.moving(); f(); return time.moving().filter(a => (a.animationName || a.transitionProperty) && !old.includes(a)); };
+  // the picture of the film at a time, the first one before the show
+  const turn = t => {
+    check();
+    const news = roll.map(x => [x, x[2].findLastIndex(l => l[0] <= t)]).filter(([x, j]) => j !== x[3]);
+    if (news[0]) made(() => news.forEach(x => tell(...x))).forEach(a => echo.add(a));
+    if (roll.length) boxes.forEach(([e, to]) => e.scrollTo(to));
+    roll.forEach(x => { x[4] = told(x[0], x[1]); });
+    roll = roll.filter(x => x[2][x[3] + 1]);
+  };
+  // what this script mends in the page is none of it
+  const own = window.__pphtmlMend = f => {
+    note(tape.takeRecords());
+    check();
+    const said = f();
+    for (const { target: n, attributeName: k } of tape.takeRecords()) { const looks = film.get(n)?.[k || ""]; if (looks) looks.at(-1)[1] = told(n, k || ""); }
+    roll.forEach(x => { x[4] = told(x[0], x[1]); });
+    return said;
   };
   const project = () => { time.cancel(reel); turn(clock() - from); if (roll.length) reel = time.request(project); };
   const gather = n => {
     if (over) return;
-    for (const a of doc.getAnimations()) if (a.timeline === doc.timeline && a.startTime !== null && !moves.has(a) && a.effect.getComputedTiming().endTime < 1e5) moves.set(a, a.startTime - came);
-    for (const [a, t] of moves) if (a.playState === "idle" && doc.timeline.currentTime - came < t + a.effect.getComputedTiming().endTime - 50) moves.delete(a);          // broken off
+    for (const a of time.moving()) if (a.timeline === doc.timeline && a.startTime !== null && !moves.has(a) && a.effect.getComputedTiming().endTime < 1e5) moves.set(a, [a.startTime]);
+    for (const [a, [t]] of moves) if (a.playState === "idle" && doc.timeline.currentTime < t + a.effect.getComputedTiming().endTime - 50) moves.delete(a);          // broken off
     if (n) setTimeout(gather, 100, n - 1);
   };
   const again = () => {
-    const off = sheet("animation:none"), nodes = [], id = ({ target, pseudoElement }) => (nodes.includes(target) || nodes.push(target), nodes.indexOf(target) + "," + pseudoElement + ",");
+    const off = time.roots(doc).map(r => sheet("animation:none", r === doc ? undefined : r)), nodes = [], id = ({ target, pseudoElement }) => (nodes.includes(target) || nodes.push(target), nodes.indexOf(target) + "," + pseudoElement + ",");
     root.getBoundingClientRect();
-    off.remove();
+    off.forEach(s => s.remove());
     copies.splice(0).forEach(a => a.cancel());
-    // the animations of the style sheets that are still in force have just begun anew
-    const on = doc.getAnimations().map(a => id(a.effect) + a.animationName), all = [...moves].filter(([a]) => a.effect?.target?.isConnected && !(a.animationName && on.includes(id(a.effect) + a.animationName)));
+    echo.clear();
+    const late = (a, { delay, fill }, t) => a.effect.updateTiming({ delay: delay + Math.max(0, t - came), fill: !a.animationName || /^(none|backwards)$/.test(fill) ? "backwards" : "both" }), name = a => id(a.effect) + a.animationName;
+    // the animations of the style sheets that are still in force have just begun anew: each in its time, as with a class that a script gives
+    const on = new Map(time.moving().map(a => [name(a), a])), all = [...moves].filter(([a, [t]]) => {
+      const now = a.effect?.target?.isConnected && a.animationName && on.get(name(a));
+      if (now && t - came > 50) late(now, now.effect.getTiming(), t);
+      return !now && a.effect?.target?.isConnected;
+    });
+    on.forEach(a => a.animationName && echo.add(a));
     const names = all.map(([a]) => Object.keys(a.effect.getKeyframes()[0] || {}).filter(k => !/^(offset|computedOffset|easing|composite)$/.test(k)).map(k => id(a.effect) + k)), list = names.flat();
-    all.forEach(([a, t], i) => {
+    all.forEach(([a, [t]], i) => {
       if (names[i].some(n => list.indexOf(n) !== list.lastIndexOf(n))) return;
-      const copy = new Animation(new KeyframeEffect(a.effect), doc.timeline), { delay, fill } = a.effect.getTiming();
+      const copy = new Animation(new KeyframeEffect(a.effect), doc.timeline);
       copy.effect.setKeyframes(a.effect.getKeyframes());          // those of a transition do not outlive a change of the zoom in WebKit
-      copy.effect.updateTiming({ delay: delay + t, fill: /^(forwards|both)$/.test(fill) ? "both" : "backwards" });
+      late(copy, a.effect.getTiming(), t);
       copy.pause();
       copies.push(copy);
       held.push(copy);
     });
     back = true;
+    root.scrollTo(home);
     time.stand();
+    rest();
   };
   const look = () => {
     if (!hidden() && width() < 40 && !office) return;          // it gets its size next, and then __pphtmlPlace asks
@@ -188,7 +255,7 @@
     if (!begun || to === state) return;                 // the scripts and styles of the page come first (below)
     state = to;
     clearTimeout(idle);
-    if (was) { over ||= clock() - from; turn(1e9); fire("pptHtmlOnHide", "ppthide"); rest(); }
+    if (was) { touched(); busy ||= due.size > 0; turn(1e9); time.moving().forEach(a => a.transitionProperty && a.playState === "running" && a.finish()); compare(); fire("pptHtmlOnHide", "ppthide"); rest(); }
     if (!live()) return void (idle = started && setTimeout(again, to === "edit" ? 0 : 20000));
     if (was) again();
     time.keep();
@@ -197,12 +264,12 @@
       wake();
       time.begin();
       from = clock();
-      if (!started && !window.PH) { came = doc.timeline.currentTime; gather(50); tape.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true, characterDataOldValue: true }); }
+      if (!started && !window.PH) { came = from = 1e9; native(() => { came = doc.timeline.currentTime; from = clock(); }); gather(50); tape.observe(root, { attributeFilter: ["class"], attributeOldValue: true }); tape.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true, characterDataOldValue: true }); }
       run();
       inner?.begin();
       started = true;
       fire("pptHtmlOnShow", "pptshow");
-      if (back) { const old = doc.getAnimations(); back = false; roll = load(); project(); for (const a of doc.getAnimations()) if (a.transitionProperty && !old.includes(a)) a.cancel(); }
+      if (back) { back = false; roll = load(); boxes = roll.length ? [...doc.body.querySelectorAll("*")].filter(e => e.scrollTop || e.scrollLeft).map(e => [e, at(e)]) : []; made(project).forEach(a => a.transitionProperty && a.cancel()); }
       __pphtmlGround();
     });
   };
@@ -210,6 +277,7 @@
   // ---- The scripts of the page run when the document has loaded (below; PowerPoint for Mac writes the page into one that
   // had): no DOMContentLoaded and no load event comes any more. The page's own handlers are called once, after them.
   const early = window.onload, wait = [], add = EventTarget.prototype.addEventListener, drop = EventTarget.prototype.removeEventListener;
+  const shows = new Set();
   let done = false, doneAt = 0, pictures = [], phase = "loading";
   const call = ([target, type, f]) => {
     const e = new Event(type);
@@ -232,7 +300,8 @@
       add.call(target, type, f, how);
       if (!f) return;
       if (/^(DOMContentLoaded|readystatechange)$/.test(type) || type === "load" && target === window) { if (!done) wait.push([target, type, f]); else if (Date.now() - doneAt < 2000) setTimeout(call, 0, [target, type, f]); }
-      if (type === "pptshow" && target === window && started && live()) setTimeout(call, 0, [target, type, f]);
+      // the show has begun meanwhile; what takes the place of another then, at each step of React, is none that waits for it
+      if (type === "pptshow" && target === window) { const text = String(f); if (!started) shows.add(text); else if (live() && Date.now() - doneAt < 2000 && !shows.has(text)) setTimeout(() => { shows.add(text); call([target, type, f]); }, 0); }
     };
     target.removeEventListener = (type, f, how) => { drop.call(target, type, f, how); const i = wait.findIndex(x => x[0] === target && x[1] === type && x[2] === f); if (i >= 0) wait.splice(i, 1); };
   }
@@ -288,10 +357,10 @@
   const grown = new ResizeObserver(list => {
     const all = list.map(x => x.target).filter(box => tall(box) !== kin.get(box)[0]), tables = all.filter(box => box.nodeName === "TABLE" && kin.get(box)[0]);
     soon(tables);
-    mend(all.filter(box => !tables.includes(box)).flatMap(box => [...kin.get(box)[1]].filter(e => e.isConnected)));
+    own(() => mend(all.filter(box => !tables.includes(box)).flatMap(box => [...kin.get(box)[1]].filter(e => e.isConnected))));
   });
   let slow = new Set(), slowly = 0;                          // tables whose numbers run or that slide open: once that is over
-  const soon = tables => { if (!tables.length) return; tables.forEach(e => slow.add(e)); clearTimeout(slowly); slowly = setTimeout(() => { const now = [...slow]; slow = new Set(); mend(now.filter(e => e.isConnected)); }, 80); };
+  const soon = tables => { if (!tables.length) return; tables.forEach(e => slow.add(e)); clearTimeout(slowly); slowly = setTimeout(() => { const now = [...slow]; slow = new Set(); own(() => mend(now.filter(e => e.isConnected))); }, 80); };
   let older = false, lower = false, lined = false, rootless = false, bodyless = false;     // <html>, <body> without a height of their own: one in % in them is none
   // With "word-break: keep-all" WebKit breaks a line only at blanks, every other browser also beside a sign that follows a
   // Korean letter or stands before one: a blank without a width goes there, but only in a text whose lines it changes (what
@@ -300,7 +369,7 @@
   const css = window.getComputedStyle, off = /absolute|fixed/, range = doc.createRange();
   const inline = (e, name, value) => { const now = () => e.style.getPropertyValue(name), was = now(); e.style.setProperty(name, value); value = now(); return () => now() === value && e.style.setProperty(name, was); };
   const mark = (e, name, value) => { e.setAttribute(name, value); return () => e.removeAttribute(name); };
-  const upright = new Set(), shown = new WeakMap(), unseen = new Set(), flat = /^(inline|ruby)/;
+  const upright = new Set(), shown = new WeakMap(), unseen = new Set(), named = new Set(), flat = /^(inline|ruby)/;
   // a box in an inline element parts its line
   const parted = e => e instanceof HTMLElement && css(e).display === "inline" && [...e.children].some(c => { const s = css(c); return s.display !== "none" && s.float === "none" && !off.test(s.position) && (!flat.test(s.display) || parted(c)); });
   // The sign of a list item is drawn as other browsers draw it, in the ::before of the box with its first line. WebKit has another space
@@ -392,13 +461,18 @@
     if (calm) soon(tables.splice(0));
     list = [...new Set([...list, ...tables])];
     const attribute = (e, name, value) => { const was = e.getAttribute(name), were = e.__pphtmlWas ||= {}; e.setAttribute(name, value); were[name] = [value, was]; return () => { delete were[name]; if (e.getAttribute(name) === value) e.setAttribute(name, was); }; };
-    const letter = (e, n, sign = "\uFEFF") => { const t = doc.createTextNode(sign); n ? n.after(t) : e.prepend(t); return () => t.remove(); };
+    const letter = (e, n, sign = "\uFEFF") => { const t = doc.createTextNode(sign); n ? n.after(t) : e.prepend(t); return () => { t.data = t.data.replace(sign, ""); t.data || t.remove(); }; };
     const act = ([e, f, ...more]) => undo.set(e, [f(e, ...more), ...undo.get(e) || []]);
     const lines = text => { range.selectNodeContents(text); return [...range.getClientRects()].map(b => Math.round(b.width)).join(); };
     list.forEach(e => { (undo.get(e) || []).forEach(f => f()); undo.delete(e); });
     for (const e of list) {
       const s = css(e);
       if (e.style?.display || shown.has(e)) shown.set(e, e.style.display);
+      // an element that a script has yet to define gets a root of its own then, and its lines are others
+      const name = e.localName;
+      if (/-/.test(name) && !named.has(name) && e.matches(":not(:defined)")) { named.add(name); customElements.whenDefined(name).then(() => changed([...doc.getElementsByTagName(name)].map(target => ({ type: "attributes", target, addedNodes: [] }))), () => {}); }
+      // code that a script of the page shows has got the names that its functions have here (block.py)
+      if (!/^(SCRIPT|STYLE)$/.test(e.nodeName)) for (const n of e.childNodes) if (n.nodeType === 3 && /Ih[TIA]|__ihAt/.test(n.data)) n.data = n.data.replace(/\b(set|clear|request|cancel)Ih(?=Timeout|Interval|AnimationFrame)|__ihAt\(([\w.]+)\)/g, "$1$2");
       if (s.display === "none" && !/^(SCRIPT|STYLE|TEMPLATE|OPTION)$/.test(e.nodeName)) unseen.add(e);
       // up to macOS 15 the spaces between letters that a drawing takes over count twice with PowerPoint's zoom
       if (e instanceof SVGSVGElement && !e.ownerSVGElement) for (const k of ["letter-spacing", "word-spacing"]) if (parseFloat(s.getPropertyValue(k))) plan.push([e, inline, k, `calc(${s.getPropertyValue(k)}/var(--pphtml-i,1))`]);
@@ -413,7 +487,7 @@
       // a piece that may not break stood over the end of its line, if by no more than its first blank
       if (s.whiteSpace === "nowrap" && s.display === "inline" && /^[^ \t\n]+( [^ \t\n]+)+$/.test(e.textContent) && outer.whiteSpace !== "nowrap") plan.push([e, inline, "white-space", "pre"]);
       if (e.nodeName === "SUMMARY" && (item || s.display !== "list-item" || /^(none|"")$/.test(s.listStyleType))) plan.push([e, mark, "data-pphtml-bare", ""]);       // up to macOS 15 its triangle is there all the same
-      if (e instanceof HTMLElement && /^(inline|block|inline-block|table-cell|table-caption|flow-root)$/.test(s.display) && (e.firstElementChild || dot(e))) {
+      if (e instanceof HTMLElement && /^(inline|block|inline-block|table-cell|table-caption|flow-root)$/.test(s.display) && !e.shadowRoot && (e.firstElementChild || dot(e))) {
         const runs = [[]], pre = /^(pre|break)/.test(s.whiteSpace);
         let whole = s.display === "block" && !e.style.display && !/^(BODY|BUTTON|FIELDSET|LEGEND|SUMMARY)$/.test(e.nodeName);
         for (const n of e.childNodes) {
@@ -526,7 +600,7 @@
   const all = e => [e, ...e.querySelectorAll("*")].filter(e => !(e instanceof SVGElement) || e instanceof SVGSVGElement || /^(text|tspan)$/.test(e.nodeName));
   const read = Element.prototype.getAttribute;              // a script that breaks a label into lines reads its dy
   Element.prototype.getAttribute = function (name) { const v = read.call(this, name), was = this.__pphtmlWas?.[name]; return was && was[0] === v ? was[1] : v; };
-  const parts = { subtree: true, childList: true, characterData: true, attributeFilter: ["class", "hidden", "open", "style", "stroke-width"] };
+  const parts = { subtree: true, childList: true, characterData: true, attributeFilter: ["class", "hidden", "open", "style", "stroke-width", OFF] };
   // what an element says of the window, and what is in a root of its own
   const tend = e => {
     __pphtmlWritten(e);
@@ -554,8 +628,7 @@
       for (const x of [e, up, ...m.addedNodes]) if (x && x !== root && x.nodeType === 1 && x.isConnected) (x === up || x === e && !own ? [x] : all(x)).forEach(x => due.add(x));
     }
     come.forEach(e => { unseen.delete(e); if (e.isConnected) [e.parentElement, ...all(e)].forEach(x => due.add(x)); });
-    due.forEach(tend);
-    mend([...due].filter(e => doc.contains(e)), calm);
+    own(() => { due.forEach(tend); mend([...due].filter(e => doc.contains(e)), calm); });
     tookAt = performance.now();
     took = tookAt - from;
   };
@@ -588,10 +661,17 @@
   };
 
   if (!window.__ihStep?.at) rest();
-  for (const type of ["pointerdown", "keydown"]) add.call(window, type, () => { if (live()) over ||= clock() - from; turn(1e9); if (state === "edit") { woken = true; look(); } }, true);
+  for (const type of ["animationstart", "animationend", "transitionrun", "transitionstart", "transitionend"]) add.call(window, type, e => {
+    const name = e.animationName || e.propertyName, key = type + name + e.pseudoElement, known = heard.get(e.target) || heard.set(e.target, new Set()).get(e.target);
+    const a = [...echo].find(({ effect, playState, animationName, transitionProperty }) => playState !== "idle" && effect?.target === e.target && (animationName || transitionProperty) === name && (effect.pseudoElement || "") === e.pseudoElement);
+    if (/end$/.test(type) && a?.playState !== "running") echo.delete(a);            // (WebKit says it at a new beginning, too)
+    if (a && known.has(key)) e.stopImmediatePropagation(); else known.add(key);
+  }, true);
+  for (const type of ["pointerdown", "keydown"]) add.call(window, type, () => { if (live()) { touched(); compare(true); } turn(1e9); if (state === "edit") { woken = true; look(); } }, true);
+  add.call(window, "wheel", () => { if (live()) home ||= at(root); boxes = []; }, { capture: true, passive: true });
   // A link that somebody presses before the page has begun (keys.js does not hear it yet) would leave the block empty.
   for (const type of ["click", "submit"]) add.call(window, type, e => { if (!begun && (type === "submit" || e.target.closest?.("a,area"))) e.preventDefault(); }, true);
-  add.call(doc, "visibilitychange", look);
+  add.call(doc, "visibilitychange", look, true);
   look();
   // ---- The scripts of the page. PowerPoint writes each one behind the page, as a plain script without its attributes (a
   // module, a block of data, a shader became one too), and runs it before any style of the page counts: colours were black,
@@ -638,6 +718,8 @@
     sized();
     const probe = doc.querySelector("[data-pphtml-body] a"), links = new WeakSet(doc.querySelectorAll("a[href],area[href]"));
     unpack();
+    // the elements that a script will define (customElements): copied into this document as PowerPoint does it, they would stay dead on macOS 26
+    for (const e of doc.body.querySelectorAll(":not(:defined)")) if (/-/.test(e.localName)) { const n = doc.createElement(e.localName); for (const a of [...e.attributes]) n.setAttributeNode(a.cloneNode()); n.append(...e.childNodes); e.replaceWith(n); }
     for (const t of doc.querySelectorAll("template[shadowrootmode]")) { t.parentNode.attachShadow({ mode: t.getAttribute("shadowrootmode") }).append(t.content); t.remove(); }
     // PowerPoint has a listener on the links of the markup. To a spot of the page it goes itself and leaves the address as it was: no
     // hashchange, no :target. So there its preventDefault, the first on the link, does not count, and keys.js goes. For an address

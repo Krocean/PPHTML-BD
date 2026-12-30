@@ -27,7 +27,7 @@ const until=(ok,ms)=>new Promise(r=>{const t0=clock();(function f(){const t=cloc
 window.__look={show:()=>ears.forEach(f=>f({data:"show"})),ready:()=>until(()=>said.includes("ready"),9000).then(()=>new Promise(r=>R(()=>R(r)))),
 settle(ms,whole){__look.show();let last=clock(),n=0;const from=last;
 new MutationObserver(()=>{last=clock();n=0}).observe(document,{subtree:true,childList:true,attributes:true,characterData:true});(function f(){n++;R(f)})();
-const least=whole||document.querySelector("canvas,video,iframe")?ms:300,soon=()=>[...due.values()].some(t=>t<Math.max(clock()+600,from+2000)),moving=()=>document.getAnimations().some(a=>a.playState==="running"&&a.effect.getComputedTiming().endTime<1e5);
+const least=whole||document.querySelector("canvas,video,iframe")?ms:300,early=new Set(due.keys()),far=from+(early.size>1?4500:3000),soon=()=>[...due].some(([id,t])=>t<(early.has(id)?far:Math.max(clock()+750,from+2000))),moving=()=>document.getAnimations().some(a=>a.playState==="running"&&a.effect.getComputedTiming().endTime<1e5);
 return until(t=>t>=least&&!moving()&&(whole||n>3&&clock()-last>200&&!soon()),Math.max(ms,5000))
 .then(()=>{dispatchEvent(new Event("pptstill"));return until(t=>t>40&&!moving(),1500)})},
 own(){const W=innerWidth,H=innerHeight,b=document.body,s=document.head.appendChild(document.createElement("style")),text=e=>(e.innerText||"").length,at=e=>e.getBoundingClientRect(),flat=e=>e.offsetWidth?[e.offsetWidth,e.offsetHeight]:[at(e).width,at(e).height];
@@ -44,6 +44,8 @@ info(){window.__ihDraws?.(false);const e=document.documentElement,b=document.bod
 s=getComputedStyle(e).overflowY+getComputedStyle(b).overflowY;
 return{away,over:__look.own().over,line:__look.cut(),errors:window.__ihErr,bg:bg(b)??bg(e)??16777215,tall:e.scrollHeight,wide:e.scrollWidth,cut:/hidden|clip/.test(s),text:(b.innerText||"").replace(/\\s+/g," ").trim().slice(0,240),
 frames:[...document.querySelectorAll("iframe,object,embed")].length}}}})()'''
+
+PLACES = '[...document.body.querySelectorAll("*")].flatMap(e=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.width,r.height]})'
 
 # A file may hold a whole deck when a script of it listens to keys, or when it has screens in a row and something that scrolls.
 KEYS = re.compile(r'\bkey(?:down|up|press)\b|\bonkey|scroll-snap-type|\bReveal\.initialize|\bimpress\(\)|\bfullpage\(|\bkeyboard\s*:', re.I)
@@ -113,9 +115,9 @@ class Page:
             if m[0] not in small:
                 small[m[0]] = m[0]
                 try:
-                    less = tool.shrink(base64.b64decode(m[1] + '=' * (-len(m[1]) % 4)), 2 * self.width) if len(m[1]) > 400000 else m[1]
+                    kind, less = tool.lighter(base64.b64decode(m[1] + '=' * (-len(m[1]) % 4)), 2 * self.width) if len(m[1]) > 400000 else ('', m[1])
                     if len(less) < .8 * len(m[1]):
-                        small[m[0]] = 'data:image/webp;base64,' + less
+                        small[m[0]] = f'data:image/{kind};base64,{less}'
                 except BrowserError:
                     self.notes.append(f'has a picture of {len(m[1]) * 3 >> 22} MB that no browser can show (a photo of an iPhone, HEIC, with another ending?): save it as JPEG or PNG')
             return small[m[0]]
@@ -124,6 +126,8 @@ class Page:
     def split(self, browser, deck):
         """A page for each slide of a file that holds a whole deck; of every other one, and of one made for this tool, that page alone."""
         own = self.own() if self.deck is None else ''
+        if self.deck and self.part:
+            self.notes.append('"split": true is for a page that fills its slide: in a part of one it stays one page')
         if not self.doc or self.part or not self.deck and ('ppthtml' in own.lower() or not KEYS.search(own) and (len(ROW.findall(own)) < 2 or CUT.search(own) and not ROLL.search(own))):
             return [self]
         self.step, large = {'at': 200}, set(re.findall(r'data:image/[^"\')\s]{20000,}', self.doc))
@@ -150,8 +154,10 @@ class Page:
         return pages or [self]
 
     def own(self):
-        """The page without its data and its libraries."""
-        return re.sub(r'<script\b[^>]*>([\s\S]*?)</script>', lambda m: m[0] if len(m[1]) < 50000 else '', re.sub(r'data:[\w/+.;=-]+,[^"\')\s]{200,}', '', self.doc))
+        """The page without its data and its libraries. (One without a word draws itself: its large script is not only a library.)"""
+        doc = re.sub(r'data:[\w/+.;=-]+,[^"\')\s]{200,}', '', self.doc)
+        own = re.sub(r'<script\b[^>]*>([\s\S]*?)</script>', lambda m: m[0] if len(m[1]) < 50000 else '', doc)
+        return own if re.search(r'\w', re.sub(r'<(script|style|title|noscript)\b[\s\S]*?</\1>|<[^>]*>', '', own)) else doc
 
     def live(self, deck, state=False):
         """The document for PowerPoint for Windows and for the web version. deck: what the page learns about its deck."""
@@ -179,9 +185,9 @@ class Page:
         return doc
 
     @contextmanager
-    def tab(self, browser, deck):
-        """The page in a tab, loaded and before its entrance. What it still asked for goes into it afterwards."""
-        doc, late = self.live(deck, state=True).encode('utf-8', 'replace'), {}
+    def tab(self, browser, deck, skip=0):
+        """The page in a tab, loaded and before its entrance. What it still asked for goes into it afterwards. skip: letters at its start to leave out"""
+        doc, late = self.live(deck, state=True)[skip:].encode('utf-8', 'replace'), {}
 
         def serve(url, what):
             if url in (ORIGIN, ORIGIN + 'favicon.ico'):
@@ -229,6 +235,7 @@ class Page:
         """What goes wrong in the page, its first look, its finished look."""
         with self.tab(browser, deck) as tab:
             self.first, start = tab.picture(quality=60), tab.picture()
+            places = self.prep.old and tab.run(PLACES)
             tab.run(f'__look.settle({self.settle or 1500},{js(bool(self.settle))})')
             self.still = tab.picture()
             if self.still == start:
@@ -240,6 +247,12 @@ class Page:
             small = (self.width, self.height, 192 / self.width / self.sharp)
             self.thumb = 'data:image/webp;base64,' + page_prep.b64(tab.picture(45, small, 'webp'))
             self.icon = tab.picture(70, small) if self.slide == 1 else None
+        if places:
+            with self.tab(browser, deck, len('<!DOCTYPE html>')) as tab:
+                if any(abs(a - b) > 40 for a, b in zip(places, tab.run(PLACES))):
+                    self.notes.append('has no <!DOCTYPE html>: a browser lays it out by its old rules, the deck by those of today, and the two look different. '
+                                      'With that as its first line it is the same in both (a height in % then needs html, body { height: 100% })')
+            self.notes = list(dict.fromkeys(self.notes))
         self.errors, self.bg, self.text, self.frames = info['errors'], info['bg'], NOT_XML.sub('', info['text']), info['frames']
         if self.way != 'live':
             return

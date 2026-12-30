@@ -25,6 +25,7 @@ way("bytes", async () => (await (await fetch("./data/items.json?v=2")).arrayBuff
 const late = (tag, name, value, more) => { const e = Object.assign(document.createElement(tag), more), done = heard(e, "load"); if (more) e.setAttribute(name, value); else e[name] = value; document.head.append(e); return done; };
 way("script", async () => { await late("script", "src", "js/classic.js"); const first = window.lateValue; await late("script", "src", "js/classic.js", {}); return [first, window.lateValue]; });
 way("sheet", async () => { await late("link", "href", "data/late.css", { rel: "stylesheet" }); const now = getComputedStyle(box); return [now.outlineWidth, now.backgroundImage.startsWith("url(")]; });
+way("inside", async () => { const x = new XMLHttpRequest; x.open("GET", "data:application/json;base64,WzEsMl0="); x.responseType = "json"; x.send(); await new Promise(r => { x.onload = r; }); return [await (await fetch("data:text/plain;charset=utf-8,a%20\uac00")).text(), x.status, x.response.length]; });
 way("blob", async () => {
   const at = (text, type) => URL.createObjectURL(new Blob([text], { type })), w = new Worker(at("onmessage = e => postMessage(e.data + 1)", "text/javascript")), said = new Promise(ok => w.onmessage = e => ok(e.data));
   w.postMessage(1);

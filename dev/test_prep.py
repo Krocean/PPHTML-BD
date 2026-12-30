@@ -73,7 +73,7 @@ PAGES = {
         'js/main.js': 'import { greet } from "./util.js";\nimport def from \'../lib/deep.js\';\nimport "./side.js";\nexport * from "./util.js";\nwindow.out = greet() + def;',
         'js/util.js': 'import { two } from "../lib/deep.js";\nexport function greet() { return "hi" + two; }',
         'js/side.js': 'window.side = 1;',
-        'lib/deep.js': 'import { greet } from "../js/util.js";\nexport const two = 2;\nexport default "deep";',
+        'lib/deep.js': 'import { greet } from "../js/util.js";\nexport const two = 2, icon = () => fetch("data:,1");\nexport default "deep";',
         'dyn.js': 'export const v = "dyn";',
     },
     'importmap': {
@@ -87,7 +87,11 @@ PAGES = {
         'app.js': 'window.word = "한글";'.encode('euc-kr'),
     },
     'csp': {'index.html': page('<p>x</p><script>window.ran = 1;</script>', '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'">')},
-    'srcset': {'index.html': page('<img srcset="small.png 1x, big.png 2x" alt="">'), 'small.png': PNG, 'big.png': PNG},
+    'srcset': {
+        'index.html': page('<img id="a" srcset="1.png 1x, 2.png 2x" alt=""><img id="b" src="1.png" srcset="1.png 400w, 3.png 1600w" sizes="50vw">'
+                           '<picture><source type="image/avif" srcset="4.png"><source type="image/webp" srcset="5.png"><img id="c" src="6.png"></picture>'
+                           '<picture><source media="(min-width: 9in)" srcset="7.png, 8.png 2x"><source media="(min-width: 9in)" srcset="5.png"><source srcset="none.png"><source type="image/jxl" srcset="5.png"><img id="d" src="9.png"></picture><img id="e" src="1.png">'),
+        **{f'{n}.png': PNG + bytes([n]) for n in range(1, 10)}},
     'unknown': {'index.html': page('<img src="pic.heic" alt="">'), 'pic.heic': b'not a picture the build knows'},
     'sprite': {
         'index.html': page('<svg width="10" height="10"><use href="icons.svg#dot"></use></svg>'),
@@ -99,7 +103,7 @@ PAGES = {
         'inner.js': 'window.inner = 1;',
     },
     'base': {
-        'index.html': page('<img src="dot.png" alt=""><script src="app.js"></script>', '<base href="sub/">'),
+        'index.html': page('<base-card href="none/">a tag of its own</base-card><img src="dot.png" alt=""><script src="app.js"></script>', '<base href="sub/">'),
         'sub/dot.png': PNG, 'sub/app.js': 'window.based = 1;',
     },
     # ---- what the pages above do not reach
@@ -364,6 +368,7 @@ class Pages(unittest.TestCase):
         deep = decoded(imports[names['deep.js']]).decode('utf-8')
         self.assertIn('from "%s"' % names['deep.js'], util)
         self.assertIn('from "%s"' % names['util.js'], deep)
+        self.assertEqual(table(doc), {})                # no file, but one of them asks for an address: files.js is there for the Mac
         self.assertClean('module')
 
     def test_the_import_map_of_the_page_is_kept_and_filled(self):
@@ -411,10 +416,12 @@ class Pages(unittest.TestCase):
         doc = self.doc('csp')
         self.assertNotIn('Content-Security-Policy', doc)
 
-    def test_picture_with_srcset_only(self):
-        self.assertRegex(self.doc('srcset'), r'<img[^>]*\ssrc="data:image/png;base64,')
-        self.assertNotIn('srcset', self.doc('srcset'))
-        self.assertClean('srcset')
+    def test_the_pictures_a_browser_chooses_among(self):
+        """The largest one goes in, with what says how large it is on the page; of the sources of a <picture> those that a browser looks at."""
+        doc, count = self.doc('srcset'), [self.doc('srcset').count(page_prep.b64(PNG + bytes([n]))) for n in range(1, 10)]
+        self.assertEqual(count, [2, 1, 1, 1, 0, 0, 0, 1, 1])
+        self.assertRegex(doc, r'<img id="a" srcset="data:image/png;base64,[^ "]+ 2x"[\s\S]*<img id="b" src="data:[^"]+" srcset="data:image/png;base64,[^ "]+ 1600w" sizes="50vw">')
+        self.assertRegex(doc, r'<picture><source type="image/avif" srcset="data:[^"]+"><img id="c"></picture><picture><source media="[^"]+" srcset="data:[^ "]+ 2x"><img id="d" src="data:')
 
     def test_file_type_the_build_does_not_embed_is_reported(self):
         self.assertTrue(any('pic.heic' in n and 'cannot be put inside a page' in n for n in self.report('unknown')['notes']))
@@ -435,9 +442,10 @@ class Pages(unittest.TestCase):
 
     def test_base_href_of_a_folder(self):
         doc = self.doc('base')
+        self.assertIn('<base-card href="none/">a tag of its own</base-card>', doc)
         self.assertIn('window.based = 1;', doc)
         self.assertIn('src="data:image/png;base64,', doc)
-        self.assertNotIn('<base', doc)
+        self.assertNotIn('<base ', doc)
         self.assertClean('base')
 
     def test_base_href_of_a_web_site(self):
@@ -445,7 +453,7 @@ class Pages(unittest.TestCase):
         rep = self.report('webbase')
         self.assertEqual(rep['external'], ['https://site.example/app/img/a.png', 'https://site.example/app/js/app.js'])
         self.assertEqual(rep['missing'], [])
-        self.assertNotIn('__ihFiles', self.doc('webbase'))
+        self.assertEqual(table(self.doc('webbase')), {})
 
     def test_style_sheets_that_import_others(self):
         # each sheet's addresses are read from the folder of that sheet

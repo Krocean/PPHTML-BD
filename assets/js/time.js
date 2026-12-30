@@ -8,7 +8,7 @@ const ihTime = ask => {
   const { setTimeout, setInterval, clearTimeout, cancelAnimationFrame, performance } = window, clock = performance.now.bind(performance);
   const line = new Map(), begun = new Map(), still = new Map(), hold = (x, go, stop = go) => { if (x && !still.has(x)) { still.set(x, go); stop(x); } };
   const hidden = Object.getOwnPropertyDescriptor(Document.prototype, "hidden").get.bind(document);
-  let list = new Map(), served = list, id = 1e6, waits = true, blank = false, now = clock(), lost = 0, at = 0, seen = 0, ago = 2400 * (window.__ihStep?.at || 0);
+  let list = new Map(), served = list, id = 1e6, waits = true, told = false, blank = false, now = clock(), lost = 0, at = 0, seen = 0, ago = 2400 * (window.__ihStep?.at || 0);
   const later = (start, how) => { line.set(++id, Object.assign(start, how)); return id; }, attempt = (f, ...a) => { try { return f(...a); } catch (e) { reportError(e); } };
   const timer = (start, most) => (f, ms, ...a) => {
     const due = at + Math.max(0, +ms || 0);
@@ -31,6 +31,8 @@ const ihTime = ask => {
     const p = Object.getOwnPropertyDescriptor(P, name), by = (v, n) => typeof v === "number" ? v + n * (waits ? clock() - now : lost) : !waits ? v : v === true ? false : v === "hidden" ? "visible" : v;
     Object.defineProperty(P, name, { ...p, get() { return by(p.get.call(this), -1); }, ...p.set && { set(v) { p.set.call(this, by(v, 1)); } } });
   } catch {}
+  // So it is to hear that somebody sees it or does no longer when that is news: what it starts then runs already.
+  document.addEventListener("visibilitychange", e => { if (waits || hidden() === told) e.stopImmediatePropagation(); else told = !told; });
   // What goes by a time of its own stands: a drawing, the charts of ECharts, Chart.js and Highcharts, jQuery and Anime, which take the time of day.
   // Before the next show (block-shim.js) the charts and drawings go back to their beginning.
   const stand = () => {
@@ -49,11 +51,13 @@ const ihTime = ask => {
       if (waits) for (const { engine } of AnimeJS) if (engine && !still.has(engine)) engine.pause().resume();
     } catch {}
   };
+  // All that moves, also in the open roots of elements.
+  const roots = n => [n, ...[...n.querySelectorAll("*")].flatMap(e => e.shadowRoot && e !== document.body ? roots(e.shadowRoot) : [])], moving = () => roots(document).flatMap(r => r.getAnimations());
   // What the scripts of a page that is still being read set going for less than half a second is no entrance: a button gets the colour of
   // the chosen one, a slider goes to its value. That is over at once.
-  const settle = () => { if (ago) window.__ihGo.settle(); else for (const a of document.getAnimations()) if (a.transitionProperty && a.effect.getComputedTiming().endTime < 500) a.finish(); };
+  const settle = () => { if (ago) window.__ihGo.settle(); else for (const a of moving()) if (a.transitionProperty && a.effect.getComputedTiming().endTime < 500) a.finish(); };
   // What a script has set in motion stands at its beginning. A new zoom of PowerPoint for Mac puts others in the place of some.
-  const keep = () => { if (waits) for (const a of document.getAnimations()) if (a.playState === "running" && a.timeline === document.timeline) hold(a, a => a.playState === "idle" || a.play(), a => { a.pause(); if (a.transitionProperty) a.currentTime = 0; }); };
+  const keep = () => { if (waits) for (const a of moving()) if (a.playState === "running" && a.timeline === document.timeline) hold(a, a => a.playState === "idle" || a.play(), a => { a.pause(); if (a.transitionProperty) a.currentTime = 0; }); };
   // Everything has loaded: the first picture. A page may want it later: it gets it then.
   const ready = () => {
     if (!waits) return;
@@ -64,7 +68,7 @@ const ihTime = ask => {
     keep();
   };
   return {
-    stand, settle, ready, keep, hidden, setTimeout: timer(setTimeout, 10), setInterval: timer(setInterval, -1), clear: n => { if (!line.delete(n)) clearTimeout(begun.get(n) ?? n); },
+    stand, settle, ready, keep, hidden, roots, moving, setTimeout: timer(setTimeout, 10), setInterval: timer(setInterval, -1), clear: n => { if (!line.delete(n = +n)) clearTimeout(begun.get(n) ?? n); },
     request: f => {
       list.set(++id, f);
       if (list.size === 1) ask();

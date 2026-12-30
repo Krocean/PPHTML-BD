@@ -63,26 +63,33 @@ async big => {
   };
   for (const key of window.Reveal ? [" "] : ["ArrowRight", " ", "ArrowDown", "PageDown"]) {
     const first = await calm(), slides = [await slide()];
-    let was = first, last = first, idle = 0, loop = false;
+    let second, was = first, last = first, idle = 0, loop = false;
+    // most of the words are still there: a page with something to press, or a game that a key has begun
+    const stays = look => {
+      const text = still(look).some(x => x[4]), main = l => sum(l.filter(x => x[4] === text)), all = main(still(look));
+      return all && all - main(lost(look, last, 3)) > .35 * all;
+    };
     // a press may change what is not found here, a drawing on a canvas: the third one in a row is the end
     while (idle < (slides.length > 1 ? 3 : 1) && slides.length < 200) {
       press(key);
       const now = await calm(), other = moved(was, now).length > 0;
       if (loop = other && slides.length > 1 && !lost(first, now, 1).length && !lost(now, first, 1).length) break;
       idle = other ? 0 : idle + 1;
-      if (other) last = now;
+      if (other) { second ||= now; last = now; }
+      if (slides.length % 12 === 11 && (stays(first) || stays(second))) return null;
       slides.push(await slide());
       was = now;
     }
     if (idle) slides.length -= idle;
     if (slides.length === 1) continue;
-    const text = still(first).some(x => x[4]), main = l => sum(l.filter(x => x[4] === text)), all = main(still(first));
-    if (slides.length < (loop ? 3 : 2) || all - main(lost(first, last, 3)) > .35 * all) return null;
+    if (slides.length < (loop ? 3 : 2) || stays(first) || slides.length > 2 && stays(second)) return null;
     // does a click beside everything turn it too? (2: on its left third back)
     const click = async x => { const [clientX, clientY] = [x * innerWidth, innerHeight / 2], e = document.elementFromPoint(clientX, clientY); if (!e || e.closest(own)) return; e.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, clientX, clientY })); return calm(); };
     const end = await calm();
     press({ ArrowDown: "ArrowUp", PageDown: "PageUp" }[key] || "ArrowLeft");
-    const before = await calm(), same = (a, b) => !!b && !moved(a, b).length, on = !same(before, end) && same(end, await click(.7));
+    const before = await calm(), same = (a, b) => !!b && !moved(a, b).length;
+    if (slides.length === 2 && !window.Reveal && !same(first, before)) return null;       // begun, with no way back
+    const on = !same(before, end) && same(end, await click(.7));
     return { key, slides, sizes, click: on ? same(before, await click(.2)) + 1 : 0 };
   }
   return null;

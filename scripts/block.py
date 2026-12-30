@@ -51,6 +51,7 @@ button,input:is([type=button],[type=submit],[type=reset]){align-items:normal;pad
 ::placeholder{color:#757575;opacity:1}
 textarea,input:not([type=search],[type=color],[type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=image]){box-sizing:content-box}
 [data-pphtml-auto]{height:var(--pphtml-tall)}
+[data-pphtml-off]{display:none!important}
 [data-pphtml-item]{--pphtml-b:list-item;display:list-item;list-style:none;counter-increment:list-item 0}
 foreignObject{display:flow-root}
 dialog[data-pphtml-modal]{position:fixed;inset-block:0;max-width:calc(100% - 6px - 2em);max-height:calc(100% - 6px - 2em);overflow:auto}

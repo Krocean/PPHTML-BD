@@ -30,7 +30,7 @@
     return has(u) ? u : small.get(u.toLowerCase()) ?? null;
   };
   const bytes = k => {              // k: a name, or a data: address
-    const [, mime, more, data] = /^data:([^;,]*)([^,]*),([\s\S]*)$/.exec(F[k] ?? k), s = /;base64$/i.test(more) ? atob(data) : unescape(data), a = new Uint8Array(s.length);
+    const [, mime, more, data] = /^data:([^;,]*)([^,]*),([\s\S]*)$/i.exec(F[k] ?? k), raw = unescape(data.replace(/[^\0-~]+/g, encodeURIComponent)), s = /;base64$/i.test(more) ? atob(raw) : raw, a = new Uint8Array(s.length);
     for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i);
     return { a, mime, type: mime + more.replace(/;base64$/i, "") };
   };
@@ -39,12 +39,13 @@
   // Only in PowerPoint for Mac the document has a policy (the build takes out that of the page). There what an address of
   // URL.createObjectURL stands for is kept, and handed out in the same ways.
   const strict = () => doc.querySelector("meta[http-equiv='content-security-policy' i]"), blobs = new Map(), { createObjectURL, revokeObjectURL } = URL;
+  const file = u => key(u) ?? (/^\s*data:/i.test(u) && strict() ? String(u).trim() : null);          // it refuses to ask for a data: address, too
   URL.createObjectURL = b => { const u = createObjectURL.call(URL, b); if (b instanceof Blob && strict()) blobs.set(u, b); return u; };
   URL.revokeObjectURL = u => { blobs.delete(String(u)); revokeObjectURL.call(URL, u); };
 
   const request = window.fetch;
   window.fetch = async (what, how) => {
-    const u = String(what?.url ?? what), k = key(u);
+    const u = String(what?.url ?? what), k = file(u);
     if (blobs.has(u)) return new Response(blobs.get(u));
     if (k === null) return request.call(window, what, how);
     (how?.signal || what.signal)?.throwIfAborted();
@@ -60,7 +61,7 @@
   const KINDS = { json: (o, x) => { try { return JSON.parse(words(o, x)); } catch { return null; } }, arraybuffer: o => o.a.buffer, blob: o => new Blob([o.a], { type: o.type }), document: tree };
   const ok = (o, state = 2) => o.state >= state && !o.gone, heads = o => ({ "content-length": String(o.a.length), "content-type": o.type });
   XP.open = function (how, u, wait = true, ...more) {
-    const k = key(u);
+    const k = file(u);
     own.delete(this);
     if (k !== null) own.set(this, { ...bytes(k), url: full(u), wait, state: 1 });
     return open.call(this, how, k === null ? u : "data:,", wait, ...more);

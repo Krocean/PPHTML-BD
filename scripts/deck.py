@@ -36,6 +36,7 @@ PCA = 'http://schemas.microsoft.com/office/powerpoint/2013/contentapp'
 NEW = 'http://schemas.microsoft.com/office/word/2026/wordml/icanvas'
 P14 = 'http://schemas.microsoft.com/office/powerpoint/2010/main'
 HOST = 'urn:ppt-html:inline:v1'
+ME = 'ppt-html'               # who has saved a file last: PowerPoint puts its user there
 WEB, VBA = 'http://schemas.microsoft.com/office/2011/relationships/webextension', 'http://schemas.microsoft.com/office/2006/relationships/vbaProject'
 UI, XML = 'http://schemas.microsoft.com/office/2007/relationships/ui/extensibility', R + '/customXml'
 MACRO = 'ppaction://macro?name=InlineHtml_Activate'
@@ -133,13 +134,14 @@ def modules(project):
     return {name for name in found if not name.startswith('__SRP_')}
 
 
-def made(path):
-    """Has this tool written the file? One that somebody else has made under this name stays."""
+def kept(path):
+    """Why a file with the name of a new one stays; None for one of this tool that nobody has saved since."""
     try:
         deck = Deck(path)
     except ValueError:
-        return False
-    return 'INLINEHTML' in deck.tags(deck.main)
+        return 'it is not from this tool'
+    who = ''.join(text.data for node in deck.about('lastModifiedBy') for text in node.childNodes)
+    return 'it is not from this tool' if 'INLINEHTML' not in deck.tags(deck.main) else f'{who} has saved it in PowerPoint since' if who not in ('', ME) else None
 
 
 class Deck:
@@ -429,12 +431,16 @@ class Deck:
             slide.removeChild(node)
             fall = kid(node, MC, 'Fallback')
             plain = node if fall is None or f'"{NEW}"' not in node.toxml() else kid(fall, P, 'timing')
-        if plain is not None:       # nothing may point at shapes that are gone
-            for spot in [s for s in plain.getElementsByTagNameNS(P, 'spTgt') if s.getAttribute('spid') in gone]:
-                while spot is not None and spot.localName not in ('seq', 'par', 'bldP', 'timing'):
+        if plain is not None:       # nothing may point at shapes that are gone, and no list may be left empty
+            for spot in [s for s in plain.getElementsByTagName('*') if s.getAttribute('spid') in gone]:
+                while spot is not plain and spot.parentNode and (not re.match('seq|par|excl|bld', spot.localName) or len([n for n in spot.parentNode.childNodes if n.namespaceURI]) == 1):
                     spot = spot.parentNode
-                if spot is not None and spot.localName != 'timing' and spot.parentNode:
+                if spot is plain:
+                    plain = None
+                elif spot.parentNode:
                     spot.parentNode.removeChild(spot)
+        if plain is not None and not plain.getElementsByTagNameNS(P, 'childTnLst'):
+            plain = None            # what PowerPoint writes for a slide without an animation
         if cue:
             live = (plain or minidom.parseString(NO_TIMING).documentElement).cloneNode(True)
             for root in [live] if live.localName == 'timing' else live.getElementsByTagNameNS(P, 'timing'):
@@ -509,6 +515,11 @@ class Deck:
         """Has this tool written the deck, now or in an earlier version?"""
         return self.tags(self.main).get('INLINEHTML') == '1'
 
+    def about(self, name):
+        """The property of the document of that name (title, modified ...): its node in a list, which is empty without one."""
+        core = self.linked('', PR + '/metadata/core-properties')
+        return self.dom(core).getElementsByTagNameNS('*', name) if core else []
+
     def foreign_macros(self):
         """Macros of a person: a project in a deck that is not ours, or a module that somebody has added to one that is."""
         project = self.linked(self.main, VBA)
@@ -564,11 +575,12 @@ class Deck:
             for rel in [r for r in kids(root, PR, 'Relationship') if r.getAttribute('Type') == PR + '/metadata/thumbnail']:
                 root.removeChild(rel)
             self.link('', PR + '/metadata/thumbnail', self.put('docProps/thumbnail.jpeg', thumbnail))
-        core = self.linked('', PR + '/metadata/core-properties')
-        if core and title is not None:
-            text, now = self.read(core).decode('utf-8'), time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
-            text = re.sub(r'<dc:title>[^<]*</dc:title>|<dc:title/>', lambda m: f'<dc:title>{escape(NOT_XML.sub("", title), quote=False)}</dc:title>', text)
-            self.put(core, re.sub(r'(<dcterms:(?:created|modified)[^>]*>)[^<]*', r'\g<1>' + now, text).encode('utf-8'))
+        now = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+        for name, value in {'lastModifiedBy': ME, 'modified': now, **({} if title is None else {'title': NOT_XML.sub('', title), 'created': now})}.items():
+            for node in self.about(name):
+                for text in list(node.childNodes):
+                    node.removeChild(text)
+                node.appendChild(node.ownerDocument.createTextNode(value))
         for part in self.slides:        # links of a slide to pictures, blocks and tags that it no longer shows
             used = set(re.findall(r'\br:\w+="([^"]+)"', self.read(part).decode('utf-8')))
             for rel in kids(self.rels(part), PR, 'Relationship'):

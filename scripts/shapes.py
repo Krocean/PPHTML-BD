@@ -37,10 +37,11 @@ def read(page, browser, deck, names):
         tab.run((ASSETS / 'kit/kit-shapes.js').read_text(encoding='utf-8') + f'\nPHShapes.installed={js(names)};PHShapes.bars(false)')
         page.errors = tab.run('window.__ihErr')
         want = {'backdrop': page.way == 'text', 'strict': page.part, 'max': 6000}
-        for n in range(tab.run('PHShapes.screens()')):
-            if n:
-                tab.run(f'PHShapes.scroll({n});new Promise(r=>setTimeout(r,300))')
+        for n in range(1 if 'key' in (page.step or ()) else tab.run('PHShapes.screens()')):       # a slide of a deck is one screen
+            new = n and tab.run(f'new Promise(r=>setTimeout(r,300,PHShapes.scroll({n})))')
             spec = tab.run(f'(()=>{{const p=PHShapes.plan({{}});return PHShapes.walk({{...{js(want)},pictures:{{page:1,full:1,ground:p.ground,peel:p.peel}}}})}})()')
+            if n and not any(i['t'] in ('text', 'table') or i['t'] == 'img' and i['h'] < spec['h'] for i in spec['items'] if i.get('y', 0) + i.get('h', 0) > new + 4):
+                continue            # what sticks out below is empty
             spec.update(items=tidy(spec['items'], spec), shots={})
             for name in {i.get('src') for i in spec['items']} & set(SHOTS):
                 tab.run(f'PHShapes.plan({{}});PHShapes.bare({SHOTS[name]})')

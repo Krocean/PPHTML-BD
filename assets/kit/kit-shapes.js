@@ -118,13 +118,13 @@
       return { f: a.n, b: a.b, fe: e.n !== a.n ? e.n : "", be: e.b };
     });
   }
-  // height of a font above and below the baseline, width of its space (px at its size)
+  // height of a font above and below the baseline, width of its space and of its dots (px at its size)
   function metrics(cs) {
     const font = [cs.fontStyle, cs.fontWeight, cs.fontSize, cs.fontFamily].join(" ");
     return once(lasting, "metrics " + font, () => {
       const c = canvas(); c.font = font;
       const t = c.measureText("Hg");
-      return { a: t.fontBoundingBoxAscent, d: t.fontBoundingBoxDescent, sp: c.measureText(" ").width };
+      return { a: t.fontBoundingBoxAscent, d: t.fontBoundingBoxDescent, sp: c.measureText(" ").width, dots: c.measureText("\u2026").width };
     });
   }
   // The browser lays fonts out in whole pixels of the screen: the height of a font above the baseline, in px of the page.
@@ -543,6 +543,11 @@
     const { ctx, host, cs, out, parts } = G, { sc } = ctx, runs = [], lines = [], rng = doc.createRange();
     let text = "", style = null, cur = null, prev = null, pend = false, word = false, stiff = false, cut = 0;
     G.parts = [];
+    // Where the browser ends a line with dots (text-overflow, -webkit-line-clamp), and what it cuts off. Such a letter is left out.
+    const q = inner(rect(host.getBoundingClientRect()), cs, sc), clip = ctx.clip, clamp = cs.webkitLineClamp !== "none", dots = (clamp || cs.textOverflow === "ellipsis") && cs.overflowX !== "visible" && cs.direction !== "rtl" && metrics(cs).dots * sc;
+    const mid = r => (r.top + r.bottom) / 2, edge = q.x + q.w + 1, foot = host.getBoundingClientRect().bottom, all = dots ? parts.flatMap(({ n }) => n ? (rng.selectNodeContents(n), [...rng.getClientRects()]) : []) : [];
+    const low = max(...all.filter(r => mid(r) < foot).map(r => r.top)), dotted = y => all.some(r => clamp ? mid(r) > foot && y > low : r.right > edge && r.top < y && r.bottom > y);
+    const off = r => dots && dotted(mid(r)) ? r.right > edge - dots || mid(r) > foot : abs(ctx.rot) < 0.5 && (r.right + r.left < 2 * clip.x1 || clip.x2 < W && r.right + r.left > 2 * clip.x2);
     const append = (s, st) => {
       if (runs.length && last(runs).st === st) last(runs).s += s; else runs.push({ s, st });
       text += s; style = st;
@@ -569,7 +574,7 @@
       const { data } = p.n, rs = rng.getClientRects();
       if (!st || !rs.length) continue;      // not on the page (white space between boxes)
       // justified text, or text with wider word spaces: every space is as wide as the browser made it
-      const wide = /justify/.test(cs.textAlign) || num(p.cs.wordSpacing) !== 0, single = rs.length === 1 && !wide && rs[0], keep = st.ws === "pre";
+      const wide = /justify/.test(cs.textAlign) || num(p.cs.wordSpacing) !== 0, single = rs.length === 1 && !wide && !dots && rs[0].left > clip.x1 - 1 && (rs[0].right < clip.x2 + 1 || clip.x2 >= W) && rs[0], keep = st.ws === "pre";
       if (keep) stiff = true;
       for (let j = 0; j < data.length; j++) {
         const from = j;
@@ -589,6 +594,11 @@
         if (!single) { rng.setStart(p.n, from); rng.setEnd(p.n, j + 1); }
         const q = single || rng.getClientRects()[0];
         if (q && (q.width > 0 || q.height > 0)) {
+          if (off(q)) {
+            if (cur && dots && !cur.cut) { append("\u2026", style); cur.x2 = min(edge, cur.x2 + dots); }
+            if (cur) cur.cut = 1;
+            continue;
+          }
           if (wide && spaced && prev && abs(q.top - prev.top) < prev.height * 0.5 && q.left > prev.right) {
             const extra = q.left - prev.right - (st.m.sp * st.sc + (st.more.sp || 0));
             if (extra > 0.4) { widen(extra); stiff = true; }
@@ -613,11 +623,11 @@
     if (!text || !n) return;
     if (abs(ctx.rot) >= 0.5) { turned(G, runs, text, lines); return; }
     lines.forEach((L, i) => Object.assign(L, { end: i + 1 < n ? lines[i + 1].at : text.length, base: L.btop + ascent(L.m) * L.sc, seen: lineSeen(L, ctx), box: { x: L.x1, y: L.y1, w: L.x2 - L.x1, h: L.y2 - L.y1 } }));
-    const q = inner(rect(host.getBoundingClientRect()), cs, sc), flexy = /flex|grid/.test(cs.display), lh = lineHeight(cs, sc), al = alignCss(cs).replace("j", "l"), foot = L => ({ base: R(L.base), bz: R(L.bz), ar: share(L.m) });        // justified: the spaces carry it
+    const flexy = /flex|grid/.test(cs.display), lh = lineHeight(cs, sc), al = alignCss(cs).replace("j", "l"), foots = L => ({ base: R(L.base), bz: R(L.bz), ar: share(L.m) });        // justified: the spaces carry it
     // one line: a text box that does not wrap, at the place of the line
     const one = (L, how) => {
       const list = L.seen ? slice(runs, L.at, L.end, text) : [];
-      if (list.length) { out.push({ t: "text", ...at(L.box), wrap: false, ...foot(L), runs: gradRuns(list, L.box), ...(how !== "l" && { al: how }), ...(lh && { lh }) }); notes.texts++; }
+      if (list.length) { out.push({ t: "text", ...at(L.box), wrap: false, ...foots(L), runs: gradRuns(list, L.box), ...(how !== "l" && !L.cut && { al: how }), ...(lh && { lh }) }); notes.texts++; }
     };
     // text right behind something in the same row (the dot of a legend, the icon of a button) keeps its distance from that
     const before = flexy && parts[0].n?.previousElementSibling?.getBoundingClientRect(), follows = L => before && L.x1 > before.right - 1 && L.x1 - before.right < 1.5 * L.bz && L.y1 < before.bottom && L.y2 > before.top;
@@ -639,12 +649,12 @@
     if (n === 1) { one(lines[0], sideOf(lines[0])); return; }
     // several lines: one text box that wraps as the browser wrapped, when the lines stand the way a text box puts them
     const spread = f => max(...lines.map(f)) - min(...lines.map(f)), pitch = (last(lines).base - lines[0].base) / (n - 1), left = min(...lines.map(L => L.x1)), right = max(...lines.map(L => L.x2));
-    if (!lines.every((L, i) => L.seen && (!i || abs(L.base - lines[i - 1].base - pitch) <= 1.5)) || pitch < 1 || (al === "c" ? spread(L => (L.x1 + L.x2) / 2) > 2.5 : spread(L => al === "r" ? L.x2 : L.x1) > 2)) { lines.forEach(L => one(L, al)); return; }
-    let all = slice(runs, 0, text.length, text);
-    const any = all.some(r => r._g), wide = any || stiff ? 0 : freely(), tight = flexy || left < q.x - 1.5 || right > q.x + q.w + 1.5 || al === "l" && left > q.x + 1.5;
-    if (any) all = lines.flatMap((L, i) => gradRuns(slice(runs, L.at, L.end, text, i < n - 1), L.box));
+    if (!lines.every((L, i) => L.seen && (!L.cut || i === n - 1) && (!i || abs(L.base - lines[i - 1].base - pitch) <= 1.5)) || pitch < 1 || (al === "c" ? spread(L => (L.x1 + L.x2) / 2) > 2.5 : spread(L => al === "r" ? L.x2 : L.x1) > 2)) { lines.forEach(L => one(L, al)); return; }
+    let list = slice(runs, 0, text.length, text);
+    const any = list.some(r => r._g), wide = any || stiff ? 0 : freely(), tight = flexy || left < q.x - 1.5 || right > q.x + q.w + 1.5 || al === "l" && left > q.x + 1.5;
+    if (any) list = lines.flatMap((L, i) => gradRuns(slice(runs, L.at, L.end, text, i < n - 1), L.box));
     out.push({ t: "text", x: R(wide ? al === "c" ? (left + right - wide) / 2 : al === "r" ? right - wide : left : tight ? left : q.x), y: R(lines[0].y1), w: R(wide || (tight ? right - left : q.w)), h: R(last(lines).y2 - lines[0].y1),
-      lh: R(pitch), ...foot(lines[0]), runs: all, ...(al !== "l" && { al }), ...(wide ? { cut } : { brk: lines.slice(1).map(L => L.at) }) });
+      lh: R(pitch), ...foots(lines[0]), runs: list, ...(al !== "l" && { al }), ...(wide ? { cut } : { brk: lines.slice(1).map(L => L.at) }) });
     notes.texts++;
   }
 
@@ -746,7 +756,7 @@
     })(cell, getComputedStyle(cell), "", 0);
     return gradRuns(slice(runs, 0, text.length, text), {});
   }
-  // a table whose cells hold plain text: a PowerPoint table. false: it is drawn box by box instead
+  // a table whose cells hold plain text, all of it seen: a PowerPoint table. false: it is drawn box by box instead
   function table(el, cs, r, ctx, out) {
     const rows = [...el.rows], nr = rows.length, taken = rows.map(() => []), cells = [], xs = [], ys = [], rising = (list, n) => { for (let i = 0; i <= n; i++) if (!(list[i] > (i ? list[i - 1] : -1e9))) return false; return true; };
     if (!nr || nr > 60 || ctx.textOnly || cs.borderCollapse !== "collapse" && num(cs.borderSpacing) > 0.5 || el.querySelector("table,img,svg,canvas,video,input,button,select,textarea,ul,ol") || clipped(r, ctx.clip)) return false;
@@ -755,7 +765,7 @@
       for (const cell of row.cells) {
         while (taken[i][c]) c++;
         const rs = min(cell.rowSpan || 1, nr - i), n = cell.colSpan, q = cell.getBoundingClientRect();
-        if ([...cell.querySelectorAll("*")].some(e => e.localName !== "br" && !/^(inline|none|contents)$/.test(getComputedStyle(e).display))) return false;
+        if (cell.scrollWidth > cell.clientWidth + 1 || [...cell.querySelectorAll("*")].some(e => e.localName !== "br" && !/^(inline|none|contents)$/.test(getComputedStyle(e).display))) return false;
         for (let a = i; a < i + rs; a++) taken[a].fill(true, taken[a].length = max(taken[a].length, c + n)) && taken[a].fill(true, c, c + n);
         cells.push({ cell, i, c, rs, n });
         xs[c] ??= q.left; xs[c + n] ??= q.right; ys[i] ??= q.top; ys[i + rs] ??= q.bottom;
@@ -1059,7 +1069,7 @@
     notes.fonts = Object.keys(notes.fonts);
     return S.last = Object.assign(spec, { items: done, notes }, opts.name && { name: String(opts.name) });
   };
-  // a page that is taller than the screen: how many screens it has, and going to one of them
+  // a page that is taller than the screen: how many screens it has, and going to the next of them (from where on it is new is the answer)
   function scroller() {
     const se = doc.scrollingElement, flows = el => getComputedStyle(el).overflowY;
     if (se.scrollHeight > se.clientHeight + 4 && flows(doc.body) !== "hidden" && flows(doc.documentElement) !== "hidden") return se;
@@ -1071,7 +1081,11 @@
     return best;
   }
   S.screens = () => { const se = scroller(); return se ? max(1, min(20, ceil((se.scrollHeight - 4) / se.clientHeight))) : 1; };
-  S.scroll = i => { const se = scroller() || doc.scrollingElement; se.scrollTo({ top: i * se.clientHeight, behavior: "instant" }); return se.scrollTop; };
+  S.scroll = i => {
+    const se = scroller() || doc.scrollingElement, was = se.scrollTop;
+    se.scrollTo({ top: i * se.clientHeight, behavior: "instant" });
+    return (se === doc.scrollingElement ? 0 : se.getBoundingClientRect().top) + se.clientHeight - se.scrollTop + was;
+  };
   // A slide has no scroll bars: takes them away. The page gets their room and hears of it as a change of its size.
   S.bars = () => {
     const root = doc.documentElement, w = root.clientWidth, h = root.clientHeight, css = doc.head.appendChild(doc.createElement("style"));

@@ -676,7 +676,7 @@ const L=[..."1234567"].map(()=>document.createElement("li"));L.forEach((e,n)=>se
 (function f(){const v=Math.min(1,(performance.now()-T)/800);b.innerHTML=Math.round(v*900)+"<small> &amp; up</small>";i.style.opacity=v;v<1&&requestAnimationFrame(f)})();setInterval(()=>u.textContent=Date.now(),50);
 addEventListener("pptshow",()=>{const T=performance.now(),to=+s.textContent;(function f(){const v=Math.min(1,(performance.now()-T)/800);s.textContent=Math.round(v*to);v<1&&requestAnimationFrame(f)})()});
 window.at=()=>[b.innerHTML,p.innerHTML,i.style.cssText,s.textContent,q.textContent].join("|")</script>'''
-        end, early = 'at()==="900<small> &amp; up</small>|&gt; typed by hand|color: red; opacity: 1;|7|old"&&p.childNodes.length===14&&L.every((e,n)=>l.children[n]===e&&e.style.opacity==="1")', 'parseInt(b.textContent)<800&&p.textContent.length<14&&!(L[6].style.opacity>.9)&&i.style.opacity<.9&&s.textContent<6&&(Date.now()-u.textContent<200||+u.textContent<1)'
+        end, early = 'at()==="900<small> &amp; up</small>|&gt; typed by hand|color: red; opacity: 1;|7|old"&&p.childNodes.length===14&&L.every((e,n)=>l.children[n]===e&&e.style.opacity==="1")', 'parseInt(b.innerText)<800&&p.textContent.length<14&&!(L[6].style.opacity>.9)&&i.style.opacity<.9&&s.textContent<6&&(Date.now()-u.textContent<200||+u.textContent<1)'
         m = PatientMac(self.browser, page)
         self.addCleanup(m.tab.close)
         for turn in range(3):
@@ -699,6 +699,73 @@ window.at=()=>[b.innerHTML,p.innerHTML,i.style.cssText,s.textContent,q.textConte
         m.ppt('edit', .5)
         m.ppt('show')
         m.wait(end)
+
+    def test_steps_come_once_more(self):
+        """What a script lets come step by step comes so in the next show as well, a class with an animation, a line, a part that is seen at once; and
+        what somebody else writes meanwhile stays. A page that goes on by itself, as one with pictures in turn, is left as it stands."""
+        steps = '<ul></ul>' + '<p>x</p>' * 4 + '''<script>const P=[...document.querySelectorAll("p")],l=document.querySelector("ul"),L=P.map(()=>document.createElement("li"));
+P.forEach((e,i)=>setTimeout(()=>{e.classList.add("in");l.append(L[i])},150+250*i));window.at=()=>P.map(LOOK).join("")+[...l.children].filter(e=>e.offsetHeight).length</script>'''
+        for style, look in ('p{visibility:hidden}.in{visibility:visible}', 'e=>+(getComputedStyle(e).visibility==="visible")'), ('@keyframes a{from{opacity:0}}p{opacity:0}.in{animation:a .1s both;opacity:1}', 'e=>+(getComputedStyle(e).opacity>.9)'):
+            m = PatientMac(self.browser, f'<style>{style}</style>' + steps.replace('LOOK', look))
+            self.addCleanup(m.tab.close)
+            for turn in range(3):
+                m.ppt('show', .05)
+                self.assertEqual(m.run('at()'), '00000')
+                m.wait('at()==="11002"')
+                if turn == 2:
+                    m.run('P[3].classList.add("over"),l.append(L[4]=document.createElement("li"))')
+                m.wait('/^1111[45]$/.test(at())&&L.every((e,i)=>l.children[i]===e)')
+                self.assertEqual(m.run('P[3].className'), 'in over' if turn == 2 else 'in')
+                time.sleep(2.2 if turn == 0 else .1)
+                m.ppt('edit', .1)
+            m.ppt('show', .05)
+            self.assertEqual(m.run('at()'), '00005' if 'animation' in style else '11115')          # the style sheet's animations begin anew all the same
+            m.wait('at()==="11115"')
+        for stop in '', 'document.addEventListener("visibilitychange",()=>{clearInterval(id);if(!document.hidden)id=setInterval(f,700)});':
+            m = PatientMac(self.browser, '<p class="on">1</p><p>2</p><script>const P=document.querySelectorAll("p");let i=0;const f=()=>{P[i].classList.remove("on");i=1-i;P[i].classList.add("on")};let id=setInterval(f,700);' + stop + '</script>')
+            self.addCleanup(m.tab.close)
+            m.ppt('show', 2.7)
+            m.ppt('edit', .1)
+            m.ppt('show')
+            for _ in range(20):
+                self.assertEqual(m.run('document.querySelectorAll(".on").length'), 1)
+                time.sleep(.1)
+
+    def test_the_next_show_knows_what_has_happened(self):
+        """What a script did at the end of an entrance is not done once more, a panel that was closed stays closed, and what followed the pointer does not move by
+        itself. After its entrance an element moves with its class as before. And who hears of the show anew at each step is told once."""
+        m = PatientMac(self.browser, '''<style>body{margin:0}@keyframes in{from{opacity:0}}h1,.in{animation:in .2s both}div{width:60px;height:60px}.up{transform:translateX(90px)}p{opacity:0;transition:opacity .2s}.on{opacity:1}i{position:absolute;top:300px}</style>
+<h1>A</h1><u></u><div class="in"></div><p><button>x</button></p><i>tip</i><script>const [h,u,d,p,b,i]=["h1","u","div","p","button","i"].map(n=>document.querySelector(n));let most=0,told=0;window.tips=new Set();
+h.onanimationend=()=>{let k=0;const id=setInterval(()=>{u.append("word"[k++]);k<4||clearInterval(id)},40)};d.onanimationend=()=>{d.className=""};setTimeout(()=>{p.className="on"},100);b.onclick=()=>{p.className=""};onpointermove=e=>{i.style.left=e.clientX+"px"};
+let heard;const hear=()=>{removeEventListener("pptshow",heard);addEventListener("pptshow",heard=()=>{if(++told<50)Promise.resolve().then(hear)})};hear();requestAnimationFrame(function f(){most=Math.max(most,getComputedStyle(p).opacity);tips.add(i.style.left);requestAnimationFrame(f)});
+window.at=()=>[u.textContent,d.getBoundingClientRect().left,most,[...tips],told].join()</script>''')
+        self.addCleanup(m.tab.close)
+        m.ppt('show', .6)
+        for x in range(100, 350, 50):
+            m.tab.call('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': x, 'y': 500})
+            time.sleep(.06)
+        time.sleep(2.2)
+        self.assertRegex(m.run('at()'), '^word,0,1,,.+px,1$')
+        m.click(*m.run('(r=>[r.x+5,r.y+5])(b.getBoundingClientRect())'))
+        left = m.run('i.style.left')
+        for turn in 2, 3:
+            m.ppt('edit', .3)
+            m.run('most=0;tips.clear()')
+            m.ppt('show', 1.2)
+            self.assertEqual(m.run('at()'), f'word,0,0,{left},{turn}')
+            m.run('d.className="up"')
+            self.assertEqual(m.run('d.getBoundingClientRect().left'), 90)
+            m.run('d.className=""')
+
+    def test_letters_typed_beside_those_that_hold_a_line(self):
+        m = self.mac('<style>div{font-size:30px;line-height:60px;width:400px}b{font-size:20px}</style><div contenteditable><b>One</b><br><b>Two</b><br><b>Three</b></div>')
+        m.ppt('show', .5)
+        m.click(*m.run('(r=>[r.right-2,r.y+9])(document.querySelectorAll("b")[1].getBoundingClientRect())'))
+        m.key('End')
+        for _ in 'aaa':
+            m.key('KeyA')
+            time.sleep(.2)
+        self.assertEqual(m.run('document.querySelector("div").innerText.replace(/\\ufeff/g,"")'), 'One\nTwoaaa\nThree')
 
     def test_a_show_in_a_window(self):
         """It is as small as the editing view: a page has waited unseen for it, or it gets another size there. And a click helps in any case."""
@@ -765,7 +832,7 @@ window.at=()=>[b.innerHTML,p.innerHTML,i.style.cssText,s.textContent,q.textConte
         script made by a script, a font, workers that end and fail, modules that import each other, JSON, a late one and one that imports the script of the page."""
         doc = page_prep.prepare(ROOT / 'dev/policy-page/index.html').doc
         want = {'json': '200,3,application/json;charset=utf-8', 'buffer': '31', 'sync': '200,3', 'events': 'loadstart,2,3,progress,4,load,loadend', 'aborted': 'quiet,0,0', 'script': 'classic,classic', 'sheet': '3px,true', 'blob': '3,text,2', 'request': 'true,200,31,true',
-                'bytes': '31', 'pictures': '3,' * 7 + '3', 'backgrounds': '3,' * 7 + '3', 'font': 'loaded,true,true', 'worker': '11,12,true', 'workers': '13,true,true,15,true', 'modules': '5,2,2,7,9,Shape,true,conf,late,fn,true', 'plain': 'ran', 'entry': '1,1', 'signs': '8,20,20'}
+                'bytes': '31', 'pictures': '3,' * 7 + '3', 'backgrounds': '3,' * 7 + '3', 'font': 'loaded,true,true', 'worker': '11,12,true', 'workers': '13,true,true,15,true', 'modules': '5,2,2,7,9,Shape,true,conf,late,fn,true', 'plain': 'ran', 'entry': '1,1', 'signs': '8,20,20', 'inside': 'a \uac00,200,2'}
         mac, windows = self.mac(doc), Show(self.browser, doc)
         self.addCleanup(windows.tab.close)
         mac.ppt('show')
@@ -780,7 +847,9 @@ window.at=()=>[b.innerHTML,p.innerHTML,i.style.cssText,s.textContent,q.textConte
                  'location.replace(u)': '__ihAt(location).replace(u)', 'document.location =u': '__ihAt(document.location).href =u', 'cancelAnimationFrame(requestAnimationFrame(f))': 'cancelIhAnimationFrame(requestIhAnimationFrame(f))',
                  'clearTimeout(setTimeout(f,9));window.setInterval': 'clearIhTimeout(setIhTimeout(f,9));window.setIhInterval', **{t + 'requestAnimationFrame(f)': t + 'requestIhAnimationFrame(f)' for t in ('x=/"/.test(a);', "// it's\n", '/* "a */', 'return/[/\'"]/g;', 'a="\\"";', "s.split(/'/),")},
                  **{t: t for t in ('location="a"', 'a.location.href=1', 'location.href==1', 'x=location.href', '"location.href=1"', "'requestAnimationFrame'", 'requestTimeout=1;mySetTimeout()', 'my_location.href=2', 'const location=1', 'x=>location=>1')}}
-        mac = self.mac('<p>x</p>')
+        code = 'setTimeout(() => clearInterval(id), 9);\nwindow.location.href = "#";'
+        mac = self.mac(f'<pre></pre><script>document.querySelector("pre").textContent=`{code}`</script>')
+        mac.wait(f'document.querySelector("pre").innerText==={json.dumps(code)}')
         self.assertEqual([[block.renamed(t) for t in texts], json.loads(mac.run(f'JSON.stringify({json.dumps(list(texts))}.map(t=>__ihCode(t)))'))], [list(texts.values())] * 2)
         self.assertEqual([block.renamed('location = "a"', True), mac.run('__ihCode(\'location = "a"\',true)')], ['__ihAt(location).href = "a"'] * 2)
 
@@ -831,6 +900,18 @@ window.at=()=>[b.innerHTML,p.innerHTML,i.style.cssText,s.textContent,q.textConte
         mac.ppt('show')
         self.assertEqual(mac.run('[...document.querySelectorAll("p,a,div p,li,td")].map(e=>[e.nodeName,...["item","line"].filter(k=>e.hasAttribute("data-pphtml-"+k)),e.style.padding||e.style.paddingLeft||e.style.paddingRight].filter(x=>x).join(" ")).join()'),
                          'P,P item,P item,P item,A,P item,A 0.02px,P item,A,P,P,P,A 0.02px,LI,TD line')
+
+    def test_elements_that_a_script_defines(self):
+        """They live also where they stood in the page before, with every attribute and child; and one with a root of its own gets no line for what it holds."""
+        page = ('<style>body{margin:0;font:20px/40px Arial}b{font:10px/12px Arial}</style><x-card id="a" @click="1" :to="2"><b>text</b></x-card><x-card id="c"><template shadowrootmode="open"><slot></slot></template><b>text</b></x-card><x-plain><b>text</b></x-plain>'
+                '<x-never><b>text</b></x-never><p>end</p><script>setTimeout(()=>{class Card extends HTMLElement{connectedCallback(){window.met=[...window.met||[],this.id,...this.getAttributeNames().filter(n=>!/pphtml/.test(n)),this.children.length];if(!this.shadowRoot)this.attachShadow({mode:"open"}).innerHTML='
+                '"<style>:host{display:block}div{height:50px}</style><div><slot></slot></div>"}}customElements.define("x-card",Card);customElements.define("x-plain",class extends HTMLElement{})},5)</script>')
+        found = 'JSON.stringify([window.met,[...document.querySelectorAll("x-card,x-plain,x-never,p")].map(e=>Math.round(e.getBoundingClientRect().top))])'
+        mac, windows = self.mac(page), Show(self.browser, page)
+        self.addCleanup(windows.tab.close)
+        mac.ppt('show', .3)
+        self.assertEqual(json.loads(mac.run(found)), json.loads(windows.run(found)))
+        self.assertEqual(json.loads(mac.run(found))[0], ['a', 'id', '@click', ':to', 1, 'c', 'id', 1])
 
     def test_what_comes_into_sight_later(self):
         """What a page shows without a change of its elements, by :checked, :focus, :target, an attribute, the element before it, a popover, has the lines of any browser."""
@@ -1190,22 +1271,25 @@ class Browsers(unittest.TestCase):
     def test_the_time_of_a_page_begins_with_its_slide(self):
         """What a script starts, by a timer, a picture, its own clock, the Web Animations, a class with a transition, or when it is seen: however
         long the page has waited, all of that is seen from its beginning. What gets the page ready has run by then."""
-        page = '''<style>b,i{opacity:0}b,q{transition:opacity .3s}.on b{opacity:1}@keyframes c{to{opacity:1}}i{animation:c .3s both}em{transition:opacity .6s}</style><b>b</b><i>i</i><u>u</u><s>s</s><q>q</q><em>e</em>
+        page = '''<style>b,i{opacity:0}b,q{transition:opacity .3s}.on b{opacity:1}@keyframes c{to{opacity:1}}i{animation:c .3s both}em{transition:opacity .6s}</style><b>b</b><i>i</i><u>u</u><s>s</s><q>q</q><em>e</em><p></p>
 <svg><rect width="9" height="9"><animate attributeName="x" to="90" dur=".3s" fill="freeze"/></rect></svg><div _echarts_instance_="1"></div><script>
 const {now}=Date,gsap=now(),at={},t0=performance.now(),note=k=>at[k]??=window.seen?"after":"before",one=s=>document.querySelector(s);let n=0;window.told=()=>JSON.stringify(at);
-at.sees=[document.hidden,document.visibilityState]+"";note("w"+document.body.offsetWidth*0);one("q").style.opacity=one("em").style.opacity=.5;one("em").ontransitionend=()=>note("slow transition");setTimeout(()=>note("short timer"),5);setTimeout(()=>note("long timer"),120);clearTimeout(setTimeout(()=>note("taken back"),60));
+at.sees=[document.hidden,document.visibilityState]+"";note("w"+document.body.offsetWidth*0);one("q").style.opacity=one("em").style.opacity=.5;one("em").ontransitionend=()=>note("slow transition");setTimeout(()=>note("short timer"),5);setTimeout(()=>note("long timer"),120);clearTimeout(""+setTimeout(()=>note("taken back"),60));
+const own=one("p").attachShadow({mode:"open"});own.innerHTML="<style>@keyframes c{to{opacity:1}}i{animation:c .3s both}b{transition:opacity .6s}</style><i>i</i><b>b</b><u>u</u>";const [ri,rb,ru]=["i","b","u"].map(n=>own.querySelector(n));rb.offsetWidth;rb.style.opacity=.5;
+ri.onanimationend=()=>note("css animation in a root");rb.ontransitionend=()=>note("transition in a root");ru.animate([{opacity:0},{opacity:1}],300).onfinish=()=>note("animation in a root");
+at.goes=1;document.addEventListener("visibilitychange",()=>{document.hidden||at.goes++});
 const id=setInterval(()=>{note("interval");if(++n>3){clearInterval(id);note("interval ends")}},20);
 requestAnimationFrame(()=>{note("first picture");requestAnimationFrame(t=>{note("second picture");at.clock=[t,performance.now(),document.timeline.currentTime,new Event("x").timeStamp].every(t=>Math.abs(t-t0)<90)&&Math.max(now()-gsap,Date.now()-jQuery.timers[0].anim.startTime)<90})});
 one("u").animate([{opacity:0},{opacity:1}],300).onfinish=()=>note("animation");one("i").onanimationend=()=>note("css animation");one("b").ontransitionend=()=>note("transition");
-const own=one("s").animate([{opacity:0},{opacity:1}],300),line=new MessageChannel,day=Date.now();own.startTime=performance.now();own.onfinish=()=>note("animation by the clock");one("animate").addEventListener("endEvent",()=>one("svg").getCurrentTime()>.2&&note("drawing"));
+const timed=one("s").animate([{opacity:0},{opacity:1}],300),line=new MessageChannel,day=Date.now();timed.startTime=performance.now();timed.onfinish=()=>note("animation by the clock");one("animate").addEventListener("endEvent",()=>one("svg").getCurrentTime()>.2&&note("drawing"));
 new Function("f","setTimeout(f,120)")(()=>note("code of a text"));addEventListener("resize",e=>note(e.isTrusted?"window":"resize"));setTimeout(()=>dispatchEvent(new Event("resize")),120);
 line.port1.onmessage=()=>Date.now()-day<200?line.port2.postMessage(0):requestAnimationFrame(()=>requestAnimationFrame(()=>note("late picture")));line.port2.postMessage(0);
 const c=document.createElement("canvas").transferControlToOffscreen(),w=new Worker(URL.createObjectURL(new Blob(["onmessage=e=>e.data?postMessage('has the canvas'):requestAnimationFrame(()=>requestAnimationFrame(()=>postMessage('draws')))"])));
 w.onmessage=e=>note("worker "+e.data);w.postMessage(c,[c]);w.postMessage(0);window.Highcharts={Fx:class{startTime=+new Date;step(){if(window.seen)at.fx??=Date.now()-this.startTime<90;requestAnimationFrame(()=>this.step())}}};new Highcharts.Fx().step();
 window.jQuery={timers:[{anim:{startTime:Date.now()}}]};window.echarts={getInstanceByDom:()=>({getZr:()=>({animation:{pause:()=>note("chart stands"),resume:()=>note("chart goes")}})})};
 addEventListener("load",()=>{note("load");at.places=["q","em"].map(s=>(+getComputedStyle(one(s)).opacity).toFixed(1)).join();document.body.className="on"});new IntersectionObserver(l=>l.some(e=>e.isIntersecting)&&note("seen")).observe(one("b"));while(performance.now()-t0<3);</script>'''
-        want = {**dict.fromkeys(('w0', 'load', 'short timer', 'first picture', 'chart stands', 'worker has the canvas'), 'before'), 'clock': True, 'fx': True, 'sees': 'false,visible', 'places': '0.5,1.0', **dict.fromkeys(('worker draws', 'second picture', 'late picture', 'seen', 'long timer', 'interval', 'interval ends', 'code of a text', 'resize',
-                'animation', 'animation by the clock', 'css animation', 'transition', 'slow transition', 'drawing', 'chart goes'), 'after')}
+        want = {**dict.fromkeys(('w0', 'load', 'short timer', 'first picture', 'chart stands', 'worker has the canvas'), 'before'), 'clock': True, 'fx': True, 'goes': 1, 'sees': 'false,visible', 'places': '0.5,1.0', **dict.fromkeys(('worker draws', 'second picture', 'late picture', 'seen', 'long timer', 'interval', 'interval ends', 'code of a text', 'resize',
+                'animation', 'animation by the clock', 'css animation', 'transition', 'slow transition', *(f'{k} in a root' for k in ('css animation', 'transition', 'animation')), 'drawing', 'chart goes'), 'after')}
         with Browser() as browser:
             windows, web = Show(browser, page, shown=False), Web(browser, {'1.html': '<p>x</p>', '2.html': page, '3.html': '<p>y</p>'})
             inside = '[...document.querySelectorAll("iframe")].map(f=>f.contentWindow).find(w=>w.told)'
@@ -1226,7 +1310,7 @@ addEventListener("load",()=>{note("load");at.places=["q","em"].map(s=>(+getCompu
         its author made it, also one that loads slowly, answers a key some messages later and takes none while something moves. The keys are the show's,
         and so is what leads to another of its slides."""
         turned = '''<style>body{margin:0}section{height:720px;display:none;opacity:0;transition:opacity .3s}.on{display:block}.in{opacity:1}button{position:fixed;left:600px;top:0}</style><section id="a">1</section><section id="b">2</section>
-<section id="c">3</section><button>\u203a</button><script>let at=0,busy=true;window.low=1;const {port1,port2}=new MessageChannel(),all=document.querySelectorAll("section"),come=()=>{const e=all[at];e.className="on";setTimeout(()=>{e.className="on in"},20);e.ontransitionend=()=>{busy=false}};
+<section id="c">3<button style="top:200px" onclick="event.preventDefault();this.nextElementSibling.hidden=false">Preview</button><i hidden>i</i></section><button>\u203a</button><script>let at=0,busy=true;window.low=1;const {port1,port2}=new MessageChannel(),all=document.querySelectorAll("section"),come=()=>{const e=all[at];e.className="on";setTimeout(()=>{e.className="on in"},20);e.ontransitionend=()=>{busy=false}};
 come();port1.onmessage=()=>{all[at++].className="";come()};onkeydown=e=>{if(e.key==="ArrowRight"&&!busy&&all[at+1]){busy=true;port2.postMessage(0)}};onload=()=>{for(const t=Date.now();Date.now()-t<500;);};addEventListener("pptshow",function f(){if(c.offsetWidth)low=Math.min(low,getComputedStyle(c).opacity);requestAnimationFrame(f)})</script>'''
         row = '<style>body{margin:0}section{height:720px}a{position:fixed;left:600px;top:0}</style><a href="#c">3</a><section id="a">1</section><section id="b">2</section><section id="c">3</section><script>window.low=0</script>'
         look = '[...document.querySelectorAll("section")].filter(e=>e.checkVisibility({visibilityProperty:true})&&Math.abs(e.getBoundingClientRect().top)<2).map(e=>e.id+getComputedStyle(e).opacity).join()'
@@ -1239,6 +1323,9 @@ come();port1.onmessage=()=>{all[at++].className="";come()};onkeydown=e=>{if(e.ke
                         s.wait(look + '==="b1"')
                     s.run('hear("show")') if kind is Show else s.ppt('show')
                     s.wait(f'{look}==="{own}"&&low<.5')
+                    if 'at' in step:
+                        s.click(605, 209)
+                        self.assertEqual(s.run('document.querySelector("i").hidden'), False)
                     s.click(300, 500)
                     if kind is Show:
                         self.assertEqual([s.said(), s.click(605, 9) or s.said(), s.run('c.scrollIntoView()') or s.said(), s.key('Space')], [*told, told[1] if 'part' in step else [], ['key32']])

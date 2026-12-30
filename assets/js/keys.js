@@ -87,7 +87,7 @@ function ihKeys(api, send, wheel) {
       const to = e.target.closest?.('a[href^="#"]')?.hash.slice(1);
       if (to && window.__ihGo.turn(document.getElementById(decodeURIComponent(to)))) { e.stopImmediatePropagation(); return e.preventDefault(); }
       const b = e.target.closest?.(step.own), text = b && [b.id, b.className, b.ariaLabel, b.title, b.getAttribute("onclick"), b.textContent.trim()].join("|");
-      const way = !b ? step.click && (step.click > 1 && e.clientX < innerWidth / 3 ? "prev" : "next") : /next|(\||^)(다음|[→›»▶❯])$/i.test(text) ? "next" : /prev|(\||^)(이전|[←‹«◀❮])$/i.test(text) && "prev";
+      const way = !b ? step.click && (step.click > 1 && e.clientX < innerWidth / 3 ? "prev" : "next") : /next(?!\.js|\w*sibling)|(\||^)(다음|[→›»▶❯])$/i.test(text) ? "next" : /prev(?!iew|ent|\w*sibling)|(\||^)(이전|[←‹«◀❮])$/i.test(text) && "prev";
       if (way) { e.stopImmediatePropagation(); e.preventDefault(); api[way](); }
     }, true);
   }

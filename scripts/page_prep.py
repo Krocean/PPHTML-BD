@@ -65,7 +65,7 @@ class Seg:
 
 
 # a run without "<" at a time: an embedded font or a table of files is megabytes long
-_SEG = re.compile(r'<!--[^-]*(?:-(?!->)[^-]*)*-->|(<(script|style)\b[^>]*>)([^<]*(?:<(?!/\2\s*>)[^<]*)*)(</\2\s*>)', IC)
+_SEG = re.compile(r'<!--[^-]*(?:-(?!->)[^-]*)*-->|(<(script|style)(?![\w-])[^>]*>)([^<]*(?:<(?!/\2\s*>)[^<]*)*)(</\2\s*>)', IC)
 
 
 def split(html):
@@ -306,8 +306,9 @@ _URL = re.compile(r'''url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"']*))\s*\)''', IC)
 _TEXTS = re.compile(r'''(?="([^"\\\n]*(?:\\.[^"\\\n]*)*)"|'([^'\\\n]*(?:\\.[^'\\\n]*)*)'|`([^`\\\n]*(?:\\.[^`\\\n]*)*)`)''')
 _ESCAPED = re.compile(r'\\(?:u([\da-fA-F]{4})|x([\da-fA-F]{2})|(.))')
 # a tag, and which of those that name a file; a quote is one only behind "="
-_TAG = re.compile(r'''<(?:(link|base|use|iframe|img|source|video|audio|input|image|embed|track|object|body|table|t[rdh])\b|[a-z/])[^>=]*(?:=(?:\s*"[^"]*"|\s*'[^']*'|(?!\s*["']))[^>=]*)*>''', IC)
+_TAG = re.compile(r'''<(?:(link|base|use|iframe|img|/?picture|source|video|audio|input|image|embed|track|object|body|table|t[rdh])(?![\w-])|[a-z/])[^>=]*(?:=(?:\s*"[^"]*"|\s*'[^']*'|(?!\s*["']))[^>=]*)*>''', IC)
 _WITHIN = re.compile(r'''(?:=\s*\\?["']|\b(?:src|href|poster|data)\s*=|\burl\(\s*\\?["']?)(?=([^"'`\s<>\\():]{2,260}))''', IC)      # in markup and styles that a script writes
+_OPENS = re.compile(r'createObjectURL|XMLHttpRequest|\bfetch\s*\(')       # what the block of PowerPoint for Mac refuses to a page (files.js)
 _PICTURE = re.compile(rb'\x89PNG|\xff\xd8\xff|GIF8|RIFF....WEBP|....ftypavif', re.S)
 _REFRESH = re.compile(r'''<meta\b[^>]*http-equiv\s*=\s*["']?refresh[^>]*>''', IC)
 _IMPORTS = [re.compile(r'''(?<![\w$.])((?:import|export)(?:[\w$*{},\s]|//.*|/\*[\s\S]*?\*/)*?\bfrom\s*|import\s*)(["'])([^"'\n]+)\2'''),
@@ -325,13 +326,15 @@ def first(m, *groups):
 
 class Prep:
     """doc: the page with its files inside. missing: files that are not there; external: web addresses that stay outside;
-    notes: what else has to be said."""
+    notes: what else has to be said. old: it has no doctype, and a browser lays it out by its old rules."""
+    old = False
 
     def __init__(self, text, base='', fallback=None, inner=False):
         self.missing, self.external, self.notes = [], [], []
         self.fallback, self.inner = fallback, inner
         self.base, self.files, self.modules, self.imports, self.tried, self.sprites = base, {}, {}, {}, set(), {}
         self.count = self.bytes = 0
+        self.opens = None
         text = re.sub('[\x00-\x08\x0b\x0c\x0e-\x1f]', '', text.replace('\r\n', '\n').replace('\r', '\n'))
         self.doc = self._page(split(strip_harness(text)), base)
 
@@ -444,19 +447,30 @@ class Prep:
                 mine.extend(x for x in its if x not in mine)
             return drop_attr(tag, 'src')[:-1].rstrip('/') + ' srcdoc="' + encode_attr('<!DOCTYPE html>\n' + page.doc).replace('<', '&lt;') + '">'
 
+        asked = set()       # by the sources of a <picture>: after one that asks for nothing no browser looks at the others
+
         def media(m):
-            tag, name = m[0], m[1].lower()
-            sources = decode_attr(attr(tag, 'srcset') or '')
-            if name == 'img' and attr(tag, 'src') is None and sources and 'data:' not in sources:      # the largest of its pictures
+            tag, name, sources, wish = m[0], m[1].lower(), decode_attr(attr(m[0], 'srcset') or ''), attr(m[0], 'media')
+            if 'picture' in name:
+                asked.clear()
+            if None in asked and name in ('source', 'img') or sources and (name == 'source' and wish in asked or not re.search('avif|webp|png|jpe?g|gif|svg|bmp|^$', attr(tag, 'type') or '', IC)):
+                return '' if name == 'source' else drop_attr(tag, 'src', 'srcset')
+            if sources and 'data:' not in sources:          # the largest of its pictures, and what says how large it is on the page
                 def width(part):
-                    n = re.fullmatch(r'(\d+\.?\d*|\.\d+)[xw]', part.split()[-1], IC)
+                    n = re.fullmatch(r'(\d*\.?\d+)[xw]', part[-1], IC)
                     return float(n[1]) if n else 1.0
-                tag = tag[:-1].rstrip('/') + ' src="' + encode_attr(max((p for p in re.split(r',\s+|,(?=\S+\s)', sources) if p.strip()), key=width).split()[0]) + '">'
+                best, src = max((p.split() for p in re.split(r',\s+|,(?=\S+\s)', sources) if p.strip()), key=width), attr(tag, 'src')
+                data = best[0] != decode_attr(src or '') and self.inside(best[0], base, f'<{name} srcset>')
+                if not data and name == 'source':
+                    return ''
+                tag = set_attr(tag, 'srcset', ' '.join([data, *best[1:]])) if data else tag if src is None else drop_attr(tag, 'srcset')
+            if sources and name == 'source':
+                asked.add(wish)
             for a in ('data',) if name == 'object' else ('src', 'poster', 'xlink:href', 'href', 'background'):
                 data = self.inside(decode_attr(attr(tag, a) or ''), base, f'<{name} {a}>')
                 if data:
                     tag = set_attr(tag, a, data)
-            return drop_attr(tag, 'srcset')
+            return tag
 
         def style(m):
             inner, q = m[2][1:-1], m[2][0]
@@ -508,6 +522,7 @@ class Prep:
             text = text_of(data, web(path)[1] if is_web(path) else None, self.fallback)
             if text is not None:        # what is text in no encoding goes in as it is
                 text = self.css(text, folder(path)) if kind == 'text/css' else self.linked(text, folder(path)) if kind == 'text/javascript' else text
+                self.opens = self.opens or _OPENS.search(text)
                 if not is_web(path) and not re.match(r'\s*<(?:!doctype\s+)?html\b', text, IC):
                     self.search(text)       # a list of pictures names files too; a whole page is another slide, with files of its own
                 data, kind = text.encode('utf-8', 'replace'), kind + ';charset=utf-8'
@@ -582,7 +597,7 @@ class Prep:
     # -------------------------------------------- the whole page
 
     def _page(self, segs, base):
-        for tag in [m for s in segs if s.kind == 0 for m in re.findall(r'<base\b[^>]*>', s.text, IC)][:1]:
+        for tag in [m for s in segs if s.kind == 0 for m in re.findall(r'<base(?![\w-])[^>]*>', s.text, IC)][:1]:
             href = decode_attr(attr(tag, 'href') or '').strip()
             if not inert(href):     # where the page says its files are
                 base = folder(locate(href + 'x' if href.endswith(('/', '\\')) else href, base) or base)
@@ -652,7 +667,7 @@ class Prep:
         doc = join(out).strip()
         if any(self.sprites.values()):
             doc = insert(doc, r'<body\b[^>]*>', '<div style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" data-noshape>' + ''.join(self.sprites.values()) + '</div>')
-        block = file_table(self.files, 'createObjectURL' in doc)
+        block = file_table(self.files, self.opens or _OPENS.search(doc))
         named = {k: self.module(k, base) if not k.endswith('/') and not is_web(v) else None for k, v in self.imports.items()}
         if self.modules or marked or self.imports:
             inside = {name: address for name, address in self.modules.values()}
@@ -674,13 +689,16 @@ def within(code):
 
 
 def file_table(files, blobs=False):
-    """The script that hands files out to the page: {address: data: address}, and on the Mac what URL.createObjectURL made."""
+    """The script that hands files out to the page: {address: data: address}, and on the Mac what URL.createObjectURL made and what an
+    address holds itself (data:)."""
     return f'<script>window.__ihFiles=Object.assign(window.__ihFiles||{{}},{js(files)});</script><script>{asset("files.js")}</script>' if files or blobs else ''
 
 
 def prepare(path):
     text, codec = read_page(os.path.abspath(str(path)))
-    return Prep(text, os.path.dirname(os.path.abspath(str(path))), codec)
+    page = Prep(text, os.path.dirname(os.path.abspath(str(path))), codec)
+    page.old = not re.search('<!doctype', text[:9999], IC)
+    return page
 
 
 # ---------------------------------------------------------------- the finished document
@@ -721,13 +739,13 @@ def new_kit(doc):
 
 
 # what a browser puts into the head of a page that does not say where its body begins
-_HEADING = re.compile(r'(?:\s+|<!--[\s\S]*?-->|</?(?:html|head)\b[^>]*>|<(?:meta|link)\b[^>]*>|<(title|style|script)\b[^>]*>[^<]*(?:<(?!/\1\s*>)[^<]*)*</\1\s*>)*', IC)
+_HEADING = re.compile(r'(?:\s+|<!--[\s\S]*?-->|</?(?:html|head)(?![\w-])[^>]*>|<(?:meta|link)(?![\w-])[^>]*>|<(title|style|script)(?![\w-])[^>]*>[^<]*(?:<(?!/\1\s*>)[^<]*)*</\1\s*>)*', IC)
 
 
 def whole(doc):
     """The page with <html>, <head> and <body> written out."""
     markup = ''.join(s.text for s in split(doc) if s.kind == 0)
-    html, head, body = (re.search(rf'<{tag}\b', markup, IC) for tag in ('html', 'head', 'body'))
+    html, head, body = (re.search(rf'<{tag}(?![\w-])', markup, IC) for tag in ('html', 'head', 'body'))
     if not body:
         at = _HEADING.match(doc).end()
         doc = insert(doc[:at] + ('' if head else '</head>') + '\n<body>\n' + doc[at:], r'</html\s*>', '\n</body>', last=True)

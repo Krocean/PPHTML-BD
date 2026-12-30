@@ -18,8 +18,10 @@ import unittest
 from pathlib import Path
 from unicodedata import normalize
 from unittest import mock
+from xml.dom import minidom
 from xml.etree import ElementTree
 from zipfile import ZipFile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'dev')]
@@ -30,7 +32,7 @@ import new                              # noqa: E402
 import pptm                             # noqa: E402
 import style                            # noqa: E402
 import vba                              # noqa: E402
-from deck import A, PT, R, VBA, Deck          # noqa: E402
+from deck import A, P, PT, R, VBA, Deck       # noqa: E402
 
 PAGE = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>{0}</title><style>body{{margin:0;background:#123456;color:#fff}}</style></head><body><h1 id="h">{0}</h1><script>window.n="{0}"</script></body></html>'
 MARKER = '<p:sp><p:nvSpPr><p:cNvPr id="{id}" name="here"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="1270000" y="635000"/><a:ext cx="6350000" cy="3810000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:p><a:r><a:t>{text}</a:t></a:r></a:p></p:txBody></p:sp>'
@@ -93,6 +95,15 @@ class Decks(unittest.TestCase):
         return deck.save(self.folder / name, 'base')
 
     @staticmethod
+    def saved(file, who):
+        """The file as it is when PowerPoint has saved it for this person."""
+        with ZipFile(file) as z:
+            parts = {n: z.read(n) for n in z.namelist()}
+        with ZipFile(file, 'w') as z:
+            for name, data in parts.items():
+                z.writestr(name, re.sub(rb'(<cp:lastModifiedBy>)[^<]*', rb'\g<1>' + who.encode(), data) if name == 'docProps/core.xml' else data)
+
+    @staticmethod
     def slide(deck, n):
         return deck.dom(deck.slides[n - 1]).documentElement.toxml()
 
@@ -150,6 +161,21 @@ class Decks(unittest.TestCase):
         self.assertEqual([piece in self.slide(deck, 1) for piece in ('we:webextension', 'htmlArea')], [False, True])
         self.assertIn('slide 1 a.html: has more than PowerPoint for Mac can hold', self.said)
 
+    def test_a_large_picture_keeps_its_size_on_the_page(self):
+        """It is made smaller, and says how large it was; one that lets see through is only packed better."""
+        def png(width, height, dots):
+            rows = b''.join(b'\0' + os.urandom(width * dots) for _ in range(height))
+            parts = (b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 2 if dots == 3 else 6, 0, 0, 0)), (b'IDAT', zlib.compress(rows, 1)), (b'IEND', b'')
+            return b'\x89PNG\r\n\x1a\n' + b''.join(struct.pack('>I', len(d)) + n + d + struct.pack('>I', zlib.crc32(n + d)) for n, d in parts)
+        page, job = self.folder / 'a.html', self.folder / 'job.json'
+        for name, dots in ('solid', 3), ('glass', 4):
+            (self.folder / f'{name}.png').write_bytes(png(4000, 100, dots))
+        page.write_text(PAGE.format('a').replace('<h1', '<img src="solid.png"><img src="glass.png"><h1'), encoding='utf-8')
+        size = '[...document.images].map(i => i.naturalWidth + " x " + i.naturalHeight + " " + i.src.slice(5, 15)).join()'
+        job.write_text(json.dumps({'pages': ['a.html'], 'testClicks': [{'slide': 1, 'eval': size}]}))
+        self.build(job, check=True)
+        self.assertIn('4000 x 100 image/jpeg,4000 x 100 image/webp', self.said)
+
     def test_where_the_file_goes(self):
         page, = self.pages('v1.2 a')
         for to, want in (('new/deck.pptx', 'new/deck.pptm'), ('new', 'new/v1.2 a.pptm'), ('v1.2', 'v1.2.pptm'), ('made/', 'made/v1.2 a.pptm')):
@@ -174,6 +200,43 @@ class Decks(unittest.TestCase):
             self.assertEqual((self.folder / name).read_bytes(), data)
         (self.folder / 'a.pptx').write_bytes(b'')       # no presentation at all
         self.assertEqual(self.build(page, way='text').name, 'a_HTML.pptx')
+        # what somebody has saved in PowerPoint since, the presentation that a job starts from, and what is in a folder named with -o
+        made, job = self.build(page, way='text'), self.folder / 'job.json'
+        self.saved(made, 'Kim')
+        data = made.read_bytes()
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(pptm.main([page, '--text', '-o', str(self.folder)]), 0)
+        self.assertIn('a_HTML.pptx stays: Kim has saved it in PowerPoint since', said.getvalue())
+        self.assertEqual([made.read_bytes() == data, (self.folder / 'a_HTML_HTML.pptx').is_file()], [True, True])
+        job.write_text(json.dumps({'deck': 'mine.pptx', 'out': 'mine.pptx', 'pages': [{'html': 'a.html', 'slide': 1, 'as': 'text'}]}))
+        data = self.base('of a person', name='mine.pptx').read_bytes()
+        self.assertEqual([self.build(job).name, (self.folder / 'mine.pptx').read_bytes() == data], ['mine_HTML.pptx', True])
+        self.assertIn('mine.pptx stays: the job starts from it', self.said)
+        self.saved(self.folder / 'talk_HTML.pptm', 'Kim')       # made anew from itself: what Kim has done is in it
+        self.assertEqual([self.build(self.folder / 'talk_HTML.pptm').name, self.build(own, page).name], ['talk_HTML.pptm'] * 2)
+
+    def test_animations_of_a_presentation(self):
+        """What a slide moves besides the place of the page stays; nothing points at what is gone, and no list is empty: PowerPoint would offer to repair the file."""
+        names = 'abcd'
+        self.pages(*names)
+        deck = Deck(self.base(*(f'{{{{html:{n}.html}}}}' for n in names)))
+        moved = [(2,), (2, 3), (3,), ()]            # the place of the page has the number 2, the shape of its own 3
+        for part, ids in zip(deck.slides, moved):
+            steps = ''.join(f'<p:par><p:cTn id="{i}0"><p:childTnLst><p:par><p:cTn id="{i}1"><p:childTnLst><p:set><p:cBhvr><p:cTn id="{i}2"/><p:tgtEl><p:spTgt spid="{i}"/></p:tgtEl></p:cBhvr></p:set></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>' for i in ids)
+            steps = steps and f'<p:childTnLst><p:seq><p:cTn id="4" nodeType="mainSeq"><p:childTnLst>{steps}</p:childTnLst></p:cTn></p:seq></p:childTnLst>'
+            built = ''.join(f'<p:bldP spid="{i}" grpId="0"/>' for i in ids)
+            slide = deck.dom(part)
+            slide.documentElement.appendChild(slide.importNode(minidom.parseString(f'<p:timing xmlns:p="{P}"><p:tnLst><p:par><p:cTn id="1" nodeType="tmRoot">{steps}</p:cTn></p:par></p:tnLst>{built and f"<p:bldLst>{built}</p:bldLst>"}</p:timing>').documentElement, True))
+        base = deck.save(self.folder / 'moved.pptx')
+        for way in ('live', 'text'):
+            again = Deck(self.build(base, way=way))
+            for n, ids in enumerate(moved, 1):
+                root = again.dom(again.slides[n - 1]).documentElement
+                shapes = {s.getAttribute('id') for s in root.getElementsByTagNameNS(P, 'cNvPr')}
+                points = [s.getAttribute('spid') for s in root.getElementsByTagName('*') if s.hasAttribute('spid')]
+                self.assertLessEqual(set(points), shapes)
+                self.assertEqual(points.count('3'), 2 * (3 in ids) * (2 if way == 'live' else 1), f'{way} {n}')
+                self.assertEqual([s.localName for s in root.getElementsByTagNameNS(P, '*') if s.localName.endswith('Lst') and not s.childNodes], [])
 
     def test_pages_go_where_a_presentation_asks_for_them(self):
         self.pages('a', 'c')
@@ -215,7 +278,7 @@ class Decks(unittest.TestCase):
                                ([{'html': 'a.html', 'as': 'pdf'}], 'not "pdf"'), ([{'html': 'a.html', 'slide': 1, 'area': 'marker'}], 'has no shape with')):
             self.assertRaisesRegex(ValueError, message, run, pages=pages)
         for change, message in (({'slideSize': [16, 9]}, 'job.json: "slideSize" is "16:9"'), ({'pages': 'a.html'}, '"pages" is a list, not "a.html"'), ({'pages': ['a.html', {'html': 'b.html', 'slide': 'two'}]}, 'page 2: "slide" is a number'),
-                                ({'pages': ['a.html', {'html': 'b.html', 'area': {'x': 1}}]}, 'page 2: "area" is'), ({'testClicks': [{'click': 'h1', 'slide': 2}]}, 'no page on slide 2')):
+                                ({'pages': ['a.html', {'html': 'b.html', 'area': {'x': 1}}]}, 'page 2: "area" is'), ({'testClicks': [{'click': 'h1', 'slide': 2}]}, 'no page on slide 2'), ({'testClicks': [{'x': 5}]}, '"testClicks" is a list like')):
             self.assertRaisesRegex(ValueError, message, run, **change)
         for text, message in (('{"pages": [}', 'job.json: Expecting value: line 1'), ('7', 'job.json: is no job file')):
             (self.folder / 'job.json').write_text(text, encoding='utf-8')
@@ -272,7 +335,8 @@ class Decks(unittest.TestCase):
         def look(tab, *how, **more):
             looks.append(tab.run('[b.textContent,p.textContent.length,getComputedStyle(document.querySelector("i")).opacity,window.n>9].join()'))
             return picture(tab, *how, **more)
-        for extra, on in ('', 'false'), ('<u></u><script>n=0;setInterval(()=>document.querySelector("u").textContent=++n,100)</script>', 'true'):
+        for extra, on in (('', 'false'), ('<u></u><script>n=0;setInterval(()=>document.querySelector("u").textContent=++n,100)</script>', 'true'),
+                          ('<script>n=0;for(const t of [700,1600,2500,3400])setTimeout(()=>document.title=n+=3,t)</script>', 'true')):        # pieces with a pause between them
             looks = []
             with mock.patch.object(Tab, 'picture', look):
                 self.build(*self.pages('a', body=page + extra))
@@ -286,10 +350,16 @@ class Decks(unittest.TestCase):
                           'addEventListener("keydown",e=>{if(e.key==="ArrowRight")go(1);if(e.key==="ArrowLeft")go(-1)})</script>', encoding='utf-8')
         row.write_text(f'<style>body{{margin:0}}section{{height:100vh;overflow:hidden}}</style>{parts}', encoding='utf-8')
         titles = lambda deck: [re.search('descr="(\\w*)', self.slide(deck, n))[1] for n in range(1, len(deck.slides) + 1)]
-        for file in turned, row:
+        drawn = self.folder / 'drawn.html'       # by a script, which has its library inside
+        drawn.write_text(f'<!DOCTYPE html><noscript>no script</noscript><div id="root"></div><script>/*{"x" * 60000}*/const names=["one","two","three"];let at=0;const draw=()=>root.innerHTML=`<h1>${{names[at]}}</h1>words of slide ${{at+1}}`;draw();'
+                         'onkeydown=e=>{at=Math.max(0,Math.min(2,at+(e.key==="ArrowRight")-(e.key==="ArrowLeft")));draw()}</script>', encoding='utf-8')
+        for file in turned, row, drawn:
             deck = Deck(self.build(file))
             self.assertEqual((titles(deck), sorted(deck.pages())), (['one', 'two', 'three'], [1, 2, 3]))
             self.assertIn('holds a whole deck: slides 1 to 3 here', self.said)
+        game = self.folder / 'game.html'         # a key that begins something is no key that turns
+        game.write_text('<!DOCTYPE html><div id="start"><h1>Break out</h1>press the space bar</div><div id="game" hidden><h1>score 0</h1><canvas></canvas></div><script>onkeydown=e=>{if(e.key===" "){start.hidden=1;game.hidden=0}}</script>', encoding='utf-8')
+        self.assertEqual(len(Deck(self.build(game)).slides), 1)
         again = Deck(self.build(self.folder / 'row.pptm'))         # made anew it stays as it is
         self.assertEqual((titles(again), ['"part": 1' in p['html'] for p in again.pages().values()]), (['one', 'two', 'three'], [False, True, False]))
         self.assertEqual([Deck(self.build(turned, way='shapes')).text(n) for n in (1, 2, 3)], ['one words of slide 1', 'two words of slide 2', 'three words of slide 3'])
@@ -298,8 +368,13 @@ class Decks(unittest.TestCase):
         many.with_suffix('.json').write_text(json.dumps({'pages': [{'html': 'turned.html', 'split': True}, {'html': 'a.html', 'split': True}, 'row.html']}), encoding='utf-8')
         self.assertEqual(titles(Deck(self.build(many.with_suffix('.json')))), ['one', 'two', 'three', 'a', 'row'])
         self.assertIn('no slides were found in it: it stays one page', self.said)
-        many.with_suffix('.json').write_text(json.dumps({'pages': [{'html': 'turned.html', 'split': False}]}), encoding='utf-8')
-        self.assertEqual(len(Deck(self.build(many.with_suffix('.json'))).slides), 1)
+        many.with_suffix('.json').write_text(json.dumps({'pages': ['turned.html'], 'testClicks': [{'slide': 3, 'eval': 'document.querySelector(".on").innerText'}]}), encoding='utf-8')
+        self.build(many.with_suffix('.json'), check=True)
+        self.assertRegex(self.said, r'slide 3[\s\S]*=> "three')
+        for how, said in ({'split': False}, ''), ({'split': True, 'area': {'left': '50%', 'width': '50%', 'height': '50%'}}, 'in a part of one it stays one page'):
+            many.with_suffix('.json').write_text(json.dumps({'pages': [{'html': 'turned.html', **how}]}), encoding='utf-8')
+            self.assertEqual(len(Deck(self.build(many.with_suffix('.json'))).slides), 1)
+            self.assertIn(said, self.said)
 
     def test_a_deck_of_an_earlier_build_is_made_anew(self):
         out = self.build(*self.pages('a', 'b'))
@@ -347,6 +422,12 @@ class Decks(unittest.TestCase):
         self.assertEqual(self.build(self.folder / 'bad.html', check=True), 1)
         for text in ('script error: Uncaught ReferenceError: nothing is not defined', 'not found: none.png', 'px tall on a slide of 720 px', 'perf-backdrop-filter'):
             self.assertIn(text, self.said)
+        (self.folder / 'old.html').write_text('<div style="height:100%;background:red">as high as the window by the old rules</div>', encoding='utf-8')
+        self.build(self.folder / 'old.html')
+        self.assertIn('has no <!DOCTYPE html>', self.said)
+        (self.folder / 'new.html').write_text('<h1>the same but for some pixels</h1>', encoding='utf-8')
+        self.build(self.folder / 'new.html')
+        self.assertNotIn('has no <!DOCTYPE html>', self.said)
         self.assertEqual(self.build(*self.pages('good'), check=True), 0)
         self.build(self.base('See {{html:good.html}} here', name='with.pptx'), self.folder / 'good.html')
         self.assertIn('slide 1: still says {{html:...}}', self.said)
@@ -500,6 +581,22 @@ fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"styleshe
         for piece in ('fill:#ff0000;fill-opacity:0.25', 'transform="matrix(0 1 -1 0 20 0)"', 'stroke: rgb(255, 255, 255)'):
             self.assertIn(piece, first)
         self.assertEqual((first.count('<text'), 'foreignObject' in first, 'fill:#00aa00' in icon), (2, False, True))
+
+    def test_what_is_cut_off_is_no_shape(self):
+        """Words behind an edge, or after dots; an empty rest below the slide; the slides of a deck that wait below."""
+        cut = 'overflow:hidden;width:200px;height:27px;white-space:nowrap;font:20px sans-serif'
+        (self.folder / 'cut.html').write_text(f'''<!DOCTYPE html><div style="{cut};text-overflow:ellipsis">a name that is much too long for its place</div><div style="{cut}"><p style="margin:0;translate:-120px">gone before, then seen and gone again</p></div>
+<div style="{cut};white-space:normal;height:auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2">two lines of a longer text, of which the third one is not there</div>
+<table style="table-layout:fixed;width:200px;border-collapse:collapse"><td style="{cut};text-overflow:ellipsis;border:1px solid">a cell that is too long, too</table><div style="height:560px">end</div>''', encoding='utf-8')
+        deck = Deck(self.build(self.folder / 'cut.html', way='shapes'))
+        self.assertEqual(len(deck.slides), 1)
+        self.assertRegex(deck.text(1), r'^a name that is .{3,12}\u2026 .{0,9}then seen .{4,16} two lines of a longer text, .{4,28}\u2026 a cell that is .{3,14}\u2026 end$')
+        (self.folder / 'slides.html').write_text('''<!DOCTYPE html><style>section{position:absolute;inset:0;opacity:0;translate:0 30px}.on{opacity:1;translate:0}</style><section class="on"><h1>one</h1></section><section><h1>two</h1></section>
+<script>const go=n=>document.querySelectorAll("section").forEach((e,i)=>e.classList.toggle("on",i===n));onkeydown=e=>go(+(e.key==="ArrowRight"))</script>''', encoding='utf-8')
+        deck = Deck(self.build(self.folder / 'slides.html', way='shapes'))
+        self.assertEqual([deck.text(n) for n in range(1, len(deck.slides) + 1)], ['one', 'two'])
+        (self.folder / 'tall.html').write_text('<!DOCTYPE html><h1>top</h1><div style="height:700px"></div><p>below</p>', encoding='utf-8')
+        self.assertEqual(len(Deck(self.build(self.folder / 'tall.html', way='shapes')).slides), 2)
 
     def test_shapes_beside_live_pages(self):
         self.pages('a')

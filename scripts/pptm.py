@@ -31,7 +31,7 @@ from unicodedata import normalize
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check as test                                # noqa: E402
 from browser import Browser, BrowserError, Tool     # noqa: E402
-from deck import ASSETS, PT, Deck, made             # noqa: E402
+from deck import ASSETS, PT, Deck, kept             # noqa: E402
 from fonts import Fonts                             # noqa: E402
 from pages import Page                              # noqa: E402
 import shapes                                       # noqa: E402
@@ -49,7 +49,7 @@ def has(*types):
 PLACE = re.compile(r'-?[\d.]+%?')
 JOB = {**{k: (has(str), 'a name') for k in ('deck', 'out', 'htmlDir', 'fonts')}, 'pages': (has(list, type(None)), 'a list'), 'web': (has(bool, int), 'true or false'), 'settleMs': (has(int, float), 'a number'),
        'slideSize': (lambda v: str(v).lower() in SIZES or re.fullmatch(r'[\d.]+[x×][\d.]+', str(v)), '"16:9", "4:3", "16:10", "A4", or points like "1080x1080"'),
-       'testClicks': (lambda v: isinstance(v, list) and all(isinstance(s, dict) for s in v), 'a list like [{"click": "#more"}]')}
+       'testClicks': (lambda v: isinstance(v, list) and all(isinstance(s, dict) and ('x' in s) == ('y' in s) for s in v), 'a list like [{"click": "#more"}, {"x": 400, "y": 300}]')}
 PAGE = {'html': (has(str), 'the name of a page'), 'split': (has(bool), 'true or false'), 'slide': (lambda v: v == 'new' or str(v).isdigit(), 'a number or "new"'), 'as': (lambda v: v in ('live', 'shapes', 'text'), '"live", "shapes" or "text"'),
         'area': (lambda v: v in ('full', 'marker') or isinstance(v, dict) and all(k in ('left', 'top', 'width', 'height') and PLACE.fullmatch(str(x)) for k, x in v.items()),
                  '"full", "marker" or {"left", "top", "width", "height"} in points or like "35%"')}
@@ -169,9 +169,6 @@ def assign(job, deck, new, way='live'):
             if abs(w / h - page.width / page.height) < .02:         # its canvas, also when somebody has made the shape smaller
                 page.width, page.height = w, h
             page.before = deck.picture(page.slide)
-    lost = {s.get('slide', 1) for s in job.get('testClicks', ())} - {page.slide for page in pages}
-    if lost:
-        raise ValueError(f'testClicks: there is no page on slide {", ".join(map(str, lost))}')
     return pages
 
 
@@ -207,8 +204,9 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
     home, name = (pages[0].file.parent, len(pages) > 1 and pages[0].file.parent.name or pages[0].file.stem) if new else \
         (job['deck'].parent, job['deck'].stem + ('' if deck.ours() and job['deck'].suffix == '.pptm' == kind else '_HTML'))
     out = target(job, home, name, kind)
-    while not job.get('out') and out.is_file() and not made(out):
-        say(f'{out.name} stays: it is not from this tool')
+    named = job.get('out') and not Path(job['out']).is_dir()
+    while out.is_file() and (why := (None if deck.ours() else 'the job starts from it') if not new and out.samefile(job['deck']) else None if named else kept(out)):
+        say(f'{out.name} stays: {why}')
         out = out.with_name(out.stem + '_HTML' + kind)
     if not check:
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -231,6 +229,9 @@ def build(job, check=False, web=False, pictures=None, smooth=False, way='live', 
                 for n, one in enumerate(its, page.slide):
                     one.slide = n
                 its[0].notes.append(f'holds a whole deck: slides {page.slide} to {n} here. ("split": false in a job file keeps it one page)')
+        lost = {s.get('slide', 1) for s in job.get('testClicks', ())} - {page.slide for page in pages}
+        if lost:
+            raise ValueError(f'testClicks: there is no page on slide {", ".join(map(str, sorted(lost)))}')
         live, fixed = ([p for p in pages if (p.way == 'live') == on] for on in (True, False))
         names = maker.every() if fixed and maker else []
 
@@ -310,7 +311,7 @@ def main(args=None):
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, 'reconfigure'):
             stream.reconfigure(encoding='utf-8', errors='replace')
-    if args and args[0] in ('new', 'style', 'star') and not Path(args[0]).exists():
+    if args and args[0] in ('new', 'style', 'star'):         # a folder of that name: ./new
         return importlib.import_module(args[0]).main(args[1:])
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('files', nargs='*', metavar='FILE', help='pages, folders, a presentation, a job file')

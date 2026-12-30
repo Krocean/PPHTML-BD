@@ -301,10 +301,11 @@ if(more){let s=0;for(let i=at(CMAP);u16(s)!==4;i+=8)s=at(CMAP)+u32(i+8);const n=
 for(const r of own){const s=list+u16(r);add(GSUB,s-g,kor(s)-u16(s))}
 if(own[0])for(const r of scripts)if(u32(r-4)===DFLT)add(GSUB,r-g,u16(own[0])-u16(r))}
 x.remove();document.fonts.delete(face);return b64(IHFont.toWoff(f))}
-async function shrink(n,side,kind,quality){const p=await createImageBitmap(new Blob([await file(n)]),{imageOrientation:"from-image"}),
-k=Math.min(1,side/Math.max(p.width,p.height)),c=new OffscreenCanvas(Math.round(p.width*k),Math.round(p.height*k)),x=c.getContext("2d");
-x.imageSmoothingQuality="high";x.drawImage(p,0,0,c.width,c.height);
-return b64(new Uint8Array(await(await c.convertToBlob({type:"image/"+kind,quality})).arrayBuffer()))}
+async function shrink(n,side,kind,quality){const p=await createImageBitmap(new Blob([await file(n)]),{imageOrientation:"from-image"}),{width:W,height:H}=p,
+draw=k=>{const c=new OffscreenCanvas(Math.round(W*k),Math.round(H*k)),x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(p,0,0,c.width,c.height);return c},
+k=Math.min(1,side/Math.max(W,H));let c=draw(k),size=[];
+if(!kind){if(k<1&&new Uint32Array(c.getContext("2d").getImageData(0,0,c.width,c.height).data.buffer).every(v=>v>>>24===255)){kind="jpeg";size=[c.width,c.height,W,H]}else{kind="webp";c=draw(1)}}
+return[b64(new Uint8Array(await(await c.convertToBlob({type:"image/"+kind,quality})).arrayBuffer())),...size]}
 async function png(n,type,w,h){const p=new Image();p.src=URL.createObjectURL(new Blob([await file(n)],{type}));await p.decode();
 const k=type==="image/svg+xml"?Math.min(3,2400/Math.max(w,h)):Math.min(1,2400/Math.max(p.naturalWidth,p.naturalHeight)),c=new OffscreenCanvas(...(type==="image/svg+xml"?[w,h]:[p.naturalWidth,p.naturalHeight]).map(v=>Math.max(1,Math.round(v*k))));
 c.getContext("2d").drawImage(p,0,0,c.width,c.height);return b64(new Uint8Array(await(await c.convertToBlob()).arrayBuffer()))}
@@ -342,12 +343,24 @@ c.getContext("2d").drawImage(p,0,0,c.width,c.height);return b64(new Uint8Array(a
 
     def shrink(self, data, side, quality=.88):
         """The picture as WebP of at most side px, base64."""
-        return self._on('shrink', data, side, 'webp', quality)
+        return self._on('shrink', data, side, 'webp', quality)[0]
+
+    def lighter(self, data, side):
+        """A large picture made smaller, (kind, base64). One of more than side px gets that size, and its EXIF tells how large it was: a page
+        lays it out as before. One that lets see through keeps its size, as only a JPEG can tell that."""
+        small, *size = self._on('shrink', data, side, '', .85)
+        if not size:
+            return 'webp', small
+        w, h, *was = size
+        data, row = base64.b64decode(small), lambda tag, kind, value: struct.pack('<HHII', tag, kind, 1, value)
+        note = (b'Exif\0\0II*\0\x08\0\0\0\4\0' + row(0x11A, 5, 62) + row(0x11B, 5, 70) + row(0x128, 3, 2) + row(0x8769, 4, 78) + bytes(4)
+                + struct.pack('<4I', w * 72, was[0], h * 72, was[1]) + b'\2\0' + row(0xA002, 4, was[0]) + row(0xA003, 4, was[1]) + bytes(4))
+        return 'jpeg', base64.b64encode(data[:2] + b'\xff\xe1' + struct.pack('>H', len(note) + 2) + note + data[2:]).decode()
 
     def jpeg(self, data):
         """Any picture as JPEG; b'' when it is none that a browser can show."""
         try:
-            return base64.b64decode(self._on('shrink', data, 2560, 'jpeg', .88))
+            return base64.b64decode(self._on('shrink', data, 2560, 'jpeg', .88)[0])
         except BrowserError:
             return b''
 

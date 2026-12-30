@@ -165,7 +165,7 @@
     const first = !root.hasAttribute(ASKED);
     if (first) doc.getAnimations();
     root.setAttribute(ASKED, "");
-    const said = f();
+    const said = first ? __pphtmlMend(f) : f();
     if (first) root.toggleAttribute(ASKED, !doc.getAnimations());
     return said;
   };
