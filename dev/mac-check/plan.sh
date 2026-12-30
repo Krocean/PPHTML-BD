@@ -124,7 +124,7 @@ cases() { local i=0 n; display 1920x1080; open_deck "$1"; sleep 12; ui show >/de
     case $n in late) sleep 5 ;; short) sleep 3; cliclick m:1000,500; "$tmp/wheel" swipe d; sleep 2.5; "$tmp/wheel" notch d; sleep 2.5 ;; esac; sleep 3.6; shot mid-cases-$(printf %02d $i)-$n; key 124; sleep .8; done; finish
   "$here/gl" 2>&1 | cut -c1-600 | tee -a "$out/steps.txt"; display 1024x768; }
 # the show from the slide that is chosen in the editing view, filmed: NAME SECONDS
-current() { local f="$tmp/$1.mov"; rec "$f" $2; sleep 3; osascript -e 'tell application "System Events" to key code 36 using command down'; log "$1: from the slide that is chosen"; reel $cap; ffmpeg -y -v error -i "$f" -vf scale=640:-2,fps=60 -c:v libx264 -crf 30 -pix_fmt yuv420p "$out/$1.mp4"; }
+current() { local f="$tmp/$1.mov"; rec "$f" $2; sleep 3; osascript -e 'tell application "System Events" to key code 36 using command down'; log "$1: from the slide that is chosen"; sleep 7; shot full-$1; reel $cap; ffmpeg -y -v error -i "$f" -vf scale=640:-2,fps=60 -c:v libx264 -crf 30 -pix_fmt yuv420p "$out/$1.mp4"; }
 # the window over the whole screen, the first slide chosen in the strip at its left, then two more; a click into the page there
 play() { local i; filmed play "$1" 2 4; display 1280x720; sleep 3
   osascript -e 'tell application "System Events" to tell process "Microsoft PowerPoint"' -e 'set position of window 1 to {0, 25}' -e 'set size of window 1 to {1280, 640}' -e 'end tell' 2>&1 | tee -a "$out/steps.txt"

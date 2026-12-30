@@ -660,9 +660,12 @@ let n=0;(function f(){b.textContent=++n;n<9&&requestAnimationFrame(f)})();window
                 m.wait('later.splice(0).map(f=>f()).length')
             m.ppt('show', .05)
             self.assertTrue(m.run(f'!{m.covered}&&{start}&&made==={turn}'), m.run('at()+" "+made'))
+            for what in 'edit', 'leave', 'show':                        # PowerPoint moves it to another window as the show begins
+                m.ppt(what, .02)
+            self.assertFalse(m.run(end), m.run('at().join()'))
             m.wait(end)
             m.ppt('leave', .1)
-            m.ppt('show', .05)                                          # a step back: as it was
+            m.ppt('show', .6)                                           # a step back: as it was
             self.assertTrue(m.run(end), m.run('at().join()'))
         m.ppt('leave')                                                  # the next show some time later
         m.wait('later.splice(0).forEach(f=>f()),' + start)

@@ -129,7 +129,7 @@
   // what the style sheets move, charts and drawings (time.js), what has moved once in its first seconds, and what a script has written again
   // and again then, numbers, letters, the styles of GSAP. That is played as a film, and where nothing else has moved also what has changed
   // a few times only, such as lines that come one by one. (The kit does all this itself.)
-  let came = 0, from = 0, beat = 0, over = 0, size = 0, back = false, busy = false, copies = [], roll = [], boxes = [], home = null, reel = 0;
+  let came = 0, enters = 0, from = 0, beat = 0, over = 0, size = 0, back = false, busy = false, copies = [], roll = [], boxes = [], home = null, reel = 0;
   const moves = new Map(), film = new Map(), OFF = "data-pphtml-off";
   // A place of the film: an attribute (none that loads or empties something), the letters of a text, the children of an element. The empty
   // letters that this script puts into lines are no part of the page.
@@ -278,6 +278,8 @@
   const look = () => {
     if (!hidden() && width() < 40 && !office) return void (begun || cover(true));          // it gets its size next, and then __pphtmlPlace asks
     const was = live(), to = where(), waits = to === "edit" || to === "gone" && !started && covers < .9;
+    // as a show begins PowerPoint moves the page from one window to another: it may be gone for a moment, or small again
+    if (was && /edit|gone/.test(to) && clock() - enters < 500) return void setTimeout(look, 100);
     cover(waits || !begun, B.look || waits && (covers || hidden()));
     if (!begun || to === state) return;                 // the scripts and styles of the page come first (below)
     state = to;
@@ -285,6 +287,7 @@
     if (was) { touched(); busy ||= due.size > 0; turn(1e9); time.moving().forEach(a => a.transitionProperty && a.playState === "running" && a.finish()); compare(); fire("pptHtmlOnHide", "ppthide"); rest(); }
     if (!live()) return void (idle = started && setTimeout(again, to === "edit" ? 0 : 20000));
     if (was) again();
+    enters = clock();
     time.keep();
     quiet(() => {
       if (!live()) return;

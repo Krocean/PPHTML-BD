@@ -301,7 +301,17 @@ h1{{margin:16px 40px 12px;font-size:40px;line-height:50px}}.g{{display:grid;marg
 
 def play():
     """The first slide has an entrance: is it seen, and in the second show?"""
-    film('play', 'few class kpi gsap timer waapi count right type chart')
+    import block
+    real = block.document          # what the page hears of the window is written at its foot four seconds after each show has begun
+    note = ('(window.__lgs||=[]).push([to,covers.toFixed(2),innerWidth].join("/")+"@"+(Date.now()%100000)/1000);const was=live(),')
+    tell = ('<script>(()=>{const say=t=>{(window.__lgs||=[]).push(t+"@"+(Date.now()%100000)/1000)};for(const k of["keydown","keyup","pointerdown","pointermove","blur","focus"])addEventListener(k,e=>say(k+" "+(e.key||"")),true);'
+            'document.addEventListener("visibilitychange",()=>say(document.visibilityState),true);for(const k of["pptshow","ppthide"])addEventListener(k,()=>{say(k);if(k==="pptshow")setTimeout(()=>{let b=document.getElementById("lg");if(!b){b=document.createElement("div");b.id="lg";'
+            'b.style.cssText="position:fixed;left:190px;right:8px;top:4px;background:#ff0;color:#000;font:12px/15px monospace;overflow-wrap:anywhere;z-index:2147483647";document.documentElement.append(b)}b.textContent=__lgs.filter((x,i,a)=>x.split("@")[0]!==(a[i-1]||"").split("@")[0]).slice(-60).join(" ")},4000)})})()</script></body>')
+    def logged(doc, *a, **k):
+        if not re.search('<title>(gsap|few)', doc): return real(doc, *a, **k)
+        doc = real(doc.replace('</body>', tell), *a, **k); assert doc.count('const was = live(), to = where()') == 1
+        return doc.replace('const was = live(), to = where()', 'const to = where();' + note + 'none=0', 1)
+    block.document = logged; film('play', 'few class kpi gsap timer waapi count right type chart'); block.document = real
 
 def duo():
     film('duo', 'few class kpi raf timer count waapi all')
