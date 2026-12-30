@@ -702,8 +702,10 @@ window.at=()=>[b.innerHTML,p.innerHTML,i.style.cssText,s.textContent,q.textConte
 
     def test_steps_come_once_more(self):
         """What a script lets come step by step comes so in the next show as well, a class with an animation, a line, a part that is seen at once; and
-        what somebody else writes meanwhile stays. A page that goes on by itself, as one with pictures in turn, is left as it stands."""
-        steps = '<ul></ul>' + '<p>x</p>' * 4 + '''<script>const P=[...document.querySelectorAll("p")],l=document.querySelector("ul"),L=P.map(()=>document.createElement("li"));
+        what somebody else writes meanwhile stays, also beside a line that is still to come. No element is put into the page a second time. A page that goes
+        on by itself, as one with pictures in turn, is left as it stands."""
+        steps = '<style>x-l{display:block;height:9px}</style><ul></ul>' + '<p>x</p>' * 4 + '''<script>let met=0;customElements.define("x-l",class extends HTMLElement{connectedCallback(){met++}});
+const line=()=>document.createElement("x-l"),P=[...document.querySelectorAll("p")],l=document.querySelector("ul"),L=P.map(line);
 P.forEach((e,i)=>setTimeout(()=>{e.classList.add("in");l.append(L[i])},150+250*i));window.at=()=>P.map(LOOK).join("")+[...l.children].filter(e=>e.offsetHeight).length</script>'''
         for style, look in ('p{visibility:hidden}.in{visibility:visible}', 'e=>+(getComputedStyle(e).visibility==="visible")'), ('@keyframes a{from{opacity:0}}p{opacity:0}.in{animation:a .1s both;opacity:1}', 'e=>+(getComputedStyle(e).opacity>.9)'):
             m = PatientMac(self.browser, f'<style>{style}</style>' + steps.replace('LOOK', look))
@@ -713,8 +715,9 @@ P.forEach((e,i)=>setTimeout(()=>{e.classList.add("in");l.append(L[i])},150+250*i
                 self.assertEqual(m.run('at()'), '00000')
                 m.wait('at()==="11002"')
                 if turn == 2:
-                    m.run('P[3].classList.add("over"),l.append(L[4]=document.createElement("li"))')
+                    m.run('P[3].classList.add("over"),' + ('l.append(L[4]=line())' if 'animation' in style else 'L.splice(2,0,line()),l.insertBefore(L[2],L[3])'))
                 m.wait('/^1111[45]$/.test(at())&&L.every((e,i)=>l.children[i]===e)')
+                self.assertEqual(m.run('met'), 5 if turn == 2 else 4)
                 self.assertEqual(m.run('P[3].className'), 'in over' if turn == 2 else 'in')
                 time.sleep(2.2 if turn == 0 else .1)
                 m.ppt('edit', .1)
@@ -756,6 +759,22 @@ window.at=()=>[u.textContent,d.getBoundingClientRect().left,most,[...tips],told]
             m.run('d.className="up"')
             self.assertEqual(m.run('d.getBoundingClientRect().left'), 90)
             m.run('d.className=""')
+
+    def test_a_page_that_was_scrolled_begins_at_its_top(self):
+        """In the next show; a box that its script keeps at the last line is there with each line."""
+        m = PatientMac(self.browser, '<style>div{height:90px;overflow:auto}</style><div></div>' + TALL + '''<script>const d=document.querySelector("div");
+for(let i=0;i<9;i++)setTimeout(()=>{const p=document.createElement("p");p.append(i);d.append(p);d.scrollTop=1e9},100*i);
+window.at=()=>[Math.round(document.documentElement.scrollTop/100),d.scrollTop+d.clientHeight>d.scrollHeight-2,[...d.children].filter(e=>e.offsetHeight).length].join()</script>''')
+        self.addCleanup(m.tab.close)
+        m.ppt('show', 1.2)
+        for _ in range(2):
+            m.click(500, 500)
+            m.key('Space')
+            m.wait('at()==="6,true,9"')
+            m.ppt('edit', .3)
+            m.ppt('show', .05)
+            self.assertRegex(m.run('at()'), '^0,true,[0-5]$')
+            m.wait('at()==="0,true,9"')
 
     def test_letters_typed_beside_those_that_hold_a_line(self):
         m = self.mac('<style>div{font-size:30px;line-height:60px;width:400px}b{font-size:20px}</style><div contenteditable><b>One</b><br><b>Two</b><br><b>Three</b></div>')

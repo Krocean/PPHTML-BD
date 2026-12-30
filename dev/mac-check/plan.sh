@@ -134,6 +134,8 @@ play() { local i; filmed play "$1" 2 4; display 1280x720; sleep 3
 win() { local i; display 1920x1080; open_deck "$1"; sleep 8; shot mid-win-edit; ui show >/dev/null; sleep 1; for i in a b c d; do shot mid-win-1-$i; sleep .7; done; sleep 2; log "$(ui state)"; for i in 2 3 4; do key 49; sleep .4; shot mid-win-$i-a; sleep .5; shot mid-win-$i-b; sleep 3; shot mid-win-$i-c; done; finish; sleep 3; shot mid-win-after
   ui show >/dev/null; sleep 1; for i in a b c d; do shot mid-win-again-$i; sleep .7; done; finish; display 1024x768; }
 fast() { filmed fast "$1" 1 1; }
+# every page just after it came and some seconds later, in two shows
+made() { local i k; display 1920x1080; open_deck "$1"; sleep 10; shot mid-made-edit; for k in 1 2; do ui show >/dev/null; sleep 9; for i in 1 2 3 4 5 6; do shot made-$k-$i; sleep 3.5; shot mid-made-$k-$i; key 124; sleep .5; done; finish; sleep 4; done; display 1024x768; }
 # two screens, both filmed while the slides turn
 duo() { local i vd a b; command -v ffmpeg >/dev/null || brew install ffmpeg >"$tmp/brew2.txt" 2>&1; clang -fobjc-arc -framework Foundation -framework CoreGraphics -o "$tmp/vd" "$here/vd.m" 2>&1 | tail -5 | tee -a "$out/steps.txt"; display 1280x720; "$tmp/vd" 1280 720 0 400 > "$tmp/vd.txt" 2>&1 & vd=$!; sleep 22
   tail -4 "$tmp/vd.txt" | tee -a "$out/steps.txt"; displayplacer list >> "$out/displays.txt"; open_deck "$1"; sleep 8; both duo-0

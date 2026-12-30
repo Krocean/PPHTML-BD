@@ -161,8 +161,9 @@
     if (size > 6e4) { film.clear(); tape.disconnect(); }
   };
   const tape = new MutationObserver(note);
-  // From the first touch on, or when it is left, a page is no more in its entrance; there it stands again before the next show.
-  const at = e => ({ left: e.scrollLeft, top: e.scrollTop && e.scrollTop + e.clientHeight > e.scrollHeight - 2 ? 1e9 : e.scrollTop, behavior: "instant" }), touched = () => { over ||= clock() - from; home ||= at(root); };
+  // From the first touch on, or when it is left, a page is no more in its entrance; there it stands again before the next show. (What
+  // stands at its end is there at every zoom, where its lines are some pixels higher.)
+  const at = e => ({ left: e.scrollLeft, top: e.scrollTop && e.scrollTop + e.clientHeight > e.scrollHeight * .98 - 2 ? 1e9 : e.scrollTop, behavior: "instant" }), touched = () => { over ||= clock() - from; home ||= at(root); };
   // Where somebody has changed what an entrance had led to, a panel that was closed, it does not come in again.
   const led = a => { const { target: n, pseudoElement } = a.effect || {}, s = n?.isConnected && css(n, pseudoElement); return s ? Object.keys(a.effect.getKeyframes()[0] || {}).map(k => s[k]).join(" ").split(/(-?[\d.]+)/) : []; };
   const compare = hand => {

@@ -492,6 +492,22 @@ def long():
     """A deck as long as they come: all example pages three times. Does it open, and do its last slides turn as fast as its first?"""
     build('long', sorted(T.glob('*.html')) * 3)
 
+def made():
+    """Pictures by their size, elements that a page defines itself, the same without anything of this tool, and three libraries of elements."""
+    import block, shutil
+    from PIL import Image, ImageDraw
+    P, npm = HERE / 'pages/m', out / 'npm-made'; npm.mkdir()
+    subprocess.run(['npm', 'install', '--prefix', str(npm), '--no-audit', '--no-fund', '--silent', '--ignore-scripts', '@shoelace-style/shoelace@2.20.1', 'iconify-icon@3.0.5', '@lottiefiles/lottie-player@2.0.12'], check=True)
+    big = Image.effect_noise((4000, 2250), 60).convert('RGB'); draw = ImageDraw.Draw(big)
+    for x in range(0, 4000, 100):
+        for y in range(0, 2250, 90): draw.rectangle((x + 20, y + 20, x + 78, y + 68), fill=(x // 16 % 256, y // 9 % 256, (x * 7 + y * 3) // 100 % 256))
+    big.save(out / 'big.jpg', quality=92); big.save(out / 'big2.jpg', quality=91); big.resize((2000, 1125)).save(out / 'small.jpg', quality=90)
+    for f in P.iterdir(): shutil.copy(f, out)
+    for name, w, h in ('2els', 1280, 720), ('3raw', 960, 540):
+        (out / f'{name}.html').write_text((P / 'els.html').read_text(encoding='utf-8').replace('NAME', name).replace('WIDE', str(w)).replace('HIGH', str(h)), encoding='utf-8')
+    real = block.document; block.document = lambda doc, *a, **k: doc if '<title>3raw' in doc else real(doc, *a, **k)
+    build('made', [out / f'{n}.html' for n in '1pics 2els 3raw 4shoelace 5iconify 6lottie'.split()]); block.document = real
+
 def over():
     """A slide of its own with a mark for a page, and a circle that stands above the mark and half beside it: is it seen in the show?"""
     page('o1', 1, 'a page in the middle')

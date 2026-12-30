@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>NAME</title><style>body{margin:0;width:WIDEpx;height:HIGHpx;overflow:hidden;background:#fff;font:26px/40px Arial}h1{margin:20px 40px}x-card{display:block;width:560px;margin:10px 40px;border:3px solid #c33}x-card:defined{border-color:#3a3}#say{margin:20px 40px;white-space:pre}</style></head><body><h1>NAME</h1><x-card id="a" @click="1" label="one"><b>child</b></x-card><x-card id="b" label="two"><b>child</b></x-card><p id="say"></p>
+<script>
+const lines = [], say = t => { lines.push(t); document.getElementById("say").textContent = lines.join("\n"); };
+say(document.compatMode + ", WebKit " + (navigator.userAgent.match(/AppleWebKit\/([\d.]+)/) || [])[1]);
+customElements.define("x-card", class extends HTMLElement {
+  connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: "open" }).innerHTML = "<style>p{margin:6px 12px;color:#171}</style><p>alive: <slot></slot> " + this.getAttribute("label") + "</p>"; }
+});
+setTimeout(() => { say("defined: " + document.querySelectorAll("x-card:defined").length + " of " + document.querySelectorAll("x-card").length); const n = document.createElement("x-card"); n.setAttribute("label", "made by a script"); document.getElementById("say").before(n); }, 300);
+fetch("data:text/plain,hello").then(r => r.text()).then(t => say("fetch data: " + t), e => say("fetch data: refused, " + e.name));
+const x = new XMLHttpRequest;
+x.onload = () => say("xhr data: " + x.responseText); x.onerror = () => say("xhr data: refused");
+try { x.open("GET", "data:text/plain,hello"); x.send(); } catch (e) { say("xhr data: " + e.name); }
+</script></body></html>
