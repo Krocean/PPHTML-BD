@@ -2,7 +2,7 @@
    pictures and their clock stand still until then, as its CSS animations do: nothing is over before anybody has seen it, what belongs
    together keeps its order, and the page looks as on the still picture of its slide, however long it has waited. What it may need to
    get ready goes on, timers of up to 10 ms and the first picture, and so does the time of day. (One slide of a file that holds a whole
-   deck, step.js, goes there before anybody sees it: jump lets a time of the page go by at once.)
+   deck, step.js, goes there before anybody sees it: there the time goes by in jumps, each as far as next says.)
    ask: called when the page wants a picture (requestAnimationFrame); serve gives it. */
 const ihTime = ask => {
   const { setTimeout, setInterval, clearTimeout, cancelAnimationFrame, performance } = window, clock = performance.now.bind(performance);
@@ -16,6 +16,8 @@ const ihTime = ask => {
     if (due > (ago ? -1 : most) || typeof f !== "function") return later(() => start(f, ms, ...a), { due: now + due, ms: +ms || 0, every: start === setInterval, go: () => f(...a) });
     return start(() => { at = due; attempt(f, ...a); queueMicrotask(() => { at = 0; }); }, ms);
   };
+  // the timers that count where time goes by in jumps, the first one first: a longer one turns the deck by itself or drives a clock
+  const brief = () => [...line].filter(([, t]) => t.ms <= (t.every ? 900 : 2000)).sort((a, b) => a[1].due - b[1].due);
   const frames = t => { t = seen = Math.max(seen, t); served = list; list = new Map(); served.forEach(f => attempt(f, t)); };          // never back: Lottie would stop
   // The clock moves with every look: a script may wait for it. The Web Animations and the events tell their times by the same one.
   // Nobody sees the page yet; it hears that it is seen: Highcharts and others would leave out what moves.
@@ -44,7 +46,7 @@ const ihTime = ask => {
   };
   // What the scripts of a page that is still being read set going for less than half a second is no entrance: a button gets the colour of
   // the chosen one, a slider goes to its value. That is over at once.
-  const settle = () => { for (const a of document.getAnimations()) if (a.transitionProperty && a.effect.getComputedTiming().endTime < 500) a.finish(); };
+  const settle = () => { if (ago) window.__ihGo.settle(); else for (const a of document.getAnimations()) if (a.transitionProperty && a.effect.getComputedTiming().endTime < 500) a.finish(); };
   // Everything has loaded: the first picture, and what a script has set in motion stands at its beginning. A page may want its first picture later: it gets it then.
   const ready = () => {
     if (!waits) return;
@@ -64,18 +66,13 @@ const ihTime = ask => {
     },
     cancel: n => { if (!list.delete(n) && !served.delete(n)) cancelAnimationFrame(n); },
     then: f => waits ? later(f) : f(),
-    jump(ms) {
-      const end = now + ms, slow = clock() + 20;          // pictures without an end are left out then
-      const drawn = () => document.getAnimations();        // the look so far: a transition begins only from one that has been
-      while (now < end) {
-        const by = clock() < slow ? Math.min(end - now, 16) : end - now;
-        now += by;
-        ago = Math.max(0, ago - by);
-        // a longer one turns the deck by itself or drives a clock
-        for (const [n, t] of [...line].filter(([, t]) => t.due <= now && t.ms <= (t.every ? 900 : 2000)).sort((a, b) => a[1].due - b[1].due)) if (line.has(n)) { if (t.every) t.due = now + t.ms; else line.delete(n); drawn(); attempt(t.go); }
-        drawn();
-        frames(now);
-      }
+    clock, next: picture => Math.min(list.size ? picture : 1e9, (brief()[0]?.[1].due ?? 1e9) - now),
+    jump(by) {
+      blank = false;
+      now += by;
+      ago = Math.max(0, ago - by);
+      for (const [n, t] of brief()) if (t.due <= now && line.has(n)) { if (t.every) t.due = now + Math.max(4, t.ms); else line.delete(n); attempt(t.go); }
+      frames(now);
     },
     wants: () => !waits && list.size > 0,
     serve: t => { if (!waits) frames(t - lost); },

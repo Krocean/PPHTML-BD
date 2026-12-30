@@ -117,7 +117,7 @@
   late = setTimeout(ready, step ? 9000 : 900);
   const read = Promise.all([...document.fonts || []].map(f => f.load().catch(() => {})));
   // one slide of a whole deck goes there first (step.js)
-  const there = !step ? read : new Promise(done => addEventListener("load", () => read.then(() => setTimeout(() => step.walk().then(done)))));
+  const there = !step ? read : new Promise(done => addEventListener("load", () => step.walk(read).then(done)));
   there.then(ready);
   if (time) addEventListener("load", () => there.then(() => setTimeout(time.ready)));
 })();

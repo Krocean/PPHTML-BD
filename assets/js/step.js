@@ -1,32 +1,56 @@
 /* One slide of a file that holds a whole deck (pages.py has found them). The page goes there before anybody sees it. S.part: to this one
    of its screens, which stand one below or beside the other; the others are not seen. S.at: so many times it gets S.key, which turns its
-   slides, the last time when the slide comes: it turns as its author has made it. Behind each a time of the page goes by at once
-   (time.js), and what moved is over: a deck may wait for that before it takes the next key. */
+   slides, the last time when the slide comes: it turns as its author has made it. Behind each a time of the page goes by at once: a deck
+   may take the next key only when what moved is over. */
 const ihStep = (S, time) => {
   const { document, MessageChannel, KeyboardEvent, TransitionEvent, AnimationEvent } = window, { getItem } = Storage.prototype;
-  let on = false;
+  let on = 0;
   S.own = "a,button,input,select,textarea,label,summary,[role=button],[onclick]";          // what a click is for (keys.js)
   Storage.prototype.getItem = function (k) { return on ? getItem.call(this, k) : null; };          // where the deck was left counts nothing here
   // the change itself, without the pictures of its way
   if (document.startViewTransition) document.startViewTransition = how => { const done = Promise.resolve((how?.update ?? how)?.()); return { finished: done, ready: done, updateCallbackDone: done, skipTransition() {} }; };
-  const tick = () => new Promise(r => { const { port1, port2 } = new MessageChannel(); port1.onmessage = r; port2.postMessage(0); });
+  const { port1, port2 } = new MessageChannel(), tick = () => new Promise(r => { port1.onmessage = r; port2.postMessage(0); });
   const press = (key = S.key) => {
     const keyCode = { " ": 32, PageUp: 33, PageDown: 34, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[key], how = { key, code: keyCode === 32 ? "Space" : key, keyCode, which: keyCode, bubbles: true, cancelable: true, composed: true };
     for (const type of ["keydown", "keyup"]) (document.activeElement || document.body).dispatchEvent(new KeyboardEvent(type, how));
   };
-  const pass = async () => {
-    for (let n = 2; n--;) {
-      await tick();
-      time.jump(1200);
-      for (const a of document.getAnimations()) {
-        const { target, pseudoElement } = a.effect, { endTime, activeDuration } = a.effect.getComputedTiming(), { transitionProperty: propertyName, animationName } = a;
-        if (!target || !(endTime < 1e7) || a.timeline !== document.timeline) continue;
-        a.finish();
-        const about = { bubbles: true, elapsedTime: activeDuration / 1000, pseudoElement: pseudoElement || "" };          // the browser would say so with the next picture
-        if (propertyName) target.dispatchEvent(new TransitionEvent("transitionend", { ...about, propertyName })); else if (animationName) target.dispatchEvent(new AnimationEvent("animationend", { ...about, animationName }));
-      }
+  // The end of a movement is told here: the browser would do that with its next picture, and nobody sees the page yet. What it says of it later is not heard.
+  const finish = a => {
+    if (a.playState === "idle") return;
+    const { target, pseudoElement } = a.effect, { activeDuration, endTime } = a.effect.getComputedTiming(), { transitionProperty: propertyName, animationName } = a, about = { bubbles: true, elapsedTime: activeDuration / 1000, pseudoElement: pseudoElement || "" };
+    a.finish();
+    if (a.currentTime) a.currentTime = endTime;          // it was 1e-13 before that at times, and played once more it did not begin anew
+    if (propertyName) target.dispatchEvent(new TransitionEvent("transitionend", { ...about, propertyName })); else if (animationName) target.dispatchEvent(new AnimationEvent("animationend", { ...about, animationName }));
+    a.dispatchEvent(new AnimationPlaybackEvent("finish", { currentTime: a.currentTime }));
+  };
+  if (S.at) {
+    const late = e => { if (e.isTrusted && !(e.timeStamp > on && on)) e.stopImmediatePropagation(); }, { prototype: A } = Animation, { addEventListener: listen } = A, { onfinish } = Object.getOwnPropertyDescriptors(A);
+    for (const type of ["transitionend", "animationend"]) addEventListener(type, late, true);
+    Object.defineProperty(A, "onfinish", { ...onfinish, set(f) { listen.call(this, "finish", late); onfinish.set.call(this, f); } });
+    A.addEventListener = function (...a) { listen.call(this, "finish", late); listen.apply(this, a); };
+  }
+  // When which movement is over, in the time of the page. Until then it stands: it must not end by itself before that is told.
+  // To ask for them is also to look: a transition begins only from a look that has been.
+  const ends = new Map(), mind = () => {
+    for (const a of document.getAnimations()) {
+      const { endTime } = a.effect?.getComputedTiming() || {};
+      if (ends.has(a) || a.playState !== "running" || !(endTime < 1e7) || a.timeline !== document.timeline) continue;
+      ends.set(a, performance.now() + Math.max(0, endTime - (a.currentTime || 0)));
+      a.pause();
     }
-    await tick();
+  };
+  // Timers, pictures and the ends of movements come in their order, and behind each what it has set going (React and an address with
+  // another # answer some messages later). After a while not every picture comes any more, at last not every timer: a page may draw
+  // without an end.
+  const pass = async () => {
+    const from = time.clock(), till = performance.now() + 2400;
+    for (let idle = 0, now; await tick(), (now = performance.now()) < till;) {
+      mind();
+      const took = time.clock() - from, next = Math.min(time.next(took < 20 ? 16 : 400), ...[...ends.values()].map(t => t - now)), more = next > 16 && idle < 4;
+      idle = more ? idle + 1 : 0;
+      time.jump(Math.min(till - now, took > 100 ? 400 : more ? 16 : Math.max(1, next)));
+      for (const [a, t] of ends) if (Math.min(t, till) <= performance.now()) { ends.delete(a); finish(a); }
+    }
   };
   // place, width and height; what a drawing holds has no other
   const box = e => { const { x, y, width, height } = e.getBoundingClientRect(); return e.offsetWidth === undefined ? [x, y, width, height] : [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight]; };
@@ -60,7 +84,15 @@ const ihStep = (S, time) => {
   Element.prototype.scrollIntoView = function (how) { if (!turn(this)) scrollIntoView.call(this, how); };
   return window.__ihGo = {
     press, pass, parts, turn,
-    async walk() { if (!S.at) return roll(); await pass(); for (let n = 1; S.key && n < S.at; n++) { press(); await pass(); } },
-    begin() { if (on) return; on = true; delete document.startViewTransition; if (S.at) press(); else roll(); }
+    settle() { mind(); tick().then(mind); },          // the scripts of the page have run, then what waited for that
+    async walk(ready) {
+      await tick();
+      if (S.at) mind();
+      await ready;
+      if (!S.at) return roll();
+      await pass();
+      for (let n = 1; S.key && n < S.at; n++) { press(); await pass(); }
+    },
+    begin() { if (on) return; on = performance.now(); delete document.startViewTransition; if (S.at) press(); else roll(); }
   };
 };

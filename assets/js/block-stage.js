@@ -166,10 +166,15 @@
     return said;
   };
   // which ways a reader could scroll the document in a browser: " x", " y"
-  const wish = () => !doc.body || !stage() ? "" : bare(["overflow", "transform", "height"], () => {
+  const wish = () => !doc.body || !stage() ? "" : bare(["overflow", "transform", "height", "min-height"], () => {
     const free = /auto|scroll|visible/, a = getComputedStyle(root), none = a.overflowX === "visible" && a.overflowY === "visible", o = none ? getComputedStyle(doc.body) : a;
     root.toggleAttribute("data-pphtml-handed", none);           // what <body> says about it is then said of the window: margins still go through <body>
-    return (free.test(o.overflowX) && wide.call(root) > W + 1 ? " x" : "") + (free.test(o.overflowY) && (high.call(root) > (quirks ? H : Math.max(H, height())) + 1 || high.call(doc.body) > Math.max(H, height()) + 1) ? " y" : "");
+    const to = (free.test(o.overflowX) && wide.call(root) > W + 1 ? " x" : "") + (free.test(o.overflowY) && (high.call(root) > (quirks ? H : Math.max(H, height())) + 1 || high.call(doc.body) > Math.max(H, height()) + 1) ? " y" : "");
+    // how high <html> is in a browser, where its window is the canvas
+    for (const [k, auto] of [["height", "fit-content"], ["min-height", 0]]) style.setProperty(k, String(root.computedStyleMap().get(k)).replace("auto", auto).replace(/([\d.]+)%/g, (_, n) => n * H / 100 + "px"));
+    natural = tall.call(root);
+    for (const k of ["height", "min-height"]) style.removeProperty(k);
+    return to;
   });
   // the heights of <html> and <body> as the page says them (block-shim.js)
   window.__pphtmlSays = () => stage() && root.computedStyleMap ? bare(["height"], () => [root, doc.body].map(e => String(e.computedStyleMap().get("height")))) : [];
@@ -208,12 +213,12 @@
   const still = b => {
     const css = getComputedStyle, s = css(b), n = v => parseFloat(v) || 0, r = b.getBoundingClientRect(), say = (name, v) => b.style.setProperty("--pphtml-" + name, v + "px");
     const set = (e, name, v) => { const was = [e.style.getPropertyValue(name), e.style.getPropertyPriority(name)]; e.style.setProperty(name, v, "important"); changed.push([e, name, e.style.getPropertyValue(name), ...was]); };
-    const blank = e => { const c = css(e); return c.backgroundImage === "none" && /^transparent$|, 0\)$/.test(c.backgroundColor); }, size = e => e.getBoundingClientRect().height, flows = [...b.children].filter(e => size(e) && !/absolute|fixed/.test(css(e).position));
+    const size = e => e.getBoundingClientRect().height, flows = [...b.children].filter(e => size(e) && !/absolute|fixed/.test(css(e).position));
     const hung = e => e.offsetParent === b && css(e).position === "absolute", loose = s.position === "static", whole = (blank(root) || blank(b)) && !n(s.borderTopWidth) && !n(s.borderLeftWidth) && s.boxShadow === "none", [top, bottom] = [n(s.marginTop), n(s.marginBottom)];
     const flex = /flex/.test(s.display) && s.flexDirection, tracks = /grid/.test(s.display) && s.gridTemplateRows, at = flows[0] && flows[0].getBoundingClientRect().top, side = loose ? "padding" : "border", outside = whole && loose ? 0 : top + bottom;
     const rows = /^row/.test(flex) && flows.some(e => size(e) > H) ? flows.map(e => [e, css(e).height, e.getBoundingClientRect().top - r.top - n(s.paddingTop)]) : [];
     // <body> becomes as high as the window: by so much it was higher
-    const low = tall.call(b), high = bare(["overflow", "transform", "height"], () => tall.call(root)), more = low + r.top - top - H + outside, over = [];
+    const low = tall.call(b), high = bare(["overflow", "transform", "height", "min-height"], () => tall.call(root)), more = low + r.top - top - H + outside, over = [];
     for (const [e, height, from] of rows) for (const [name, v] of [["align-self", "flex-start"], ["min-height", height], ["margin-top", from + "px"]]) set(e, name, v);
     const were = flows.map(e => [e, css(e).height, e.getBoundingClientRect()]);
     // what stands at the end of <body>, or is as high as it, counts from the end of the page
@@ -247,25 +252,58 @@
       const e = flows[0], left = e ? n(s.paddingTop) - e.getBoundingClientRect().top + at : n(s.paddingTop);        // margins that went through <body> are inside now
       if (Math.abs(left - n(s.paddingTop)) > .5) set(b, "padding-top", Math.max(0, left) + "px");
       if (left < -.5) set(e, "margin-top", n(css(e).marginTop) + left + "px");
-      // a height that <body> or <html> has of its own is that of a box in the shadow of <body> (block-shim.js)
+      // a height that <body> or <html> has of its own is that of a box in the shadow of <body>
       const own = Math.max(low, high > Math.max(H, height()) + 1 ? high - outside : 0);
       say("own", 0);
-      if (own > b.scrollHeight + 1) { say("own", own); tender = true; }
+      if (own > b.scrollHeight + 1) { shade(); say("own", own); tender = true; }
     }];
   };
-  // The ground of a page that scrolls is as high as the page and goes with it, if it is a picture: the boxes behind <body> that
-  // show it (block-shim.js) are only as large as the window.
+  // The ground of the page is that of <html>, or else of <body>. WebKit paints it as wide as the window of the block and not as the page, which
+  // is scaled: a quarter was left white. Boxes behind everything show it whole, over a blank one as in a browser: the slide is not to shine through,
+  // and half a colour not to count twice. A picture can end a pixel before its box: there is a larger one below. They stand beside <body> and look as
+  // it does. Only where a picture goes with a page that scrolls they are in the shadow of <body>, which no selector and no script of the page
+  // finds; there is also what gives a page a height of its own. With a shadow WebKit builds all of <body> anew for each element that comes into it.
+  const pictured = e => e.computedStyleMap().getAll("background-image").some(v => v.value !== "none"), blank = e => !pictured(e) && /^transparent$|[,/] 0\)$/.test(getComputedStyle(e).backgroundColor);
+  const LOOK = ["color", "position", "size", "repeat", "blend-mode", "image"].map(k => "background-" + k), grounds = [-3, 2, 0].map(() => doc.createElement("i"));
+  let look = [], mark = "", spread = "", natural = 0, follows = false;
+  const shade = () => {
+    const b = doc.body;
+    if (!b.shadowRoot) b.attachShadow({ mode: "open" }).innerHTML = '<slot></slot><b style="all:unset;position:absolute;top:0;left:0;width:1px;height:var(--pphtml-own,0);visibility:hidden;pointer-events:none"></b>';
+    return b.shadowRoot;
+  };
+  const dye = () => {
+    const b = doc.body, from = blank(root) ? b : root, s = getComputedStyle(from), picture = pictured(from), stays = /fixed/.test(s.backgroundAttachment), goes = picture && !stays && on() && /y/.test(want);
+    // it takes 40 ms to ask for a photograph: only when a class or a style of the page may have brought another one
+    const news = [root, b].map(e => e.className + /url\([^]*/.exec(e.getAttribute("style"))) + (from === b), same = picture && news === mark && look[5].length > 1e5;
+    let was = look;
+    look = LOOK.map((k, n) => n === 5 && same ? was[5] : s.getPropertyValue(k));
+    mark = news;
+    const photo = /url\(/.test(look[5]), way = [picture, photo, goes, stays, natural].join();
+    if (way !== spread) {
+      spread = way;
+      was = [];
+      grounds.forEach(i => { i.style.cssText = "display:none"; });
+      (goes ? shade() : root).append(...grounds);
+      const all = goes ? Math.max(H, b.scrollHeight) : H, high = picture && !stays ? natural : all;
+      grounds.forEach((i, n) => {
+        const by = photo && [-3, 2, 0][n];
+        if (n || photo) i.style.cssText = `all:unset;position:${goes ? "absolute" : "fixed"};top:${+by}px;left:${+by}px;width:${W - 2 * by}px;height:${high - 2 * by}px;padding-bottom:${Math.max(0, all - high)}px;z-index:-2147483648;pointer-events:none;background:canvas;background:light-dark(#fff,#121212) content-box border-box`;
+      });
+    }
+    look.forEach((v, n) => { if (v !== was[n]) for (const i of [0, 2]) grounds[i].style.setProperty(LOOK[n], v); });
+    if (!follows && from.getAnimations().some(a => a.playState === "running")) { follows = true; requestAnimationFrame(() => { follows = false; dye(); }); }
+  };
   window.__pphtmlGround = () => {
     const b = doc.body, now = () => [timed, on(), high.call(root), high.call(b), Math.max(H, tall.call(b)), b.style.height + b.style.minHeight, tender && [...b.children].reduce((n, e) => n + (e.offsetHeight || 0), 0)].join();
     // the nearest scroller of something fixed is the window, which does not scroll here
-    if (b && timed && Scroll && on()) for (const a of doc.getAnimations()) if (a.timeline instanceof Scroll && a.timeline.source !== b && page(a.timeline.source || root) && fixed(a.effect?.target)) a.timeline = new Scroll({ source: b, axis: a.timeline.axis });
-    if (!b || !stale && ground === now()) return;           // to ask the page lays it out twice
+    if (!b) return;
+    if (timed && Scroll && on()) for (const a of doc.getAnimations()) if (a.timeline instanceof Scroll && a.timeline.source !== b && page(a.timeline.source || root) && fixed(a.effect?.target)) a.timeline = new Scroll({ source: b, axis: a.timeline.axis });
     const due = on() && (stale || tender || changed[0] && Date.now() - young < 3000);
-    if (due && rolling()) return;
+    if (!stale && ground === now() || due && rolling()) return dye();           // to ask the page lays it out twice
     if (due) again(); else if (!on() && wish()) enter();
-    const boxes = b.shadowRoot ? [...b.shadowRoot.querySelectorAll("i")] : [], s = boxes[0] && getComputedStyle(boxes[boxes.length - 1]);
-    const size = v => boxes.forEach(box => { const by = parseFloat(box.style.top); for (const [name, value] of [["position", "absolute"], ["bottom", "auto"], ["height", v - 2 * by + "px"]]) box.style.setProperty(name, value, "important"); });
-    if (s && s.backgroundImage !== "none" && !/fixed/.test(s.backgroundAttachment) && on() && /y/.test(want)) { size(6); size(Math.max(H, b.scrollHeight)); }
+    if (stale) mark = "";
+    spread = "";
+    dye();
     stale = false;
     ground = now();
   };
@@ -278,7 +316,7 @@
     return locks.get(name);
   };
   const said = () => [root, doc.body].map(e => e && [...e.classList].filter(lock)) + "|" + (doc.body && doc.body.style.overflow + doc.body.style.overflowY) + "|" + (style.getPropertyPriority("overflow") ? "" : style.overflow + style.overflowY) + open.size;
-  const watcher = new MutationObserver(() => setTimeout(watch));
+  const watcher = new MutationObserver(() => setTimeout(() => { watch(); if (doc.body) dye(); }));
   const watch = () => {
     const b = doc.body;
     if (b && !seen) { seen = true; watcher.observe(b, { attributeFilter: ["class", "style"] }); }
@@ -286,6 +324,7 @@
   };
   watcher.observe(root, { attributeFilter: ["class", "style"] });
   setTimeout(watch);
+  addEventListener("change", () => { mark = ""; setTimeout(dye); }, true);          // a page that is dark by :has(:checked)
   // The wheel: the browser scrolls <body> by itself, but not over something fixed. Unless the page takes it or a box there scrolls, it
   // scrolls <body> here: a notch glides, several add up to one glide; the small steps of a trackpad follow the finger.
   const inner = (e, dx, dy) => {

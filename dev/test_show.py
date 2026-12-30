@@ -659,7 +659,11 @@ class Block(unittest.TestCase):
 <table style="width:400px"><tr><th style="width:90px">a</th><th>b</th></tr><tr><td class="longer">more words than there is room for</td><td>b</td></tr></table><div style="width:90px"><b class="t">1</b> <button style="width:99px;height:30px">2</button> <b class="t">3</b></div>
 <p>line<br></p><p><small>one</small><br><small>two</small><br>\n<small>three</small><!-- --> </p><div><b class="t">1</b><small>no blank</small><b class="t">2</b><small>end</small></div>
 <div style="position:absolute;top:0;right:0;display:flex"><span style="display:flex"><i style="flex:0 0 60px">x</i><i>y</i></span></div><div style="position:absolute;top:99px;right:0;display:flex"><span>an empty end <b>1</b> / 9 <i></i></span></div>
-<p>a <b class="whole" style="white-space:nowrap">piece in one</b> line</p><div style="display:flex;flex-direction:column"><div class="grid" style="display:grid;flex:0 0 99px"><i>1</i></div></div><div class="stand" style="display:flex"><i style="writing-mode:vertical-rl">upright</i></div><div class="icon"><i></i></div>'''
+<p>a <b class="whole" style="white-space:nowrap">piece in one</b> line</p><div style="display:flex;flex-direction:column"><div class="grid" style="display:grid;flex:0 0 99px"><i>1</i></div></div><div class="stand" style="display:flex"><i style="writing-mode:vertical-rl">upright</i></div><div class="icon"><i></i></div>''' + '''<style>.s,.s td{width:200px;font-size:20px;line-height:30px}.s p,h4{margin:0}.s img,.row img{height:50px;width:100%}.row{display:flex;width:300px;height:auto}</style>
+<div class="s"><p><small>W</small></p><h4>t</h4><small>W</small><h4>t</h4></div><table class="s"><tr><td><small>W</small></td></tr></table><button class="s"><small>W</small></button>
+<div class="s"><img alt=""><p>x</p><b style="float:right;height:9px">f</b> <img alt=""></div><div class="s" style="white-space:nowrap"><h4>t</h4><img alt="" style="width:250px"></div>
+<div class="row"><div style="flex:1"><img alt="" style="height:100%"></div><p style="flex:1;margin:0;height:120px">1</p></div><div class="row"><p style="flex:1">1</p><div style="flex:1;aspect-ratio:4/3"><img alt="" style="height:100%"></div></div>
+<div class="s"><div><div style="height:50%"><p>1</p></div><p style="margin-bottom:20px;height:50%">2</p></div><p>3</p></div><div style="display:grid;grid-template-columns:40px 1fr"><table><tr><td>letters</td><td>letters</td></tr></table></div>'''.replace('W', 'word ' * 20)
         places = 'JSON.stringify([...document.body.querySelectorAll("*")].filter(e=>!/^(SCRIPT|STYLE|BR)$/.test(e.nodeName)).map(e=>{const r=e.getBoundingClientRect();return[e.nodeName+"."+e.className,r.left,r.top,r.width,r.height]}))'
 
         def same(change=''):
@@ -679,6 +683,16 @@ class Block(unittest.TestCase):
         mac.run('again=0;new MutationObserver(r=>{again+=r.length}).observe(document.querySelector(".stand"),{attributes:true});dispatchEvent(new Event("resize"))')
         time.sleep(.1)
         self.assertEqual(mac.run('again'), 2)      # built anew for another zoom: WebKit keeps the first size of an upright text there
+
+    def test_lines_without_a_text_of_their_own_in_webkit(self):
+        """There a line is as high as its box says also in the old mode, where the box is a list item or an inline element with an edge. Chrome is told here that it does so in all its lines."""
+        class Webkit(Mac):
+            before = 'const high=Object.getOwnPropertyDescriptor(HTMLElement.prototype,"offsetHeight").get;Object.defineProperty(HTMLElement.prototype,"offsetHeight",{get(){return high.call(this)*(this.style.display==="list-item"?2:1)}});'
+        mac = Webkit(self.browser, '<style>p{margin:0}a{font-size:30px}.own{padding:0 4px}.flex{display:flex}</style><p>text</p><p><b>b</b></p><p><b>b</b><br><b>c</b></p><p>a <a>text</a></p><p><a><b>b</b> <b>c</b></a></p><p><a class="own"><b>b</b></a></p>'
+                     '<p class="flex"><b>b</b></p><div><p>a</p></div><p><a><span class="flex">a</span><b>b</b></a></p><ol><li><b>b</b></li></ol><table><tr><td><b>b</b></td></tr></table>')
+        mac.ppt('show')
+        self.assertEqual(mac.run('[...document.querySelectorAll("p,a,div p,li,td")].map(e=>[e.nodeName,...["item","line"].filter(k=>e.hasAttribute("data-pphtml-"+k)),e.style.padding||e.style.paddingLeft||e.style.paddingRight].filter(x=>x).join(" ")).join()'),
+                         'P,P item,P item,P item,A,P item,A 0.02px,P item,A,P,P,P,A 0.02px,LI,TD line')
 
     def test_what_comes_into_sight_later(self):
         """What a page shows without a change of its elements, by :checked, :focus, :target, an attribute, the element before it, a popover, has the lines of any browser."""
@@ -782,7 +796,7 @@ return e.nodeName+" "+(e.type||e.id)+at+" "+[...s].filter(k=>!/^--/.test(k)&&!(/
             self.assertEqual(mac.run('[...document.scripts].filter(s=>/^__ihRun/.test(s.text)).length+document.querySelectorAll("[data-pphtml-at],[data-pphtml-body]").length'), 0)
 
     def test_the_background_is_as_large_as_the_page(self):
-        """WebKit paints that of a scaled page only as wide as the window; a box behind the page has it too."""
+        """WebKit paints that of a scaled page only as wide as the window; a box behind the page has it too, in the place where a browser has it and also while it moves."""
         behind = ('JSON.stringify([document.body.shadowRoot,document.documentElement].flatMap(x=>x?[...x.children]:[]).filter(e=>getComputedStyle(e).zIndex<-9).map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();'
                   'return[s.backgroundImage==="none"?s.backgroundColor:"picture",Math.round(r.width),Math.round(r.height)].join(" ")}).filter(x=>!x.startsWith("rgba(0, 0, 0, 0)")))')
         white, whole = 'rgb(255, 255, 255)', ' 1280 720'
@@ -792,6 +806,13 @@ return e.nodeName+" "+(e.type||e.id)+at+" "+[...s].filter(k=>!/^--/.test(k)&&!(/
             mac = self.mac(f'<style>{css}</style><p>x</p>')
             mac.ppt('show')
             self.assertEqual(json.loads(mac.run(behind)), want)
+        self.assertIs(mac.run('document.body.shadowRoot===null'), True)         # with one WebKit builds the page anew for each element that comes into <body>
+        mac = self.mac('<style>html{height:25%}body{margin:0;background:linear-gradient(red,blue)}body.on{transition:background-color .2s;background:#00f}</style><p>x</p>')
+        mac.ppt('show')
+        last = '(e=>[parseFloat(getComputedStyle(e).height),parseFloat(getComputedStyle(e).paddingBottom),getComputedStyle(e).backgroundColor]+"")([...document.querySelectorAll("html>i")].filter(e=>getComputedStyle(e).zIndex<-9).pop())'
+        self.assertEqual(mac.run(last), '180,540,rgba(0, 0, 0, 0)')             # the gradient begins again below the page
+        mac.run('document.body.className="on"')
+        mac.wait(last + '==="720,0,rgb(0, 0, 255)"')
 
     def test_what_a_block_cannot_do_is_said(self):
         """Loading itself again leaves it empty, and no window comes: neither that of alert or confirm nor one for a link. A note tells."""
@@ -849,11 +870,11 @@ return e.nodeName+" "+(e.type||e.id)+at+" "+[...s].filter(k=>!/^--/.test(k)&&!(/
             for _ in range(4):
                 m.tab.call('Input.dispatchMouseEvent', {'type': 'mouseWheel', 'x': 320, 'y': 160, 'deltaX': 0, 'deltaY': 30})
             self.assertAlmostEqual(m.still(), 120 / 1.06, delta=2)               # PowerPoint zooms the block by 1.06 here: the page follows the fingers
-        layer = 'getComputedStyle(document.body.shadowRoot.querySelector("b")).willChange'
+        layer = '(e=>e&&getComputedStyle(e).willChange)(document.querySelector("html>b"))'
         self.assertEqual(m.run(layer), 'transform')                             # without one PowerPoint keeps the wheel for itself
         m = self.mac('<p>x</p><script>x=1</script>')
         m.ppt('show')
-        self.assertEqual(m.run(layer), 'auto')
+        self.assertIsNone(m.run(layer))
 
     def test_a_block_in_powerpoint_for_windows(self):
         """It loads a block as any other page and keeps every one running that it has drawn: one that is smaller than most of the
@@ -1060,10 +1081,11 @@ addEventListener("load",()=>{note("load");at.places=["q","em"].map(s=>(+getCompu
 
     def test_one_slide_of_a_whole_deck(self):
         """A file that holds a whole deck is a page for each of its slides (Page.split). While it waits it is the slide before its own; then it turns as
-        its author made it. The keys are the show's, and so is what leads to another of its slides."""
+        its author made it, also one that loads slowly, answers a key some messages later and takes none while something moves. The keys are the show's,
+        and so is what leads to another of its slides."""
         turned = '''<style>body{margin:0}section{height:720px;display:none;opacity:0;transition:opacity .3s}.on{display:block}.in{opacity:1}button{position:fixed;left:600px;top:0}</style><section id="a">1</section><section id="b">2</section>
-<section id="c">3</section><button>\u203a</button><script>let at=0,busy=true;window.low=1;const all=document.querySelectorAll("section"),come=()=>{const e=all[at];e.className="on";setTimeout(()=>{e.className="on in"},20);e.ontransitionend=()=>{busy=false}};
-come();onkeydown=e=>{if(e.key==="ArrowRight"&&!busy&&all[at+1]){busy=true;all[at++].className="";come()}};addEventListener("pptshow",function f(){if(c.offsetWidth)low=Math.min(low,getComputedStyle(c).opacity);requestAnimationFrame(f)})</script>'''
+<section id="c">3</section><button>\u203a</button><script>let at=0,busy=true;window.low=1;const {port1,port2}=new MessageChannel(),all=document.querySelectorAll("section"),come=()=>{const e=all[at];e.className="on";setTimeout(()=>{e.className="on in"},20);e.ontransitionend=()=>{busy=false}};
+come();port1.onmessage=()=>{all[at++].className="";come()};onkeydown=e=>{if(e.key==="ArrowRight"&&!busy&&all[at+1]){busy=true;port2.postMessage(0)}};onload=()=>{for(const t=Date.now();Date.now()-t<500;);};addEventListener("pptshow",function f(){if(c.offsetWidth)low=Math.min(low,getComputedStyle(c).opacity);requestAnimationFrame(f)})</script>'''
         row = '<style>body{margin:0}section{height:720px}a{position:fixed;left:600px;top:0}</style><a href="#c">3</a><section id="a">1</section><section id="b">2</section><section id="c">3</section><script>window.low=0</script>'
         look = '[...document.querySelectorAll("section")].filter(e=>e.checkVisibility({visibilityProperty:true})&&Math.abs(e.getBoundingClientRect().top)<2).map(e=>e.id+getComputedStyle(e).opacity).join()'
         tip = 'document.querySelector("[data-pphtml-tip]")?.textContent.includes("Space")'

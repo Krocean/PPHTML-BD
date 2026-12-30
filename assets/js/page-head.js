@@ -29,7 +29,7 @@
   window.__ihMedia = () => [...parts().flatMap(r => [...r.querySelectorAll("video,audio")]), ...loose];
   HTMLMediaElement.prototype.play = function () { if (!this.isConnected) loose.add(this); if (window.__ihOn) return play.call(this); this.__ihResume = true; return Promise.resolve(); };
   Element.prototype.attachShadow = function (how) { const r = attachShadow.call(this, how); roots.push(new WeakRef(r)); if (hold) r.adoptedStyleSheets = []; return r; };
-  if (!alone && "adoptedStyleSheets" in document) {
+  if (!alone && !window.__ihStep?.at && "adoptedStyleSheets" in document) {
     hold = new CSSStyleSheet();
     hold.replaceSync("*,*::before,*::after{animation-play-state:paused!important}");
     for (const P of [Document.prototype, ShadowRoot.prototype]) {

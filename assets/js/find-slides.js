@@ -5,20 +5,22 @@ async big => {
   const { parts, press, pass } = window.__ihGo, { own } = window.__ihStep, body = document.body, root = document.documentElement, range = document.createRange(), look = getComputedStyle, sizes = {}, restless = new WeakSet();
   const shown = e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }), line = s => s.replace(/\s+/g, " ").trim();
   const inside = (from, to, end) => Math.max(0, Math.min(to, end) - Math.max(from, 0)), size = b => inside(b.left, b.right, innerWidth) * inside(b.top, b.bottom, innerHeight);
-  // the words and pictures in the window, with their places; what moves by itself is left out
+  // what is in the window: of each element its place, its colours and its words (looks); all words and pictures with their places (words)
   const seen = () => {
-    const all = [], w = document.createTreeWalker(body, 5);
-    for (let n; n = w.nextNode();) {
-      const words = n.nodeType === 3, e = words ? n.parentElement : n, what = words ? line(n.data) : /^(img|svg|canvas|video)$/i.test(n.nodeName) && !n.querySelector("foreignObject") && n.nodeName + (n.currentSrc || "").slice(-40);
-      if (!what || restless.has(e)) continue;
-      range.selectNode(n);
-      const b = range.getBoundingClientRect(), s = size(b);
-      if (s > 4 && shown(e)) all.push([e, [what, b.x >> 3, b.y >> 3].join(), s, what, words]);
+    const looks = new Map(), words = [], w = document.createTreeWalker(body, 5, n => n.nodeType === 3 || n.checkVisibility({ opacityProperty: true }) || look(n).display === "contents" ? 1 : 2);
+    for (let n = body; n; n = w.nextNode()) {
+      const text = n.nodeType === 3, e = text ? n.parentElement : n, s = look(e), what = text ? line(n.data) : /^(img|svg|canvas|video)$/i.test(n.nodeName) && !n.querySelector("foreignObject") ? n.nodeName + (n.currentSrc || "").slice(-40) : "";
+      if (text) range.selectNode(n);
+      const b = (text ? range : n).getBoundingClientRect(), at = [what, b.x >> 3, b.y >> 3, b.width >> 3, b.height >> 3].join();
+      if (s.visibility !== "visible" || size(b) < 4) continue;
+      if (what) words.push([e, at, size(b), what, text]);
+      looks.set(e, (looks.get(e) || "") + at + (text ? "" : [s.color, s.opacity, s.backgroundColor, s.backgroundImage.length, s.borderColor, s.boxShadow, s.filter, s.fill, s.stroke, s.strokeDashoffset, s.clipPath, s.textDecorationLine]));
     }
-    return all;
+    return { looks, words };
   };
-  const sum = l => l.reduce((n, [, , s]) => n + s, 0), lost = (a, b, by = 1) => { const there = new Set(b.map(x => x[by])); return a.filter(x => !there.has(x[by])); };
-  const main = l => l.some(x => x[4]) ? l.filter(x => x[4]) : l, other = (a, b) => (sum(lost(a, b)) + sum(lost(b, a))) / (sum(main(a)) || 1);
+  // the elements of one look that the other has not; what moves by itself counts nowhere
+  const moved = (a, b) => [[a, b], [b, a]].flatMap(([x, y]) => { const there = new Set(y.looks.values()); return [...x.looks].filter(([e, v]) => !restless.has(e) && !there.has(v)).map(([e]) => e); });
+  const sum = l => l.reduce((n, [, , s]) => n + s, 0), still = ({ words }) => words.filter(([e]) => !restless.has(e)), lost = (a, b, by) => { const there = new Set(still(b).map(x => x[by])); return still(a).filter(x => !there.has(x[by])); };
   const slide = async (at = body) => {
     const every = [...at.querySelectorAll("*")], here = at !== body ? every : every.filter(e => shown(e) && size(e.getBoundingClientRect()) > 4), pics = new Set();
     const top = here.find(e => /^H[1-3]$/.test(e.nodeName)) || here.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())).sort((a, b) => parseFloat(look(b).fontSize) - parseFloat(look(a).fontSize))[0];
@@ -50,38 +52,38 @@ async big => {
     if (alone) return { slides, sizes };
   }
   // what one sees once everything has arrived; what moves on after that moves by itself
-  const still = l => l.filter(([e]) => !restless.has(e)), calm = async () => {
+  const calm = async () => {
     for (let n = 2, was = seen(); ; n--) {
       await pass();
-      const now = seen(), moved = [...lost(was, now), ...lost(now, was)];
-      if (!n) for (const [e] of moved) restless.add(e);
-      if (!n || !moved.length) return still(now);
+      const now = seen(), more = moved(was, now);
+      if (!n) more.forEach(e => restless.add(e));
+      if (!n || !more.length) return now;
       was = now;
     }
   };
   for (const key of window.Reveal ? [" "] : ["ArrowRight", " ", "ArrowDown", "PageDown"]) {
     const first = await calm(), slides = [await slide()];
     let was = first, last = first, idle = 0, loop = false;
-    // a press may change no word, only a colour: the third one in a row is the end
+    // a press may change what is not found here, a drawing on a canvas: the third one in a row is the end
     while (idle < (slides.length > 1 ? 3 : 1) && slides.length < 200) {
       press(key);
-      const now = await calm(), d = other(still(was), now);
-      if (loop = d > 0 && slides.length > 1 && !other(still(first), now)) break;
-      idle = d ? 0 : idle + 1;
-      if (d) last = now;
+      const now = await calm(), other = moved(was, now).length > 0;
+      if (loop = other && slides.length > 1 && !lost(first, now, 1).length && !lost(now, first, 1).length) break;
+      idle = other ? 0 : idle + 1;
+      if (other) last = now;
       slides.push(await slide());
       was = now;
     }
     if (idle) slides.length -= idle;
     if (slides.length === 1) continue;
-    const m = main(first);
-    if (slides.length < (loop ? 3 : 2) || sum(m) - sum(lost(m, last, 3)) > .35 * sum(m)) return null;
+    const text = still(first).some(x => x[4]), main = l => sum(l.filter(x => x[4] === text)), all = main(still(first));
+    if (slides.length < (loop ? 3 : 2) || all - main(lost(first, last, 3)) > .35 * all) return null;
     // does a click beside everything turn it too? (2: on its left third back)
-    const click = async x => { const [clientX, clientY] = [x * innerWidth, innerHeight / 2], e = document.elementFromPoint(clientX, clientY); if (!e || e.closest(own)) return []; e.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, clientX, clientY })); return calm(); };
+    const click = async x => { const [clientX, clientY] = [x * innerWidth, innerHeight / 2], e = document.elementFromPoint(clientX, clientY); if (!e || e.closest(own)) return; e.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, clientX, clientY })); return calm(); };
     const end = await calm();
     press({ ArrowDown: "ArrowUp", PageDown: "PageUp" }[key] || "ArrowLeft");
-    const before = await calm(), on = other(before, end) && !other(end, await click(.7));
-    return { key, slides, sizes, click: on ? !other(before, await click(.2)) + 1 : 0 };
+    const before = await calm(), same = (a, b) => !!b && !moved(a, b).length, on = !same(before, end) && same(end, await click(.7));
+    return { key, slides, sizes, click: on ? same(before, await click(.2)) + 1 : 0 };
   }
   return null;
 }

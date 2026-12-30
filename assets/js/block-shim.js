@@ -212,16 +212,18 @@
 
   // ---- PowerPoint for Mac has the page in the old mode of the browser (quirks). Four rules of that mode move things, and are
   // undone here (what is only a matter of style: block.py). A line that has no text of its box itself, as in
-  // <div><b>x</b></div>, is only as high as what is in it: an empty letter with an edge (block.py) gives it the height of its
-  // box again. A height in % in a box without a height counts from the next one that has one: such a box gets the height it
-  // has anyway in other words than "auto". Where that is not enough, the height becomes one in pixels: for pictures, and up to
-  // macOS 15 in a box that a row stretches. The height of a cell counts without its padding, and a column forgets the
-  // width in pixels that one of its cells has, such as its head, when another one is longer: all of them get it. (In any mode
-  // WebKit leaves out flex-basis when it asks how wide a row is that is as wide as its contents, or how high the rows of a grid
-  // may become: it becomes the width, or the height. And PowerPoint's zoom counts twice in the width in pixels of a <col> since
-  // macOS 26, and in lengths in em for the text of a drawing: the cells of the column get it, and the text the pixels.)
+  // <div><b>x</b></div>, is only as high as what is in it, unless its box is a list item, or inline with an edge: a block becomes
+  // a list item without a sign, an inline element gets an edge that nobody sees, and in other boxes (in Chromium in all) an
+  // empty letter, or one with an edge (block.py), gives the first and the last line their height again. A height in % in a box
+  // without a height counts from the next one that has one: such a box gets the height it has anyway in other words than "auto".
+  // Where that is not enough, the height becomes one in pixels: for pictures, and up to macOS 15 in a box that a row stretches.
+  // The height of a cell counts without its padding, and a column forgets the width in pixels that one of its cells has, such as
+  // its head, when another one is longer: all of them get it. (In any mode WebKit leaves out flex-basis when it asks how wide a
+  // row is that is as wide as its contents, or how high the rows of a grid may become: it becomes the width, or the height. And
+  // PowerPoint's zoom counts twice in the width in pixels of a <col> since macOS 26, and in lengths in em for the text of a
+  // drawing: the cells of the column get it, and the text the pixels.)
   const rim = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"], side = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"], sum = (style, names) => names.reduce((n, k) => n + (parseFloat(style[k]) || 0), 0);
-  const undo = new Map(), kin = new Map(), tall = box => box.nodeName === "TABLE" ? box.offsetWidth : box.offsetHeight - sum(getComputedStyle(box), rim);
+  const undo = new Map(), kin = new Map(), tall = box => { const s = getComputedStyle(box); return box.nodeName === "TABLE" ? box.offsetWidth : parseFloat(s.height) - (s.boxSizing === "border-box" ? sum(s, rim) : 0); };
   const grown = new ResizeObserver(list => {
     const all = list.map(x => x.target).filter(box => tall(box) !== kin.get(box)[0]), tables = all.filter(box => box.nodeName === "TABLE" && kin.get(box)[0]);
     soon(tables);
@@ -229,7 +231,7 @@
   });
   let slow = new Set(), slowly = 0;                          // tables whose numbers run or that slide open: once that is over
   const soon = tables => { if (!tables.length) return; tables.forEach(e => slow.add(e)); clearTimeout(slowly); slowly = setTimeout(() => { const now = [...slow]; slow = new Set(); mend(now.filter(e => e.isConnected)); }, 80); };
-  let older = false, rootless = false, bodyless = false;     // <html>, <body> without a height of their own: one in % in them is none
+  let older = false, lower = false, lined = false, rootless = false, bodyless = false;     // <html>, <body> without a height of their own: one in % in them is none
   // With "word-break: keep-all" WebKit breaks a line only at blanks, every other browser also beside a sign that follows a
   // Korean letter or stands before one: a blank without a width goes there, but only in a text whose lines it changes (what
   // a script reads of a label stays as it is).
@@ -244,10 +246,17 @@
   // around it, in which PowerPoint's zoom counts twice since macOS 26: a number stood 20 pixels too far to the left, and the text too.
   const sorts = [], signed = new WeakSet(), bare = e => /^(none|normal)$/.test(css(e, "::before").content), ink = /[^ \t\n\f\r]/;
   let pen, drawn;
+  const strut = f => {
+    pen = pen || doc.createElement("canvas").getContext("2d");
+    pen.font = `${f.fontStyle} ${f.fontWeight} ${f.fontSize} ${f.fontFamily}`;
+    const t = pen.measureText("x"), [a, d] = [t.fontBoundingBoxAscent, t.fontBoundingBoxDescent].map(Math.round);
+    return [a, a + d, (parseFloat(f.lineHeight) - a - d) / 2 || 0];
+  };
+  const aside = (n, s, pre) => s ? s.display === "none" || s.float !== "none" || off.test(s.position) : n.nodeType !== 3 || !pre && !ink.test(n.data);
   const opening = (e, item) => {
     for (const n of e.childNodes) {
       const s = n.nodeType === 1 && css(n);
-      if (s ? s.display === "none" || s.float !== "none" || off.test(s.position) : n.nodeType !== 3 || !ink.test(n.data)) continue;
+      if (aside(n, s)) continue;
       if (!s || flat.test(s.display)) return /flex|grid/.test(css(e).display) ? null : e;
       const box = /^(block|flow-root|flex|grid)$/.test(s.display) && !/^[UO]L$/.test(n.nodeName) ? opening(n) : null;
       if (box !== undefined) return box;
@@ -259,15 +268,13 @@
     const shape = !own && !picture && /^(disc|circle|square|disclosure-(open|closed))$/.test(type), text = own || (picture ? image : /^["']/.test(type) ? type : /^(decimal|lower|upper|hangul|korean)/.test(type) && `counter(list-item,${type})"${type[0] === "k" ? "," : "."} "`);
     const box = (shape || text) && s.direction === "ltr" && s.writingMode === "horizontal-tb" && (inside ? e : opening(e, 1));       // inside: has a line of its own above a block
     if (!box || !bare(box)) return;
-    const b = css(box), aside = !inside && /center|right|end/.test(b.textAlign), size = parseFloat(m.fontSize), px = n => +n.toFixed(3) + "px";
-    const from = (box === e ? 0 : box.getBoundingClientRect().left - e.getBoundingClientRect().left) + sum(b, ["borderLeftWidth", "paddingLeft", ...aside ? [] : ["textIndent"]]);
-    pen = pen || doc.createElement("canvas").getContext("2d");
-    const line = f => { pen.font = `${f.fontStyle} ${f.fontWeight} ${f.fontSize} ${f.fontFamily}`; const t = pen.measureText("x"), [a, d] = [t.fontBoundingBoxAscent, t.fontBoundingBoxDescent].map(Math.round); return [a, a + d, (parseFloat(f.lineHeight) - a - d) / 2 || 0]; };
-    const [up, high, lead] = line(m), under = ([a, h, l]) => h - a + Math.ceil(l), deep = inside || m.fontSize === b.fontSize && m.lineHeight === b.lineHeight ? 0 : under(line(b)) - under([up, high, lead]), two = up * 2 / 3 | 0, fold = shape && /-/.test(type), ring = type === "circle" ? 1 : 0, wide = fold ? .66 * size : two + 1 >> 1, full = wide + ring + (/c/.test(type) && !fold ? .5 : 0);      // with a soft edge
+    const b = css(box), afar = !inside && /center|right|end/.test(b.textAlign), size = parseFloat(m.fontSize), px = n => +n.toFixed(3) + "px";
+    const from = (box === e ? 0 : box.getBoundingClientRect().left - e.getBoundingClientRect().left) + sum(b, ["borderLeftWidth", "paddingLeft", ...afar ? [] : ["textIndent"]]);
+    const [up, high, lead] = strut(m), under = ([a, h, l]) => h - a + Math.ceil(l), deep = inside || m.fontSize === b.fontSize && m.lineHeight === b.lineHeight ? 0 : under(strut(b)) - under([up, high, lead]), two = up * 2 / 3 | 0, fold = shape && /-/.test(type), ring = type === "circle" ? 1 : 0, wide = fold ? .66 * size : two + 1 >> 1, full = wide + ring + (/c/.test(type) && !fold ? .5 : 0);      // with a soft edge
     const top = (fold ? up - wide : 3 * (up - two) >> 1) - high / 2 + Math.floor(lead) - lead, y = n => `calc(50% + ${px(top + n * wide)})`, at = n => 100 * n / full + "%", corners = (...p) => `polygon(${p.map(([x, n]) => x + "% " + y(n))})`;
     const left = (shape ? (wide - full) / 2 : 0) - (inside ? 0 : from + (picture ? 7 : fold ? wide + 8 : shape ? two + 7 : 0));
     return [box, ["all:unset", "display:inline-flex", "justify-content:flex-end", "white-space:pre", "text-indent:0", "text-transform:none", `font:${m.fontStyle} ${m.fontWeight} ${m.fontSize}/${m.lineHeight} ${m.fontFamily}`, "font-variant-numeric:tabular-nums",
-      "color:" + (m.color === b.color ? "inherit" : m.color), ...aside ? ["float:left"] : [], "margin-bottom:" + px(deep), "margin-left:" + px(left), ...shape
+      "color:" + (m.color === b.color ? "inherit" : m.color), ...afar ? ["float:left"] : [], "margin-bottom:" + px(deep), "margin-left:" + px(left), ...shape
         ? ['content:"\\FEFF"', "width:" + px(full), "margin-right:" + px((inside ? wide + (fold ? .4 * size : size + 1) : 0) - full - left), ...fold ? ["background:currentcolor", "clip-path:" + corners(.../n$/.test(type) ? [[0, .07], [100, .07], [50, .93]] : [[0, 0], [86, .5], [0, 1]])]
           : [`background:${type === "square" ? "linear-gradient(currentcolor,currentcolor)" : `radial-gradient(closest-side,${ring ? `#0000 ${at(wide - 1.5)},currentcolor ${at(wide - .5)}` : "currentcolor"} ${at(wide + ring - .5)},#0000)`} 0 ${y(.5)}/${px(full)} ${px(full)} no-repeat`]]
         : ["content:" + text, "margin-right:" + px((inside && picture ? 7 : 0) - left), ...inside ? [] : ["width:0"]]].join("!important;") + "!important"];
@@ -286,7 +293,16 @@
   // The columns of a table as wide as in other browsers. WebKit shares out the room by the longest text of each column alone, and not by its
   // longest word too, as soon as a text breaks into lines; and one in pixels, which its cells or its <col> may say, gets the room for a long word.
   const flesh = (s, names) => s.boxSizing === "border-box" ? 0 : sum(s, names.slice(0, 2)) + sum(s, names.slice(2)) / (s.borderCollapse === "collapse" ? 2 : 1);
-  const said = (e, name = "width") => String(e.computedStyleMap().get(name));
+  const said = (e, name = "width") => String(e.computedStyleMap().get(name)), up = e => { do e = e.parentElement; while (e && css(e).display === "contents"); return e; };
+  // Is the height of a box one that what is in it may take a share of? As the standard says, and not as WebKit does without a doctype.
+  const free = e => e.hasAttribute("data-pphtml-auto") || said(e, "height") === "auto", stretched = (e, o) => /^(normal|stretch)$/.test(css(e).alignSelf === "auto" ? o.alignItems : css(e).alignSelf) && !/auto/.test(said(e, "margin-top") + said(e, "margin-bottom"));
+  const firm = e => {
+    if (e === root || e === doc.body) return !(e === root ? rootless : bodyless);
+    const s = css(e), placed = off.test(s.position), box = up(e), o = css(box), grid = /grid/.test(o.display);
+    if (!free(e) && !/content/.test(said(e, "height"))) return placed || grid || !/%/.test(said(e, "height")) || firm(box);
+    if (placed) return said(e, "top") !== "auto" && said(e, "bottom") !== "auto";
+    return /\d/.test(s.aspectRatio) || free(e) && (grid || /flex/.test(o.display) && /^row/.test(o.flexDirection) ? stretched(e, o) : /flex/.test(o.display) && firm(box));
+  };
   const columns = table => {
     if (!table.offsetWidth || css(table).tableLayout === "fixed" && said(table) !== "auto") return [];
     const place = c => Math.round(c.getBoundingClientRect().left - c.parentNode.getBoundingClientRect().left), all = [...table.rows].flatMap(r => [...r.cells]).filter(c => c.offsetWidth && css(c).display === "table-cell").map(c => [c, place(c)]);
@@ -296,6 +312,7 @@
     const size = key => cells.forEach(([c, col, more]) => { col[key] = Math.max(col[key], parseFloat(css(c).width) + more); }), total = (list, key) => list.reduce((n, col) => n + col[key], 0);
     const fixed = cols.filter(col => col.px && !col.share), free = cols.filter(col => !col.px && !col.share), broken = c => { range.selectNodeContents(c); const r = range.getClientRects(); return r.length > 1 && range.getBoundingClientRect().height > 1.8 * r[0].height; };
     size("now");
+    if (total(cols, "now") > table.offsetWidth + 1) { upright.add(table); return []; }       // in a column of a grid that is too narrow for it
     fixed.forEach(col => { col.to = col.px; });
     if (fixed.some(col => col.now > col.px + .1) || free.length > 1 && cells.some(([c, col]) => free.includes(col) && broken(c))) {
       const back = [...cells, ...own].filter(([c]) => /%$/.test(said(c))).map(([c]) => inline(c, "width", "auto")), was = table.style.cssText;
@@ -308,13 +325,13 @@
     }
     return [...cells.filter(([c, col, more]) => col.to && !(Math.abs(col.to - more - parseFloat(said(c))) < .01)).map(([c, col, more]) => [c, col.to - more + "px"]), ...own.filter(([c]) => /px$/.test(said(c))).map(([c]) => [c, "auto"])];
   };
+  const text = n => n && n.nodeType === 3 && n, dot = e => ["::before", "::after"].some(at => /^inline-/.test(css(e, at).display) && !/^(none|normal)$/.test(css(e, at).content));
   const mend = (list, calm) => {
-    const plan = [], ratios = [], pictures = [], texts = [], flexes = new Set(), tables = [...new Set(list.map(e => e.closest("table")).filter(e => e))];
+    const plan = [], ratios = [], pictures = [], texts = [], pieces = [], flexes = new Set(), tables = [...new Set(list.map(e => e.closest("table")).filter(e => e))];
     if (calm) soon(tables.splice(0));
     list = [...new Set([...list, ...tables])];
-    const up = e => { do e = e.parentElement; while (e && css(e).display === "contents"); return e; };
     const attribute = (e, name, value) => { const was = e.getAttribute(name), were = e.__pphtmlWas ||= {}; e.setAttribute(name, value); were[name] = [value, was]; return () => { delete were[name]; if (e.getAttribute(name) === value) e.setAttribute(name, was); }; };
-    const letter = (e, n) => { const t = doc.createTextNode("\uFEFF"); n ? n.after(t) : e.append(t); return () => t.remove(); };
+    const letter = (e, n, sign = "\uFEFF") => { const t = doc.createTextNode(sign); n ? n.after(t) : e.prepend(t); return () => t.remove(); };
     const act = ([e, f, ...more]) => undo.set(e, [f(e, ...more), ...undo.get(e) || []]);
     const lines = text => { range.selectNodeContents(text); return [...range.getClientRects()].map(b => Math.round(b.width)).join(); };
     list.forEach(e => { (undo.get(e) || []).forEach(f => f()); undo.delete(e); });
@@ -330,33 +347,39 @@
       }
       if (s.wordBreak === "keep-all" && !/^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(e.nodeName) && !e.isContentEditable) texts.push(...[...e.childNodes].filter(n => n.nodeType === 3 && n.data.search(signs) >= 0));
       const item = s.display === "list-item" && drawing(e, s), outer = css(e.parentNode);
-      if (s.writingMode !== outer.writingMode && /flex$/.test(outer.display)) { upright.add(e); flexes.add(e.parentNode); }
+      if (s.writingMode !== outer.writingMode && /flex$/.test(outer.display)) { upright.add(e); flexes.add(e.parentNode); } else if (upright.has(e)) flexes.add(e);
       if (item) { signed.add(item[0]); plan.push([e, sign, ...item]); }
       // a piece that may not break stood over the end of its line, if by no more than its first blank
       if (s.whiteSpace === "nowrap" && s.display === "inline" && /^[^ \t\n]+( [^ \t\n]+)+$/.test(e.textContent) && outer.whiteSpace !== "nowrap") plan.push([e, inline, "white-space", "pre"]);
       if (e.nodeName === "SUMMARY" && (item || s.display !== "list-item" || /^(none|"")$/.test(s.listStyleType))) plan.push([e, mark, "data-pphtml-bare", ""]);       // up to macOS 15 its triangle is there all the same
-      if (e.firstElementChild && e instanceof HTMLElement && /^(inline|block|inline-block|table-cell|table-caption|flow-root)$/.test(s.display)) {
-        const runs = [[]], at = [], text = n => n && n.nodeType === 3 && n, pre = /^(pre|break)/.test(s.whiteSpace);
+      if (e instanceof HTMLElement && /^(inline|block|inline-block|table-cell|table-caption|flow-root)$/.test(s.display) && (e.firstElementChild || dot(e))) {
+        const runs = [[]], pre = /^(pre|break)/.test(s.whiteSpace);
+        let whole = s.display === "block" && !/^(BODY|BUTTON|FIELDSET|LEGEND|SUMMARY)$/.test(e.nodeName);
         for (const n of e.childNodes) {
           const c = n.nodeType === 1 && css(n), run = runs[runs.length - 1];
-          if (c ? c.display === "none" || c.float !== "none" || off.test(c.position) : n.nodeType !== 3 || !pre && !ink.test(n.data)) run.blank = run.blank || text(n);
-          else if (c && (n.nodeName === "BR" || !flat.test(c.display) || parted(n))) runs.push([]);
+          if (aside(n, c, pre)) { run.blank = run.blank || text(n); run.beside = run.beside || c && c.float !== "none" && !run.length; }
+          else if (c && (n.nodeName === "BR" || !flat.test(c.display) || parted(n))) { runs.push([]); whole = whole && n.nodeName === "BR"; }
           else if (n.offsetWidth !== 0) run.blank = !run.push(n);
         }
-        const room = parseFloat(s.width) - (s.boxSizing === "border-box" ? sum(s, side) : 0) + .1, last = runs.length - 1;
-        runs.forEach((run, i) => {
-          const a = run[0], z = run[run.length - 1], end = !text(z) && (run.blank && s.display !== "inline" || i && i < last);
-          if (!a) return;
-          if (!i && !text(a) && (signed.has(e) || bare(e))) signed.has(e) || at.push("before");
-          // a line further down gets a letter in the page: an ::after that follows a blank may stand in a line of its own, and so does a letter beside a box that is too wide
-          else if (end || i && !text(a)) run.some(n => !text(n) && n.getBoundingClientRect().width > room) || plan.push([e, letter, end ? z : a.previousSibling]);
-          else if (!text(z) && i === last && /^(none|normal)$/.test(css(e, "::after").content)) at.push("after");
-        });
-        if (at.length) plan.push([e, mark, "data-pphtml-line", at.join(" ")]);
-      } else if (!e.firstChild && s.display === "inline" && ["::before", "::after"].some(at => /^inline-/.test(css(e, at).display) && !/^(none|normal)$/.test(css(e, at).content))) plan.push([e, letter]);       // an icon
-      const says = !off.test(s.position) && e.computedStyleMap && e.computedStyleMap(), keys = ["height", "min-height", "max-height"].filter(k => says && /%/.test(says.get(k)));
+        const edge = s.display === "inline" && (sum(s, side) || !e.firstChild || runs[0][0] ? "padding-left" : runs[runs.length - 1][0] && "padding-right");      // where it is parted it would have one more line there
+        if (!e.firstElementChild || runs.some(run => !run.every(text))) {
+          if (lined && whole) plan.push([e, mark, "data-pphtml-item", ""]);
+          else if (lined && edge) sum(s, side) || plan.push([e, inline, edge, ".02px"]);
+          else if (edge && !e.firstChild) plan.push([e, letter]);       // an icon
+          else pieces.push([e, s, runs]);
+        }
+      }
+      const says = e.computedStyleMap && e.computedStyleMap(), keys = ["height", "min-height", "max-height"].filter(k => says && /%/.test(says.get(k))), picture = /^(img|video|canvas|svg|object)$/i.test(e.nodeName);
+      if (off.test(s.position)) {
+        // up to macOS 15 a picture in a box that hangs by its sides was only as high as the padding of that box leaves: a photograph did not fill its slide
+        let box = lower && picture && keys.length && up(e);
+        while (box && box !== root && css(box).position === "static" && css(box).transform === "none") box = up(box);
+        const more = box && free(box) && off.test(css(box).position) && firm(box) && sum(css(box), ["paddingTop", "paddingBottom"]);
+        if (more) keys.forEach(k => plan.push([e, inline, k, `calc(${String(says.get(k)).replace(/([\d.]+)%/g, (_, n) => `(${n}% + ${n * more / 100}px)`)})`]));
+        continue;
+      }
       if (says && /^T[DH]$/.test(e.nodeName) && s.boxSizing !== "border-box" && /^[\d.]+px$/.test(says.get("height"))) plan.push([e, inline, "height", parseFloat(says.get("height")) + flesh(s, rim) + "px"]);
-      if (says && /px$/.test(s.flexBasis)) {
+      if (says && parseFloat(s.flexBasis) && /px$/.test(s.flexBasis)) {
         const k = /^column/.test(css(up(e)).flexDirection) ? "height" : "width";
         if (Math.abs(parseFloat(s.flexBasis) - parseFloat(s[k])) < .5 && String(says.get(k)) === "auto") plan.push([e, inline, k, s.flexBasis]);
       }
@@ -365,28 +388,68 @@
       let box = up(e);
       while (css(box).display === "inline") box = up(box);
       const none = () => keys.forEach(k => plan.push([e, inline, k, k === "max-height" ? "none" : "auto"]));
-      const b = css(box), o = css(up(box)), full = /^(normal|stretch)$/.test(b.alignSelf === "auto" ? o.alignItems : b.alignSelf), grid = /grid/.test(o.display), flex = /flex/.test(o.display) && o.flexDirection, row = full && /^row/.test(flex);
-      if (box === doc.body && bodyless && !/grid/.test(b.display)) none();
-      if (box === doc.body || String(box.computedStyleMap().get("height")) !== "auto" || off.test(b.position) || !/^(block|inline-block|list-item|flow-root)$/.test(b.display) || !older && row) continue;
-      const border = b.boxSizing === "border-box", ratio = /\d/.test(b.aspectRatio) && b.aspectRatio.match(/[\d.]+/g);
+      const b = css(box), o = css(up(box)), full = stretched(box, o), grid = /grid/.test(o.display), row = full && /flex/.test(o.display) && /^row/.test(o.flexDirection), share = firm(box);
+      if (!share && (picture || box === doc.body) && !/table|grid/.test(b.display)) {
+        none();
+        if (keys.includes("height") && /flex/.test(b.display) && /^row/.test(b.flexDirection) && stretched(e, b)) plan.push([e, inline, "align-self", "flex-start"]);         // "auto" would be stretched
+      }
+      if (box === doc.body || !free(box) || off.test(b.position) || !/^(block|inline-block|list-item|flow-root)$/.test(b.display) || !older && row) continue;
+      const border = b.boxSizing === "border-box", ratio = /\d/.test(b.aspectRatio) && b.aspectRatio.match(/[\d.]+/g), end = [...box.children].reverse().find(n => !aside(n, css(n)));
+      // the margin of what is last in it goes on below a box only as long as its height is "auto"
+      if (!share && end && parseFloat(css(end).marginBottom) && b.display === "block" && b.float === "none" && b.overflowY === "visible" && !/flex|grid/.test(o.display) && !sum(b, ["paddingBottom", "borderBottomWidth"])) { none(); continue; }
       if (!row && (!box.hasAttribute("data-pphtml-auto") || undo.get(box) === undefined)) {
         plan.push([box, mark, "data-pphtml-auto", ""]);
         if (ratio) ratios.push([box, b, (ratio[1] || 1) / ratio[0]]);
         else plan.push([box, inline, "--pphtml-tall", grid && full ? `calc(100% - ${sum(b, ["marginTop", "marginBottom", ...border ? [] : rim])}px)` : "fit-content"]);
         undo.set(box, []);
       }
-      if (!row && !/^(img|video|canvas|svg|object)$/i.test(e.nodeName)) continue;
+      if (!share || !row && !picture) continue;
       none();
-      if (ratio || grid && full || flex) pictures.push([e, box, keys.map(k => [k, String(says.get(k))])]);
+      pictures.push([e, box, keys.map(k => [k, String(says.get(k))])]);
     }
-    plan.forEach(act);
-    // an upright text in a flex container keeps the size that it was first measured with, whatever the zoom, until its container is built anew
+    plan.splice(0).forEach(act);
+    // an upright text in a flex container and a table that stands out of its column keep the size that they were first measured with,
+    // whatever the zoom, until they are built anew
     const flex = [...flexes].map(e => [e, e.style.cssText]);
     flex.forEach(([e]) => e.style.setProperty("display", "block", "important"));
     if (flex.length) doc.body.offsetWidth;
     flex.forEach(([e, was]) => { e.style.cssText = was; });
-    ratios.map(([box, b, r]) => [box, inline, "--pphtml-tall", parseFloat(b.width) * r + "px"]).forEach(act);
-    pictures.map(([e, box, keys]) => [e, tall(box), keys]).forEach(([e, high, keys]) => keys.forEach(([k, v]) => act([e, inline, k, v.replace(/([\d.]+)%/g, (_, n) => n * high / 100 + "px")])));
+    // what is higher than the ratio of its box says makes that box higher
+    ratios.flatMap(([box, b, r]) => [[box, inline, "--pphtml-tall", parseFloat(b.width) * r + "px"], .../^(auto|0px)$/.test(said(box, "min-height")) && b.overflowY === "visible" ? [[box, inline, "min-height", "fit-content"], [box, inline, "aspect-ratio", "auto"]] : []]).forEach(act);
+    let filled = [];
+    const fill = () => {
+      filled.forEach(f => f());
+      filled = [];
+      const was = new Map(pictures.map(([, box]) => [box, tall(box)])), set = (e, ...more) => { act([e, inline, ...more]); filled.unshift(undo.get(e)[0]); };
+      for (const [e, box, keys] of pictures) for (const [k, v] of keys) set(e, k, v.replace(/([\d.]+)%/g, (_, n) => n * was.get(box) / 100 + "px"));
+      // it may stand out of its box, but not make the box higher
+      for (const [box, high] of was) if (tall(box) > high + .5 && !/\d/.test(css(box).aspectRatio)) set(box, free(box) && box.hasAttribute("data-pphtml-auto") ? "--pphtml-tall" : "height", high + (css(box).boxSizing === "border-box" ? sum(css(box), rim) : 0) + "px");
+    };
+    fill();
+    for (const [e, s, runs] of pieces) if (s.display !== "list-item" || !lined) {
+      const at = [], room = parseFloat(s.width) - (s.boxSizing === "border-box" ? sum(s, side) : 0) + .1, last = runs.length - 1;
+      // what follows each other without a break of the page's own may still stand in several lines
+      const part = (n, end) => { if (text(n)) range.selectNodeContents(n); return [...(text(n) ? range : n).getClientRects()].at(end ? -1 : 0) || {}; };
+      const rows = runs.map(run => run.reduce((all, n, j) => (j && part(n).left < part(run[j - 1], true).right - 1 ? all.push([n]) : all[all.length - 1].push(n), all), [[]]));
+      rows.forEach((lines, i) => lines.forEach((run, k) => {
+        if (!run[0] || lines[1] && run.some(text)) return;
+        const a = run[0], z = run[run.length - 1], one = !(part(z, true).top > part(a).bottom - 1), c = !text(a) && css(a);
+        // smaller letters over several lines: as high as both together, and in the same place
+        if (!one && a === z && c.display === "inline" && c.position === "static" && c.verticalAlign === "baseline") {
+          const [up, all, lead] = strut(s), [u, l, own] = strut(c), over = Math.max(up + lead, u + own), high = over + Math.max(all - up + lead, l - u + own);
+          if (high > l + 2 * own + .1) return plan.push([a, inline, "line-height", high + "px"], [a, inline, "position", "relative"], [a, inline, "top", over - u - (high - l) / 2 + "px"]);
+        }
+        // Its first and its last line get a letter. An ::after that follows a blank may stand in a line of its own, and so does a letter beside a box that is too wide.
+        const wide = !/^(nowrap|pre)$/.test(s.whiteSpace) && run.some(n => !text(n) && n.getBoundingClientRect().width > room), put = n => plan.push([e, letter, n, k < lines.length - 1 ? "\u200b" : "\uFEFF"]);
+        let open = !text(a), shut = !text(z);
+        if (open && !i && !k && !(runs[0].beside && shut && one) && (signed.has(e) || bare(e))) { signed.has(e) || at.push("before"); open = false; shut = shut && !one; }
+        else if (open && !(shut && one) && !wide) put(a.previousSibling);
+        if (shut && !wide) i === last && !k && !lines[1] && (!runs[i].blank || s.display === "inline") && /^(none|normal)$/.test(css(e, "::after").content) ? at.push("after") : put(z);
+      }));
+      if (at.length) plan.push([e, mark, "data-pphtml-line", at.join(" ")]);
+    }
+    plan.forEach(act);
+    if (plan.length) fill();
     pictures.forEach(([e, box]) => { kin.set(box, [tall(box), new Set([e, ...(kin.get(box) || [0, []])[1]])]); grown.observe(box); });
     const were = texts.map(n => [n, n.data, lines(n)]);
     texts.forEach(n => { n.data = n.data.replace(signs, "$&\u200b"); });
@@ -442,8 +505,10 @@
   const mending = () => {
     if (!quirks) return;
     const i = (style, more = "") => `<i style="all:unset;display:block;${style}">${more}</i>`, test = root.appendChild(doc.createElement("i"));
-    test.innerHTML = i("position:fixed;display:flex;height:9px", i("padding:1px", i("height:100%")));
+    test.innerHTML = i("position:fixed;display:flex;height:9px", i("padding:1px", i("height:100%"))) + i("position:fixed;display:list-item;width:0;font-size:40px;line-height:40px", '<b style="all:unset;font-size:1px">x x</b>') + i("position:fixed;top:0;bottom:0;padding:9px", '<canvas style="all:unset;position:absolute;height:100%"></canvas>');
     older = test.querySelector("i i i").offsetHeight > 7;
+    lined = test.children[1].offsetHeight > 100;            // in every line, and not only in the first
+    lower = test.lastChild.firstChild.offsetHeight < test.lastChild.clientHeight;
     test.remove();
     const [high, low] = __pphtmlSays();
     rootless = high === "auto";
@@ -461,7 +526,7 @@
     watch.observe(doc.body, parts);
   };
 
-  rest();
+  if (!window.__ihStep?.at) rest();
   for (const type of ["pointermove", "pointerdown", "keydown", "wheel"]) add.call(window, type, nap, true);
   // A link that somebody presses before the page has begun (keys.js does not hear it yet) would leave the block empty.
   for (const type of ["click", "submit"]) add.call(window, type, e => { if (!begun && (type === "submit" || e.target.closest?.("a,area"))) e.preventDefault(); }, true);
@@ -504,20 +569,6 @@
     }
     mark.remove();
   };
-  // WebKit paints the background of a page (that of <html>, or else of <body>) as wide as the window of the block and not as the
-  // page, which is scaled: a quarter was left white. A box behind everything shows it whole, over a blank one as in a browser: the
-  // slide is not to shine through, and half a colour not to count twice. A picture can end a pixel before its box: there is a
-  // larger one below. Those of <body> are in its shadow, where no selector and no script of the page finds them. There is also what
-  // gives a page a height of its own (block-stage.js); and as PowerPoint hands the wheel only to a page with a layer or a box that
-  // scrolls, it is a layer on one that listens to it (a map, a chart).
-  const paint = () => {
-    const bare = e => { const s = getComputedStyle(e); return s.backgroundImage === "none" && /^transparent$|, 0\)$/.test(s.backgroundColor); };
-    const box = (inset, ground = "inherit") => `<i style="all:unset;position:fixed;inset:${inset}px;z-index:-2147483648;background:${ground};pointer-events:none"></i>`;
-    const all = (/url\(/.test(getComputedStyle(bare(root) ? doc.body : root).backgroundImage) ? box(-3) + box(2, "canvas") : box(0, "canvas")) + box(0);
-    const own = '<b style="all:unset;position:absolute;top:0;left:0;width:1px;height:var(--pphtml-own,0);visibility:hidden;pointer-events:none' + (scripts.some(x => /wheel/i.test(x[3])) ? ";min-height:1px;will-change:transform" : "") + '"></b>', mine = bare(root);
-    doc.body.attachShadow({ mode: "open" }).innerHTML = "<slot></slot>" + own + (mine ? all : "");
-    root.insertAdjacentHTML("beforeend", mine ? box(0) : all);
-  };
   const begin = left => {
     const there = doc.readyState === "complete";        // PowerPoint for Windows loads the page as any other
     if (!there || left > 0 && getComputedStyle(spot).position !== "fixed") return void setTimeout(begin, 5, left - there);
@@ -546,7 +597,8 @@
       if (!spot && !/^(?!https?:|file:|osf:)[a-z][\w+.-]*:/i.test(to)) for (const k of ["stopPropagation", "stopImmediatePropagation"]) { const stop = e[k]; e[k] = () => { stop.call(e); preventDefault.call(e); kept = true; }; }
       setTimeout(() => { if (used > first || !kept && !(first && out)) return; if (out) say(/^h/i.test(to) ? to : out[2]); else go(to); });
     }, true);
-    paint();
+    // PowerPoint hands the wheel only to a page with a layer or a box that scrolls: one that listens to it (a map, a chart) gets a layer
+    if (scripts.some(x => /wheel/i.test(x[3]))) root.insertAdjacentHTML("beforeend", '<b style="all:unset;position:absolute;top:0;left:0;width:1px;height:1px;visibility:hidden;will-change:transform"></b>');
     time.stand();
     pictures = [...doc.images].filter(i => i.complete && i.naturalWidth);
     // What the page does not use goes on to PowerPoint, which turns the slide for Space and Enter. The keyboard follows
@@ -571,7 +623,7 @@
     const come = () => { begun = true; look(); };
     if (!inner) { doc.fonts.ready.then(() => setTimeout(time.ready)); return come(); }
     root.style.setProperty("opacity", 0, "important");          // it is not there yet (step.js): the picture behind the block is seen
-    doc.fonts.ready.then(inner.walk).then(() => { time.ready(); root.style.removeProperty("opacity"); come(); });
+    inner.walk(doc.fonts.ready).then(() => { time.ready(); root.style.removeProperty("opacity"); come(); });
   };
   setTimeout(begin, 0, 300);
 })(__BLOCK__);
