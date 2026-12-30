@@ -1,0 +1,121 @@
+[43:14.390] macOS 15.8.3 arm64, WebKit 20621.3.11.11.3
+[43:37.986] building: Python 3.15.3
+  slide 1, 9, 20: is 1096 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 2, 5, 35: is 1080 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 3, 10: is 1140 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 4 04-fb1-f007.html: is 1400 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 6 06-fb1-f013.html: is 1658 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 7 07-fb1-f015.html: is 1320 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 8 08-fb1-f020.html: is 780 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 11 11-fb1-f035.html: is 1180 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 12 12-fb2-f002.html: is 960 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 13 13-fb2-f006.html: is 1244 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 16 16-fb2-f042.html: is 1524 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 17 17-fb3-f003.html: is 750 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 18 18-fb3-f011.html: is 728 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 19 19-fb3-f013.html: is 952 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 21 21-fb3-f025.html: is 1420 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 22 22-fb3-f029.html: is 1865 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 23 23-bb1-b002.html: is 2173 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 24 24-bb1-b006.html: is 1225 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 25 25-bb1-b010.html: is 2758 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 26 26-bb1-b018.html: is 1268 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 27 27-bb1-b022.html: is 2030 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 28 28-bb1-b032.html: is 2612 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 29 29-bb1-b034.html: is 1358 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 30 30-bb1-b044.html: is 896 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 31 31-bb2-b003.html: is 2079 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 32 32-bb2-b013.html: is 1528 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 33 33-bb2-b019.html: is 1780 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 34, 37: is 740 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 36, 44: is 741 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 38 38-mh-n.html: is 2160 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 40 40-mh-q.html: is 736 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 41 41-mh-r.html: is 959 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 42 42-mh-b.html: is 749 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.Q4TxFhHM2m/decks/scroll.pptm
+44 slides, 44 live, 9.1 MB, 72.4 s. One file for PowerPoint on Windows and on Mac.
+  slide 2, 3: script error: promise: Transition was aborted because of invalid state. Prepaint layout check failed
+  slide 34 long.html: is 1420 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 35 longhtml.html: is 1440 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 36 longpct.html: is 1404 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 47 placed.html: has sound or video, which PowerPoint for Mac does not play: give a <video> a poster
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.Q4TxFhHM2m/decks/cases.pptm
+53 slides, 53 live, 18.1 MB, 63.0 s. One file for PowerPoint on Windows and on Mac.
+  slide 1, 9: [perf-backdrop-filter] backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour
+  slide 1 reveal.html: holds a whole deck: slides 1 to 8 here. ("split": false in a job file keeps it one page)
+  slide 9 marp-bespoke.html: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+  slide 9 marp-bespoke.html: holds a whole deck: slides 9 to 14 here. ("split": false in a job file keeps it one page)
+  slide 15 void.html: holds a whole deck: slides 15 to 19 here. ("split": false in a job file keeps it one page)
+  slide 20 replay.html: holds a whole deck: slides 20 to 24 here. ("split": false in a job file keeps it one page)
+  slide 25 active.html: holds a whole deck: slides 25 to 29 here. ("split": false in a job file keeps it one page)
+  slide 30 snapx.html: holds a whole deck: slides 30 to 33 here. ("split": false in a job file keeps it one page)
+  slide 34 widex.html: holds a whole deck: slides 34 to 37 here. ("split": false in a job file keeps it one page)
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.Q4TxFhHM2m/decks/fast.pptm
+37 slides, 37 live, 7.9 MB, 41.0 s. One file for PowerPoint on Windows and on Mac.
+fast 37 slides
+[46:47.644] PowerPoint 16.115.3
+[46:48.164] screen: displayplacer "id:4CEC42C5-A2BF-4028-BA53-9EDD5ED3D71B res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[47:26.147] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[47:30.455] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[47:34.621] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[47:38.162] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[47:45.923] probe 1: 5 % yellow
+[47:48.275] == scroll
+[52:17.358] == cases
+Swift/ContiguousArrayBuffer.swift:690: Fatal error: Index out of range
+[57:57.808] == fast
+[58:29.692] ffmpeg is there;       37 slides, 76 s
+[58:57.258] the first film: 261730
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[59:22.750] key to 2
+[59:24.242] key to 3
+[59:25.958] key to 4
+[59:27.847] key to 5
+[59:29.188] key to 6
+[59:31.734] key to 7
+[59:33.136] key to 8
+[59:35.996] key to 9
+[59:37.892] key to 10
+[59:39.220] key to 11
+[59:40.638] key to 12
+[59:42.335] key to 13
+[59:46.436] key to 14
+[59:48.238] key to 15
+[59:50.126] key to 16
+[59:51.471] key to 17
+[59:54.568] key to 18
+[59:56.553] key to 19
+[59:58.739] key to 20
+[00:00.389] key to 21
+[00:02.337] key to 22
+[00:04.310] key to 23
+[00:05.568] key to 24
+[00:08.325] key to 25
+[00:10.136] key to 26
+[00:11.399] key to 27
+[00:12.854] key to 28
+[00:14.883] key to 29
+[00:16.688] key to 30
+[00:18.688] key to 31
+[00:20.371] key to 32
+[00:22.190] key to 33
+[00:23.681] key to 34
+[00:25.242] key to 35
+[00:26.606] key to 36
+[00:28.063] key to 37
+[00:29.168] show 1 is over
+[00:31.596] film 1: 4126549
+[00:32.370] film 1: 1280,720,14538/455,2423
+[00:38.155] read
+[00:51.049] lost first signals: 0
+total 2072
+drwxr-xr-x   9 runner  staff     288 Dec 30 16:00 .
+drwxr-xr-x  81 runner  staff    2592 Dec 30 15:43 ..
+-rw-r--r--   1 runner  staff    1573 Dec 30 16:00 displays.txt
+-rw-r--r--   1 runner  staff  277742 Dec 30 16:00 fast1.mp4
+-rw-r--r--   1 runner  staff  379441 Dec 30 15:52 full-scroll.jpg
+-rw-r--r--@  1 runner  staff  364825 Dec 30 15:47 probe-1.jpg
+-rw-r--r--   1 runner  staff    2491 Dec 30 15:57 shots.txt
+-rw-r--r--   1 runner  staff    8934 Dec 30 16:00 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 30 16:00 webkit.txt
