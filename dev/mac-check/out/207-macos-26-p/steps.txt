@@ -1,0 +1,89 @@
+[21:15.924] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[21:34.396] building: Python 3.15.3
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.DEGepGtLIT/decks/play.pptm
+8 slides, 8 live, 4.9 MB, 20.1 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.DEGepGtLIT/decks/full.pptm
+4 slides, 4 live, 2.4 MB, 6.0 s. One file for PowerPoint on Windows and on Mac.
+[23:12.825] PowerPoint 16.115.3
+[23:13.475] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[23:55.576] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[24:05.955] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[24:09.072] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[24:12.764] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[24:16.189] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[24:19.617] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[24:22.875] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[24:44.404] probe 1: 5 % yellow
+[24:46.804] == play
+[25:16.616] ffmpeg is there;        8 slides, 50 s
+[25:47.364] the first film: 226614
+[26:04.594] key to 2
+[26:08.959] key to 3
+[26:13.307] key to 4
+[26:17.732] key to 5
+[26:22.055] key to 6
+[26:26.546] key to 7
+[26:30.846] key to 8
+[26:34.966] show 1 is over
+[27:03.213] the film did not end by itself
+[27:07.335] film 1: 
+[27:24.925] key to 2
+[27:29.396] key to 3
+[27:33.887] key to 4
+[27:38.281] key to 5
+[27:42.806] key to 6
+[27:47.320] key to 7
+[27:51.746] key to 8
+[27:55.884] show 2 is over
+[27:58.980] film 2: 12517292
+[27:59.304] film 1: 
+[27:59.769] read
+[27:59.886] film 2: 1280,720,127560/3049,2126
+[28:11.829] read
+[28:37.545] play-from3: from the slide that is chosen
+[29:02.503] AXLayoutArea Slide Editor Pane, Slide 8 of 8 Slides < AXScrollArea < AXSplitGroup < AXSplitGroup < AXGroup AXHostingView
+[29:05.748] play-woken: from the slide that is chosen
+[29:31.187] == win
+[30:04.645] clear AXStandardWindow
+[30:46.384] lost first signals: 0
+total 8072
+drwxr-xr-x  40 runner  staff    1280 Dec 30 06:30 .
+drwxr-xr-x  69 runner  staff    2208 Dec 30 06:21 ..
+-rw-r--r--   1 runner  staff    1573 Dec 30 06:28 displays.txt
+-rw-r--r--   1 runner  staff  102508 Dec 30 06:30 mid-play-edit-1.jpg
+-rw-r--r--   1 runner  staff  102477 Dec 30 06:30 mid-play-edit-2.jpg
+-rw-r--r--   1 runner  staff  102477 Dec 30 06:30 mid-play-edit-3.jpg
+-rw-r--r--   1 runner  staff  102402 Dec 30 06:30 mid-play-edit-back.jpg
+-rw-r--r--   1 runner  staff  102055 Dec 30 06:30 mid-play-edit-end.jpg
+-rw-r--r--   1 runner  staff  102603 Dec 30 06:30 mid-play-woken-a.jpg
+-rw-r--r--   1 runner  staff  102603 Dec 30 06:30 mid-play-woken-b.jpg
+-rw-r--r--   1 runner  staff  102407 Dec 30 06:30 mid-play-woken-c.jpg
+-rw-r--r--   1 runner  staff   89262 Dec 30 06:30 mid-win-1-a.jpg
+-rw-r--r--   1 runner  staff   89320 Dec 30 06:30 mid-win-1-b.jpg
+-rw-r--r--   1 runner  staff   89388 Dec 30 06:30 mid-win-1-c.jpg
+-rw-r--r--   1 runner  staff   89364 Dec 30 06:30 mid-win-1-d.jpg
+-rw-r--r--   1 runner  staff   34144 Dec 30 06:30 mid-win-2-a.jpg
+-rw-r--r--   1 runner  staff  108727 Dec 30 06:30 mid-win-2-b.jpg
+-rw-r--r--   1 runner  staff  108702 Dec 30 06:30 mid-win-2-c.jpg
+-rw-r--r--   1 runner  staff   50851 Dec 30 06:30 mid-win-3-a.jpg
+-rw-r--r--   1 runner  staff   58306 Dec 30 06:30 mid-win-3-b.jpg
+-rw-r--r--   1 runner  staff   58301 Dec 30 06:30 mid-win-3-c.jpg
+-rw-r--r--   1 runner  staff   48123 Dec 30 06:30 mid-win-4-a.jpg
+-rw-r--r--   1 runner  staff   89907 Dec 30 06:30 mid-win-4-b.jpg
+-rw-r--r--   1 runner  staff   89996 Dec 30 06:30 mid-win-4-c.jpg
+-rw-r--r--   1 runner  staff   98234 Dec 30 06:30 mid-win-after.jpg
+-rw-r--r--   1 runner  staff   88362 Dec 30 06:30 mid-win-again-a.jpg
+-rw-r--r--   1 runner  staff   89255 Dec 30 06:30 mid-win-again-b.jpg
+-rw-r--r--   1 runner  staff   89372 Dec 30 06:30 mid-win-again-c.jpg
+-rw-r--r--   1 runner  staff   89372 Dec 30 06:30 mid-win-again-d.jpg
+-rw-r--r--   1 runner  staff   97916 Dec 30 06:30 mid-win-edit.jpg
+-rw-r--r--   1 runner  staff  167567 Dec 30 06:28 play-from3.mp4
+-rw-r--r--   1 runner  staff  181934 Dec 30 06:29 play-woken.mp4
+-rw-r--r--   1 runner  staff     487 Dec 30 06:27 play1.txt
+-rw-r--r--   1 runner  staff  399391 Dec 30 06:28 play2.jpg
+-rw-r--r--   1 runner  staff  554504 Dec 30 06:28 play2.mp4
+-rw-r--r--   1 runner  staff    2971 Dec 30 06:28 play2.txt
+-rw-r--r--@  1 runner  staff  228060 Dec 30 06:24 probe-1.jpg
+-rw-r--r--   1 runner  staff     683 Dec 30 06:30 shots.txt
+-rw-r--r--   1 runner  staff    4573 Dec 30 06:30 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 30 06:30 webkit.txt

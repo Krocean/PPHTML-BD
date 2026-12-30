@@ -1,0 +1,102 @@
+[21:15.371] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[21:30.739] building: Python 3.15.3
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.BJ3eGd8AVg/decks/own.pptm
+100 slides, 100 live, 25.2 MB, 71.6 s. One file for PowerPoint on Windows and on Mac.
+  slide 2, 3: script error: promise: Transition was aborted because of invalid state. Prepaint layout check failed
+  slide 34 long.html: is 1420 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 35 longhtml.html: is 1440 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 36 longpct.html: is 1404 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 47 placed.html: has sound or video, which PowerPoint for Mac does not play: give a <video> a poster
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.BJ3eGd8AVg/decks/cases.pptm
+53 slides, 53 live, 14.9 MB, 55.8 s. One file for PowerPoint on Windows and on Mac.
+[23:45.529] PowerPoint 16.115.3
+[23:58.044] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[24:33.691] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[24:42.640] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[24:45.688] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[24:49.233] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[24:52.575] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[24:55.839] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[24:58.981] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[25:12.242] probe 1: 5 % yellow
+[25:14.425] == own
+[25:48.169] own is open: 825 MB in 5 processes
+slide 1: PowerPoint 1 x, 744 MB, 0 %; WebContent 5 x, 656 MB, 0 %; WindowServer 1 x, 67 MB, 0 %; others 591 x, 10826 MB, 0 % | total = 0.00M  used = 0.00M  free = 0.00M  (encrypted) | e: 75%
+slide 10, of the last ten seen/shown/drawn/photographed after 60/177/473/869 ms, slowest drawn 1150: PowerPoint 1 x, 616 MB, 49 %; WebContent 12 x, 1857 MB, 51 %; WindowServer 1 x, 56 MB, 16 %; others 606 x, 10001 MB, 58 % | total = 0.00M  used = 0.00M  free = 0.00M  (encrypted) | e: 66%
+slide 20, of the last ten seen/shown/drawn/photographed after 53/143/418/795 ms, slowest drawn 534: PowerPoint 1 x, 438 MB, 51 %; WebContent 21 x, 2294 MB, 51 %; WindowServer 1 x, 50 MB, 15 %; others 629 x, 9361 MB, 52 % | total = 0.00M  used = 0.00M  free = 0.00M  (encrypted) | e: 57%
+slide 30, of the last ten seen/shown/drawn/photographed after 53/161/453/781 ms, slowest drawn 588: PowerPoint 1 x, 359 MB, 53 %; WebContent 31 x, 2283 MB, 60 %; WindowServer 1 x, 48 MB, 16 %; others 644 x, 9152 MB, 58 % | total = 0.00M  used = 0.00M  free = 0.00M  (encrypted) | e: 45%
+slide 40, of the last ten seen/shown/drawn/photographed after 76/137/455/1006 ms, slowest drawn 784: PowerPoint 1 x, 217 MB, 44 %; WebContent 41 x, 2122 MB, 52 %; WindowServer 1 x, 44 MB, 18 %; others 667 x, 9410 MB, 55 % | total = 0.00M  used = 0.00M  free = 0.00M  (encrypted) | e: 36%
+slide 50, of the last ten seen/shown/drawn/photographed after 85/170/510/920 ms, slowest drawn 698: PowerPoint 1 x, 180 MB, 52 %; WebContent 51 x, 2330 MB, 61 %; WindowServer 1 x, 42 MB, 17 %; others 672 x, 8991 MB, 53 % | total = 1024.00M  used = 73.19M  free = 950.81M  (encrypted) | e: 28%
+slide 60, of the last ten seen/shown/drawn/photographed after 86/190/488/1254 ms, slowest drawn 2043: PowerPoint 1 x, 174 MB, 48 %; WebContent 61 x, 2597 MB, 57 %; WindowServer 1 x, 38 MB, 16 %; others 670 x, 8493 MB, 47 % | total = 1024.00M  used = 574.31M  free = 449.69M  (encrypted) | e: 25%
+slide 70, of the last ten seen/shown/drawn/photographed after 79/152/480/1142 ms, slowest drawn 623: PowerPoint 1 x, 162 MB, 46 %; WebContent 71 x, 2889 MB, 61 %; WindowServer 1 x, 38 MB, 16 %; others 672 x, 7993 MB, 42 % | total = 2048.00M  used = 1056.12M  free = 991.88M  (encrypted) | e: 25%
+slide 80, of the last ten seen/shown/drawn/photographed after 78/183/568/1084 ms, slowest drawn 722: PowerPoint 1 x, 160 MB, 49 %; WebContent 81 x, 3151 MB, 63 %; WindowServer 1 x, 38 MB, 15 %; others 674 x, 7961 MB, 39 % | total = 2048.00M  used = 1402.00M  free = 646.00M  (encrypted) | e: 25%
+slide 90, of the last ten seen/shown/drawn/photographed after 102/170/555/1263 ms, slowest drawn 640: PowerPoint 1 x, 150 MB, 48 %; WebContent 91 x, 3575 MB, 68 %; WindowServer 1 x, 38 MB, 16 %; others 680 x, 7929 MB, 0 % | total = 2048.00M  used = 1687.19M  free = 360.81M  (encrypted) | e: 26%
+slide 100, of the last ten seen/shown/drawn/photographed after 172/250/680/1547 ms, slowest drawn 1830: PowerPoint 1 x, 143 MB, 45 %; WebContent 100 x, 4345 MB, 79 %; WindowServer 1 x, 42 MB, 16 %; others 698 x, 8191 MB, 48 % | total = 3072.00M  used = 1588.31M  free = 1483.69M  (encrypted) | e: 34%
+lost: 0
+[29:42.223] own after its show: 4508 MB in 102 processes
+[29:52.305] == cases
+Swift/ContiguousArrayBuffer.swift:692: Fatal error: Index out of range
+[35:36.208] lost first signals: 0
+total 5552
+drwxr-xr-x  62 runner  staff    1984 Dec 30 06:35 .
+drwxr-xr-x  69 runner  staff    2208 Dec 30 06:21 ..
+-rw-r--r--   1 runner  staff    1164 Dec 30 06:23 displays.txt
+-rw-r--r--   1 runner  staff   24894 Dec 30 06:35 mid-cases-01-s01.jpg
+-rw-r--r--   1 runner  staff   81292 Dec 30 06:35 mid-cases-02-locks-A.jpg
+-rw-r--r--   1 runner  staff   81304 Dec 30 06:35 mid-cases-03-locks-B.jpg
+-rw-r--r--   1 runner  staff   54542 Dec 30 06:35 mid-cases-04-01-l1.jpg
+-rw-r--r--   1 runner  staff   54612 Dec 30 06:35 mid-cases-05-02-l2.jpg
+-rw-r--r--   1 runner  staff   52803 Dec 30 06:35 mid-cases-06-03-l3.jpg
+-rw-r--r--   1 runner  staff   40136 Dec 30 06:35 mid-cases-07-04-l4.jpg
+-rw-r--r--   1 runner  staff   74146 Dec 30 06:35 mid-cases-08-05-tws.jpg
+-rw-r--r--   1 runner  staff   87128 Dec 30 06:35 mid-cases-09-06-p00100.jpg
+-rw-r--r--   1 runner  staff   71693 Dec 30 06:35 mid-cases-10-07-p00101.jpg
+-rw-r--r--   1 runner  staff   95797 Dec 30 06:35 mid-cases-11-08-p00102.jpg
+-rw-r--r--   1 runner  staff   65241 Dec 30 06:35 mid-cases-12-09-p00103.jpg
+-rw-r--r--   1 runner  staff   83023 Dec 30 06:35 mid-cases-13-10-p00500.jpg
+-rw-r--r--   1 runner  staff   72174 Dec 30 06:35 mid-cases-14-11-p00501.jpg
+-rw-r--r--   1 runner  staff   88986 Dec 30 06:35 mid-cases-15-12-p00502.jpg
+-rw-r--r--   1 runner  staff   59220 Dec 30 06:35 mid-cases-16-13-p00503.jpg
+-rw-r--r--   1 runner  staff   85332 Dec 30 06:35 mid-cases-17-14-p00504.jpg
+-rw-r--r--   1 runner  staff   66535 Dec 30 06:35 mid-cases-18-15-p00505.jpg
+-rw-r--r--   1 runner  staff   66863 Dec 30 06:35 mid-cases-19-16-p00506.jpg
+-rw-r--r--   1 runner  staff   74005 Dec 30 06:35 mid-cases-20-17-p00507.jpg
+-rw-r--r--   1 runner  staff   67524 Dec 30 06:35 mid-cases-21-18-p00508.jpg
+-rw-r--r--   1 runner  staff   21313 Dec 30 06:35 mid-cases-22-blend.jpg
+-rw-r--r--   1 runner  staff   42517 Dec 30 06:35 mid-cases-23-collapse.jpg
+-rw-r--r--   1 runner  staff   18275 Dec 30 06:35 mid-cases-24-corner.jpg
+-rw-r--r--   1 runner  staff   16309 Dec 30 06:35 mid-cases-25-dark.jpg
+-rw-r--r--   1 runner  staff   16378 Dec 30 06:35 mid-cases-26-faded.jpg
+-rw-r--r--   1 runner  staff   16978 Dec 30 06:35 mid-cases-27-fixed.jpg
+-rw-r--r--   1 runner  staff   19114 Dec 30 06:35 mid-cases-28-full.jpg
+-rw-r--r--   1 runner  staff   16928 Dec 30 06:35 mid-cases-29-gradient.jpg
+-rw-r--r--   1 runner  staff   78826 Dec 30 06:35 mid-cases-30-grid.jpg
+-rw-r--r--   1 runner  staff   18236 Dec 30 06:35 mid-cases-31-half.jpg
+-rw-r--r--   1 runner  staff   20179 Dec 30 06:35 mid-cases-32-html.jpg
+-rw-r--r--   1 runner  staff   17163 Dec 30 06:35 mid-cases-33-imgbody.jpg
+-rw-r--r--   1 runner  staff   17570 Dec 30 06:35 mid-cases-34-long.jpg
+-rw-r--r--   1 runner  staff   17849 Dec 30 06:35 mid-cases-35-longhtml.jpg
+-rw-r--r--   1 runner  staff   21311 Dec 30 06:35 mid-cases-36-longpct.jpg
+-rw-r--r--   1 runner  staff   19147 Dec 30 06:35 mid-cases-37-min.jpg
+-rw-r--r--   1 runner  staff   16173 Dec 30 06:35 mid-cases-38-none.jpg
+-rw-r--r--   1 runner  staff   26579 Dec 30 06:35 mid-cases-39-photo.jpg
+-rw-r--r--   1 runner  staff   16342 Dec 30 06:35 mid-cases-40-plain.jpg
+-rw-r--r--   1 runner  staff   63274 Dec 30 06:35 mid-cases-41-short.jpg
+-rw-r--r--   1 runner  staff   19954 Dec 30 06:35 mid-cases-42-shortm.jpg
+-rw-r--r--   1 runner  staff  170493 Dec 30 06:35 mid-cases-43-tiles.jpg
+-rw-r--r--   1 runner  staff   17669 Dec 30 06:35 mid-cases-44-zistyle.jpg
+-rw-r--r--   1 runner  staff   17345 Dec 30 06:35 mid-cases-45-zrtl.jpg
+-rw-r--r--   1 runner  staff   17262 Dec 30 06:35 mid-cases-46-zvert.jpg
+-rw-r--r--   1 runner  staff   15814 Dec 30 06:35 mid-cases-47-placed.jpg
+-rw-r--r--   1 runner  staff   34483 Dec 30 06:35 mid-cases-48-late.jpg
+-rw-r--r--   1 runner  staff   47943 Dec 30 06:35 mid-cases-49-fo.jpg
+-rw-r--r--   1 runner  staff   44910 Dec 30 06:35 mid-cases-50-fo2.jpg
+-rw-r--r--   1 runner  staff   50107 Dec 30 06:35 mid-cases-51-apex.jpg
+-rw-r--r--   1 runner  staff   66958 Dec 30 06:35 mid-cases-52-controls.jpg
+-rw-r--r--   1 runner  staff   27250 Dec 30 06:35 mid-cases-53-short.jpg
+-rw-r--r--   1 runner  staff   53229 Dec 30 06:35 mid-own-end.jpg
+-rw-r--r--   1 runner  staff    9088 Dec 30 06:29 pace-own.txt
+-rw-r--r--@  1 runner  staff  173187 Dec 30 06:25 probe-1.jpg
+-rw-r--r--   1 runner  staff    1633 Dec 30 06:35 shots.txt
+-rw-r--r--   1 runner  staff    7524 Dec 30 06:35 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 30 06:35 webkit.txt
