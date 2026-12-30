@@ -227,7 +227,7 @@
     Object.assign(self, { self: scope, globalThis: scope, window: undefined, document: undefined, name, close: stop, postMessage: post(page, () => heard) });
     for (const name of ["setTimeout", "setInterval", "setIhTimeout", "setIhInterval"]) self[name] = (...a) => { timers.push(window[name](...a)); return timers.at(-1); };
     const begun = new Promise(done => setTimeout(async () => {
-      code = await code;
+      code = (window.__ihCode || String)(await code);          // its pictures, too, wait for the slide
       const s = doc.createElement("script");
       window[id] = [scope, fail];
       s.textContent = `(function(self){try{with(self){${code}\n}}catch(e){${id}[1](e)}}).call(${id}[0],${id}[0])`;

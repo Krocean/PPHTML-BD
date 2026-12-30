@@ -75,16 +75,21 @@ const ihStep = (S, time) => {
     if (higher) return;         // it scrolls as every page that is higher than its slide
     S.still = true;             // the others do not (block-stage.js)
     for (let e = part; e = e.parentElement;) if (e === document.body || e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 2) { set(e, "overflow", "hidden"); set(e, "scroll-snap-type", "none"); }
-    part.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
+    // to its own place, wherever a movement has it now
+    const a = animate.call(part, [{ offset: 0, transform: "none", translate: "none", rotate: "none", scale: "none" }], 1);
+    a.pause();
+    scrollIntoView.call(part, { behavior: "instant", block: "center", inline: "center" });
+    a.cancel();
   };
   // what belongs to another of the screens is on another slide now: the show goes there
   const turn = e => {
     const n = on && all ? all.findIndex(x => x.contains(e)) : -1, { pptHtml } = window;
     return n >= 0 && n !== S.part && (pptHtml.gotoSlide(pptHtml.deck.n + n - S.part), true);
-  }, { scrollIntoView } = Element.prototype;
+  }, { scrollIntoView, animate } = Element.prototype;
   Element.prototype.scrollIntoView = function (how) { if (!turn(this)) scrollIntoView.call(this, how); };
   return window.__ihGo = {
     press, pass, parts, turn,
+    stay() { if (S.still) roll(); },          // a new zoom of PowerPoint for Mac moves every line by a little
     settle() { mind(); tick().then(mind); },          // the scripts of the page have run, then what waited for that
     async walk(ready, seen) {
       await tick();
@@ -95,6 +100,6 @@ const ihStep = (S, time) => {
       for (let n = 1; S.key && n < S.at; n++) { press(); await pass(); }
       if (seen?.()) { press(); await pass(); this.begin(() => {}); }            // somebody waits for it already: what brings it in goes by too
     },
-    begin(go = press) { if (on) return; on = performance.now(); delete document.startViewTransition; if (S.at) go(); else roll(); }
+    begin(go = press) { if (!S.at) roll(); if (on) return; on = performance.now(); delete document.startViewTransition; if (S.at) go(); }
   };
 };

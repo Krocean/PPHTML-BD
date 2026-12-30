@@ -41,12 +41,12 @@
   window.__ihFree = () => { const s = hold; hold = null; if (s) for (const r of parts()) r.adoptedStyleSheets = [...r.adoptedStyleSheets].filter(x => x !== s); };
   // The web version keeps the next slide and those that have been in hidden frames, which would go on drawing and take the time of
   // the one on screen. As in PowerPoint they get no pictures.
-  const { setTimeout, setInterval, clearTimeout, requestAnimationFrame, IntersectionObserver } = window;
+  const { setTimeout, setInterval, clearTimeout, requestAnimationFrame } = window;
   window.__ihOwn = { setTimeout, setInterval, clearTimeout, requestAnimationFrame };
   if (!alone) {
     let draws = false, asked = false;
     const ask = () => { if (draws && !asked && time.wants()) { asked = true; requestAnimationFrame(t => { asked = false; if (draws) time.serve(t); }); } }, time = window.__ihTime = ihTime(ask);
-    Object.assign(window, { setTimeout: time.setTimeout, setInterval: time.setInterval, clearTimeout: time.clear, clearInterval: time.clear, requestAnimationFrame: time.request, cancelAnimationFrame: time.cancel });
+    Object.assign(window, { IntersectionObserver: time.Observer, setTimeout: time.setTimeout, setInterval: time.setInterval, clearTimeout: time.clear, clearInterval: time.clear, requestAnimationFrame: time.request, cancelAnimationFrame: time.cancel });
     // A worker that has a canvas of the page draws by pictures of its own (confetti!): what it is told after it got the canvas waits for the slide.
     const { postMessage } = Worker.prototype, painters = new WeakSet();
     Worker.prototype.postMessage = function (...a) {
@@ -55,7 +55,6 @@
       if ([a[1]?.transfer || a[1]].flat().some(x => x instanceof OffscreenCanvas)) painters.add(this);
       tell();
     };
-    window.IntersectionObserver = class extends IntersectionObserver { constructor(f, how) { super((...a) => time.then(() => f.apply(a[1], a)), how); } };
     window.__ihDraws = on => { draws = on; ask(); };
     if (window.__ihStep) ihStep(window.__ihStep, time);
     addEventListener("DOMContentLoaded", time.settle, { once: true, capture: true });

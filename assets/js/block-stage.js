@@ -1,7 +1,7 @@
 /* The canvas of a page in a content block: the page is laid out for W x H pixels and scaled to the block. Measured in PowerPoint
    for Mac 16.115 (references/mac-powerpoint.md). No iframe: PowerPoint replaces a block that adds one. */
 ((W, H, A) => {
-  const { screen, Event, Map, Set } = window, doc = document, root = doc.documentElement, style = root.style, EP = Element.prototype, SCROLL = "data-pphtml-scroll", LONG = "data-pphtml-long", OWN = "--pphtml-own", ASKED = "data-pphtml-asked", quirks = doc.compatMode === "BackCompat";
+  const { screen, Event, Map, Set } = window, doc = document, root = doc.documentElement, style = root.style, EP = Element.prototype, SCROLL = "data-pphtml-scroll", LONG = "data-pphtml-long", ASKED = "data-pphtml-asked", quirks = doc.compatMode === "BackCompat";
   let S = 1, X = 0, Y = 0, Z = 1, V = 1, flat = false, last = "", gap = "", windowSize = "", sheet;
   // what the browser draws on top of everything has no scale but a zoom (below)
   const TOP = ":is(dialog:modal,:popover-open)", within = x => { const n = x.commonAncestorContainer || x; return n.closest ? n : n.parentElement; }, aloft = x => !!within(x)?.closest(TOP);
@@ -156,7 +156,7 @@
   // away, and PowerPoint for Mac hands the wheel only to a box that scrolls. So <body> scrolls instead, inside the canvas, and all that
   // tells or changes the place of the document goes to <body>. A page that fits is left as it is.
   let want = "", classes = "", seen = false, fixedAt = 0, hash = location.hash, goal = null, goneAt = 0, ground = "", rolledAt = 0;
-  let changed = [], tender = false, stale = false, young = Date.now(), natural = 0, reach = 0, grown = 0, fits = false, handed = false;
+  let changed = [], tender = false, stale = false, young = Date.now(), natural = 0, reach = 0, broad = 0, grown = 0, fits = false, handed = false;
   const high = Object.getOwnPropertyDescriptor(EP, "scrollHeight").get, wide = Object.getOwnPropertyDescriptor(EP, "scrollWidth").get;
   const stage = () => sheet = sheet || [...doc.querySelectorAll("style")].find(s => s.textContent.startsWith("/* ppt-html fit stage */"));
   // while the page is asked and changed here, nothing begins to glide, as with "* { transition: all .3s }" (block.py): what the page has set
@@ -201,7 +201,7 @@
       if (Math.max(...auto) < Math.max(...size)) { size = auto; grown = tall.call(doc.body); } else root.removeAttribute(LONG);
       style.setProperty("margin-top", 0, "important");
     }
-    const over = size[1], beside = wide.call(root) > W + 1, below = (natural = size[0]) > H + 1 || over > edge, own = high.call(doc.body) > most;
+    const over = size[1], beside = (broad = wide.call(root)) > W + 1, below = (natural = size[0]) > H + 1 || over > edge, own = high.call(doc.body) > most;
     const to = (beside && free.test(across) ? " x" : "") + (free.test(down) && (below || own && free.test(b.overflowY)) ? " y" : "");
     reach = Math.max(natural, over > edge ? over : H);
     fits = !beside && !below && !own;
@@ -233,11 +233,11 @@
     return true;
   });
   // Styles that come later, a class, another height: what was changed for the scroll is taken back, and the page laid out anew.
+  const back = list => { for (const [e, name, mine, was, how] of list.reverse()) if (e.style.getPropertyValue(name) === mine) e.style.setProperty(name, was, how); };
   const again = () => ask(() => {
     const b = doc.body, { scrollLeft: left, scrollTop: top } = b;
     b.scrollTo({ left: 0, top: 0, behavior: "instant" });          // Chrome keeps the place of a box that scrolls no more
-    for (const [e, name, mine, was, how] of changed.splice(0).reverse()) if (e.style.getPropertyValue(name) === mine) e.style.setProperty(name, was, how);
-    b.style.removeProperty(OWN);
+    back(changed.splice(0));
     root.removeAttribute(SCROLL);
     enter();
     b.scrollTo({ left, top, behavior: "instant" });
@@ -251,14 +251,17 @@
     const hung = e => e.offsetParent === b && css(e).position === "absolute", loose = s.position === "static", rim = k => n(s["border" + k + "Width"]), whole = (blank(root) || blank(b)) && !rim("Top") && !rim("Left") && s.boxShadow === "none", around = css(root), [top, bottom] = ["Top", "Bottom"].map(k => n(s["margin" + k]) + n(around["padding" + k]));
     const flex = /flex/.test(s.display) && s.flexDirection, tracks = /grid/.test(s.display) && s.gridTemplateRows, col = /^col/.test(flex), wraps = col && s.flexWrap !== "nowrap", outside = whole ? 0 : top + bottom;
     // <body> becomes as high as the window, and not wider than it: by so much it was higher and wider
-    const first = r.top - (whole ? 0 : top), higher = (root.hasAttribute(LONG) ? grown : tall.call(b)) - H + outside, wider = Math.max(0, r.right - W), over = [];
+    const first = r.top - (whole ? 0 : top), higher = (root.hasAttribute(LONG) ? grown : tall.call(b)) - H + outside, wider = Math.max(0, r.right - W, s.direction === "rtl" ? -r.left : 0), over = [];
+    for (const e of b.children) if (css(e).position === "sticky") set(e, { position: "static" });
+    const stuck = changed.splice(0);
     const were = [...b.children].filter(e => at(e).height && !/absolute|fixed/.test(css(e).position)).sort((p, q) => css(p).order - css(q).order).map(e => [e, at(e), css(e).width, css(e).height]);
     // (not by "width": WebKit does not ask for the width of a text then, and after PowerPoint's zoom has changed it goes on with the old one)
     const firm = width => ({ "min-width": width, "max-width": width });
     if (wider > 1) { for (const [e, , width] of were) set(e, { ...firm(width), flex: "none" }); if (tracks) set(b, { "grid-template-columns": s.gridTemplateColumns }); }
-    // What hangs in <body> counts from its box from now on, and not from that of the page or from the end of a higher one: by so much that box
-    // was further down and to the right, higher and wider
-    const [dy, dh, dx, dw] = !loose ? [first, higher, whole ? r.left : 0, whole ? r.width - W : wider] : whole ? [0, 0, 0, 0] : [-top - rim("Top"), outside + rim("Top") + rim("Bottom"), -r.left - rim("Left"), W - r.width + wider + rim("Left") + rim("Right")];
+    // What hangs in <body> counts from its box from now on, and not from that of the window (or of <html>, where that has a position) or from the
+    // end of a higher one: by so much that box was further down and to the right, higher and wider
+    const long = around.position === "static" ? 0 : natural - H;
+    const [dy, dh, dx, dw] = !loose ? [first, higher, whole ? r.left : 0, whole ? r.width - W : wider] : whole ? [0, long, 0, 0] : [-top - rim("Top"), outside + rim("Top") + rim("Bottom") + long, -r.left - rim("Left"), W - r.width + wider + rim("Left") + rim("Right")];
     tender = false;
     if (Math.abs(dy) + Math.abs(dh) + Math.abs(dx) + Math.abs(dw) > 1) {
       if (!loose) for (const p of ["before", "after"]) { const c = css(b, "::" + p); if (c.content !== "none" && c.position === "absolute" && c.top === "0px" && c.bottom === "0px") over.push(" ::" + p); }
@@ -272,7 +275,7 @@
     if (col) set(b, { "flex-flow": "column", "justify-content": "flex-start" }); else if (tracks) set(b, { "align-content": "start" });
     if (Math.abs(r.left) + Math.abs(W - r.right) > .1 || top || bottom) {
       set(root, { padding: whole ? 0 : `${around.paddingTop} 0 ${around.paddingBottom}` });
-      if (whole) for (const [k, v] of [["top", r.top], ["bottom", bottom], ["left", r.left], ["right", Math.max(0, W - r.right)]]) set(b, { ["margin-" + k]: 0, ["padding-" + k]: v + n(s["padding-" + k]) + "px" });
+      if (whole) for (const [k, v] of [["top", r.top], ["bottom", bottom], ["left", Math.max(0, r.left)], ["right", Math.max(0, W - r.right)]]) set(b, { ["margin-" + k]: 0, ["padding-" + k]: v + n(s["padding-" + k]) + "px" });
       set(b, { "max-width": "none", "min-width": 0, width: (whole ? W : r.width - wider) + "px", "margin-left": whole ? 0 : r.left + "px", "margin-right": 0 });
     }
     style.setProperty("--pphtml-mv", outside + "px");
@@ -288,10 +291,10 @@
         for (const [e, , width] of were) set(e, { "margin-top": 0, "margin-bottom": 0, ...!col && { "align-self": "start" }, ...wraps && { "align-self": "flex-start", ...firm(width), "margin-left": 0, "margin-right": 0 } });
       }
       for (const one of were) for (const v of ["auto", one[3]]) if (lost(one)) set(one[0], { height: flex ? "auto" : v, "min-height": flex ? v : 0, "max-height": "none", ...col && { flex: "none" } });
-      if (flex || tracks) for (const one of were) {
-        const [e, was] = one, y = up(one), x = was.left - at(e).left, { marginTop, marginBottom } = css(e);
-        if (off(y)) set(e, { "margin-top": n(marginTop) + y + "px", ...!col && { "margin-bottom": n(marginBottom) - y + "px" } });
-        if (wraps && off(x)) set(e, { "margin-left": x + "px" });
+      for (const one of were) {
+        const [e, was] = one, y = up(one), x = was.left - at(e).left, { marginTop, marginBottom, marginLeft, marginRight } = css(e);
+        if ((flex || tracks) && off(y)) set(e, { "margin-top": n(marginTop) + y + "px", ...!col && { "margin-bottom": n(marginBottom) - y + "px" } });
+        if ((wider > 1 || wraps) && off(x)) set(e, { "margin-left": n(marginLeft) + x + "px", "margin-right": n(marginRight) - x + "px" });
       }
       // margins that went through <body> are inside now
       const floats = were.filter(([e]) => css(e).float !== "none"), flow = were.find(one => !floats.includes(one)), pad = n(s.paddingTop), left = pad + (flow ? up(flow) : 0), lift = (e, y) => set(e, { "margin-top": n(css(e).marginTop) + y + "px" });
@@ -300,15 +303,13 @@
       for (const one of floats) if (off(up(one))) lift(one[0], up(one));
       // the padding and the last margin do not count behind parts that hang out of it, and a height that <body> or <html> has of its own is that
       // of a box in the shadow of <body>
-      const beyond = b.scrollHeight - end, [last] = were[were.length - 1] || [];
-      if (off(beyond / 2)) if (beyond > 0) last && set(last, { "margin-bottom": n(css(last).marginBottom) - beyond + "px" }); else { shade(); say(OWN, end); }
-      // what sticks counts from where the border and the padding end, and not from the edge of the window
-      const edges = ["Top", "Right", "Bottom", "Left"].map(k => [k.toLowerCase(), n(s["padding" + k]) + rim(k)]).filter(x => x[1]);
-      if (edges[0]) for (const e of b.querySelectorAll("*")) if (css(e).position === "sticky" && e.computedStyleMap) {
-        let box = e.parentElement;
-        while (box !== b && !/auto|scroll|hidden/.test(css(box).overflow)) box = box.parentElement;
-        if (box === b) for (const [k, v] of edges) { const now = String(e.computedStyleMap().get(k)); if (now !== "auto") set(e, { [k]: `calc(${now} - ${v}px)` }); }
-      }
+      const beyond = b.scrollHeight - end, ends = (flex || tracks ? were.slice(-1) : were).map(([e]) => [e, at(e), at(e).bottom + n(css(e).marginBottom)]), low = Math.max(...ends.map(x => x[2])) - beyond, deep = Math.max(...ends.map(x => x[1].top));
+      if (off(beyond / 2)) if (beyond > 0) { for (const [e, { bottom }, to] of ends) if (bottom > deep && to > low) set(e, { "margin-bottom": low - bottom + "px" }); } else { shade(); set(b, { "--pphtml-own": end + "px" }); }
+      const side = broad - W + b.offsetWidth - rim("Left") - rim("Right");
+      if (/x/.test(want) && side > wide.call(b) + 1) { shade(); set(b, { "--pphtml-wide": side + "px" }); }
+      back(stuck);
+      // what sticks (block-shim.js) counts from where the border and the padding end, and not from the edge of the window
+      for (const k of ["Top", "Right", "Bottom", "Left"]) set(b, { ["--pphtml-" + k.toLowerCase()]: n(s["padding" + k]) + rim(k) + "px" });
     }];
   };
   // The ground of the page is that of <html>, or else of <body>. WebKit paints it as wide as the window of the block and not as the page, which
@@ -321,7 +322,7 @@
   let look = [], mark = "", spread = "", follows = false;
   const shade = () => {
     const b = doc.body;
-    if (!b.shadowRoot) b.attachShadow({ mode: "open" }).innerHTML = '<slot></slot><b style="all:unset;position:absolute;top:0;left:0;width:1px;height:var(--pphtml-own,0);visibility:hidden;pointer-events:none"></b>';
+    if (!b.shadowRoot) b.attachShadow({ mode: "open" }).innerHTML = '<slot></slot><b style="all:unset;position:absolute;top:0;left:0;width:var(--pphtml-wide,1px);height:var(--pphtml-own,1px);visibility:hidden;pointer-events:none"></b>';
     return b.shadowRoot;
   };
   const dye = () => {
@@ -351,7 +352,7 @@
     // the nearest scroller of something fixed is the window, which does not scroll here
     if (!b) return;
     if (timed && Scroll && on()) for (const a of doc.getAnimations()) if (a.timeline instanceof Scroll && a.timeline.source !== b && page(a.timeline.source || root) && fixed(a.effect?.target)) a.timeline = new Scroll({ source: b, axis: a.timeline.axis });
-    const due = on() && (stale || tender || changed[0] && Date.now() - young < 3000);
+    const due = on() && (stale || tender || changed[0] && (Date.now() - young < 3000 || b.scrollHeight <= port("Height")));
     if (!stale && ground === now() || due && rolling()) return dye();           // to ask the page lays it out twice
     if (due) again(); else if (!on() && wish()) enter();
     if (stale) mark = "";
@@ -682,7 +683,7 @@
     const w = width(), h = height(), size = w + " " + h;
     for (const s of doc.querySelectorAll("style")) if (!s.disabled && s.textContent.includes(".parent-iframe-html-style")) s.disabled = s.__pphtml = true;
     if (resized || size !== windowSize) zoom();
-    [X, Y, S] = w ? __pphtmlPlace(W, H, Z) : [0, 0, 1];          // the page of the next slide waits in a window without a width
+    [X, Y, S] = __pphtmlPlace(W, H, Z);
     if (w && h && h < H * S - 1) [X, S] = [X + (W * S - W * h / H) / 2, h / H];
     // a page that is written from right to left begins at the right edge of the window, which is less wide than the page
     const back = [root, doc.body].some(e => e && /rtl|-rl/.test(getComputedStyle(e).direction + getComputedStyle(e).writingMode));
@@ -693,6 +694,7 @@
     calm(() => { for (const k in rules) style.setProperty(k, rules[k], "important"); });
     doc.querySelectorAll(TOP).forEach(lay);
     __pphtmlFrames();
+    window.__ihGo?.stay();
   };
   fit();
   // the styles of the page count now, before its scripts run: without a change, what glides from PowerPoint's own styles to those

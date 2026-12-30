@@ -47,7 +47,7 @@
       lid.attachShadow({ mode: "closed" }).append(first.firstChild);           // no picture for the scripts of the page
       first.remove();
     }
-    if (lid) { lid.style.setProperty("--pphtml-seen", seen ? "visible" : "hidden"); if (!on) lid.remove(); else if (!lid.parentNode) root.append(lid); }
+    if (lid) { lid.style.setProperty("--pphtml-seen", seen ? "visible" : "hidden"); on ? lid.parentNode || root.append(lid) : lid.remove(); }
   };
   const sheet = (text, place = doc.head || root) => place.appendChild(Object.assign(doc.createElement("style"), { textContent: "*,*::before,*::after{" + text + "!important}", __pphtml: true }));
   let hold = null;
@@ -69,6 +69,7 @@
   window.__pphtmlPlace = (W, H, zoom) => {
     const [left, top, wide, high] = B.area, [sw, sh] = B.slide, z = Math.min(screen.width / sw, screen.height / sh);
     const x = (screen.width - sw * z) / 2 + left * z, y = (screen.height - sh * z) / 2 + top * z, over = v => v - Math.floor(v + 1e-6) + 1;
+    if (!width()) return [0, 0, wide / W];          // the page of the next slide waits in a window without a width, and has the scale of its show already
     covers = width() * zoom / wide / z;
     queueMicrotask(look);
     const more = width() * zoom - wide * z, exact = Math.abs(more - over(x) - over(-x - wide * z)) < .05;
@@ -93,7 +94,7 @@
   const time = ihTime(() => run()), inner = window.__ihStep && ihStep(window.__ihStep, time);
   // the timers of the page that are still to come: with one it goes on by itself
   const due = new Set(), timer = (start, once) => (f, ...a) => { const n = start(typeof f === "function" ? (...x) => { if (once) due.delete(n); f(...x); } : f, ...a); due.add(n); return n; }, clear = n => { due.delete(+n); time.clear(n); };
-  Object.assign(window, { requestIhAnimationFrame: time.request, cancelIhAnimationFrame: time.cancel, setIhTimeout: timer(time.setTimeout, true), setIhInterval: timer(time.setInterval), clearIhTimeout: clear, clearIhInterval: clear });
+  Object.assign(window, { IntersectionIhObserver: time.Observer, requestIhAnimationFrame: time.request, cancelIhAnimationFrame: time.cancel, setIhTimeout: timer(time.setTimeout, true), setIhInterval: timer(time.setInterval), clearIhTimeout: clear, clearIhInterval: clear });
   const port = new MessageChannel(), spot = root.appendChild(doc.createElement("pphtml-i"));
   spot.setAttribute("data-pphtml-spot", "");
   window.__ihCode = (text, bare) => text.replace(/__NAMES__/g, (all, verb, of, set) => verb ? verb + "Ih" : of === undefined || set && !of && !bare ? all : `__ihAt(${all})${set ? ".href" : ""}`);
@@ -388,6 +389,7 @@
   // drawing: the cells of the column get it, and the text the pixels.)
   const rim = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"], side = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"], under = ["paddingBottom", "borderBottomWidth"], sum = (style, names) => names.reduce((n, k) => n + (parseFloat(style[k]) || 0), 0);
   const undo = new Map(), kin = new Map(), tall = box => { const s = getComputedStyle(box); return box.nodeName === "TABLE" ? box.offsetWidth : parseFloat(s.height) - (s.boxSizing === "border-box" ? sum(s, rim) : 0); };
+  const heed = (box, e) => { kin.set(box, [tall(box), new Set([e, ...(kin.get(box) || [0, []])[1]])]); grown.observe(box); };      // e is mended again when box gets another height
   const grown = new ResizeObserver(list => {
     const all = list.map(x => x.target).filter(box => tall(box) !== kin.get(box)[0]), tables = all.filter(box => box.nodeName === "TABLE" && kin.get(box)[0]);
     soon(tables);
@@ -395,7 +397,7 @@
   });
   let slow = new Set(), slowly = 0;                          // tables whose numbers run or that slide open: once that is over
   const soon = tables => { if (!tables.length) return; tables.forEach(e => slow.add(e)); clearTimeout(slowly); slowly = setTimeout(() => { const now = [...slow]; slow = new Set(); own(() => mend(now.filter(e => e.isConnected))); }, 80); };
-  let older = false, lower = false, lined = false, leaky = false, rootless = false, bodyless = false;     // <html>, <body> without a height of their own: one in % in them is none
+  let older = false, lower = false, lined = false, leaky = false, sticky = false, rootless = false, bodyless = false;     // <html>, <body> without a height of their own: one in % in them is none
   // With "word-break: keep-all" WebKit breaks a line only at blanks, every other browser also beside a sign that follows a
   // Korean letter or stands before one: a blank without a width goes there, but only in a text whose lines it changes (what
   // a script reads of a label stays as it is).
@@ -404,8 +406,8 @@
   const inline = (e, name, value) => { const now = () => e.style.getPropertyValue(name), was = now(); e.style.setProperty(name, value); value = now(); return () => now() === value && e.style.setProperty(name, was); };
   const mark = (e, name, value) => { e.setAttribute(name, value); return () => e.removeAttribute(name); };
   const upright = new Set(), shown = new WeakMap(), unseen = new Set(), named = new Set(), flat = /^(inline|ruby)/;
-  // a box in an inline element parts its line
-  const parted = e => e instanceof HTMLElement && css(e).display === "inline" && [...e.children].some(c => { const s = css(c); return s.display !== "none" && s.float === "none" && !off.test(s.position) && (!flat.test(s.display) || parted(c)); });
+  // a box in an inline element (or in its shadow) parts its line
+  const parted = e => e instanceof HTMLElement && /^(inline|contents)$/.test(css(e).display) && [...(e.shadowRoot || e).children, ...e.assignedElements?.() || []].some(c => { const s = css(c); return s.display !== "none" && s.float === "none" && !off.test(s.position) && (!/^(inline|ruby|contents)/.test(s.display) || parted(c)); });
   // The sign of a list item is drawn as other browsers draw it, in the ::before of the box with its first line. WebKit has another space
   // around it, in which PowerPoint's zoom counts twice since macOS 26: a number stood 20 pixels too far to the left, and the text too.
   const sorts = [], signed = new WeakSet(), bare = e => /^(none|normal)$/.test(css(e, "::before").content), ink = /[^ \t\n\f\r]/;
@@ -489,7 +491,7 @@
     }
     return [...cells.filter(([c, col, more]) => col.to && !(Math.abs(col.to - more - parseFloat(said(c))) < .01)).map(([c, col, more]) => [c, col.to - more + "px"]), ...own.filter(([c]) => /px$/.test(said(c))).map(([c]) => [c, "auto"])];
   };
-  const tail = e => [...e.children].reverse().find(n => !aside(n, css(n))), foot = e => e.getBoundingClientRect().bottom;
+  const tail = e => [...e.children].reverse().find(n => !aside(n, css(n)));
   const leaks = (e, s = css(e)) => free(e) && /^(block|list-item)$/.test(s.display) && !sum(s, under);        // a margin goes through its lower edge
   const text = n => n && n.nodeType === 3 && n, dot = e => ["::before", "::after"].some(at => /^inline-/.test(css(e, at).display) && !/^(none|normal)$/.test(css(e, at).content));
   const mend = (list, calm) => {
@@ -508,7 +510,7 @@
       const name = e.localName;
       if (/-/.test(name) && !named.has(name) && e.matches(":not(:defined)")) { named.add(name); customElements.whenDefined(name).then(() => changed([...doc.getElementsByTagName(name)].map(target => ({ type: "attributes", target, addedNodes: [] }))), () => {}); }
       // code that a script of the page shows has got the names that its functions have here (block.py)
-      if (!/^(SCRIPT|STYLE)$/.test(e.nodeName)) for (const n of e.childNodes) if (n.nodeType === 3 && /Ih[TIA]|__ihAt/.test(n.data)) n.data = n.data.replace(/\b(set|clear|request|cancel)Ih(?=Timeout|Interval|AnimationFrame)|__ihAt\(([\w.]+)\)/g, "$1$2");
+      if (!/^(SCRIPT|STYLE)$/.test(e.nodeName)) for (const n of e.childNodes) if (n.nodeType === 3 && /Ih[TIAO]|__ihAt/.test(n.data)) n.data = n.data.replace(/\b(set|clear|request|cancel|Intersection)Ih(?=Timeout|Interval|AnimationFrame|Observer)|__ihAt\(([\w.]+)\)/g, "$1$2");
       if (s.display === "none" && !/^(SCRIPT|STYLE|TEMPLATE|OPTION)$/.test(e.nodeName)) unseen.add(e);
       // up to macOS 15 the spaces between letters that a drawing takes over count twice with PowerPoint's zoom
       if (e instanceof SVGSVGElement && !e.ownerSVGElement) for (const k of ["letter-spacing", "word-spacing"]) if (parseFloat(s.getPropertyValue(k))) plan.push([e, inline, k, `calc(${s.getPropertyValue(k)}/var(--pphtml-i,1))`]);
@@ -541,6 +543,14 @@
         }
       }
       const says = e.computedStyleMap && e.computedStyleMap(), keys = ["height", "min-height", "max-height"].filter(k => says && /%/.test(says.get(k))), picture = /^(img|video|canvas|svg|object)$/i.test(e.nodeName);
+      if (says && s.position === "sticky") {
+        // WebKit takes the window of a box that scrolls as high and as wide as it looks on the slide: a bar at its lower edge stood in the middle.
+        // And in <body> it counts from inside the padding, which was none of the window (block-stage.js).
+        let box = up(e);
+        while (box && box !== doc.body && !/auto|scroll|hidden/.test(css(box).overflow)) box = up(box);
+        for (const k of ["top", "right", "bottom", "left"]) if (String(says.get(k)) !== "auto")
+          plan.push([e, inline, k, `calc(${sticky ? String(says.get(k)).replace(/(-?[\d.]+)%/g, "($&/var(--pphtml-s))") + (/^[br]/.test(k) ? " + 100% - 100%/var(--pphtml-s)" : "") : says.get(k)} - ${box === doc.body ? `var(--pphtml-${k},0px)` : "0px"})`]);
+      }
       if (off.test(s.position)) {
         // up to macOS 15 a picture in a box that hangs by its sides was only as high as the padding of that box leaves: a photograph did not fill its slide
         let box = lower && picture && keys.length && up(e);
@@ -599,9 +609,10 @@
     };
     fill();
     // the margin of what is last in a box goes on below it also where "min-height" has made the box higher: a stripe between two screens, and a page
-    // that needs no scrolling would scroll by it
-    least.map(([e, n]) => [e, n, n ? foot(e) - foot(n) : 0]).forEach(([e, n, room]) => {
-      if (room > .5) for (act([e, inline, "padding-bottom", ".02px"]); n; n = leaks(n) && tail(n)) if (parseFloat(css(n).marginBottom) > room) act([n, inline, "margin-bottom", room + "px"]);
+    // that needs no scrolling would scroll by it. (Not by the rectangles: what comes in from below stands elsewhere now.)
+    least.map(([e, n]) => [e, n, n ? (n.offsetParent === e ? e.clientHeight : e.offsetTop + e.offsetHeight) - n.offsetTop - n.offsetHeight - 1 : 0]).forEach(([e, n, room]) => {
+      for (const c of e.children) heed(c, e);
+      if (room > 0) for (act([e, inline, "padding-bottom", ".02px"]); n; n = leaks(n) && tail(n)) if (parseFloat(css(n).marginBottom) > room) { const last = n; act([e, () => inline(last, "margin-bottom", room + "px")]); }
     });
     for (const [e, s, runs] of pieces) if (s.display !== "list-item" || !lined) {
       const at = [], room = parseFloat(s.width) - (s.boxSizing === "border-box" ? sum(s, side) : 0) + .1, last = runs.length - 1;
@@ -627,7 +638,7 @@
     }
     plan.forEach(act);
     if (plan.length) fill();
-    pictures.forEach(([e, box]) => { kin.set(box, [tall(box), new Set([e, ...(kin.get(box) || [0, []])[1]])]); grown.observe(box); });
+    pictures.forEach(([e, box]) => heed(box, e));
     const were = texts.map(n => [n, n.data, lines(n)]);
     texts.forEach(n => { n.data = n.data.replace(signs, "$&\u200b"); });
     tables.forEach(table => {
@@ -681,11 +692,12 @@
   const mending = () => {
     if (!quirks) return;
     const i = (style, more = "") => `<pphtml-i style="all:unset;display:block;${style}">${more}</pphtml-i>`, test = root.appendChild(doc.createElement("pphtml-i"));
-    test.innerHTML = i("position:fixed;display:flex", i("", i("height:50%", i("height:20px")))) + i("position:fixed;display:list-item;width:0;font-size:40px;line-height:40px", i("display:inline;font-size:1px", "x x")) + i("position:fixed;top:0;bottom:0;padding:9px", '<canvas style="all:unset;position:absolute;height:100%"></canvas>') + i("position:fixed", i("min-height:9px", i("height:1px;margin-bottom:9px")));
+    test.innerHTML = i("position:fixed;display:flex", i("", i("height:50%", i("height:20px")))) + i("position:fixed;display:list-item;width:0;font-size:40px;line-height:40px", i("display:inline;font-size:1px", "x x")) + i("position:fixed;top:0;bottom:0;padding:9px", '<canvas style="all:unset;position:absolute;height:100%"></canvas>') + i("position:fixed;transform:scale(.5);height:90px;overflow:hidden", i("height:80px") + i("position:sticky;bottom:0;height:9px")) + i("position:fixed", i("min-height:9px", i("height:1px;margin-bottom:9px")));
     older = test.firstChild.firstChild.firstChild.offsetHeight > 10;
     lined = test.children[1].offsetHeight > 100;            // in every line, and not only in the first
     lower = test.children[2].firstChild.offsetHeight < test.children[2].clientHeight;
     leaky = test.lastChild.offsetHeight > 9;
+    sticky = test.children[3].lastChild.offsetTop < 80;
     test.remove();
     const [high, low] = __pphtmlSays();
     rootless = high === "auto";
@@ -710,7 +722,7 @@
     if (/end$/.test(type) && a?.playState !== "running") echo.delete(a);            // (WebKit says it at a new beginning, too)
     if (a && known.has(key)) e.stopImmediatePropagation(); else known.add(key);
   }, true);
-  for (const type of ["pointerdown", "keydown"]) add.call(window, type, () => { if (live()) { touched(); compare(true); } turn(1e9); if (state === "edit") { woken = true; look(); } }, true);
+  for (const type of ["pointerdown", "keydown"]) add.call(window, type, e => { if (live()) { if (!e.isTrusted) return; touched(); compare(true); } turn(1e9); if (state === "edit") { woken = true; look(); } }, true);       // (step.js turns a deck with a key of its own)
   add.call(window, "wheel", () => { if (live()) home ||= at(root); boxes = []; }, { capture: true, passive: true });
   // A link that somebody presses before the page has begun (keys.js does not hear it yet) would leave the block empty.
   for (const type of ["click", "submit"]) add.call(window, type, e => { if (!begun && (type === "submit" || e.target.closest?.("a,area"))) e.preventDefault(); }, true);

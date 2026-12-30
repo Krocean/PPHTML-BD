@@ -23,6 +23,7 @@ const due=new Map(),T=window.setTimeout,C=window.clearTimeout,R=window.requestAn
 window.setTimeout=(f,ms,...a)=>{const id=T(()=>{due.delete(id);typeof f==="function"?f(...a):(0,eval)(f)},ms);due.set(id,clock()+(+ms||0));return id};
 window.clearTimeout=id=>{due.delete(id);C(id)};
 let away="";navigation.addEventListener("navigate",e=>{if(!e.destination.sameDocument&&/push|replace/.test(e.navigationType))away=e.destination.url});
+const drawn=new Set();for(const{prototype:P}of[CanvasRenderingContext2D,OffscreenCanvasRenderingContext2D]){const f=Object.getOwnPropertyDescriptor(P,"font");Object.defineProperty(P,"font",{...f,set(v){f.set.call(this,v);drawn.add(this.font)}})}
 const until=(ok,ms)=>new Promise(r=>{const t0=clock();(function f(){const t=clock()-t0;if(ok(t)||t>ms)r(Math.round(t));else T(f,30)})()});
 window.__look={show:()=>ears.forEach(f=>f({data:"show"})),ready:()=>until(()=>said.includes("ready"),9000).then(()=>new Promise(r=>R(()=>R(r)))),
 settle(ms,whole){__look.show();let last=clock(),n=0;const from=last;
@@ -44,7 +45,7 @@ info(){window.__ihDraws?.(false);const e=document.documentElement,b=document.bod
 f=getComputedStyle(e),s=f.overflowY+getComputedStyle(b).overflowY,r=e.getBoundingClientRect(),p=k=>parseFloat(f[k])||0,
 room=[r.top+scrollY+p("paddingTop"),e.clientWidth-r.right-scrollX+p("paddingRight"),p("paddingBottom")+p("marginBottom"),r.left+scrollX+p("paddingLeft")].map(v=>Math.max(0,Math.round(v*100)/100));
 return{away,room:f.transform==="none"&&room.some(v=>v)?room.join("px ")+"px":"",over:__look.own().over,line:__look.cut(),errors:window.__ihErr,bg:bg(b)??bg(e)??16777215,tall:e.scrollHeight,wide:e.scrollWidth,cut:/hidden|clip/.test(s),text:(b.innerText||"").replace(/\\s+/g," ").trim().slice(0,240),
-fonts:[...new Set([b,...b.querySelectorAll("*:not(script,style)")].filter(e=>e.matches("input,textarea,select")||[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim())).map(e=>getComputedStyle(e).fontFamily.toLowerCase()))].join(),
+fonts:[...new Set([b,...b.querySelectorAll("*:not(script,style)")].flatMap(e=>[...e.matches("input,textarea,select")||[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim())?[getComputedStyle(e)]:[],...["::before","::after"].map(p=>getComputedStyle(e,p)).filter(s=>/"[^"]|\\(/.test(s.content))]).map(s=>s.fontFamily)),...drawn].join().toLowerCase(),
 frames:[...document.querySelectorAll("iframe,object,embed")].length}}}})()'''
 
 FONT = re.compile(r'font (?:of \w+ only|not found on this computer): ([^.]+)')

@@ -9,7 +9,7 @@ const ihTime = ask => {
   const line = new Map(), begun = new Map(), still = new Map(), hold = (x, go, stop = go) => { if (x && !still.has(x)) { still.set(x, go); stop(x); } };
   const hidden = Object.getOwnPropertyDescriptor(Document.prototype, "hidden").get.bind(document);
   let list = new Map(), served = list, id = 1e6, waits = true, told = false, blank = false, now = clock(), lost = 0, at = 0, seen = 0, ago = 2400 * (window.__ihStep?.at || 0);
-  const later = (start, how) => { line.set(++id, Object.assign(start, how)); return id; }, attempt = (f, ...a) => { try { return f(...a); } catch (e) { reportError(e); } };
+  const later = (start, how) => { line.set(++id, Object.assign(start, how)); return id; }, then = f => waits ? later(f) : f(), attempt = (f, ...a) => { try { return f(...a); } catch (e) { reportError(e); } };
   const timer = (start, most) => (f, ms, ...a) => {
     const due = at + Math.max(0, +ms || 0);
     if (!waits) return start(f, ms, ...a);
@@ -76,7 +76,8 @@ const ihTime = ask => {
       return id;
     },
     cancel: n => { if (!list.delete(n) && !served.delete(n)) cancelAnimationFrame(n); },
-    then: f => waits ? later(f) : f(),
+    then,
+    Observer: new Proxy(IntersectionObserver, { construct: (T, [f, how], by) => Reflect.construct(T, [(...a) => then(() => f.apply(a[1], a)), how], by) }),
     clock, next: picture => Math.min(list.size ? picture : 1e9, (brief()[0]?.[1].due ?? 1e9) - now),
     jump(by) {
       blank = false;

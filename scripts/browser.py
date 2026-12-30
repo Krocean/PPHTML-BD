@@ -246,6 +246,9 @@ class Tab:
 
     def _answer(self, params):
         url, request = params['request']['url'], {'requestId': params['requestId']}
+        if self.loaded.is_set() and params.get('resourceType') == 'Document' and url.split('?')[0] == ORIGIN:
+            self.browser.send('Fetch.fulfillRequest', {**request, 'responseCode': 204}, self.session)        # a page that loads itself again stays as it is
+            return
         try:
             found = self.serve(url, params.get('resourceType'))
         except Exception as error:      # noqa: BLE001 (the page has to get an answer)

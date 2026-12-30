@@ -19,11 +19,12 @@ function ihKeys(api, send, wheel) {
   };
   // <body> is a box like others where <html> says what the window does (in a content block: block-stage.js)
   const up = function* (el) { for (; el && el.nodeType === 1 && el !== root; el = el.parentElement || el.getRootNode().host) if (el !== document.body || !window.__pphtmlRoom && getComputedStyle(root).overflowY !== "visible") yield el; yield page(); };
-  // Where only space is left below, without a line or a picture that is cut off, there is nothing to go down to
+  // Where only space is left below, without a line or a picture that is cut off or may lie under a bar, there is nothing to go down to
   const empty = x => {
-    const whole = x === page(), box = whole ? document.body : x, end = whole ? innerHeight : x.getBoundingClientRect().bottom, range = document.createRange(), below = n => n.getBoundingClientRect().bottom - end;
-    return x.scrollHeight - x.clientHeight - x.scrollTop < 100 && ![box, ...box.querySelectorAll("*")].some(e => (e === box || below(e) > 1) &&
-      (/^(img|svg|canvas|video|button|input|select|textarea)$/i.test(e.nodeName) ? below(e) > 24 : [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim() && (range.selectNode(n), below(range) > 1))));
+    const whole = x === page(), box = whole ? document.body : x, { left, right, bottom } = whole ? { left: 0, right: innerWidth, bottom: innerHeight } : x.getBoundingClientRect(), range = document.createRange(), below = n => n.getBoundingClientRect().bottom - bottom;
+    return x.scrollHeight - x.clientHeight - x.scrollTop < 100 && ![...up(document.elementFromPoint((left + right) / 2, bottom - 3))].some(e => e.offsetHeight < innerHeight / 2 && /fixed|sticky/.test(getComputedStyle(e).position) && !e.contains(x)) &&
+      ![box, ...box.querySelectorAll("*")].some(e => (e === box || below(e) > 1) && (/-|^(img|svg|canvas|video|iframe|button|input|select|textarea)$/i.test(e.nodeName) && below(e) > 24 ||
+        [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim() && (range.selectNode(n), below(range) > 1))));
   };
   const goes = (x, dir) => moves(x, dir) && !(dir > 0 && empty(x));
   // a box that fills the page scrolls as if it were the page, also where nothing has the keyboard

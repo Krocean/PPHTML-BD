@@ -438,7 +438,15 @@ def flock():
 
 def scroll():
     """Pages of random layouts that scroll: each measures itself in the show and says how far it is from what Chrome says."""
-    files = sorted((HERE / 'pages/r').glob('*.html')); (out / 'scroll.names').write_text(' '.join(f.stem for f in files)); build('scroll', files)
+    files = sorted((HERE / 'pages/s').glob('*.html')); (out / 'scroll.names').write_text(' '.join(f.stem for f in files)); build('scroll', files)
+
+def seen():
+    """What an observer, a class or a frame of the page brings in, over five seconds: does it begin with the slide, in both shows?"""
+    build('seen', sorted((HERE / 'pages/e').glob('*.html')))
+
+def screens():
+    """One file of four screens that move themselves: each says where it stands."""
+    build('screens', [HERE / 'pages/screens.html'])
 
 def cases2():
     """What the window of a block says of its size, grounds that were wrong because of it, a page where everything has a transition, canvases."""

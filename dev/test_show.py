@@ -265,6 +265,7 @@ class Keys(unittest.TestCase):
                            ('<style>body{margin:0}img{display:block;height:760px;width:300px}</style><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">', []),
                            ('<style>body{margin:0}main{height:720px;overflow:auto}p{height:660px}ul{height:60px}</style><main><p>text</p><ul></ul></main>', ['key32']),
                            ('<style>body{margin:0}main{height:720px;overflow:auto}</style><main>' + 'text<br>' * 41 + '</main>', []),
+                           ('<style>body{margin:0 0 60px}main{height:690px}p{margin:0}footer{position:fixed;left:0;right:0;bottom:0;height:60px}</style><main>text</main><p>under the bar</p><footer>bar</footer>', []),
                            ('<div style="height:900px">text</div>', [])):          # more than a hundred: the page may move something by that
             for s in self.both(body):
                 self.assertEqual(s.key('Space'), keys, body)
@@ -1242,6 +1243,15 @@ class AsInABrowser(unittest.TestCase):
         'a grid with head and foot': moved('body{margin:0;display:grid;grid-template:auto 1fr auto/200px 1fr;min-height:100vh}header,footer{grid-column:1/3;height:60px}', f'<header>h</header><aside>a</aside><main>{LONG}</main><footer>f</footer>', 'header', 'aside', 'main', 'footer'),
         'a head that stays': moved('body{margin:0;display:flex;flex-direction:column;min-height:100vh}main{flex:1}header{position:sticky;top:0;height:60px}footer{height:80px}', f'<header>h</header><main>{LONG}</main><footer>f</footer>', 'header', 'main', 'footer'),
         'a head that stays in a body with a padding': moved('body{margin:0;padding:40px;border-top:5px solid}header{position:sticky;top:0;height:60px}', f'<header>h</header>{LONG}', 'header', 'div'),
+        'a foot at the end of the whole page': moved('html{position:relative;min-height:100%}body{margin:0 0 80px}footer{position:absolute;left:0;right:0;bottom:0;height:80px}', f'<h1>t</h1>{LONG}<footer>f</footer>', 'h1', 'footer'),
+        'a bar at the lower edge': moved('body{margin:0;padding:10px 20px 30px}nav{position:sticky;bottom:0;height:50px}', f'<h1>t</h1>{LONG}<nav>n</nav>', 'h1', 'nav'),
+        'a wide body with parts in the middle and at the right': (page('body{box-sizing:border-box;margin:0;width:1800px;height:100vh;padding:20px}p{width:300px;margin:0 auto}#b{margin-right:0}', '<p>a</p><p id="b">b</p>'),
+            [boxes('p', '#b'), 'scrollTo({left:1e6,behavior:"instant"})', boxes('p', '#b') + '+scrollX']),
+        'a page of floating cards': (page('body{margin:0;padding:20px}i{float:left;width:260px;height:240px;margin:0 20px 20px 0}', '<i>1</i>' * 14), ['scrollTo({top:1e6,behavior:"instant"})', Y]),
+        'a page that is short again': (page('body{margin:0}main{min-height:100vh;display:grid;place-content:center}#a{width:300px;height:900px}.s #a{height:100px}', '<main><div id="a">x</div></main>'),
+            ['scrollTo({top:100,behavior:"instant"})', boxes('#a'), 'document.body.className="s"', '', '', boxes('#a') + '+scrollY+document.documentElement.scrollHeight']),
+        'elements of its own with a box in them': (page('', '<p>1</p><x-a>2</x-a><x-a><b>3</b></x-a><p id="b">4</p><x-b><div>5</div></x-b><p id="c">6</p><script>for(const[k,t]of[["x-a","<div style=\'padding:9px\'>x <slot></slot></div>"],'
+            '["x-b","<slot></slot>"]])customElements.define(k,class extends HTMLElement{constructor(){super();this.attachShadow({mode:"open"}).innerHTML=t}})</script>'), [boxes('p', '#b', '#c')]),
         'places in a body with margins': moved('body{position:relative;margin:30px 20px}i{position:absolute;width:10%;height:9%}#a{left:0;top:50%}#b{right:0;bottom:0}', f'<h1>t</h1><i id="a"></i><i id="b"></i>{LONG}<p>text</p>', 'h1', '#a', '#b', 'p'),
         'a body with margins that is measured again': (page('body{position:relative;margin:30px;min-height:900px}', '<p>text</p>'), ['', '', '', 'scrollTo({top:1e6,behavior:"instant"})', '', 'return Math.round(scrollY)']),
         'places on a sheet of paper': moved('html{background:#345}body{margin:40px;background:#fff}i{position:absolute;right:10%;top:20%;width:10%;height:50px}', f'<h1>t</h1><i></i>{LONG}', 'h1', 'i', 'div'),
@@ -1381,6 +1391,7 @@ addEventListener("load",()=>{note("load");at.places=["q","em"].map(s=>(+getCompu
             web.wait(inside)
             web.inside = inside
             macs = [kind(browser, page_prep.file_table({}, True) + page) for kind in (Mac, OlderMac, LargeMac)]
+            macs[0].ppt('edit')
             time.sleep(1)
             for m, show in *((m, lambda m=m: m.ppt('show')) for m in macs), (windows, lambda: windows.run('hear("show")')), (web, lambda: web.key('ArrowRight')):
                 self.assertEqual({k for k, v in json.loads(m.run('told()')).items() if v == 'before'}, {k for k, v in want.items() if v == 'before'}, type(m).__name__)
@@ -1397,14 +1408,15 @@ addEventListener("load",()=>{note("load");at.places=["q","em"].map(s=>(+getCompu
         turned = '''<style>body{margin:0}section{height:720px;display:none;opacity:0;transition:opacity .3s}.on{display:block}.in{opacity:1}button{position:fixed;left:600px;top:0}</style><section id="a">1</section><section id="b">2</section>
 <section id="c">3<button style="top:200px" onclick="event.preventDefault();this.nextElementSibling.hidden=false">Preview</button><i hidden>i</i></section><button>\u203a</button><script>let at=0,busy=true;window.low=1;const {port1,port2}=new MessageChannel(),all=document.querySelectorAll("section"),come=()=>{const e=all[at];e.className="on";setTimeout(()=>{e.className="on in"},20);e.ontransitionend=()=>{busy=false}};
 come();port1.onmessage=()=>{all[at++].className="";come()};onkeydown=e=>{if(e.key==="ArrowRight"&&!busy&&all[at+1]){busy=true;port2.postMessage(0)}};onload=()=>{for(const t=Date.now();Date.now()-t<500;);};addEventListener("pptshow",function f(){if(c.offsetWidth)low=Math.min(low,getComputedStyle(c).opacity);requestAnimationFrame(f)})</script>'''
-        row = '<style>html{overflow-x:hidden}body{margin:0}section{height:720px}a{position:fixed;left:600px;top:0}</style><a href="#c">3</a><section id="a">1</section><section id="b">2</section><section id="c">3</section><script>window.low=0</script>'
+        row = ('<style>html{overflow-x:hidden}body{margin:0}section{height:720px;translate:0 60px;transition:translate .3s}.in{translate:0}a{position:fixed;left:600px;top:0;z-index:1}</style><a href="#c">3</a><section id="a">1</section><section id="b">2</section><section id="c">3</section>'
+               '<script>window.low=0;const io=new IntersectionObserver(l=>l.forEach(e=>e.target.classList.toggle("in",e.isIntersecting)));document.querySelectorAll("section").forEach(e=>io.observe(e))</script>')
         look = '[...document.querySelectorAll("section")].filter(e=>e.checkVisibility({visibilityProperty:true})&&Math.abs(e.getBoundingClientRect().top)<2).map(e=>e.id+getComputedStyle(e).opacity).join()'
         tip = 'document.querySelector("[data-pphtml-tip]")?.textContent.includes("Space")'
         with Browser() as browser:
             for kind in Show, Mac:
                 for body, step, own, told in (turned, {'key': 'ArrowRight', 'at': 2, 'click': 1}, 'c1', [['next'], ['next']]), (row, {'part': 1}, 'b1', [[], ['goto2']]):
                     s = kind(browser, body, step=step, **{'shown': False} if kind is Show else {})
-                    if kind is Show or 'at' in step:        # a block that waits has no size, and no place in a row
+                    if 'at' in step:
                         s.wait(look + '==="b1"')
                     s.run('hear("show")') if kind is Show else s.ppt('show')
                     s.wait(f'{look}==="{own}"&&low<.5')
@@ -1419,6 +1431,11 @@ come();port1.onmessage=()=>{all[at++].className="";come()};onkeydown=e=>{if(e.ke
                         s.click(605, 9)
                         s.wait(tip)
                     self.assertEqual(s.run(look), own)
+                    if kind is Mac:                                 # and in the next show it comes in once more
+                        s.ppt('edit', .6)
+                        s.run(f'window.seen=[];(function f(){{if(!{s.covered})seen.push({look});requestAnimationFrame(f)}})()')
+                        s.ppt('show')
+                        s.wait(f'{look}==="{own}"&&seen.some(x=>x!=="{own}")')
 
     def test_the_web_version(self):
         browser = Browser()

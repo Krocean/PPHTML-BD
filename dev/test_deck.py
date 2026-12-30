@@ -109,6 +109,10 @@ class Decks(unittest.TestCase):
 
     # ------------------------------------------------ live pages
 
+    def blocks(self, deck):
+        """The pages as PowerPoint for Mac gets them."""
+        return [json.loads(p.get('value')) for n in deck.info if b'contentBlockHtml' in deck.read(n) for p in ElementTree.fromstring(deck.read(n)).iter() if p.get('name') == 'contentBlockHtml']
+
     def test_one_file_for_windows_and_mac(self):
         out = self.build(*self.pages('\u1112\u1161\u11ab', 'b'))        # the first name as a Mac writes it: in pieces
         self.assertEqual([out.suffix, sorted(p.name for p in self.folder.iterdir() if p.suffix != '.html')], ['.pptm', [out.name]])
@@ -153,7 +157,7 @@ class Decks(unittest.TestCase):
         page.write_text(PAGE.format('a').replace('<h1', f'<script type="text/plain">{data}</script><h1'), encoding='utf-8')
         deck = Deck(self.build(page))
         self.assertIn(data, deck.pages()[1]['html'])
-        text, = (json.loads(p.get('value')) for n in deck.info if b'contentBlockHtml' in deck.read(n) for p in ElementTree.fromstring(deck.read(n)).iter() if p.get('name') == 'contentBlockHtml')
+        text, = self.blocks(deck)
         self.assertLess(len(text), 2400000)
         self.assertNotIn(data[:99], text)
         with mock.patch('block.packed', return_value=None):
@@ -307,17 +311,19 @@ class Decks(unittest.TestCase):
     def test_a_page_written_for_another_size_fits_its_slide(self):
         zoom = '@keyframes z{from{transform:scale(1.08)}}body{animation:z 2s both}'         # as it comes: that is not its size
         for name, css, more in (('cut', 'html,body{margin:0;width:1920px;height:1080px;overflow:hidden}' + zoom, ''), ('zoom', 'body{margin:0;width:1280px;height:720px}' + zoom, ''), ('small', 'body{margin:0;width:960px;height:540px}', ''), ('wide', 'body{margin:0;width:2000px;height:900px;overflow:hidden}', ''),
-                                ('own', 'body{margin:0;width:1920px;height:1080px;transform-origin:0 0}', '<script>document.body.style.transform=`scale(${innerWidth/1920})`</script>')):
+                                ('own', 'body{margin:0;width:1920px;height:1080px;transform-origin:0 0}', '<script>document.body.style.transform=`scale(${innerWidth/1920})`</script>'),
+                                ('sheet', 'html{width:900px;margin:0 auto;padding:30px 0 50px}', '')):         # what <html> leaves free the page on the Mac has around its <body>
             (self.folder / f'{name}.html').write_text(f'<!DOCTYPE html><style>{css}</style><h1>{name}</h1><p>words on the page</p>{more}', encoding='utf-8')
-        pages = Deck(self.build(self.folder, web=True)).pages()
-        self.assertEqual({re.search('<h1>(.*?)</h1>', p['html'])[1]: (p['w'], p['h']) for p in pages.values()}, {'cut': (1920, 1080), 'small': (960, 540), 'wide': (1280, 720), 'own': (1280, 720), 'zoom': (1280, 720)})
+        deck = Deck(self.build(self.folder, web=True))
+        self.assertEqual({re.search('<h1>(.*?)</h1>', p['html'])[1]: (p['w'], p['h']) for p in deck.pages().values()}, {'cut': (1920, 1080), 'small': (960, 540), **dict.fromkeys(('own', 'sheet', 'wide', 'zoom'), (1280, 720))})
+        self.assertEqual(re.findall(r'html\{padding:([^}]+)!important', ''.join(self.blocks(deck))), ['30px 190px 50px 190px'])
         self.assertRegex(self.said, r'cut.html: is written for 1920 x 1080 px[\s\S]*small.html: is written for 960 x 540 px[\s\S]*wide.html: is 2000 x 900 px on a slide of 1280 x 720 px')
-        self.assertEqual(re.findall(r'"size": \[(\d+), (\d+)\]', next(self.folder.glob('*_web.html'), self.folder / f'{self.folder.name}.html').read_text(encoding='utf-8'))[1:], [('1920', '1080'), ('1280', '720'), ('960', '540'), ('1280', '720'), ('1280', '720')])
+        self.assertEqual(re.findall(r'"size": \[(\d+), (\d+)\]', next(self.folder.glob('*_web.html'), self.folder / f'{self.folder.name}.html').read_text(encoding='utf-8'))[1:], [('1920', '1080'), ('1280', '720'), ('1280', '720'), ('960', '540'), ('1280', '720'), ('1280', '720')])
 
     def test_a_page_stays_on_its_slide(self):
         """What its links name is known to the page, also after a renewal; it does not go away by itself."""
         a, b = self.pages('a', 'b \ud55c')
-        Path(a).write_text(PAGE.format('a').replace('<h1', '<script>location.href="old.html"</script><a href="b%20%ED%95%9C.html#x">b</a><a href="docs/old.pdf">old</a><a href="https://example.org/">web</a><h1'), encoding='utf-8')
+        Path(a).write_text(PAGE.format('a').replace('<h1', '<script>location.href="old.html";setTimeout(()=>location.reload(),50)</script><a href="b%20%ED%95%9C.html#x">b</a><a href="docs/old.pdf">old</a><a href="https://example.org/">web</a><h1'), encoding='utf-8')
         out = self.build(a, b)
         for _ in range(2):
             self.assertIn('goes to another page by itself (old.html)', self.said)
@@ -436,9 +442,9 @@ class Decks(unittest.TestCase):
         (self.folder / 'new.html').write_text('<h1>the same but for some pixels</h1>', encoding='utf-8')
         self.build(self.folder / 'new.html')
         self.assertNotIn('has no <!DOCTYPE html>', self.said)
-        (self.folder / 'fonts.html').write_text(PAGE.format('fonts').replace('</style>', 'h1{font-family:"Malgun Gothic"}b{font-family:"No Such Font"}code{font-family:Menlo}</style>'), encoding='utf-8')
+        (self.folder / 'fonts.html').write_text(PAGE.format('fonts').replace('</style>', 'h1{font-family:"Malgun Gothic"}b{font-family:"No Such Font"}code{font-family:Menlo}em::after{content:"a";font-family:Consolas}canvas{font-family:Monaco}</style>').replace('<h1', '<em></em><canvas></canvas><script>document.querySelector("canvas").getContext("2d").font="20px Monaco"</script><h1'), encoding='utf-8')
         self.build(self.folder / 'fonts.html')
-        self.assertEqual(re.findall('fonts.html: (.*?)[.\n]', self.said), ['font of Windows only: malgun gothic'])         # what no letter of the page has is not said
+        self.assertEqual(re.findall('fonts.html: (.*?)[.\n]', self.said), ['font of Windows only: consolas', 'font of Windows only: malgun gothic', 'font of Mac only: monaco'])         # what no letter of the page has is not said
         self.assertEqual(self.build(*self.pages('good'), check=True), 0)
         self.build(self.base('See {{html:good.html}} here', name='with.pptx'), self.folder / 'good.html')
         self.assertIn('slide 1: still says {{html:...}}', self.said)

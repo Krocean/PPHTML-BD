@@ -20,7 +20,7 @@ ATTRIBUTE = re.compile(r'([^\s"\'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\
 # expressions and strings come first: a quote in one of them would turn the rest of a line, which may be a whole library, inside out.
 NAMES = re.compile(r'''\/\*[\s\S]*?\*\/|(?<!:)\/\/[^\n]{0,300}'''
                    r'''|(?:(?<=[=(,:;!&|?{}[+>\n])|(?<=[=(,:;!&|?{}[+>] )|(?<=return)|(?<=return ))\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^\/\\\[\n])+\/'''
-                   r'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b((?:request|cancel)(?=AnimationFrame(?![\w$]))|(?:set|clear)(?=(?:Timeout|Interval)(?![\w$])))'''
+                   r'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b((?:request|cancel)(?=AnimationFrame(?![\w$]))|(?:set|clear)(?=(?:Timeout|Interval)(?![\w$]))|Intersection(?=Observer(?![\w$])))'''
                    r'''|(?<![\w$.])((?:(?:window|self|document|top|parent|globalThis)\.)*)location(?=\.href\s*=(?![=>])|\.(?:assign|reload|replace)\(|(\s*=(?![=>])))''')
 # The rules in the layer are weaker than every rule of the page. They say what an element is by itself in Chrome and Edge, where the
 # old mode of PowerPoint's document (quirks: tables, forms, the margins at the edge of a cell or of <body>) or WebKit has it otherwise.

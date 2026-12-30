@@ -126,6 +126,9 @@ cases() { local i=0 n; display 1920x1080; open_deck "$1"; sleep 12; ui show >/de
 # pages that scroll and say themselves, twice, how far they are from what Chrome does: the corner with that of all of them in one picture
 scroll() { local i n=$(wc -w < "$tmp/decks/scroll.names"); display 1920x1080; open_deck "$1"; sleep 12; ui show >/dev/null; sleep 9; for i in $(seq -w 1 $n); do shot scroll-$i; key 124; sleep 4.4; done; finish
   python3 -c "import glob; from PIL import Image; a = [Image.open(f).convert('RGB') for f in sorted(glob.glob('$tmp/scroll-*.jpg'))]; w = a[0].width; h = w * 5 // 64; a = [i.crop((0, 0, w // 2, h)).resize((960, 150)) for i in a]; o = Image.new('RGB', (1920, 150 * -(-len(a) // 2))); [o.paste(x, (k % 2 * 960, k // 2 * 150)) for k, x in enumerate(a)]; o.save('$out/full-scroll.jpg', quality=80)" 2>&1 | tail -2 | tee -a "$out/steps.txt"; display 1024x768; }
+# what comes in over five seconds, in two shows; then the four screens that move themselves
+seen() { local k i j; display 1920x1080; open_deck "$1"; sleep 10; shot mid-seen-edit; for k in 1 2; do ui show >/dev/null; for i in 1 2 3 4; do for j in 1 2 3 4 5 6 7 8; do shot seen-$k-$i-$j; sleep .2; done; sleep 2; key 124; done; finish; sleep 5; done; display 1024x768; }
+screens() { local k i; display 1920x1080; open_deck "$1"; sleep 10; for k in 1 2; do ui show >/dev/null; sleep 4; for i in 1 2 3 4; do shot mid-screens-$k-$i; key 49; sleep 3.5; done; finish; sleep 4; done; display 1024x768; }
 # the show from the slide that is chosen in the editing view, filmed: NAME SECONDS
 small() { ffmpeg -y -v error -i "$1" -vf scale=640:-2,fps=60 -c:v libx264 -crf 30 -pix_fmt yuv420p "$2" 2>&1 | tail -2 | tee -a "$out/steps.txt"; }
 # macOS 26 never writes a film of more than a quarter of a minute: one of the beginning, then one for every few slides. NAME SLIDES SHOWS SECONDS

@@ -38,5 +38,5 @@ yellow() { python3 -c "from PIL import Image; i = Image.open('$out/00-window.jpg
 for _ in 1 2 3 4 5 6 7 8; do open -a "$app" "$tmp/check.pptm"; sleep 12; ready; sleep 6; shot 00-window; [ "$(yellow)" -lt 8 ] && break; press 'keystroke "w" using command down'; sleep 10; done
 ui show >> "$out/steps.txt"; sleep 8
 rest=$([ "$(uname -m)" = arm64 ] && echo 3 || echo 9)          # a Mac with an Intel chip draws without one for pictures
-for n in $(seq -w 200); do shot "$n"; press key code 49; sleep $rest; [ "$(ui)" = open ] && break; done          # 49 is the space bar
+for n in $(seq -w 200); do shot "$n"; press key code 49; sleep $rest; [ "$(ui)" = open ] && sleep 5 && [ "$(ui)" = open ] && break; done          # 49 is the space bar; a busy Mac may say so for a moment
 echo "$((10#$n)) steps" | tee -a "$out/steps.txt"
