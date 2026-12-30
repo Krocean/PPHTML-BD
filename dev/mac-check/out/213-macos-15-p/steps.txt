@@ -1,0 +1,121 @@
+[16:40.266] macOS 15.8.3 arm64, WebKit 20621.3.11.11.3
+[17:02.349] building: Python 3.15.3
+  slide 3 3raw.html: is written for 960 x 540 px: it is shown as large as the slide
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.yR8C4Uy0DH/decks/made.pptm
+6 slides, 6 live, 19.8 MB, 26.3 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.yR8C4Uy0DH/decks/play.pptm
+10 slides, 10 live, 6.4 MB, 63.2 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.yR8C4Uy0DH/decks/full.pptm
+4 slides, 4 live, 2.4 MB, 12.2 s. One file for PowerPoint on Windows and on Mac.
+[18:59.202] PowerPoint 16.115.3
+[19:51.123] screen: displayplacer "id:4CEC42C5-A2BF-4028-BA53-9EDD5ED3D71B res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[20:29.797] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[20:33.418] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[20:36.300] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[20:39.560] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[20:47.112] probe 1: 5 % yellow
+[20:49.449] == made
+[22:50.875] == play
+[23:14.734] ffmpeg is there;       10 slides, 58 s
+[23:41.370] the first film: 393205
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[24:04.852] key to 2
+[24:09.072] key to 3
+[24:13.317] key to 4
+[24:17.573] key to 5
+[24:21.889] key to 6
+[24:26.140] key to 7
+[24:30.400] key to 8
+[24:34.781] key to 9
+[24:39.043] key to 10
+[24:43.153] show 1 is over
+[24:48.191] film 1: 24097200
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[25:04.279] key to 2
+[25:08.557] key to 3
+[25:12.818] key to 4
+[25:17.098] key to 5
+[25:21.385] key to 6
+[25:25.602] key to 7
+[25:29.960] key to 8
+[25:34.227] key to 9
+[25:38.470] key to 10
+[25:42.624] show 2 is over
+[25:46.702] film 2: 25279699
+[25:46.933] film 1: 1280,720,59600/1159,2980
+[26:00.802] read
+[26:00.865] film 2: 1280,720,31790/579,3179
+[26:13.310] read
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[26:52.344] play-from4: from the slide that is chosen
+[27:16.216] click 1: AXWebArea Interactive app < AXScrollArea < AXWebArea < AXScrollArea < AXWebArea Copilot Content Block
+[27:21.516] click 2: AXWebArea Interactive app < AXScrollArea < AXWebArea < AXScrollArea < AXWebArea Copilot Content Block
+[27:26.238] two clicks: AXWebArea Interactive app < AXScrollArea < AXWebArea < AXScrollArea < AXWebArea Copilot Content Block
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[27:29.400] play-woken: from the slide that is chosen
+[27:54.218] == win
+[28:25.668] clear AXStandardWindow
+[29:01.468] lost first signals: 0
+total 14496
+drwxr-xr-x  62 runner  staff    1984 Dec 30 10:29 .
+drwxr-xr-x  74 runner  staff    2368 Dec 30 10:16 ..
+-rw-r--r--   1 runner  staff    1573 Dec 30 10:26 displays.txt
+-rw-r--r--   1 runner  staff  148586 Dec 30 10:29 mid-made-1-1.jpg
+-rw-r--r--   1 runner  staff   37686 Dec 30 10:29 mid-made-1-2.jpg
+-rw-r--r--   1 runner  staff   48015 Dec 30 10:29 mid-made-1-3.jpg
+-rw-r--r--   1 runner  staff   27577 Dec 30 10:29 mid-made-1-4.jpg
+-rw-r--r--   1 runner  staff   20137 Dec 30 10:29 mid-made-1-5.jpg
+-rw-r--r--   1 runner  staff   21896 Dec 30 10:29 mid-made-1-6.jpg
+-rw-r--r--   1 runner  staff  148622 Dec 30 10:29 mid-made-2-1.jpg
+-rw-r--r--   1 runner  staff   37686 Dec 30 10:29 mid-made-2-2.jpg
+-rw-r--r--   1 runner  staff   48015 Dec 30 10:29 mid-made-2-3.jpg
+-rw-r--r--   1 runner  staff   27577 Dec 30 10:29 mid-made-2-4.jpg
+-rw-r--r--   1 runner  staff   20137 Dec 30 10:29 mid-made-2-5.jpg
+-rw-r--r--   1 runner  staff   21896 Dec 30 10:29 mid-made-2-6.jpg
+-rw-r--r--   1 runner  staff  100006 Dec 30 10:29 mid-made-edit.jpg
+-rw-r--r--   1 runner  staff   98408 Dec 30 10:29 mid-play-click1-a.jpg
+-rw-r--r--   1 runner  staff  106975 Dec 30 10:29 mid-play-click1-b.jpg
+-rw-r--r--   1 runner  staff  108499 Dec 30 10:29 mid-play-click1-c.jpg
+-rw-r--r--   1 runner  staff  108519 Dec 30 10:29 mid-play-click2-a.jpg
+-rw-r--r--   1 runner  staff  108557 Dec 30 10:29 mid-play-click2-b.jpg
+-rw-r--r--   1 runner  staff  108609 Dec 30 10:29 mid-play-click2-c.jpg
+-rw-r--r--   1 runner  staff  108463 Dec 30 10:29 mid-play-click3-a.jpg
+-rw-r--r--   1 runner  staff  108504 Dec 30 10:29 mid-play-click3-b.jpg
+-rw-r--r--   1 runner  staff   89831 Dec 30 10:29 mid-play-edit-0.jpg
+-rw-r--r--   1 runner  staff  109363 Dec 30 10:29 mid-play-edit-1.jpg
+-rw-r--r--   1 runner  staff  111628 Dec 30 10:29 mid-play-edit-2.jpg
+-rw-r--r--   1 runner  staff  108898 Dec 30 10:29 mid-play-edit-4.jpg
+-rw-r--r--   1 runner  staff  103858 Dec 30 10:29 mid-play-edit-back.jpg
+-rw-r--r--   1 runner  staff  104564 Dec 30 10:29 mid-play-edit-end.jpg
+-rw-r--r--   1 runner  staff   87833 Dec 30 10:29 mid-win-1-a.jpg
+-rw-r--r--   1 runner  staff   87759 Dec 30 10:29 mid-win-1-b.jpg
+-rw-r--r--   1 runner  staff   87718 Dec 30 10:29 mid-win-1-c.jpg
+-rw-r--r--   1 runner  staff   87759 Dec 30 10:29 mid-win-1-d.jpg
+-rw-r--r--   1 runner  staff   36678 Dec 30 10:29 mid-win-2-a.jpg
+-rw-r--r--   1 runner  staff  106565 Dec 30 10:29 mid-win-2-b.jpg
+-rw-r--r--   1 runner  staff  108173 Dec 30 10:29 mid-win-2-c.jpg
+-rw-r--r--   1 runner  staff   50012 Dec 30 10:29 mid-win-3-a.jpg
+-rw-r--r--   1 runner  staff   58301 Dec 30 10:29 mid-win-3-b.jpg
+-rw-r--r--   1 runner  staff   58566 Dec 30 10:29 mid-win-3-c.jpg
+-rw-r--r--   1 runner  staff   32648 Dec 30 10:29 mid-win-4-a.jpg
+-rw-r--r--   1 runner  staff   55836 Dec 30 10:29 mid-win-4-b.jpg
+-rw-r--r--   1 runner  staff   88635 Dec 30 10:29 mid-win-4-c.jpg
+-rw-r--r--   1 runner  staff   93273 Dec 30 10:29 mid-win-after.jpg
+-rw-r--r--   1 runner  staff   87680 Dec 30 10:29 mid-win-again-a.jpg
+-rw-r--r--   1 runner  staff   87623 Dec 30 10:29 mid-win-again-b.jpg
+-rw-r--r--   1 runner  staff   87745 Dec 30 10:29 mid-win-again-c.jpg
+-rw-r--r--   1 runner  staff   87680 Dec 30 10:29 mid-win-again-d.jpg
+-rw-r--r--   1 runner  staff   91390 Dec 30 10:29 mid-win-edit.jpg
+-rw-r--r--   1 runner  staff  125835 Dec 30 10:27 play-from4.mp4
+-rw-r--r--   1 runner  staff  189107 Dec 30 10:27 play-woken.mp4
+-rw-r--r--   1 runner  staff  401129 Dec 30 10:25 play1.jpg
+-rw-r--r--   1 runner  staff  834158 Dec 30 10:26 play1.mp4
+-rw-r--r--   1 runner  staff    6289 Dec 30 10:25 play1.txt
+-rw-r--r--   1 runner  staff  359670 Dec 30 10:26 play2.jpg
+-rw-r--r--   1 runner  staff  701346 Dec 30 10:26 play2.mp4
+-rw-r--r--   1 runner  staff    6635 Dec 30 10:26 play2.txt
+-rw-r--r--@  1 runner  staff  713187 Dec 30 10:20 probe-1.jpg
+-rw-r--r--   1 runner  staff  125069 Dec 30 10:29 sheet-1.jpg
+-rw-r--r--   1 runner  staff    1365 Dec 30 10:28 shots.txt
+-rw-r--r--   1 runner  staff    4128 Dec 30 10:29 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 30 10:28 webkit.txt
