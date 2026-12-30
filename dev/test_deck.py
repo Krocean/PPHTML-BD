@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'dev')]
 sys.dont_write_bytecode = True
 import fonts                            # noqa: E402
+from browser import BrowserError, Tab   # noqa: E402
 import new                              # noqa: E402
 import pptm                             # noqa: E402
 import style                            # noqa: E402
@@ -261,6 +262,22 @@ class Decks(unittest.TestCase):
         self.build(self.folder / 'odd.html')
         self.assertIn('has a picture of 0 MB that no browser can show', self.said)
 
+    def test_the_finished_picture(self):
+        """It is taken when the entrance is over, however long that is: a number that counts, letters that come one by one, a slow style. What goes on for
+        ever is no reason to wait for ever."""
+        page = '''<style>@keyframes a{{to{{opacity:1}}}}i{{opacity:0;animation:a 2.2s forwards}}</style><b>0</b><p></p><i>{0}</i><script>const T=performance.now(),b=document.querySelector("b"),p=document.querySelector("p"),W="letters that come one by one";
+(function f(){{const v=Math.min(1,(performance.now()-T)/2000);b.textContent=Math.round(900*v);v<1&&requestAnimationFrame(f)}})();(function f(n){{p.textContent=W.slice(0,n);n<W.length&&setTimeout(f,80,n+1)}})(1)</script>'''
+        picture = Tab.picture
+
+        def look(tab, *how, **more):
+            looks.append(tab.run('[b.textContent,p.textContent.length,getComputedStyle(document.querySelector("i")).opacity,window.n>9].join()'))
+            return picture(tab, *how, **more)
+        for extra, on in ('', 'false'), ('<u></u><script>n=0;setInterval(()=>document.querySelector("u").textContent=++n,100)</script>', 'true'):
+            looks = []
+            with mock.patch.object(Tab, 'picture', look):
+                self.build(*self.pages('a', body=page + extra))
+            self.assertEqual(looks[2], '900,28,1,' + on, looks)              # the first look, the page as it begins, the finished one
+
     def test_a_whole_deck_in_one_file(self):
         """Each slide that its keys turn, or that it scrolls to, becomes a slide: where that file is the only one, or its job says so."""
         turned, row, many = (self.folder / f'{name}.html' for name in ('turned', 'row', 'many'))
@@ -371,6 +388,18 @@ fetch(at("a","json"));tag("script",{src:at("b","js")});tag("link",{rel:"styleshe
             tables = {font[i:i + 4]: struct.unpack_from('>I', font, i + 8)[0] for i in range(12, 12 + 16 * font[5], 16)}
             found[name] = [struct.unpack_from('>H', font, tables[t] + n)[0] for t, n in ((b'OS/2', 2), (b'hmtx', 4))] + [b'tnum' in font]
         self.assertEqual(found, {'noto sans kr': [498, 276, False], 'pretendard': [1050, 514, True]})
+
+    def test_a_font_no_browser_can_read(self):
+        """The build says so and goes on. The emoji of a system stay with the system."""
+        class Tool:
+            def cut(self, face, text):
+                if face['name'] == 'odd':
+                    raise BrowserError('no font')
+                return 'AAAA'
+        asked, notes = [], []
+        with mock.patch.object(fonts.Fonts, 'installed', lambda _, name: asked.append(name) or [{'name': name, 'weight': (400, 400), 'free': True, 'hangul': False}]):
+            _, faces = fonts.Fonts(Tool()).embed('<style>p{font-family:Odd,Good,"Noto Color Emoji"}</style><p>x', notes)
+        self.assertEqual((asked, [f['family'] for f in faces], notes), (['odd', 'good'], ['good'], ['font odd is not in the file, a browser cannot read it: no font']))
 
     def test_a_page_is_used_as_a_person_would(self):
         (self.folder / 'use.html').write_text('''<!DOCTYPE html><title>use</title><style>body{margin:0}#box{position:absolute;left:300px;top:100px;width:60px;height:60px;background:red}#far{display:block;margin-top:900px}</style>

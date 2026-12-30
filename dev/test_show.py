@@ -617,7 +617,7 @@ class Block(unittest.TestCase):
         said = '[...document.querySelectorAll("p,.b>i")].map(e=>[e.computedStyleMap().get("display"),getComputedStyle(e).display].join("/")).join()'
         m.wait(said + '==="block/block,block/block"')
         m.run('for(const e of document.querySelectorAll("p,.b>i"))e.setAttribute("data-pphtml-item","")')
-        self.assertEqual(m.run(said), 'list-item/block,list-item/block')
+        m.wait(said + '==="list-item/block,list-item/block"')
         self.assertEqual(m.run('document.querySelector("p").className="off";' + said), 'none/none,list-item/block')
 
     def test_the_window_of_the_block_is_higher_than_the_page(self):
@@ -644,9 +644,9 @@ class Block(unittest.TestCase):
 
     def test_the_entrance_is_for_the_audience(self):
         """In the editing view the page waits under its picture. Then its entrance is whole, also what a script counts; and in the next show, for
-        which PowerPoint for Mac keeps the page, it plays once more: what the style sheets and the scripts have moved."""
-        m = PatientMac(self.browser, '''<style>@keyframes a{from{opacity:0}}p{animation:a .4s}q{display:block;opacity:0;transition:opacity .4s}.in{opacity:1}</style><p>x</p><q>y</q><u>z</u><b>0</b>
-<script>const[p,q,u,b]=["p","q","u","b"].map(n=>document.querySelector(n));setTimeout(()=>q.className="in",50);u.animate([{opacity:0},{opacity:1}],{duration:400,fill:"both"});
+        which PowerPoint for Mac keeps the page, it plays once more: what the style sheets and the scripts have moved, and a chart is made anew."""
+        m = PatientMac(self.browser, '''<style>@keyframes a{from{opacity:0}}p{animation:a .4s}q{display:block;opacity:0;transition:opacity .4s}.in{opacity:1}</style><p>x</p><q>y</q><u>z</u><b>0</b><i _echarts_instance_="1"></i>
+<script>let made=0;window.echarts={getInstanceByDom:()=>({getOption:()=>({}),clear(){},setOption(){made++},getZr:()=>({animation:{pause(){},resume(){}}})})};const[p,q,u,b]=["p","q","u","b"].map(n=>document.querySelector(n));setTimeout(()=>q.className="in",50);u.animate([{opacity:0},{opacity:1}],{duration:400,fill:"both"});
 let n=0;(function f(){b.textContent=++n;n<9&&requestAnimationFrame(f)})();window.at=()=>[p,q,u].map(e=>+getComputedStyle(e).opacity)</script>''')
         self.addCleanup(m.tab.close)
         start, end = 'at().every(v=>v<.5)', 'at().join()+b.textContent==="1,1,19"'
@@ -655,7 +655,7 @@ let n=0;(function f(){b.textContent=++n;n<9&&requestAnimationFrame(f)})();window
             m.ppt('edit', 1.2 if turn == 0 else .3)                     # after a show its entrance stands at the beginning at once
             self.assertEqual(m.run(waits.replace('+', '+" "+') + '+(n<3)'), 'true false' + ('true' if turn == 0 else 'false'))
             m.ppt('show', .05)
-            self.assertTrue(m.run(f'!{m.covered}&&{start}'), m.run('at().join()'))
+            self.assertTrue(m.run(f'!{m.covered}&&{start}&&made==={turn}'), m.run('at()+" "+made'))
             m.wait(end)
             m.ppt('leave', .1)
             m.ppt('show', .05)                                          # a step back: as it was
@@ -664,6 +664,40 @@ let n=0;(function f(){b.textContent=++n;n<9&&requestAnimationFrame(f)})();window
         m.wait('later.splice(0).forEach(f=>f()),' + start)
         m.ppt('show', .05)
         self.assertTrue(m.run(start), m.run('at().join()'))
+        m.wait(end)
+
+    def test_what_scripts_have_written_plays_once_more(self):
+        """What a script has written in its first seconds, numbers, letters, styles, is a film in the next show. What goes on, what the page begins anew by
+        itself and what a click has changed is left to the page; a page that was left in the midst of it goes on to its end; and a click ends the film.
+        Then every element has the children again that the scripts of the page know."""
+        page = '''<b>0</b><p>&gt; </p><div><i style="color:red">x</i></div><u>0</u><s>7</s><button onclick="q.textContent='new'">x</button><q>old</q><ul></ul><script>
+const[b,p,i,u,s,q,l]=["b","p","i","u","s","q","ul"].map(n=>document.querySelector(n)),T=performance.now(),W="typed by hand";let k=0;const id=setInterval(()=>{p.append(W[k++]);if(!W[k])clearInterval(id)},60);
+const L=[..."1234567"].map(()=>document.createElement("li"));L.forEach((e,n)=>setTimeout(()=>{const T=performance.now();l.append(e);(function f(){const v=Math.min(1,(performance.now()-T)/300);e.style.opacity=v;v<1&&requestAnimationFrame(f)})()},n*70));setTimeout(()=>i.after("!"),850);
+(function f(){const v=Math.min(1,(performance.now()-T)/800);b.innerHTML=Math.round(v*900)+"<small> &amp; up</small>";i.style.opacity=v;v<1&&requestAnimationFrame(f)})();setInterval(()=>u.textContent=Date.now(),50);
+addEventListener("pptshow",()=>{const T=performance.now(),to=+s.textContent;(function f(){const v=Math.min(1,(performance.now()-T)/800);s.textContent=Math.round(v*to);v<1&&requestAnimationFrame(f)})()});
+window.at=()=>[b.innerHTML,p.innerHTML,i.style.cssText,s.textContent,q.textContent].join("|")</script>'''
+        end, early = 'at()==="900<small> &amp; up</small>|&gt; typed by hand|color: red; opacity: 1;|7|old"&&p.childNodes.length===14&&L.every((e,n)=>l.children[n]===e&&e.style.opacity==="1")', 'parseInt(b.textContent)<800&&p.textContent.length<14&&!(L[6].style.opacity>.9)&&i.style.opacity<.9&&s.textContent<6&&(Date.now()-u.textContent<200||+u.textContent<1)'
+        m = PatientMac(self.browser, page)
+        self.addCleanup(m.tab.close)
+        for turn in range(3):
+            m.ppt('show', .05)
+            self.assertTrue(m.run(early), (turn, m.run('at()')))
+            if turn == 1:
+                m.click(*m.run('(r=>[r.x+5,r.y+5])(document.querySelector("button").getBoundingClientRect())'))
+                self.assertEqual(m.run('at().replace(/\\|\\d\\|/,"|")'), '900<small> &amp; up</small>|&gt; typed by hand|color: red; opacity: 1;|new')
+                m.run('q.textContent="old"')
+            m.wait(end)
+            time.sleep(3 if turn == 0 else .1)                          # the tape is not cut in the midst of it
+            m.ppt('leave', .1)
+            m.ppt('show', .05)                                          # a step back: as it was
+            self.assertEqual(m.run('b.textContent'), '900 & up')
+            m.wait(end)
+            m.ppt('edit', .1)
+        m = PatientMac(self.browser, page.replace('to=+s.textContent', 'to=7'))
+        self.addCleanup(m.tab.close)
+        m.ppt('show', .2)
+        m.ppt('edit', .5)
+        m.ppt('show')
         m.wait(end)
 
     def test_a_show_in_a_window(self):

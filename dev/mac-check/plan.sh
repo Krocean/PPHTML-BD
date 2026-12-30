@@ -106,11 +106,14 @@ stage() { local i vd; clang -fobjc-arc -framework Foundation -framework CoreGrap
   tee -a "$out/steps.txt" < "$tmp/vd.txt" | tail -4; displayplacer list >> "$out/displays.txt"; open_deck "$1"; sleep 8; both stage-0; ui show >/dev/null; sleep 11; both stage-1; log "$(ui state | tr '\n' ' ' | cut -c1-300)"; key 49; sleep 4; both stage-2; key 49; sleep 4; both stage-3; key 123; sleep 4; both stage-4
   for i in 1 2 3 4 5 6 7 8; do key 49; sleep 4; [ $i -ge 4 ] && both stage-5-$i; done; finish; sleep 4; both stage-6; memory "after the show on two screens"; kill $vd; sleep 6; display 1024x768; }
 fsplit() { filmed fsplit "$1" 1 3; }
+# a film of the screen, which goes on in the background: FILE SECONDS [DISPLAY]; and its end
+rec() { screencapture -x -v -V $2 ${3:+-D $3} "$1" >>"$out/steps.txt" 2>&1 & cap=$!; }
+reel() { local i; for i in $(seq 1 90); do kill -0 $1 2>/dev/null || return; sleep 1; done; kill -INT $1; log "the film did not end by itself"; sleep 12; }
 filmed() { local n i cap names count secs f; (sleep 600; log "still at the film"; screencapture -x -t jpg "$out/full-stuck.jpg"; ps -axo pid,etime,command | grep -E 'brew|screencapture|osascript|ffmpeg|film.py' | grep -v grep | cut -c1-160 | tee -a "$out/steps.txt"; log "$(ui dump | tr '\n' ' ' | cut -c1-600)"; pkill -INT screencapture; pkill brew) & watch=$!
   command -v ffmpeg >/dev/null || brew install ffmpeg >"$tmp/brew2.txt" 2>&1; command -v ffmpeg >/dev/null || { log "no ffmpeg: $(tail -2 "$tmp/brew2.txt" | tr '\n' ' ')"; return; }
-  names="$(cat "$tmp/decks/$1.names")"; count=$(wc -w <<<"$names"); secs=$((22 + ${4:-6} * (count - 1))); log "ffmpeg is there; $count slides, $secs s"; display 1280x720; open_deck "$2"; sleep 9; perl -e 'alarm 25; exec @ARGV' screencapture -x -v -V 2 "$tmp/none.mov" >/dev/null 2>&1; log "the first film: $(ls -la "$tmp/none.mov" 2>&1 | awk '{print $5}')"
-  for n in $(seq 1 ${3:-2}); do f="$tmp/$1$n.mov"; screencapture -x -v -V $secs "$f" >/dev/null 2>&1 & cap=$!; sleep 3; ui show >/dev/null; sleep 11; for i in $(seq 2 $count); do key 49; log "key to $i"; sleep ${4:-6}; done; log "show $n is over"; finish
-    for i in $(seq 1 25); do kill -0 $cap 2>/dev/null || break; sleep 1; done; kill -INT $cap 2>/dev/null && { log "the film did not end by itself"; sleep 4; }; log "film $n: $(ls -la "$f" | awk '{print $5}')"; done
+  names="$(cat "$tmp/decks/$1.names")"; count=$(wc -w <<<"$names"); secs=$((22 + ${4:-6} * (count - 1))); log "ffmpeg is there; $count slides, $secs s"; display 1280x720; open_deck "$2"; sleep 9; perl -e 'alarm 25; exec @ARGV' screencapture -x -v -V 2 "$tmp/none.mov" >/dev/null 2>&1; log "the first film: $(ls -la "$tmp/none.mov" 2>&1 | awk '{print $5}')"; sleep 8
+  for n in $(seq 1 ${3:-2}); do f="$tmp/$1$n.mov"; rec "$f" $secs; sleep 3; ui show >/dev/null; sleep 11; for i in $(seq 2 $count); do key 49; log "key to $i"; sleep ${4:-6}; done; log "show $n is over"; finish
+    reel $cap; log "film $n: $(ls -la "$f" | awk '{print $5}')"; done
   for n in $(seq 1 ${3:-2}); do f="$tmp/$1$n.mov"; log "film $n: $(ffprobe -v error -select_streams v -show_entries stream=avg_frame_rate,nb_frames,width,height -of csv=p=0 "$f")"; case "$1" in fsplit|flock|fast) ;; *) python3 "$here/film.py" "$f" "$out/$1$n.jpg" $names 2>&1 | tee "$out/$1$n.txt" ;; esac
     ffmpeg -y -v error -i "$f" -vf scale=640:-2,fps=60 -c:v libx264 -crf 30 -pix_fmt yuv420p "$out/$1$n.mp4"; log "read"; done; kill $watch; display 1024x768; }
 # every page some seconds after it came
@@ -121,15 +124,18 @@ cases() { local i=0 n; display 1920x1080; open_deck "$1"; sleep 12; ui show >/de
     case $n in late) sleep 5 ;; short) sleep 3; cliclick m:1000,500; "$tmp/wheel" swipe d; sleep 2.5; "$tmp/wheel" notch d; sleep 2.5 ;; esac; sleep 3.6; shot mid-cases-$(printf %02d $i)-$n; key 124; sleep .8; done; finish
   "$here/gl" 2>&1 | cut -c1-600 | tee -a "$out/steps.txt"; display 1024x768; }
 # the show from the slide that is chosen in the editing view, filmed: NAME SECONDS
-current() { local cap f="$tmp/$1.mov"; screencapture -x -v -V $2 "$f" >/dev/null 2>&1 & cap=$!; sleep 3; osascript -e 'tell application "System Events" to key code 36 using command down'; log "$1: from the slide that is chosen"; reel $cap; ffmpeg -y -v error -i "$f" -vf scale=640:-2,fps=60 -c:v libx264 -crf 30 -pix_fmt yuv420p "$out/$1.mp4"; }
-reel() { local i; for i in $(seq 1 40); do kill -0 $1 2>/dev/null || return; sleep 1; done; kill -INT $1; log "the film did not end by itself"; sleep 4; }
-play() { filmed play "$1" 2 4; display 1280x720; sleep 4; shot mid-play-edit-1; key 121; sleep 4; shot mid-play-edit-2; key 121; sleep 4; shot mid-play-edit-3; current play-from3 14; finish; sleep 3; shot mid-play-edit-back
-  click "$(mid)"; sleep .5; shot mid-play-woken-a; sleep .5; shot mid-play-woken-b; sleep 3; shot mid-play-woken-c; log "$(ui focus)"; current play-woken 14; finish; sleep 2; shot mid-play-edit-end; display 1024x768; }
+current() { local f="$tmp/$1.mov"; rec "$f" $2; sleep 3; osascript -e 'tell application "System Events" to key code 36 using command down'; log "$1: from the slide that is chosen"; reel $cap; ffmpeg -y -v error -i "$f" -vf scale=640:-2,fps=60 -c:v libx264 -crf 30 -pix_fmt yuv420p "$out/$1.mp4"; }
+# the window over the whole screen, the first slide chosen in the strip at its left, then two more; a click into the page there
+play() { local i; filmed play "$1" 2 4; display 1280x720; sleep 3
+  osascript -e 'tell application "System Events" to tell process "Microsoft PowerPoint"' -e 'set position of window 1 to {0, 25}' -e 'set size of window 1 to {1280, 640}' -e 'end tell' 2>&1 | tee -a "$out/steps.txt"
+  sleep 4; shot mid-play-edit-0; click 120 400; sleep 2; key 115; sleep 4; shot mid-play-edit-1; key 125; sleep 4; shot mid-play-edit-2; key 125; sleep 4; key 125; sleep 4; shot mid-play-edit-4; current play-from4 14; finish; sleep 3; shot mid-play-edit-back
+  for i in 1 2; do click 765 400; sleep .5; shot mid-play-click$i-a; sleep .5; shot mid-play-click$i-b; sleep 3; shot mid-play-click$i-c; log "click $i: $(ui focus)"; done; cliclick dc:765,400; sleep .5; shot mid-play-click3-a; sleep 3; shot mid-play-click3-b; log "two clicks: $(ui focus)"
+  current play-woken 14; finish; sleep 2; shot mid-play-edit-end; display 1024x768; }
 win() { local i; display 1920x1080; open_deck "$1"; sleep 8; shot mid-win-edit; ui show >/dev/null; sleep 1; for i in a b c d; do shot mid-win-1-$i; sleep .7; done; sleep 2; log "$(ui state)"; for i in 2 3 4; do key 49; sleep .4; shot mid-win-$i-a; sleep .5; shot mid-win-$i-b; sleep 3; shot mid-win-$i-c; done; finish; sleep 3; shot mid-win-after
   ui show >/dev/null; sleep 1; for i in a b c d; do shot mid-win-again-$i; sleep .7; done; finish; display 1024x768; }
 fast() { filmed fast "$1" 1 1; }
 # two screens, both filmed while the slides turn
 duo() { local i vd a b; command -v ffmpeg >/dev/null || brew install ffmpeg >"$tmp/brew2.txt" 2>&1; clang -fobjc-arc -framework Foundation -framework CoreGraphics -o "$tmp/vd" "$here/vd.m" 2>&1 | tail -5 | tee -a "$out/steps.txt"; display 1280x720; "$tmp/vd" 1280 720 0 400 > "$tmp/vd.txt" 2>&1 & vd=$!; sleep 22
   tail -4 "$tmp/vd.txt" | tee -a "$out/steps.txt"; displayplacer list >> "$out/displays.txt"; open_deck "$1"; sleep 8; both duo-0
-  screencapture -x -v -V 58 -D 1 "$tmp/duo1.mov" >/dev/null 2>&1 & a=$!; screencapture -x -v -V 58 -D 2 "$tmp/duo2.mov" >/dev/null 2>&1 & b=$!; sleep 4; ui show >/dev/null; sleep 9; log "$(ui state | tr '\n' ' ' | cut -c1-300)"; for i in 2 3 4 5 6 7 8; do key 49; log "key to $i"; sleep 4; done; reel $a; reel $b; both duo-1; finish; sleep 4; both duo-2; kill $vd; sleep 5
+  rec "$tmp/duo1.mov" 58 1; a=$cap; rec "$tmp/duo2.mov" 58 2; b=$cap; sleep 4; ui show >/dev/null; sleep 9; log "$(ui state | tr '\n' ' ' | cut -c1-300)"; for i in 2 3 4 5 6 7 8; do key 49; log "key to $i"; sleep 4; done; reel $a; reel $b; both duo-1; finish; sleep 4; both duo-2; kill $vd; sleep 5
   for i in 1 2; do ls -la "$tmp/duo$i.mov" | tee -a "$out/steps.txt"; ffmpeg -y -v error -i "$tmp/duo$i.mov" -vf scale=640:-2,fps=60 -c:v libx264 -crf 30 -pix_fmt yuv420p "$out/duo$i.mp4"; done; display 1024x768; }

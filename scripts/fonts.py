@@ -248,9 +248,9 @@ class Fonts:
                     if not script and not chosen.keys() & set(stack):
                         one.add(name)
                     break
-                faces = packed().get(name) or self.installed(name)
+                faces = packed().get(name) or 'emoji' not in name and self.installed(name)          # every system has its own emoji
                 if not faces:
-                    if not script and not re.search('emoji|symbol', name):      # in a script it may be a library that names it; every system has its own emoji
+                    if not script and not re.search('emoji|symbol', name):      # in a script it may be a library that names it
                         unknown.add(name)
                     continue
                 if name not in chosen and any(f['free'] for f in faces):
@@ -262,8 +262,13 @@ class Fonts:
                          'Pretendard, Noto Sans KR or another font of assets/fonts looks the same on both')
         if unknown and not chosen:
             notes.append('font not found on this computer: ' + ', '.join(sorted(unknown)))
-        return doc, [{'family': name, 'weight': '%d %d' % face['weight'] if face['weight'][0] < face['weight'][1] else str(face['weight'][0]),
-                      'data': self.tool.cut(face, text)} for name, faces in chosen.items() for face in faces]
+        found = []
+        for name, face in ((n, f) for n, faces in chosen.items() for f in faces):
+            try:
+                found.append({'family': name, 'weight': '%d %d' % face['weight'] if face['weight'][0] < face['weight'][1] else str(face['weight'][0]), 'data': self.tool.cut(face, text)})
+            except BrowserError as error:
+                notes.append(f'font {name} is not in the file, a browser cannot read it: {error}')
+        return doc, found
 
 
 def css(faces):

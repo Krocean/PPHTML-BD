@@ -287,7 +287,9 @@ def film(deck='film', kinds=''):
             ('timer', late, few, 'setTimeout(()=>document.body.classList.add("in"),100)'), ('body-js', '', few, '(function f(){document.body.style.transform=`scale(${1.04+.04*Math.sin(performance.now()/1500)})`;requestAnimationFrame(f)})();'),
             ('all', '*{transition:all .6s ease}div>i{transition:none!important}', few, ''), ('right', 'html{direction:rtl}' + rise % '80ms', few, ''),
             ('waapi', '', few, 'document.querySelectorAll(".r").forEach((e,i)=>e.animate([{opacity:0,transform:"translateY(40px)"},{opacity:1,transform:"none"}],{duration:800,delay:i*80,fill:"backwards",easing:"ease-out"}))'),
-            ('count', '', few, 'const B=[...document.querySelectorAll("section b")],E=B.map(b=>+b.textContent),T=performance.now();(function f(){const p=Math.min(1,(performance.now()-T)/1500);B.forEach((b,i)=>b.textContent=Math.round(E[i]*p));if(p<1)requestAnimationFrame(f)})()'))), 1):
+            ('count', '', few, 'const B=[...document.querySelectorAll("section b")],E=B.map(b=>+b.textContent),T=performance.now();(function f(){const p=Math.min(1,(performance.now()-T)/1500);B.forEach((b,i)=>b.textContent=Math.round(E[i]*p));if(p<1)requestAnimationFrame(f)})()'),
+            ('type', '', few, 'document.querySelectorAll("section p").forEach((p,i)=>{const s=p.textContent;let k=0;p.textContent="";const t=setInterval(()=>{p.append(s[k++]);if(k===s.length)clearInterval(t)},25)});'),
+            ('chart', '', '<h1>%s</h1><div id="c" style="width:1200px;height:560px;margin:0 40px"></div>' + lib('echarts.js'), 'echarts.init(document.getElementById("c")).setOption({animationDuration:1200,xAxis:{data:[1,2,3,4,5,6]},yAxis:{},series:[{type:"bar",data:[12,19,8,15,21,17]},{type:"line",data:[9,11,14,10,16,20]}]})'))), 1):
         files.append(out / f'{n:02d}-{name}.html'); size = 'grid-template-columns:repeat(3,1fr);gap:16px;font-size:20px' if few in (body, '') or body.startswith(few) else 'grid-template-columns:repeat(9,1fr);gap:8px;font-size:11px'
         if name == 'kpi':
             text = (T / 'kpi.html').read_text(encoding='utf-8').replace('../kit/', f'{T.parent}/kit/').replace('</body>', marks(n) + '</body>')
@@ -299,7 +301,7 @@ h1{{margin:16px 40px 12px;font-size:40px;line-height:50px}}.g{{display:grid;marg
 
 def play():
     """The first slide has an entrance: is it seen, and in the second show?"""
-    film('play', 'few class kpi gsap timer waapi count right')
+    film('play', 'few class kpi gsap timer waapi count right type chart')
 
 def duo():
     film('duo', 'few class kpi raf timer count waapi all')
@@ -319,7 +321,7 @@ def fast():
 
 LIBS = {'react.js': 'react@18.3.1/umd/react.production.min.js', 'react-dom.js': 'react-dom@18.3.1/umd/react-dom.production.min.js', 'vue.js': 'vue@3.5.13/dist/vue.global.prod.js', 'gsap.js': 'gsap@3.13.0/dist/gsap.min.js', 'gsap.min.js': 'gsap@3.13.0/dist/gsap.min.js',
         'jquery.js': 'jquery@3.7.1/dist/jquery.min.js', 'swiper.css': 'swiper@11.2.6/swiper-bundle.min.css', 'swiper.js': 'swiper@11.2.6/swiper-bundle.min.js', 'fullpage.css': 'fullpage.js@4.0.41/dist/fullpage.min.css', 'fullpage.js': 'fullpage.js@4.0.41/dist/fullpage.min.js',
-        'reset.css': 'reveal.js@6.0.2/dist/reset.css', 'reveal.css': 'reveal.js@6.0.2/dist/reveal.css', 'black.css': 'reveal.js@6.0.2/dist/theme/black.css', 'reveal.js': 'reveal.js@6.0.2/dist/reveal.js', 'apexcharts.js': 'apexcharts@3.54.1/dist/apexcharts.min.js'}
+        'reset.css': 'reveal.js@6.0.2/dist/reset.css', 'reveal.css': 'reveal.js@6.0.2/dist/reveal.css', 'black.css': 'reveal.js@6.0.2/dist/theme/black.css', 'reveal.js': 'reveal.js@6.0.2/dist/reveal.js', 'apexcharts.js': 'apexcharts@3.54.1/dist/apexcharts.min.js', 'echarts.js': 'echarts@5.6.0/dist/echarts.min.js'}
 
 def need(names):
     """Libraries from npm, and five photographs, in lib/."""

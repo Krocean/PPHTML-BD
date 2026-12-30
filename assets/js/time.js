@@ -32,11 +32,16 @@ const ihTime = ask => {
     Object.defineProperty(P, name, { ...p, get() { return by(p.get.call(this), -1); }, ...p.set && { set(v) { p.set.call(this, by(v, 1)); } } });
   } catch {}
   // What goes by a time of its own stands: a drawing, the charts of ECharts, Chart.js and Highcharts, jQuery and Anime, which take the time of day.
+  // Before the next show (block-shim.js) the charts and drawings go back to their beginning.
   const stand = () => {
     if (window.__ihStep?.at) return;            // what the slides before this one show is over
     const { echarts, Chart, Highcharts, jQuery, AnimeJS = [] } = window;
     try {
-      for (const e of document.querySelectorAll("[_echarts_instance_]")) hold(echarts?.getInstanceByDom(e)?.getZr().animation, a => a.resume(), a => a.pause());
+      for (const e of document.querySelectorAll("[_echarts_instance_]")) {
+        const c = echarts?.getInstanceByDom(e), o = !waits && c?.getOption();
+        if (o && !o.timeline?.length) { c.clear(); c.setOption(o); }
+        hold(c?.getZr().animation, a => a.resume(), a => a.pause());
+      }
       for (const c of Object.values(Chart?.instances || {})) if (c.options.animation?.duration > 0) hold(c, c => c.update(), c => { c.stop(); c.reset(); c.draw(); });
       for (const { anim } of jQuery?.timers || []) hold(anim, a => { a.startTime = Date.now(); });
       if (waits) hold(Highcharts?.Fx?.prototype, () => {}, F => { const { step } = F; let from; F.step = function (end) { this.startTime = Math.max(this.startTime, waits ? Date.now() : from ||= Date.now()); return step.call(this, end); }; });

@@ -155,9 +155,9 @@ The file holds the pages and two ways to run them. On Windows a small macro puts
 
 ## Where it stands (honestly)
 
-- **Mac**: checked in the real PowerPoint for Mac 16.115 with real key and mouse input (macOS 15 and 26 at GitHub, Apple silicon and Intel, not signed in): turning pages, clicking, dragging, typing, scrolling, fonts, 60 pictures a second. Sound, video and links to the internet do nothing in a show on a Mac: PowerPoint for Mac blocks them.
+- **Mac**: checked in the real PowerPoint for Mac 16.115 with real key and mouse input (macOS 15 and 26 at GitHub, Apple silicon and Intel, not signed in): turning pages (a deck of a hundred slides too), clicking, dragging, typing, scrolling, fonts, 60 pictures a second, Presenter View on two screens, a Retina screen. Sound, video and links to the internet do nothing in a show on a Mac: PowerPoint for Mac blocks them.
 - **Windows**: files of this version (4.0) have not been opened in the real PowerPoint for Windows yet. The macro inside is byte for byte that of 3.x, whose decks were checked in PowerPoint on Windows 11 (16.0.20625).
-- Not checked: Korean, Japanese or Chinese input methods, touch, Presenter View on two screens, a signed-in Mac, a Retina screen. The full list: [mac-powerpoint.md](references/mac-powerpoint.md) (Korean).
+- Not checked: Korean, Japanese or Chinese input methods, touch, a signed-in Mac, the speed on a Mac that is not a virtual one. The full list: [mac-powerpoint.md](references/mac-powerpoint.md) (Korean).
 
 The biggest help is telling us how it went for you, working or not, in an issue. A short description for AI agents is in [llms.txt](llms.txt).
 

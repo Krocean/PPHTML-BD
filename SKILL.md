@@ -147,7 +147,7 @@ Windows 는 `"<스킬>\scripts\pptm.cmd" …`, Mac·Linux 는 `python3 "<스킬>
 | `has sound or video…` | Mac 에서는 재생되지 않는다. `<video>` 에 `poster` 를 준다. Mac 에서 보일 수 있으면 사용자에게 알린다 |
 | `loads itself again…` | Mac 에서는 되지 않는다는 안내만 나온다. 처음 상태로 돌리는 함수를 페이지에 두고 단추가 그것을 부르게 한다 |
 | `[perf-…] …` · `SLOW …` | 끊길 수 있는 작성법 / 재 보니 끊긴다 → `references/smooth.md` |
-| `font of Windows only: …` · `font not found on this computer: …` | 다른 기기에서 글꼴이 바뀐다. `assets/fonts` 의 글꼴이나 웹 글꼴로 바꾼다 |
+| `font of Windows only: …` · `font not found on this computer: …` · `font … is not in the file …` | 다른 기기에서 글꼴이 바뀐다. `assets/fonts` 의 글꼴이나 웹 글꼴로 바꾼다 |
 
 ## 전달할 때 알릴 것
 

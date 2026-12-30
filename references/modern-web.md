@@ -28,7 +28,7 @@ pptHtml.keepKeys = true;                 // 키와 휠을 전부 페이지가 �
 - 계속 도는 것(`requestAnimationFrame`, 타이머, 캔버스)은 `ppthide` 에서 멈추고 `pptshow` 에서 다시 시작한다. 키트의 `PH.loop(fn)` · `PH.every` 는 스스로 한다.
 - 처리기는 한 가지로만 단다: 이벤트, 또는 `window.pptHtmlOnShow = fn` / `pptHtmlOnHide`, 또는 키트의 `PH.onShow` / `PH.onHide`.
 - `PH.deck()` 을 부른 페이지(빈 페이지의 기본)에서는 발표 도구가 `saveState` 를 쓴다. 값은 `PH.keep(이름, 값)` / `PH.kept(이름, 기본값)` 으로 남긴다.
-- **다음 장은 미리 불러 두고, 페이지의 시계는 그 장이 나올 때 간다.** 그 전에는 애니메이션, 타이머, `requestAnimationFrame`, `performance.now()` 가 첫 순간에 서 있다. 불러올 때 시작하는 GSAP·차트·`IntersectionObserver` 의 등장도 처음부터 보이니 따로 할 일이 없다(하루 시각인 `Date` 는 그대로 간다). 다시 돌아왔을 때 또 움직이게 하려면 `pptshow` 에서 한다.
+- **다음 장은 미리 불러 두고, 페이지의 시계는 그 장이 나올 때 간다.** 그 전에는 애니메이션, 타이머, `requestAnimationFrame`, `performance.now()` 가 첫 순간에 서 있다. 불러올 때 시작하는 GSAP·차트·`IntersectionObserver` 의 등장도 처음부터 보이니 따로 할 일이 없다(하루 시각인 `Date` 는 그대로 간다). 같은 쇼에서 다시 돌아왔을 때도 움직이게 하려면 `pptshow` 에서 한다.
 - 화면에서 나가면 재생 중인 `<video>` `<audio>` 는 멈추고, 돌아오면 이어진다. 누르지 않아도 재생이 시작된다(Mac 의 쇼에서는 소리와 영상이 나오지 않는다: 5장).
 
 ## 3. 키와 휠
@@ -93,4 +93,4 @@ pptHtml.keepKeys = true;                 // 키와 휠을 전부 페이지가 �
 - 빈 페이지는 `PH.deck({ progress: false })` 로 시작한다. 화면 아래의 쪽 진행 막대가 슬라이드 틀처럼 보이기 때문이다.
 - 쇼에서 돌려 본 기법: 캔버스 배경과 마우스 시차, `@property` 로 움직이는 그라디언트, 3D 기울임, `animation-timeline: scroll()`/`view()`, `position: sticky`, `document.startViewTransition()`, SVG 선 그리기, `:has()` 스위치, 컨테이너 쿼리, 진짜 입력 양식, `<dialog>`, WebGL. 벤토 격자, 드래그로 순서 바꾸기, 명령 팔레트, 탭, 숫자 굴리기도 평소처럼 쓰면 된다.
 - 눌러 보는 시험은 `job.json` 의 `testClicks`([job-file.md](job-file.md)), 디자인을 가져오는 법은 [design-from-reference.md](design-from-reference.md), 문장과 순서는 [storytelling.md](storytelling.md).
-- 확인하지 못한 것: 한글 입력기의 조합 중 상태, 카메라·마이크처럼 권한이 필요한 기능, 발표자 도구 두 화면에서의 누르기.
+- 확인하지 못한 것: 한글 입력기의 조합 중 상태, 카메라·마이크처럼 권한이 필요한 기능, 발표자 보기(화면 두 개)에서의 누르기.

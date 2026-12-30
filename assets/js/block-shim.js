@@ -113,39 +113,82 @@
   };
 
   const fire = (hook, name) => { try { if (typeof window[hook] === "function") window[hook](); } catch (e) { console.error(e); } window.dispatchEvent(new Event(name)); };
-  // PowerPoint keeps the page for the next show; on Windows it is loaded anew. So after a while its entrance stands at the beginning again: what
-  // the style sheets move, charts and drawings (time.js), and what has moved once in its first seconds, unless the page listens to pptshow
-  // and does that itself. What a script has counted or drawn stays as it is.
-  let came = 0, itself = false, touched = false, copies = [];
-  const moves = new Set(), gather = n => {
-    for (const a of live() ? doc.getAnimations() : []) if (!a.animationName && a.timeline === doc.timeline && !copies.includes(a) && a.effect.getComputedTiming().endTime < 1e5) moves.add(a);
-    if (n && !touched) setTimeout(gather, 250, n - 1);
+  // PowerPoint keeps the page for the next show; on Windows it is loaded anew. So after a while its entrance stands at the beginning again:
+  // what the style sheets move, charts and drawings (time.js), what has moved once in its first seconds, and what a script has written again
+  // and again then, numbers, letters, the styles of GSAP: that is played as a film. (The kit does all this itself.)
+  let came = 0, from = 0, over = 0, size = 0, back = false, copies = [], roll = [], reel = 0;
+  const moves = new Map(), film = new Map(), end = looks => looks[looks.length - 1];
+  const told = (n, k) => k ? n.getAttribute(k) : n.nodeType === 3 ? n.data : n.getElementsByTagName("*")[8] || n.innerHTML.length > 2000 ? undefined : n.innerHTML;
+  const tell = (n, k, v) => { if (!k) n[n.nodeType === 3 ? "data" : "innerHTML"] = v; else if (v === null) n.removeAttribute(k); else n.setAttribute(k, v); };
+  // what was in n before the changes of the list
+  const before = (n, list) => {
+    const parts = [...n.childNodes], box = doc.createElement("i");
+    for (const { target, type, addedNodes: put, removedNodes: out, previousSibling: left } of [...list].reverse()) if (target === n && type === "childList") parts.splice(put[0] ? parts.indexOf(put[0]) : parts.indexOf(left) + 1, put.length, ...out);
+    box.append(...parts.map(x => x.cloneNode(true)));
+    return box.innerHTML;
+  };
+  const tape = new MutationObserver(list => {
+    const t = clock() - from;
+    if (over || t > 5000 || (size += list.length) > 3e4) return tape.disconnect();
+    for (const { target: n, type, attributeName, oldValue } of list) {
+      if (/^data-pphtml/.test(attributeName)) continue;
+      const k = attributeName || "", places = film.get(n) || film.set(n, {}).get(n), v = told(n, k), looks = places[k] ||= [[-1, type !== "childList" ? oldValue : v === undefined ? v : before(n, list)]];
+      if (end(looks)[0] === t) looks.pop();
+      if (end(looks)[1] !== v) looks.push([t, v]);
+    }
+  });
+  // What still moves at the end of the tape has no end; and a page that was left or clicked in the midst of its entrance has no film.
+  const load = () => {
+    const last = Math.min(over, 5000) - 300, late = x => end(x[2])[0] > last, all = [...film].flatMap(([n, places]) => Object.entries(places).map(([k, looks]) => [n, k, looks, looks.length - 1, end(looks)[1], !k && n.children && [...n.childNodes]]));
+    const good = over < 2500 && all.some(late) ? [] : all.filter(x => !late(x) && x[2].every(l => l[1] !== undefined) && told(x[0], x[1]) === x[4]), many = x => x[3] > 3, kinds = new Set(good.filter(many).map(x => x[1]));
+    const play = good.filter(x => many(x) || x[1] && kinds.has(x[1])), boxes = play.filter(x => x[5]);          // on a busy computer some of many styles have changed a few times only
+    return play.filter(([n]) => !boxes.some(([box]) => box !== n && box.contains(n)));
+  };
+  // The picture of the film at a time, the first one before the show; where somebody else has written meanwhile, that stays.
+  // An element has other children while it plays and gets its own back at the end: scripts know them.
+  const turn = t => {
+    roll = roll.filter(x => {
+      const [n, k, looks, i, said, own] = x, j = looks.findLastIndex(l => l[0] <= t), more = looks[j + 1];
+      if (!n.isConnected || told(n, k) !== said) return false;
+      if (i !== j) { if (own && !more) n.replaceChildren(...own); else tell(n, k, looks[j][1]); x[3] = j; x[4] = told(n, k); }
+      return more;
+    });
+  };
+  const project = () => { time.cancel(reel); turn(clock() - from); if (roll.length) reel = time.request(project); };
+  const gather = n => {
+    if (over) return;
+    for (const a of doc.getAnimations()) if (a.timeline === doc.timeline && a.startTime !== null && !moves.has(a) && a.effect.getComputedTiming().endTime < 1e5) moves.set(a, a.startTime - came);
+    for (const [a, t] of moves) if (a.playState === "idle" && doc.timeline.currentTime - came < t + a.effect.getComputedTiming().endTime - 50) moves.delete(a);          // broken off
+    if (n) setTimeout(gather, 100, n - 1);
   };
   const again = () => {
-    const off = sheet("animation:none"), all = itself ? [] : [...moves].filter(a => a.startTime !== null && a.effect?.target?.isConnected), nodes = all.map(a => a.effect.target);
-    const names = all.map((a, i) => Object.keys(a.effect.getKeyframes()[0] || {}).filter(k => !/^(offset|computedOffset|easing|composite)$/.test(k)).map(k => [nodes.indexOf(nodes[i]), a.effect.pseudoElement, k].join())), list = names.flat();
+    const off = sheet("animation:none"), nodes = [], id = ({ target, pseudoElement }) => (nodes.includes(target) || nodes.push(target), nodes.indexOf(target) + "," + pseudoElement + ",");
     root.getBoundingClientRect();
     off.remove();
     copies.splice(0).forEach(a => a.cancel());
-    all.forEach((a, i) => {
+    // the animations of the style sheets that are still in force have just begun anew
+    const on = doc.getAnimations().map(a => id(a.effect) + a.animationName), all = [...moves].filter(([a]) => a.effect?.target?.isConnected && !(a.animationName && on.includes(id(a.effect) + a.animationName)));
+    const names = all.map(([a]) => Object.keys(a.effect.getKeyframes()[0] || {}).filter(k => !/^(offset|computedOffset|easing|composite)$/.test(k)).map(k => id(a.effect) + k)), list = names.flat();
+    all.forEach(([a, t], i) => {
       if (names[i].some(n => list.indexOf(n) !== list.lastIndexOf(n))) return;
       const copy = new Animation(new KeyframeEffect(a.effect), doc.timeline), { delay, fill } = a.effect.getTiming();
       copy.effect.setKeyframes(a.effect.getKeyframes());          // those of a transition do not outlive a change of the zoom in WebKit
-      copy.effect.updateTiming({ delay: delay + a.startTime - came, fill: /^(forwards|both)$/.test(fill) ? "both" : "backwards" });
+      copy.effect.updateTiming({ delay: delay + t, fill: /^(forwards|both)$/.test(fill) ? "both" : "backwards" });
       copy.pause();
       copies.push(copy);
       held.push(copy);
     });
+    back = true;
     time.stand();
   };
   const look = () => {
-    if (!hidden() && width() < 40 && !office) return void setTimeout(look, 60);
+    if (!hidden() && width() < 40 && !office) return;          // it gets its size next, and then __pphtmlPlace asks
     const was = live(), to = where();
     cover(to === "edit" || inner && !begun || to === "gone" && !started && covers < .9);
     if (!begun || to === state) return;                 // the scripts and styles of the page come first (below)
     state = to;
     clearTimeout(idle);
-    if (was) { fire("pptHtmlOnHide", "ppthide"); rest(); }
+    if (was) { over ||= clock() - from; turn(1e9); fire("pptHtmlOnHide", "ppthide"); rest(); }
     if (!live()) return void (idle = started && setTimeout(again, to === "edit" ? 0 : 20000));
     if (was) again();
     time.keep();
@@ -153,11 +196,13 @@
       if (!live()) return;
       wake();
       time.begin();
-      if (!started) { came = doc.timeline.currentTime; gather(20); }
+      from = clock();
+      if (!started && !window.PH) { came = doc.timeline.currentTime; gather(50); tape.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true, characterDataOldValue: true }); }
       run();
       inner?.begin();
       started = true;
       fire("pptHtmlOnShow", "pptshow");
+      if (back) { const old = doc.getAnimations(); back = false; roll = load(); project(); for (const a of doc.getAnimations()) if (a.transitionProperty && !old.includes(a)) a.cancel(); }
       __pphtmlGround();
     });
   };
@@ -187,12 +232,12 @@
       add.call(target, type, f, how);
       if (!f) return;
       if (/^(DOMContentLoaded|readystatechange)$/.test(type) || type === "load" && target === window) { if (!done) wait.push([target, type, f]); else if (Date.now() - doneAt < 2000) setTimeout(call, 0, [target, type, f]); }
-      if (type === "pptshow" && target === window) { itself = true; if (started && live()) setTimeout(call, 0, [target, type, f]); }
+      if (type === "pptshow" && target === window && started && live()) setTimeout(call, 0, [target, type, f]);
     };
     target.removeEventListener = (type, f, how) => { drop.call(target, type, f, how); const i = wait.findIndex(x => x[0] === target && x[1] === type && x[2] === f); if (i >= 0) wait.splice(i, 1); };
   }
   let onShow = window.pptHtmlOnShow;
-  Object.defineProperty(window, "pptHtmlOnShow", { configurable: true, get: () => onShow, set: f => { onShow = f; itself = true; if (started && live() && typeof f === "function") setTimeout(f, 0); } });
+  Object.defineProperty(window, "pptHtmlOnShow", { configurable: true, get: () => onShow, set: f => { onShow = f; if (started && live() && typeof f === "function") setTimeout(f, 0); } });
 
   // ---- what a page may call
   let state0 = null, sayBox = null, sayTime = 0;
@@ -543,12 +588,11 @@
   };
 
   if (!window.__ihStep?.at) rest();
-  for (const type of ["pointerdown", "keydown"]) add.call(window, type, () => { touched = true; if (state === "edit") { woken = true; look(); } }, true);
+  for (const type of ["pointerdown", "keydown"]) add.call(window, type, () => { if (live()) over ||= clock() - from; turn(1e9); if (state === "edit") { woken = true; look(); } }, true);
   // A link that somebody presses before the page has begun (keys.js does not hear it yet) would leave the block empty.
   for (const type of ["click", "submit"]) add.call(window, type, e => { if (!begun && (type === "submit" || e.target.closest?.("a,area"))) e.preventDefault(); }, true);
   add.call(doc, "visibilitychange", look);
   look();
-  if (office) setInterval(look, 500);
   // ---- The scripts of the page. PowerPoint writes each one behind the page, as a plain script without its attributes (a
   // module, a block of data, a shader became one too), and runs it before any style of the page counts: colours were black,
   // sizes wrong. So the builder writes __ihRun(number, attributes, text) for each, and a mark where it stands: there it gets
