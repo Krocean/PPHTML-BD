@@ -1,0 +1,98 @@
+[46:36.577] macOS 15.8.3 arm64, WebKit 20621.3.11.11.3
+[47:01.630] building: Python 3.15.3
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.eqVFhADCJS/decks/film.pptm
+10 slides, 10 live, 5.6 MB, 20.5 s. One file for PowerPoint on Windows and on Mac.
+  slide 1 vis.html: holds a whole deck: slides 1 to 5 here. ("split": false in a job file keeps it one page)
+  slide 6 gsap.html: holds a whole deck: slides 6 to 10 here. ("split": false in a job file keeps it one page)
+  slide 11 lock.html: holds a whole deck: slides 11 to 15 here. ("split": false in a job file keeps it one page)
+  slide 16 viewt.html: holds a whole deck: slides 16 to 20 here. ("split": false in a job file keeps it one page)
+  slide 21 swiper.html: holds a whole deck: slides 21 to 25 here. ("split": false in a job file keeps it one page)
+  slide 26 marp-bare.html: holds a whole deck: slides 26 to 29 here. ("split": false in a job file keeps it one page)
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.eqVFhADCJS/decks/fsplit.pptm
+29 slides, 29 live, 6.6 MB, 34.6 s. One file for PowerPoint on Windows and on Mac.
+fsplit 29 slides
+[48:03.416] PowerPoint 16.115.3
+[48:28.307] screen: displayplacer "id:4CEC42C5-A2BF-4028-BA53-9EDD5ED3D71B res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[49:02.705] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[49:05.700] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[49:08.705] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[49:11.524] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[49:18.792] probe 1: 5 % yellow
+[49:20.998] == film
+[49:43.184] ffmpeg is there;       10 slides, 76 s
+[50:23.004] key to 2
+[50:29.259] key to 3
+[50:35.569] key to 4
+[50:41.937] key to 5
+[50:48.430] key to 6
+[50:54.863] key to 7
+[51:01.214] key to 8
+[51:07.636] key to 9
+[51:14.263] key to 10
+[51:20.550] show 1 is over
+[51:23.938] film 1: 44816476
+[51:40.044] key to 2
+[51:46.417] key to 3
+[51:53.040] key to 4
+[51:59.299] key to 5
+[52:05.761] key to 6
+[52:12.022] key to 7
+[52:18.294] key to 8
+[52:24.598] key to 9
+[52:30.890] key to 10
+[52:37.022] show 2 is over
+[52:40.938] film 2: 39478742
+[52:41.207] film 1: 1280,720,15692/303,3923
+[52:59.340] read
+[52:59.412] film 2: 1280,720,25332/455,4222
+[53:15.619] read
+[53:22.752] == fsplit
+[53:22.804] ffmpeg is there;       29 slides, 106 s
+[54:03.097] key to 2
+[54:06.412] key to 3
+[54:09.782] key to 4
+[54:13.119] key to 5
+[54:16.431] key to 6
+[54:19.746] key to 7
+[54:23.058] key to 8
+[54:26.340] key to 9
+[54:29.688] key to 10
+[54:33.006] key to 11
+[54:36.318] key to 12
+[54:39.830] key to 13
+[54:43.230] key to 14
+[54:46.569] key to 15
+[54:49.900] key to 16
+[54:53.237] key to 17
+[54:56.549] key to 18
+[55:00.012] key to 19
+[55:03.358] key to 20
+[55:06.772] key to 21
+[55:10.112] key to 22
+[55:13.536] key to 23
+[55:16.962] key to 24
+[55:20.394] key to 25
+[55:24.047] key to 26
+[55:27.735] key to 27
+[55:31.161] key to 28
+[55:34.524] key to 29
+[55:37.652] show 1 is over
+[55:39.457] film 1: 7681926
+[55:39.661] film 1: 1280,720,98680/2119,4934
+[55:45.647] read
+[55:55.286] lost first signals: 0
+total 7216
+drwxr-xr-x  14 runner  staff     448 Dec 30 02:55 .
+drwxr-xr-x  57 runner  staff    1824 Dec 30 02:46 ..
+-rw-r--r--   1 runner  staff    1982 Dec 30 02:55 displays.txt
+-rw-r--r--   1 runner  staff  392095 Dec 30 02:52 film1.jpg
+-rw-r--r--   1 runner  staff  874958 Dec 30 02:52 film1.mp4
+-rw-r--r--   1 runner  staff    4681 Dec 30 02:52 film1.txt
+-rw-r--r--   1 runner  staff  624990 Dec 30 02:53 film2.jpg
+-rw-r--r--   1 runner  staff  702599 Dec 30 02:53 film2.mp4
+-rw-r--r--   1 runner  staff    3178 Dec 30 02:53 film2.txt
+-rw-r--r--   1 runner  staff  312861 Dec 30 02:55 fsplit1.mp4
+-rw-r--r--@  1 runner  staff  645384 Dec 30 02:49 probe-1.jpg
+-rw-r--r--   1 runner  staff      15 Dec 30 02:49 shots.txt
+-rw-r--r--   1 runner  staff    4556 Dec 30 02:55 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 30 02:55 webkit.txt
