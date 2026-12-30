@@ -73,6 +73,7 @@ const ihStep = (S, time) => {
     if (!part) return;
     for (const e of all) if (e !== part) set(e, ...higher ? ["display", "none"] : ["visibility", "hidden"]);
     if (higher) return;         // it scrolls as every page that is higher than its slide
+    S.still = true;             // the others do not (block-stage.js)
     for (let e = part; e = e.parentElement;) if (e === document.body || e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 2) { set(e, "overflow", "hidden"); set(e, "scroll-snap-type", "none"); }
     part.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
   };

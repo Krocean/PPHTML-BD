@@ -3,6 +3,7 @@
 # decks.py builds them; plan.sh has a shell function for each deck, of the same name, that uses the helpers below.
 set -u
 out="$1"; shift; mkdir -p "$out"; out="$(cd "$out" && pwd)"; here="$(cd "$(dirname "$0")" && pwd)"; tmp="$(mktemp -d)"
+trap 'python3 "$here/sheet.py" "$tmp" "$out"' EXIT          # also when something goes wrong on the way
 ms() { perl -MTime::HiRes=time -MPOSIX=strftime -e '$t=time; printf "%s.%03d", strftime("%M:%S", localtime $t), ($t-int $t)*1000'; }
 log() { echo "[$(ms)] $*" | tee -a "$out/steps.txt"; }
 ui() { perl -e 'alarm 40; exec @ARGV' osascript -l JavaScript "$here/ui.js" "$@" 2>&1; }
@@ -39,4 +40,4 @@ for i in 1 2 3 4 5 6 7 8; do cp "$tmp/decks/$1.pptm" "$tmp/probe.pptm"; open -a 
 for n in "$@"; do f="$(ls "$tmp/decks/$n".ppt?)"; cp "$f" "$tmp/"; log "== $n"; "$n" "$tmp/${f##*/}"; close_deck; done
 sudo log show --last 40m --info --debug --predicate 'subsystem == "com.apple.WebKit" AND (eventMessage CONTAINS "crash" OR eventMessage CONTAINS "didTerminate" OR eventMessage CONTAINS "unresponsive" OR eventMessage CONTAINS "m_firstCallbackInCurrentRunloop")' --style compact 2>/dev/null | grep -v "^Timestamp" | cut -c1-220 | tail -60 > "$out/webkit.txt"
 log "lost first signals: $(grep -c m_firstCallback "$out/webkit.txt")"
-python3 "$here/sheet.py" "$tmp" "$out"; ls -la "$out" | tee -a "$out/steps.txt"
+ls -la "$out" | tee -a "$out/steps.txt"

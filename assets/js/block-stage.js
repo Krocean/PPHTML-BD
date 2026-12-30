@@ -181,15 +181,15 @@
     if (on() && (b.scrollTop !== y || b.scrollLeft !== x)) b.scrollTo({ left: x, top: y, behavior: "instant" });
     return said;
   });
-  // which ways a reader could scroll the document in a browser: " x", " y"
-  const wish = () => !doc.body || !stage() ? "" : bare(["overflow", "transform", "height", "min-height"], () => {
-    const free = /auto|scroll|visible/, a = getComputedStyle(root), most = Math.max(H, height()) + 1;
+  // which ways a reader could scroll the document in a browser: " x", " y". One screen of several stays where it is (step.js).
+  const wish = () => !doc.body || !stage() || window.__ihStep?.still ? "" : bare(["overflow", "transform", "height", "min-height"], () => {
+    const free = /auto|scroll|visible/, [a, b] = [root, doc.body].map(e => getComputedStyle(e)), most = Math.max(H, height()) + 1;
     handed = a.overflowX === "visible" && a.overflowY === "visible";           // what <body> says about it is then said of the window: margins still go through <body>
-    const { overflowX: across, overflowY: down } = handed ? getComputedStyle(doc.body) : a;
+    const { overflowX: across, overflowY: down } = handed ? b : a;
     // how high <html> is in a browser, where its window is the canvas: that of PowerPoint is higher, and <html> would fill it
     for (const [k, auto] of [["height", "fit-content"], ["min-height", 0]]) style.setProperty(k, String(root.computedStyleMap().get(k)).replace("auto", auto).replace(/([\d.]+)%/g, (_, n) => n * H / 100 + "px"));
     natural = tall.call(root);
-    const to = (free.test(across) && wide.call(root) > W + 1 ? " x" : "") + (free.test(down) && (natural > H + 1 || high.call(root) > (quirks ? H + 1 : most) || high.call(doc.body) > most) ? " y" : "");
+    const to = (free.test(across) && wide.call(root) > W + 1 ? " x" : "") + (free.test(down) && (natural > H + 1 || high.call(root) > (quirks ? H + 1 : most) || free.test(b.overflowY) && high.call(doc.body) > most) ? " y" : "");
     for (const k of ["height", "min-height"]) style.removeProperty(k);
     return to;
   });

@@ -362,7 +362,7 @@ c.getContext("2d").drawImage(p,0,0,c.width,c.height);return b64(new Uint8Array(a
         data, row = base64.b64decode(small), lambda tag, kind, value: struct.pack('<HHII', tag, kind, 1, value)
         note = (b'Exif\0\0II*\0\x08\0\0\0\4\0' + row(0x11A, 5, 62) + row(0x11B, 5, 70) + row(0x128, 3, 2) + row(0x8769, 4, 78) + bytes(4)
                 + struct.pack('<4I', w * 72, was[0], h * 72, was[1]) + b'\2\0' + row(0xA002, 4, was[0]) + row(0xA003, 4, was[1]) + bytes(4))
-        return 'jpeg', base64.b64encode(data[:2] + b'\xff\xe1' + struct.pack('>H', len(note) + 2) + note + data[2:]).decode()
+        return 'jpeg', base64.b64encode(data[:2] + b'\xff\xe1' + struct.pack('>H', len(note) + 2) + note + data[4 + data[5]:]).decode()          # in place of the JFIF header, which says another
 
     def jpeg(self, data):
         """Any picture as JPEG; b'' when it is none that a browser can show."""

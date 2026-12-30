@@ -327,7 +327,7 @@ def win():
             b.writestr(i, data)
 
 def fast():
-    whole('fast', 'reveal marp-bespoke void replay active')
+    whole('fast', 'reveal marp-bespoke void replay active snapx')
 
 LIBS = {'react.js': 'react@18.3.1/umd/react.production.min.js', 'react-dom.js': 'react-dom@18.3.1/umd/react-dom.production.min.js', 'vue.js': 'vue@3.5.13/dist/vue.global.prod.js', 'gsap.js': 'gsap@3.13.0/dist/gsap.min.js', 'gsap.min.js': 'gsap@3.13.0/dist/gsap.min.js',
         'jquery.js': 'jquery@3.7.1/dist/jquery.min.js', 'swiper.css': 'swiper@11.2.6/swiper-bundle.min.css', 'swiper.js': 'swiper@11.2.6/swiper-bundle.min.js', 'fullpage.css': 'fullpage.js@4.0.41/dist/fullpage.min.css', 'fullpage.js': 'fullpage.js@4.0.41/dist/fullpage.min.js',
@@ -502,6 +502,21 @@ def long():
     """A deck as long as they come: all example pages three times. Does it open, and do its last slides turn as fast as its first?"""
     build('long', sorted(T.glob('*.html')) * 3)
 
+def sizes(big):
+    """The same photograph with its first size told in several ways: which of them does WebKit take?"""
+    import io, base64, struct
+    def told(w, h, order='<', head=True, inch=None, more=b''):
+        f = io.BytesIO(); big.resize((w, h)).save(f, 'JPEG', quality=60, **({'dpi': (inch, inch)} if inch else {})); data = f.getvalue()
+        P = lambda form, *a: struct.pack(order + form, *a); row = lambda tag, kind, value: P('HHI', tag, kind, 1) + (P('HH', value, 0) if kind == 3 else P('I', value))
+        tiff = (b'II*\0' if order == '<' else b'MM\0*') + P('I', 8) + P('H', 4) + row(0x11A, 5, 62) + row(0x11B, 5, 70) + row(0x128, 3, 2) + row(0x8769, 4, 78) + P('I', 0) + P('4I', w * 72, 4000, h * 72, 2250) + P('H', 2) + row(0xA002, 4, 4000) + row(0xA003, 4, 2250) + P('I', 0)
+        note = b'Exif\0\0' + tiff
+        return data[:2] + b'\xff\xe1' + struct.pack('>H', len(note) + 2) + note + data[2 if head else 4 + int.from_bytes(data[4:6], 'big'):]
+    ways = {'a-both-2559': told(2559, 1440), 'b-exif-2559': told(2559, 1440, head=False), 'c-big-endian': told(2559, 1440, '>', False), 'd-half-both': told(2000, 1125), 'e-half-exif': told(2000, 1125, head=False), 'f-half-big-endian': told(2000, 1125, '>', False), 'g-half-inches': told(2000, 1125, inch=36), 'h-2560-exif': told(2560, 1440, head=False)}
+    for k, v in ways.items(): (out / f'exif-{k}.jpg').write_bytes(v)
+    b = {k: 'data:image/jpeg;base64,' + base64.b64encode(v).decode() for k, v in ways.items()}
+    (out / 'exif.html').write_text('<!DOCTYPE html><meta charset="utf-8"><pre id="o"></pre>' + ''.join(f'<img class="s" alt="{k}" src="{v}">' for k, v in b.items()) + f'<img class="s" alt="i-srcset" srcset="{b["b-exif-2559"]} 0.63975x">'
+        + '<script>setTimeout(()=>{o.textContent="natural sizes: "+[...document.images].map(i=>i.alt+" "+i.naturalWidth+"x"+i.naturalHeight+" shown "+i.width).join(" | ")+" | "},3000)</script>', encoding='utf-8')
+
 def made():
     """Pictures by their size, elements that a page defines itself, the same without anything of this tool, and three libraries of elements."""
     import block, shutil
@@ -511,6 +526,7 @@ def made():
     big = Image.effect_noise((4000, 2250), 60).convert('RGB'); draw = ImageDraw.Draw(big)
     for x in range(0, 4000, 100):
         for y in range(0, 2250, 90): draw.rectangle((x + 20, y + 20, x + 78, y + 68), fill=(x // 16 % 256, y // 9 % 256, (x * 7 + y * 3) // 100 % 256))
+    sizes(big)
     big.save(out / 'big.jpg', quality=92); big.save(out / 'big2.jpg', quality=91); big.resize((2000, 1125)).save(out / 'small.jpg', quality=90)
     for f in P.iterdir(): shutil.copy(f, out)
     for name, w, h in ('2els', 1280, 720), ('3raw', 960, 540):

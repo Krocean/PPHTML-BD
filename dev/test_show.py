@@ -235,9 +235,11 @@ class Keys(unittest.TestCase):
         self.assertEqual(s.key('KeyA'), [])
 
     def test_a_page_that_is_cut_off_does_not_swallow_the_space_bar(self):
-        for style in ('html,body{height:720px;overflow:hidden}', 'body{overflow:hidden}', 'html{overflow:clip}'):
-            s = self.show(f'<style>{style}</style><div style="height:900px">taller than the slide</div>')
-            self.assertEqual([s.key('Space'), s.key('PageDown'), s.key('ArrowDown')], [['key32'], ['key34'], ['key40']], style)
+        for style in ('html,body{height:720px;overflow:hidden}', 'body{overflow:hidden}', 'html{overflow:clip}', 'html,body{height:100%;margin:0;overflow:auto}body{overflow:hidden!important}'):
+            for s in self.both(f'<style>{style}</style><div style="height:900px">taller than the slide</div>'):
+                self.assertEqual(s.key('Space'), ['key32'], style)
+                if type(s) is Show:         # on the Mac PowerPoint has the keyboard after that
+                    self.assertEqual([s.key('PageDown'), s.key('ArrowDown')], [['key34'], ['key40']], style)
 
     def test_space_goes_through_a_page_that_scrolls_and_then_on(self):
         s = self.show(TALL)
@@ -1371,7 +1373,7 @@ addEventListener("load",()=>{note("load");at.places=["q","em"].map(s=>(+getCompu
         turned = '''<style>body{margin:0}section{height:720px;display:none;opacity:0;transition:opacity .3s}.on{display:block}.in{opacity:1}button{position:fixed;left:600px;top:0}</style><section id="a">1</section><section id="b">2</section>
 <section id="c">3<button style="top:200px" onclick="event.preventDefault();this.nextElementSibling.hidden=false">Preview</button><i hidden>i</i></section><button>\u203a</button><script>let at=0,busy=true;window.low=1;const {port1,port2}=new MessageChannel(),all=document.querySelectorAll("section"),come=()=>{const e=all[at];e.className="on";setTimeout(()=>{e.className="on in"},20);e.ontransitionend=()=>{busy=false}};
 come();port1.onmessage=()=>{all[at++].className="";come()};onkeydown=e=>{if(e.key==="ArrowRight"&&!busy&&all[at+1]){busy=true;port2.postMessage(0)}};onload=()=>{for(const t=Date.now();Date.now()-t<500;);};addEventListener("pptshow",function f(){if(c.offsetWidth)low=Math.min(low,getComputedStyle(c).opacity);requestAnimationFrame(f)})</script>'''
-        row = '<style>body{margin:0}section{height:720px}a{position:fixed;left:600px;top:0}</style><a href="#c">3</a><section id="a">1</section><section id="b">2</section><section id="c">3</section><script>window.low=0</script>'
+        row = '<style>html{overflow-x:hidden}body{margin:0}section{height:720px}a{position:fixed;left:600px;top:0}</style><a href="#c">3</a><section id="a">1</section><section id="b">2</section><section id="c">3</section><script>window.low=0</script>'
         look = '[...document.querySelectorAll("section")].filter(e=>e.checkVisibility({visibilityProperty:true})&&Math.abs(e.getBoundingClientRect().top)<2).map(e=>e.id+getComputedStyle(e).opacity).join()'
         tip = 'document.querySelector("[data-pphtml-tip]")?.textContent.includes("Space")'
         with Browser() as browser:
