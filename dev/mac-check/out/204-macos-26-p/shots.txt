@@ -1,0 +1,12 @@
+look 50:57.139
+mid-own-end 55:39.329
+mid-bare-end 00:38.236
+mid-two-0 01:28.270
+mid-two-1-2 01:55.409
+mid-two-1-3 01:58.838
+mid-two-1-4 02:02.274
+mid-two-between 02:16.240
+mid-two-2-1 02:26.991
+mid-two-2-2 02:30.992
+mid-two-2-3 02:34.941
+mid-two-2-4 02:38.769
