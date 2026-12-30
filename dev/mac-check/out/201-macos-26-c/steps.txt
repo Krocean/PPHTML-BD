@@ -1,0 +1,238 @@
+[46:36.741] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[47:01.664] building: Python 3.15.3
+  slide 2, 3: script error: promise: Transition was aborted because of invalid state. Prepaint layout check failed
+  slide 34 long.html: is 1420 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 35 longhtml.html: is 1440 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 36 longpct.html: is 1404 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 44 placed.html: has sound or video, which PowerPoint for Mac does not play: give a <video> a poster
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.imXldhxyrd/decks/cases.pptm
+50 slides, 50 live, 14.3 MB, 84.9 s. One file for PowerPoint on Windows and on Mac.
+  slide 1 vis.html: holds a whole deck: slides 1 to 5 here. ("split": false in a job file keeps it one page)
+  slide 6 hash.html: holds a whole deck: slides 6 to 10 here. ("split": false in a job file keeps it one page)
+  slide 11 gsap.html: holds a whole deck: slides 11 to 15 here. ("split": false in a job file keeps it one page)
+  slide 16 react.html: holds a whole deck: slides 16 to 20 here. ("split": false in a job file keeps it one page)
+  slide 21 vue.html: holds a whole deck: slides 21 to 25 here. ("split": false in a job file keeps it one page)
+  slide 26 lock.html: holds a whole deck: slides 26 to 30 here. ("split": false in a job file keeps it one page)
+  slide 31 steps.html: holds a whole deck: slides 31 to 39 here. ("split": false in a job file keeps it one page)
+  slide 40 click.html: holds a whole deck: slides 40 to 44 here. ("split": false in a job file keeps it one page)
+  slide 45 pics.html: holds a whole deck: slides 45 to 49 here. ("split": false in a job file keeps it one page)
+  slide 50 viewt.html: holds a whole deck: slides 50 to 54 here. ("split": false in a job file keeps it one page)
+  slide 55 horiz.html: holds a whole deck: slides 55 to 59 here. ("split": false in a job file keeps it one page)
+  slide 60 moving.html: holds a whole deck: slides 60 to 64 here. ("split": false in a job file keeps it one page)
+  slide 65 typing.html: holds a whole deck: slides 65 to 69 here. ("split": false in a job file keeps it one page)
+  slide 70 swiper.html: holds a whole deck: slides 70 to 74 here. ("split": false in a job file keeps it one page)
+  slide 75 fullpage.html: holds a whole deck: slides 75 to 79 here. ("split": false in a job file keeps it one page)
+  slide 80, 92: [perf-backdrop-filter] backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour
+  slide 80 reveal.html: holds a whole deck: slides 80 to 87 here. ("split": false in a job file keeps it one page)
+  slide 88 marp-bare.html: holds a whole deck: slides 88 to 91 here. ("split": false in a job file keeps it one page)
+  slide 92 marp-bespoke.html: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+  slide 92 marp-bespoke.html: holds a whole deck: slides 92 to 97 here. ("split": false in a job file keeps it one page)
+  slide 98 snap.html: holds a whole deck: slides 98 to 100 here. ("split": false in a job file keeps it one page)
+  slide 101 vhtall.html: holds a whole deck: slides 101 to 105 here. ("split": false in a job file keeps it one page)
+  slide 103 vhtall.html: is 1190 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 106 void.html: holds a whole deck: slides 106 to 110 here. ("split": false in a job file keeps it one page)
+  slide 111 replay.html: holds a whole deck: slides 111 to 115 here. ("split": false in a job file keeps it one page)
+  slide 116 active.html: holds a whole deck: slides 116 to 120 here. ("split": false in a job file keeps it one page)
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.imXldhxyrd/decks/split.pptm
+120 slides, 120 live, 42.8 MB, 124.6 s. One file for PowerPoint on Windows and on Mac.
+split 120 slides
+[50:38.333] PowerPoint 16.115.3
+[50:39.288] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[51:19.970] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[51:32.250] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[51:35.466] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[51:39.464] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[51:43.043] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[51:46.587] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[51:49.899] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[52:07.002] probe 1: 5 % yellow
+[52:09.351] == cases
+webgl: Apple GPU | webgl2: Apple GPU | gpu false | Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)
+[58:08.848] == split
+[12:29.313] lost first signals: 0
+total 14048
+drwxr-xr-x  185 runner  staff    5920 Dec 30 03:12 .
+drwxr-xr-x   57 runner  staff    1824 Dec 30 02:46 ..
+-rw-r--r--    1 runner  staff    1164 Dec 30 02:50 displays.txt
+-rw-r--r--    1 runner  staff   24894 Dec 30 03:12 mid-cases-01-s01.jpg
+-rw-r--r--    1 runner  staff   81497 Dec 30 03:12 mid-cases-02-locks-A.jpg
+-rw-r--r--    1 runner  staff   81505 Dec 30 03:12 mid-cases-03-locks-B.jpg
+-rw-r--r--    1 runner  staff   54542 Dec 30 03:12 mid-cases-04-01-l1.jpg
+-rw-r--r--    1 runner  staff   54612 Dec 30 03:12 mid-cases-05-02-l2.jpg
+-rw-r--r--    1 runner  staff   52803 Dec 30 03:12 mid-cases-06-03-l3.jpg
+-rw-r--r--    1 runner  staff   40136 Dec 30 03:12 mid-cases-07-04-l4.jpg
+-rw-r--r--    1 runner  staff   74146 Dec 30 03:12 mid-cases-08-05-tws.jpg
+-rw-r--r--    1 runner  staff   87128 Dec 30 03:12 mid-cases-09-06-p00100.jpg
+-rw-r--r--    1 runner  staff   71693 Dec 30 03:12 mid-cases-10-07-p00101.jpg
+-rw-r--r--    1 runner  staff   95797 Dec 30 03:12 mid-cases-11-08-p00102.jpg
+-rw-r--r--    1 runner  staff   65241 Dec 30 03:12 mid-cases-12-09-p00103.jpg
+-rw-r--r--    1 runner  staff   83023 Dec 30 03:12 mid-cases-13-10-p00500.jpg
+-rw-r--r--    1 runner  staff   72174 Dec 30 03:12 mid-cases-14-11-p00501.jpg
+-rw-r--r--    1 runner  staff   88986 Dec 30 03:12 mid-cases-15-12-p00502.jpg
+-rw-r--r--    1 runner  staff   59220 Dec 30 03:12 mid-cases-16-13-p00503.jpg
+-rw-r--r--    1 runner  staff   85332 Dec 30 03:12 mid-cases-17-14-p00504.jpg
+-rw-r--r--    1 runner  staff   64746 Dec 30 03:12 mid-cases-18-15-p00505.jpg
+-rw-r--r--    1 runner  staff   66863 Dec 30 03:12 mid-cases-19-16-p00506.jpg
+-rw-r--r--    1 runner  staff   74005 Dec 30 03:12 mid-cases-20-17-p00507.jpg
+-rw-r--r--    1 runner  staff   67524 Dec 30 03:12 mid-cases-21-18-p00508.jpg
+-rw-r--r--    1 runner  staff   21313 Dec 30 03:12 mid-cases-22-blend.jpg
+-rw-r--r--    1 runner  staff   42517 Dec 30 03:12 mid-cases-23-collapse.jpg
+-rw-r--r--    1 runner  staff   18275 Dec 30 03:12 mid-cases-24-corner.jpg
+-rw-r--r--    1 runner  staff   16309 Dec 30 03:12 mid-cases-25-dark.jpg
+-rw-r--r--    1 runner  staff   16378 Dec 30 03:12 mid-cases-26-faded.jpg
+-rw-r--r--    1 runner  staff   16978 Dec 30 03:12 mid-cases-27-fixed.jpg
+-rw-r--r--    1 runner  staff   19114 Dec 30 03:12 mid-cases-28-full.jpg
+-rw-r--r--    1 runner  staff   16928 Dec 30 03:12 mid-cases-29-gradient.jpg
+-rw-r--r--    1 runner  staff   78826 Dec 30 03:12 mid-cases-30-grid.jpg
+-rw-r--r--    1 runner  staff   18236 Dec 30 03:12 mid-cases-31-half.jpg
+-rw-r--r--    1 runner  staff   18864 Dec 30 03:12 mid-cases-32-html.jpg
+-rw-r--r--    1 runner  staff   17163 Dec 30 03:12 mid-cases-33-imgbody.jpg
+-rw-r--r--    1 runner  staff   17570 Dec 30 03:12 mid-cases-34-long.jpg
+-rw-r--r--    1 runner  staff   17850 Dec 30 03:12 mid-cases-35-longhtml.jpg
+-rw-r--r--    1 runner  staff   21311 Dec 30 03:12 mid-cases-36-longpct.jpg
+-rw-r--r--    1 runner  staff   19147 Dec 30 03:12 mid-cases-37-min.jpg
+-rw-r--r--    1 runner  staff   16173 Dec 30 03:12 mid-cases-38-none.jpg
+-rw-r--r--    1 runner  staff   26579 Dec 30 03:12 mid-cases-39-photo.jpg
+-rw-r--r--    1 runner  staff   16342 Dec 30 03:12 mid-cases-40-plain.jpg
+-rw-r--r--    1 runner  staff   63274 Dec 30 03:12 mid-cases-41-short.jpg
+-rw-r--r--    1 runner  staff   19896 Dec 30 03:12 mid-cases-42-shortm.jpg
+-rw-r--r--    1 runner  staff  170493 Dec 30 03:12 mid-cases-43-tiles.jpg
+-rw-r--r--    1 runner  staff   15814 Dec 30 03:12 mid-cases-44-placed.jpg
+-rw-r--r--    1 runner  staff   34025 Dec 30 03:12 mid-cases-45-late.jpg
+-rw-r--r--    1 runner  staff   47956 Dec 30 03:12 mid-cases-46-fo.jpg
+-rw-r--r--    1 runner  staff   44910 Dec 30 03:12 mid-cases-47-fo2.jpg
+-rw-r--r--    1 runner  staff   50107 Dec 30 03:12 mid-cases-48-apex.jpg
+-rw-r--r--    1 runner  staff   66958 Dec 30 03:12 mid-cases-49-controls.jpg
+-rw-r--r--    1 runner  staff   31410 Dec 30 03:12 mid-cases-50-short.jpg
+-rw-r--r--    1 runner  staff   23832 Dec 30 03:12 mid-split-001.jpg
+-rw-r--r--    1 runner  staff   24590 Dec 30 03:12 mid-split-002.jpg
+-rw-r--r--    1 runner  staff   26684 Dec 30 03:12 mid-split-003.jpg
+-rw-r--r--    1 runner  staff   21534 Dec 30 03:12 mid-split-004.jpg
+-rw-r--r--    1 runner  staff   21699 Dec 30 03:12 mid-split-005.jpg
+-rw-r--r--    1 runner  staff   23834 Dec 30 03:12 mid-split-006.jpg
+-rw-r--r--    1 runner  staff   24577 Dec 30 03:12 mid-split-007.jpg
+-rw-r--r--    1 runner  staff   26676 Dec 30 03:12 mid-split-008.jpg
+-rw-r--r--    1 runner  staff   21538 Dec 30 03:12 mid-split-009.jpg
+-rw-r--r--    1 runner  staff   21699 Dec 30 03:12 mid-split-010.jpg
+-rw-r--r--    1 runner  staff   23834 Dec 30 03:12 mid-split-011.jpg
+-rw-r--r--    1 runner  staff   24577 Dec 30 03:12 mid-split-012.jpg
+-rw-r--r--    1 runner  staff   26676 Dec 30 03:12 mid-split-013.jpg
+-rw-r--r--    1 runner  staff   21531 Dec 30 03:12 mid-split-014.jpg
+-rw-r--r--    1 runner  staff   21699 Dec 30 03:12 mid-split-015.jpg
+-rw-r--r--    1 runner  staff   23991 Dec 30 03:12 mid-split-016.jpg
+-rw-r--r--    1 runner  staff   25288 Dec 30 03:12 mid-split-017.jpg
+-rw-r--r--    1 runner  staff   27839 Dec 30 03:12 mid-split-018.jpg
+-rw-r--r--    1 runner  staff   23230 Dec 30 03:12 mid-split-019.jpg
+-rw-r--r--    1 runner  staff   23983 Dec 30 03:12 mid-split-020.jpg
+-rw-r--r--    1 runner  staff   23830 Dec 30 03:12 mid-split-021.jpg
+-rw-r--r--    1 runner  staff   24577 Dec 30 03:12 mid-split-022.jpg
+-rw-r--r--    1 runner  staff   26676 Dec 30 03:12 mid-split-023.jpg
+-rw-r--r--    1 runner  staff   21531 Dec 30 03:12 mid-split-024.jpg
+-rw-r--r--    1 runner  staff   21699 Dec 30 03:12 mid-split-025.jpg
+-rw-r--r--    1 runner  staff   23644 Dec 30 03:12 mid-split-026.jpg
+-rw-r--r--    1 runner  staff   24083 Dec 30 03:12 mid-split-027.jpg
+-rw-r--r--    1 runner  staff   26457 Dec 30 03:12 mid-split-028.jpg
+-rw-r--r--    1 runner  staff   21125 Dec 30 03:12 mid-split-029.jpg
+-rw-r--r--    1 runner  staff   21561 Dec 30 03:12 mid-split-030.jpg
+-rw-r--r--    1 runner  staff   21146 Dec 30 03:12 mid-split-031.jpg
+-rw-r--r--    1 runner  staff   17884 Dec 30 03:12 mid-split-032.jpg
+-rw-r--r--    1 runner  staff   18363 Dec 30 03:12 mid-split-033.jpg
+-rw-r--r--    1 runner  staff   18724 Dec 30 03:12 mid-split-034.jpg
+-rw-r--r--    1 runner  staff   19031 Dec 30 03:12 mid-split-035.jpg
+-rw-r--r--    1 runner  staff   23060 Dec 30 03:12 mid-split-036.jpg
+-rw-r--r--    1 runner  staff   23153 Dec 30 03:12 mid-split-037.jpg
+-rw-r--r--    1 runner  staff   23268 Dec 30 03:12 mid-split-038.jpg
+-rw-r--r--    1 runner  staff   16694 Dec 30 03:12 mid-split-039.jpg
+-rw-r--r--    1 runner  staff   23842 Dec 30 03:12 mid-split-040.jpg
+-rw-r--r--    1 runner  staff   24577 Dec 30 03:12 mid-split-041.jpg
+-rw-r--r--    1 runner  staff   26657 Dec 30 03:12 mid-split-042.jpg
+-rw-r--r--    1 runner  staff   21531 Dec 30 03:12 mid-split-043.jpg
+-rw-r--r--    1 runner  staff   21699 Dec 30 03:12 mid-split-044.jpg
+-rw-r--r--    1 runner  staff  147169 Dec 30 03:12 mid-split-045.jpg
+-rw-r--r--    1 runner  staff  146945 Dec 30 03:12 mid-split-046.jpg
+-rw-r--r--    1 runner  staff  145596 Dec 30 03:12 mid-split-047.jpg
+-rw-r--r--    1 runner  staff  144672 Dec 30 03:12 mid-split-048.jpg
+-rw-r--r--    1 runner  staff  143792 Dec 30 03:12 mid-split-049.jpg
+-rw-r--r--    1 runner  staff   23834 Dec 30 03:12 mid-split-050.jpg
+-rw-r--r--    1 runner  staff   24577 Dec 30 03:12 mid-split-051.jpg
+-rw-r--r--    1 runner  staff   26676 Dec 30 03:12 mid-split-052.jpg
+-rw-r--r--    1 runner  staff   21534 Dec 30 03:12 mid-split-053.jpg
+-rw-r--r--    1 runner  staff   21733 Dec 30 03:12 mid-split-054.jpg
+-rw-r--r--    1 runner  staff   23834 Dec 30 03:12 mid-split-055.jpg
+-rw-r--r--    1 runner  staff   24248 Dec 30 03:12 mid-split-056.jpg
+-rw-r--r--    1 runner  staff   26676 Dec 30 03:12 mid-split-057.jpg
+-rw-r--r--    1 runner  staff   21305 Dec 30 03:12 mid-split-058.jpg
+-rw-r--r--    1 runner  staff   21699 Dec 30 03:12 mid-split-059.jpg
+-rw-r--r--    1 runner  staff   27226 Dec 30 03:12 mid-split-060.jpg
+-rw-r--r--    1 runner  staff   28154 Dec 30 03:12 mid-split-061.jpg
+-rw-r--r--    1 runner  staff   15644 Dec 30 03:12 mid-split-062.jpg
+-rw-r--r--    1 runner  staff   24550 Dec 30 03:12 mid-split-063.jpg
+-rw-r--r--    1 runner  staff   24519 Dec 30 03:12 mid-split-064.jpg
+-rw-r--r--    1 runner  staff   23595 Dec 30 03:12 mid-split-065.jpg
+-rw-r--r--    1 runner  staff   24505 Dec 30 03:12 mid-split-066.jpg
+-rw-r--r--    1 runner  staff   26428 Dec 30 03:12 mid-split-067.jpg
+-rw-r--r--    1 runner  staff   21390 Dec 30 03:12 mid-split-068.jpg
+-rw-r--r--    1 runner  staff   21282 Dec 30 03:12 mid-split-069.jpg
+-rw-r--r--    1 runner  staff   23529 Dec 30 03:12 mid-split-070.jpg
+-rw-r--r--    1 runner  staff   24424 Dec 30 03:12 mid-split-071.jpg
+-rw-r--r--    1 runner  staff   26332 Dec 30 03:12 mid-split-072.jpg
+-rw-r--r--    1 runner  staff   21368 Dec 30 03:12 mid-split-073.jpg
+-rw-r--r--    1 runner  staff   21236 Dec 30 03:12 mid-split-074.jpg
+-rw-r--r--    1 runner  staff   23617 Dec 30 03:12 mid-split-075.jpg
+-rw-r--r--    1 runner  staff   24088 Dec 30 03:12 mid-split-076.jpg
+-rw-r--r--    1 runner  staff   26464 Dec 30 03:12 mid-split-077.jpg
+-rw-r--r--    1 runner  staff   21125 Dec 30 03:12 mid-split-078.jpg
+-rw-r--r--    1 runner  staff   21569 Dec 30 03:12 mid-split-079.jpg
+-rw-r--r--    1 runner  staff   20432 Dec 30 03:12 mid-split-080.jpg
+-rw-r--r--    1 runner  staff   21196 Dec 30 03:12 mid-split-081.jpg
+-rw-r--r--    1 runner  staff   21975 Dec 30 03:12 mid-split-082.jpg
+-rw-r--r--    1 runner  staff   22628 Dec 30 03:12 mid-split-083.jpg
+-rw-r--r--    1 runner  staff   18964 Dec 30 03:12 mid-split-084.jpg
+-rw-r--r--    1 runner  staff   19373 Dec 30 03:12 mid-split-085.jpg
+-rw-r--r--    1 runner  staff   19473 Dec 30 03:12 mid-split-086.jpg
+-rw-r--r--    1 runner  staff   19094 Dec 30 03:12 mid-split-087.jpg
+-rw-r--r--    1 runner  staff   20709 Dec 30 03:12 mid-split-088.jpg
+-rw-r--r--    1 runner  staff   21756 Dec 30 03:12 mid-split-089.jpg
+-rw-r--r--    1 runner  staff   18901 Dec 30 03:12 mid-split-090.jpg
+-rw-r--r--    1 runner  staff   18215 Dec 30 03:12 mid-split-091.jpg
+-rw-r--r--    1 runner  staff   20782 Dec 30 03:12 mid-split-092.jpg
+-rw-r--r--    1 runner  staff   20679 Dec 30 03:12 mid-split-093.jpg
+-rw-r--r--    1 runner  staff   21739 Dec 30 03:12 mid-split-094.jpg
+-rw-r--r--    1 runner  staff   16612 Dec 30 03:12 mid-split-095.jpg
+-rw-r--r--    1 runner  staff   17570 Dec 30 03:12 mid-split-096.jpg
+-rw-r--r--    1 runner  staff   15635 Dec 30 03:12 mid-split-097.jpg
+-rw-r--r--    1 runner  staff   18678 Dec 30 03:12 mid-split-098.jpg
+-rw-r--r--    1 runner  staff   15635 Dec 30 03:12 mid-split-099.jpg
+-rw-r--r--    1 runner  staff   19629 Dec 30 03:12 mid-split-100.jpg
+-rw-r--r--    1 runner  staff   23595 Dec 30 03:12 mid-split-101.jpg
+-rw-r--r--    1 runner  staff   24169 Dec 30 03:12 mid-split-102.jpg
+-rw-r--r--    1 runner  staff   41928 Dec 30 03:12 mid-split-103.jpg
+-rw-r--r--    1 runner  staff   21272 Dec 30 03:12 mid-split-104.jpg
+-rw-r--r--    1 runner  staff   21282 Dec 30 03:12 mid-split-105.jpg
+-rw-r--r--    1 runner  staff   23834 Dec 30 03:12 mid-split-106.jpg
+-rw-r--r--    1 runner  staff   24577 Dec 30 03:12 mid-split-107.jpg
+-rw-r--r--    1 runner  staff   26676 Dec 30 03:12 mid-split-108.jpg
+-rw-r--r--    1 runner  staff   26763 Dec 30 03:12 mid-split-109.jpg
+-rw-r--r--    1 runner  staff   21699 Dec 30 03:12 mid-split-110.jpg
+-rw-r--r--    1 runner  staff   23834 Dec 30 03:12 mid-split-111.jpg
+-rw-r--r--    1 runner  staff   24577 Dec 30 03:12 mid-split-112.jpg
+-rw-r--r--    1 runner  staff   26676 Dec 30 03:12 mid-split-113.jpg
+-rw-r--r--    1 runner  staff   21531 Dec 30 03:12 mid-split-114.jpg
+-rw-r--r--    1 runner  staff   21699 Dec 30 03:12 mid-split-115.jpg
+-rw-r--r--    1 runner  staff   24700 Dec 30 03:12 mid-split-116.jpg
+-rw-r--r--    1 runner  staff   24782 Dec 30 03:12 mid-split-117.jpg
+-rw-r--r--    1 runner  staff   27199 Dec 30 03:12 mid-split-118.jpg
+-rw-r--r--    1 runner  staff   23730 Dec 30 03:12 mid-split-119.jpg
+-rw-r--r--    1 runner  staff   23472 Dec 30 03:12 mid-split-120.jpg
+-rw-r--r--@   1 runner  staff  141721 Dec 30 02:52 probe-1.jpg
+-rw-r--r--    1 runner  staff  119711 Dec 30 03:12 sheet-1.jpg
+-rw-r--r--    1 runner  staff  115083 Dec 30 03:12 sheet-2.jpg
+-rw-r--r--    1 runner  staff  119780 Dec 30 03:12 sheet-3.jpg
+-rw-r--r--    1 runner  staff  134441 Dec 30 03:12 sheet-4.jpg
+-rw-r--r--    1 runner  staff  121182 Dec 30 03:12 sheet-5.jpg
+-rw-r--r--    1 runner  staff   86839 Dec 30 03:12 sheet-6.jpg
+-rw-r--r--    1 runner  staff  124957 Dec 30 03:12 sheet-7.jpg
+-rw-r--r--    1 runner  staff   50484 Dec 30 03:12 sheet-8.jpg
+-rw-r--r--    1 runner  staff    6803 Dec 30 03:11 shots.txt
+-rw-r--r--    1 runner  staff    7414 Dec 30 03:12 steps.txt
+-rw-r--r--    1 runner  staff       0 Dec 30 03:12 webkit.txt
