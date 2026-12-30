@@ -1,0 +1,72 @@
+[18:16.200] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[18:44.129] building: Python 3.15.3
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.ra7oJgbAvg/decks/hold.pptm
+9 slides, 9 live, 1.2 MB, 21.0 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.ra7oJgbAvg/decks/pick.pptm
+5 slides, 5 live, 1.1 MB, 9.7 s. One file for PowerPoint on Windows and on Mac.
+[19:39.811] PowerPoint 16.115.3
+[20:34.908] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[21:13.551] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[21:23.998] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[21:27.249] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[21:30.888] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[21:34.330] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[21:38.134] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[21:41.330] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[21:58.745] probe 1: 5 % yellow
+[22:01.093] == hold
+[24:14.191] == pick
+43:91: execution error: Microsoft PowerPoint got an error: AppleEvent timed out. (-1712)
+43:91: execution error: Microsoft PowerPoint got an error: AppleEvent timed out. (-1712)
+43:91: execution error: Microsoft PowerPoint got an error: AppleEvent timed out. (-1712)
+[31:26.706] lost first signals: 0
+total 2488
+drwxr-xr-x  49 runner  staff    1568 Dec 30 05:31 .
+drwxr-xr-x  65 runner  staff    2080 Dec 30 05:18 ..
+-rw-r--r--   1 runner  staff    1164 Dec 30 05:20 displays.txt
+-rw-r--r--   1 runner  staff   88206 Dec 30 05:31 full-pick-1.jpg
+-rw-r--r--   1 runner  staff   88380 Dec 30 05:31 full-pick-2.jpg
+-rw-r--r--   1 runner  staff   88298 Dec 30 05:31 full-pick-3.jpg
+-rw-r--r--   1 runner  staff   45096 Dec 30 05:31 full-pick-show-2.jpg
+-rw-r--r--   1 runner  staff   47155 Dec 30 05:31 full-pick-show.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 30 05:31 mid-hold-1-a.jpg
+-rw-r--r--   1 runner  staff   15666 Dec 30 05:31 mid-hold-1-b.jpg
+-rw-r--r--   1 runner  staff   15666 Dec 30 05:31 mid-hold-1-c.jpg
+-rw-r--r--   1 runner  staff   21937 Dec 30 05:31 mid-hold-1-d.jpg
+-rw-r--r--   1 runner  staff   57504 Dec 30 05:31 mid-hold-1-edit.jpg
+-rw-r--r--   1 runner  staff   15666 Dec 30 05:31 mid-hold-2-a.jpg
+-rw-r--r--   1 runner  staff   15666 Dec 30 05:31 mid-hold-2-b.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 30 05:31 mid-hold-2-c.jpg
+-rw-r--r--   1 runner  staff   22442 Dec 30 05:31 mid-hold-2-d.jpg
+-rw-r--r--   1 runner  staff   15666 Dec 30 05:31 mid-hold-3-a.jpg
+-rw-r--r--   1 runner  staff   15666 Dec 30 05:31 mid-hold-3-b.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 30 05:31 mid-hold-3-c.jpg
+-rw-r--r--   1 runner  staff   21851 Dec 30 05:31 mid-hold-3-d.jpg
+-rw-r--r--   1 runner  staff   15666 Dec 30 05:31 mid-hold-4-a.jpg
+-rw-r--r--   1 runner  staff   15666 Dec 30 05:31 mid-hold-4-b.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 30 05:31 mid-hold-4-c.jpg
+-rw-r--r--   1 runner  staff   22380 Dec 30 05:31 mid-hold-4-d.jpg
+-rw-r--r--   1 runner  staff   15666 Dec 30 05:31 mid-hold-5-a.jpg
+-rw-r--r--   1 runner  staff   15666 Dec 30 05:31 mid-hold-5-b.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 30 05:31 mid-hold-5-c.jpg
+-rw-r--r--   1 runner  staff   21455 Dec 30 05:31 mid-hold-5-d.jpg
+-rw-r--r--   1 runner  staff   19636 Dec 30 05:31 mid-hold-6-a.jpg
+-rw-r--r--   1 runner  staff   19636 Dec 30 05:31 mid-hold-6-b.jpg
+-rw-r--r--   1 runner  staff   19615 Dec 30 05:31 mid-hold-6-c.jpg
+-rw-r--r--   1 runner  staff   20879 Dec 30 05:31 mid-hold-6-d.jpg
+-rw-r--r--   1 runner  staff   15666 Dec 30 05:31 mid-hold-7-a.jpg
+-rw-r--r--   1 runner  staff   15666 Dec 30 05:31 mid-hold-7-b.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 30 05:31 mid-hold-7-c.jpg
+-rw-r--r--   1 runner  staff   22344 Dec 30 05:31 mid-hold-7-d.jpg
+-rw-r--r--   1 runner  staff   19358 Dec 30 05:31 mid-hold-8-a.jpg
+-rw-r--r--   1 runner  staff   19358 Dec 30 05:31 mid-hold-8-b.jpg
+-rw-r--r--   1 runner  staff   19339 Dec 30 05:31 mid-hold-8-c.jpg
+-rw-r--r--   1 runner  staff   19339 Dec 30 05:31 mid-hold-8-d.jpg
+-rw-r--r--   1 runner  staff   19485 Dec 30 05:31 mid-hold-9-a.jpg
+-rw-r--r--   1 runner  staff   22040 Dec 30 05:31 mid-hold-9-b.jpg
+-rw-r--r--   1 runner  staff   22014 Dec 30 05:31 mid-hold-9-c.jpg
+-rw-r--r--   1 runner  staff   22014 Dec 30 05:31 mid-hold-9-d.jpg
+-rw-r--r--@  1 runner  staff  126560 Dec 30 05:21 probe-1.jpg
+-rw-r--r--   1 runner  staff     987 Dec 30 05:31 shots.txt
+-rw-r--r--   1 runner  staff    3937 Dec 30 05:31 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 30 05:31 webkit.txt
