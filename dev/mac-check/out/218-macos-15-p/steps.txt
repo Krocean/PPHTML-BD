@@ -1,0 +1,137 @@
+[36:49.335] macOS 15.8.3 arm64, WebKit 20621.3.11.11.3
+[37:06.161] building: Python 3.15.3
+  slide 3 3raw.html: is written for 960 x 540 px: it is shown as large as the slide
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.pq43SELEhU/decks/made.pptm
+6 slides, 6 live, 19.4 MB, 25.3 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.pq43SELEhU/decks/play.pptm
+10 slides, 10 live, 6.5 MB, 53.1 s. One file for PowerPoint on Windows and on Mac.
+  slide 1, 9: [perf-backdrop-filter] backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour
+  slide 1 reveal.html: holds a whole deck: slides 1 to 8 here. ("split": false in a job file keeps it one page)
+  slide 9 marp-bespoke.html: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+  slide 9 marp-bespoke.html: holds a whole deck: slides 9 to 14 here. ("split": false in a job file keeps it one page)
+  slide 15 void.html: holds a whole deck: slides 15 to 19 here. ("split": false in a job file keeps it one page)
+  slide 20 replay.html: holds a whole deck: slides 20 to 24 here. ("split": false in a job file keeps it one page)
+  slide 25 active.html: holds a whole deck: slides 25 to 29 here. ("split": false in a job file keeps it one page)
+  slide 30 snapx.html: holds a whole deck: slides 30 to 33 here. ("split": false in a job file keeps it one page)
+  slide 34 widex.html: holds a whole deck: slides 34 to 37 here. ("split": false in a job file keeps it one page)
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.pq43SELEhU/decks/fast.pptm
+37 slides, 37 live, 7.9 MB, 37.4 s. One file for PowerPoint on Windows and on Mac.
+fast 37 slides
+[39:16.486] PowerPoint 16.115.3
+[39:26.122] screen: displayplacer "id:4CEC42C5-A2BF-4028-BA53-9EDD5ED3D71B res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[40:05.114] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[40:08.078] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[40:11.596] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[40:14.529] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[40:21.773] probe 1: 5 % yellow
+[40:24.046] == made
+natural sizes: a-both-2559 2559x1440 shown 2559 | b-exif-2559 2559x1440 shown 2559 | c-big-endian 4000x2250 shown 4000 | d-half-both 2000x1125 shown 2000 | e-half-exif 2000x1125 shown 2000 | f-half-big-endian 4000x2250 shown 4000 | g-half-inches 2000x1125 shown 2000 | h-2560-exif 2560x1440 shown 2560 | i-srcset 4000x2250 shown 4000 | Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)
+
+exif-a-both-2559.jpg { ColorModel = RGB; DPIHeight = "46.08"; DPIWidth = "46.062"; Depth = 8; PixelHeight = 1440; PixelWidth = 2559; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{JFIF}" = { DensityUnit = 0; JFIFVersion = ( 1, 0, 1 ); XDensity = 1; YDensity = 1; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = "46.062"; YResolution = "46.08"; }; } 
+exif-b-
+exif-2559.jpg { ColorModel = RGB; DPIHeight = "46.08"; DPIWidth = "46.062"; Depth = 8; PixelHeight = 1440; PixelWidth = 2559; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = "46.062"; YResolution = "46.08"; }; } 
+exif-c-big-endian.jpg { ColorModel = RGB; DPIHeight = "46.08"; DPIWidth = "46.062"; Depth = 8; PixelHeight = 1440; PixelWidth = 2559; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = "46.062"; YResolution = "46.08"; }; } 
+exif-d-half-both.jpg { ColorModel = RGB; DPIHeight = 36; DPIWidth = 36; Depth = 8; PixelHeight = 1125; PixelWidth = 2000; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{JFIF}" = { DensityUnit = 0; JFIFVersion = ( 1, 0, 1 ); XDensity = 1; YDensity = 1; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = 36; YResolution = 36; }; } 
+exif-e-half-exif.jpg { ColorModel = RGB; DPIHeight = 36; DPIWidth = 36; Depth = 8; PixelHeight = 1125; PixelWidth = 2000; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = 36; YResolution = 36; }; } 
+exif-f-half-big-endian.jpg { ColorModel = RGB; DPIHeight = 36; DPIWidth = 36; Depth = 8; PixelHeight = 1125; PixelWidth = 2000; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = 36; YResolution = 36; }; } 
+exif-g-half-inches.jpg { ColorModel = RGB; DPIHeight = 36; DPIWidth = 36; Depth = 8; PixelHeight = 1125; PixelWidth = 2000; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{JFIF}" = { DensityUnit = 1; JFIFVersion = ( 1, 0, 1 ); XDensity = 36; YDensity = 36; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = 36; YResolution = 36; }; } 
+exif-h-2560-exif.jpg { ColorModel = RGB; DPIHeight = "46.08"; DPIWidth = "46.08"; Depth = 8; PixelHeight = 1440; PixelWidth = 2560; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = "46.08"; YResolution = "46.08"; }; } [42:37.860] == play
+[43:02.635] ffmpeg is there;       10 slides, 58 s
+[43:29.739] the first film: 404143
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[43:54.249] key to 2
+[43:58.517] key to 3
+[44:02.801] key to 4
+[44:07.076] key to 5
+[44:11.323] key to 6
+[44:15.549] key to 7
+[44:19.786] key to 8
+[44:24.110] key to 9
+[44:28.414] key to 10
+[44:32.500] show 1 is over
+[44:36.436] film 1: 21552263
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[44:52.907] key to 2
+[44:57.142] key to 3
+[45:01.377] key to 4
+[45:05.575] key to 5
+[45:09.816] key to 6
+[45:14.057] key to 7
+[45:18.283] key to 8
+[45:22.611] key to 9
+[45:26.846] key to 10
+[45:30.968] show 2 is over
+[45:34.829] film 2: 27899358
+[45:35.058] film 1: 1280,720,90120/1739,3004
+[45:46.085] read
+[45:46.142] film 2: 1280,720,3435/62,3206
+[45:57.123] read
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[46:35.880] play-from4: from the slide that is chosen
+[46:59.677] click 1: AXWebArea Interactive app < AXScrollArea < AXWebArea < AXScrollArea < AXWebArea Copilot Content Block
+[47:04.918] click 2: AXWebArea Interactive app < AXScrollArea < AXWebArea < AXScrollArea < AXWebArea Copilot Content Block
+[47:09.605] two clicks: AXWebArea Interactive app < AXScrollArea < AXWebArea < AXScrollArea < AXWebArea Copilot Content Block
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[47:12.824] play-woken: from the slide that is chosen
+[47:37.386] == fast
+[47:37.451] ffmpeg is there;       37 slides, 58 s
+[48:04.037] the first film: 404143
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[48:27.526] key to 2
+[48:28.877] key to 3
+[48:30.308] key to 4
+[48:31.652] key to 5
+[48:33.098] key to 6
+[48:34.705] key to 7
+[48:35.912] key to 8
+[48:37.100] key to 9
+[48:38.556] key to 10
+[48:39.823] key to 11
+[48:41.382] key to 12
+[48:42.701] key to 13
+[48:44.007] key to 14
+[48:45.242] key to 15
+[48:46.656] key to 16
+[48:48.176] key to 17
+[48:49.722] key to 18
+[48:52.198] key to 19
+[48:53.465] key to 20
+[48:54.682] key to 21
+[48:56.274] key to 22
+[48:57.489] key to 23
+[48:59.093] key to 24
+[49:00.418] key to 25
+[49:01.676] key to 26
+[49:03.060] key to 27
+[49:04.285] key to 28
+[49:05.678] key to 29
+[49:07.106] key to 30
+[49:08.623] key to 31
+[49:10.228] key to 32
+[49:11.440] key to 33
+[49:12.791] key to 34
+[49:14.041] key to 35
+[49:15.415] key to 36
+[49:16.792] key to 37
+[49:17.895] show 1 is over
+[49:19.709] film 1: 2658144
+[49:19.997] film 1: 1280,720,2730/79,2002
+[49:23.454] read
+[49:33.112] lost first signals: 0
+total 7280
+drwxr-xr-x  16 runner  staff     512 Dec 30 12:49 .
+drwxr-xr-x  79 runner  staff    2528 Dec 30 12:36 ..
+-rw-r--r--   1 runner  staff    1982 Dec 30 12:49 displays.txt
+-rw-r--r--   1 runner  staff  198366 Dec 30 12:49 fast1.mp4
+-rw-r--r--   1 runner  staff  195955 Dec 30 12:46 play-from4.mp4
+-rw-r--r--   1 runner  staff  227816 Dec 30 12:47 play-woken.mp4
+-rw-r--r--   1 runner  staff  389746 Dec 30 12:45 play1.jpg
+-rw-r--r--   1 runner  staff  710740 Dec 30 12:45 play1.mp4
+-rw-r--r--   1 runner  staff    5639 Dec 30 12:45 play1.txt
+-rw-r--r--   1 runner  staff  342921 Dec 30 12:45 play2.jpg
+-rw-r--r--   1 runner  staff  753707 Dec 30 12:45 play2.mp4
+-rw-r--r--   1 runner  staff    7495 Dec 30 12:45 play2.txt
+-rw-r--r--@  1 runner  staff  669239 Dec 30 12:40 probe-1.jpg
+-rw-r--r--   1 runner  staff     980 Dec 30 12:47 shots.txt
+-rw-r--r--   1 runner  staff    9387 Dec 30 12:49 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 30 12:49 webkit.txt
