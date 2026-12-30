@@ -1,0 +1,93 @@
+[23:19.576] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[23:26.187] building: Python 3.15.3
+42
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.E4OFMvFcIb/decks/flibs.pptm
+17 slides, 17 live, 5.4 MB, 23.9 s. One file for PowerPoint on Windows and on Mac.
+  slide 20 leaflet.html: not found: images/layers.png (css url)
+  slide 20 leaflet.html: not found: images/layers-2x.png (css url)
+  slide 20 leaflet.html: not found: images/marker-icon.png (css url)
+  slide 20 leaflet.html: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+  slide 20 leaflet.html: font of Mac only: helvetica neue, monaco. The other system draws its own; Pretendard, Noto Sans KR or another font of assets/fonts looks the same on both
+  slide 27 odometer.html: font of Mac only: helvetica neue. The other system draws its own; Pretendard, Noto Sans KR or another font of assets/fonts looks the same on both
+  slide 33 prism.html: font of Windows only: consolas. The other system draws its own; Pretendard, Noto Sans KR or another font of assets/fonts looks the same on both
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.E4OFMvFcIb/decks/libs.pptm
+44 slides, 44 live, 16.9 MB, 43.9 s. One file for PowerPoint on Windows and on Mac.
+[25:21.259] PowerPoint 16.115.3
+[25:32.790] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[26:08.609] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[26:17.635] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[26:20.691] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[26:24.226] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[26:27.562] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[26:30.896] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[26:34.036] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[26:47.397] probe 1: 5 % yellow
+[26:49.727] == flibs
+[27:09.531] ffmpeg is there;       17 slides, 118 s
+[29:31.207] show 1 is over
+[30:01.289] the film did not end by itself
+[30:05.410] film 1: 
+[32:04.305] show 2 is over
+[32:06.421] film 2: 3352776
+[32:06.771] film 1: 
+[32:07.266] read
+[32:07.383] film 2: 1280,720,173250/3541,5775
+[32:24.706] read
+[32:31.928] == libs
+[37:54.457] lost first signals: 0
+total 4480
+drwxr-xr-x  55 runner  staff    1760 Dec 29 21:37 .
+drwxr-xr-x  53 runner  staff    1696 Dec 29 21:23 ..
+-rw-r--r--   1 runner  staff    1573 Dec 29 21:32 displays.txt
+-rw-r--r--   1 runner  staff     545 Dec 29 21:32 flibs1.txt
+-rw-r--r--   1 runner  staff  479736 Dec 29 21:32 flibs2.jpg
+-rw-r--r--   1 runner  staff  279370 Dec 29 21:32 flibs2.mp4
+-rw-r--r--   1 runner  staff    4749 Dec 29 21:32 flibs2.txt
+-rw-r--r--   1 runner  staff   51123 Dec 29 21:37 mid-libs-01.jpg
+-rw-r--r--   1 runner  staff   19844 Dec 29 21:37 mid-libs-02.jpg
+-rw-r--r--   1 runner  staff   37365 Dec 29 21:37 mid-libs-03.jpg
+-rw-r--r--   1 runner  staff   28589 Dec 29 21:37 mid-libs-04.jpg
+-rw-r--r--   1 runner  staff   27476 Dec 29 21:37 mid-libs-05.jpg
+-rw-r--r--   1 runner  staff   42030 Dec 29 21:37 mid-libs-06.jpg
+-rw-r--r--   1 runner  staff   19625 Dec 29 21:37 mid-libs-07.jpg
+-rw-r--r--   1 runner  staff   34615 Dec 29 21:37 mid-libs-08.jpg
+-rw-r--r--   1 runner  staff   34235 Dec 29 21:37 mid-libs-09.jpg
+-rw-r--r--   1 runner  staff   21362 Dec 29 21:37 mid-libs-10.jpg
+-rw-r--r--   1 runner  staff   24944 Dec 29 21:37 mid-libs-11.jpg
+-rw-r--r--   1 runner  staff   17155 Dec 29 21:37 mid-libs-12.jpg
+-rw-r--r--   1 runner  staff   26951 Dec 29 21:37 mid-libs-13.jpg
+-rw-r--r--   1 runner  staff   26951 Dec 29 21:37 mid-libs-14.jpg
+-rw-r--r--   1 runner  staff   37365 Dec 29 21:37 mid-libs-15.jpg
+-rw-r--r--   1 runner  staff   34698 Dec 29 21:37 mid-libs-16.jpg
+-rw-r--r--   1 runner  staff   22424 Dec 29 21:37 mid-libs-17.jpg
+-rw-r--r--   1 runner  staff   25654 Dec 29 21:37 mid-libs-18.jpg
+-rw-r--r--   1 runner  staff   19242 Dec 29 21:37 mid-libs-19.jpg
+-rw-r--r--   1 runner  staff   20034 Dec 29 21:37 mid-libs-20.jpg
+-rw-r--r--   1 runner  staff   18387 Dec 29 21:37 mid-libs-21.jpg
+-rw-r--r--   1 runner  staff   40275 Dec 29 21:37 mid-libs-22.jpg
+-rw-r--r--   1 runner  staff   36029 Dec 29 21:37 mid-libs-23.jpg
+-rw-r--r--   1 runner  staff   20267 Dec 29 21:37 mid-libs-24.jpg
+-rw-r--r--   1 runner  staff   37365 Dec 29 21:37 mid-libs-25.jpg
+-rw-r--r--   1 runner  staff   37365 Dec 29 21:37 mid-libs-26.jpg
+-rw-r--r--   1 runner  staff   20788 Dec 29 21:37 mid-libs-27.jpg
+-rw-r--r--   1 runner  staff   20023 Dec 29 21:37 mid-libs-28.jpg
+-rw-r--r--   1 runner  staff   23711 Dec 29 21:37 mid-libs-29.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 21:37 mid-libs-30.jpg
+-rw-r--r--   1 runner  staff   24195 Dec 29 21:37 mid-libs-31.jpg
+-rw-r--r--   1 runner  staff   37365 Dec 29 21:37 mid-libs-32.jpg
+-rw-r--r--   1 runner  staff   19719 Dec 29 21:37 mid-libs-33.jpg
+-rw-r--r--   1 runner  staff   31704 Dec 29 21:37 mid-libs-34.jpg
+-rw-r--r--   1 runner  staff   20738 Dec 29 21:37 mid-libs-35.jpg
+-rw-r--r--   1 runner  staff   26460 Dec 29 21:37 mid-libs-36.jpg
+-rw-r--r--   1 runner  staff   37120 Dec 29 21:37 mid-libs-37.jpg
+-rw-r--r--   1 runner  staff   18836 Dec 29 21:37 mid-libs-38.jpg
+-rw-r--r--   1 runner  staff   29903 Dec 29 21:37 mid-libs-39.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 29 21:37 mid-libs-40.jpg
+-rw-r--r--   1 runner  staff   22591 Dec 29 21:37 mid-libs-41.jpg
+-rw-r--r--   1 runner  staff   30732 Dec 29 21:37 mid-libs-42.jpg
+-rw-r--r--   1 runner  staff   20123 Dec 29 21:37 mid-libs-43.jpg
+-rw-r--r--   1 runner  staff   52966 Dec 29 21:37 mid-libs-44.jpg
+-rw-r--r--@  1 runner  staff  161776 Dec 29 21:26 probe-1.jpg
+-rw-r--r--   1 runner  staff     983 Dec 29 21:37 shots.txt
+-rw-r--r--   1 runner  staff    4830 Dec 29 21:37 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 29 21:37 webkit.txt

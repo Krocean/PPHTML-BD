@@ -1,0 +1,35 @@
+[rawvideo @ 0x147604570] Application provided invalid, non monotonically increasing dts to muxer in stream 0: 5 >= 4
+[rawvideo @ 0x147604570] Application provided invalid, non monotonically increasing dts to muxer in stream 0: 5 >= 5
+6486 pictures, 6593 times, 0.00 to 117.68 s
+ 1 preloader: lives 0 ms after its first moment; came in by 10/50/90 %: 517 517 567 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 300 at 2233, 117 at 2033, 117 at 1833; before it lived it changed by 0.00
+    0:0 1467:-149
+ 2 echarts-dcl: lives 0 ms after its first moment; came in by 10/50/90 %: 1283 1283 2800 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 534 at 1883, 50 at 2500, 50 at 1767; before it lived it changed by 0.00
+    0:0
+ 3 chartjs-dcl: lives 0 ms after its first moment; came in by 10/50/90 %: 33 67 1267 ms, seen in 2 pictures, longest wait between them 1633 ms; the screen stood still: 584 at 1933, 66 at 2617, 50 at 1883; before it lived it changed by 0.00
+    0:0 1050:7
+ 4 gsap-dcl: lives 0 ms after its first moment; came in by 10/50/90 %: 33 33 33 ms, seen in 1 pictures, longest wait between them 0 ms; the screen stood still: 417 at 2083, 117 at 50, 50 at 1783; before it lived it changed by 0.00
+    0:0 33:96 50:98 183:99 1683:98
+ 5 jquery: lives 0 ms after its first moment; came in by 10/50/90 %: 33 33 33 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 483 at 2117, 150 at 33, 66 at 217; before it lived it changed by 0.00
+    0:0 33:99
+ 6 lottie: lives 0 ms after its first moment; came in by 10/50/90 %: 67 67 67 ms, seen in 1 pictures, longest wait between them 0 ms; the screen stood still: 500 at 2200, 150 at 67, 100 at 1883; before it lived it changed by 0.00
+    0:0 67:95
+ 7 motion-inview: lives 0 ms after its first moment; came in by 10/50/90 %: 33 33 33 ms, seen in 1 pictures, longest wait between them 0 ms; the screen stood still: 400 at 2083, 83 at 67, 67 at 1850; before it lived it changed by 0.00
+    0:0 33:96 67:98
+ 8 anime4: lives 1567 ms after its first moment; came in by 10/50/90 %: 100 100 100 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 300 at 3900, 117 at 3700, 117 at 3500; before it lived it changed by 6.16
+    0:3 0:3 17:3 33:3 33:3 50:3 50:3 67:3 67:3 83:3 83:3 100:3 117:3 133:3 133:3 150:3 150:3 167:3 167:3 183:3 200:3 200:3 217:3 217:3 233:3 233:3 250:3 267:3 267:3 283:3 283:3 300:3 300:3 317:3 317:3 333:3 333:3 350:3 350:3 367:3 367:3 383:3 383:3 400:3 400:3 417:3 417:3 433:3 433:3 450:3 450:3 467:3 467:3 483:3 483:3 500:3 500:3 517:3 517:3 533:3 533:3 550:3 550:3 567:3 567:3 583:3 583:3 600:3 600:3 617:3 617:3 633:3 633:3 650:3 650:3 667:3 667:3 683:3 683:3 700:3 700:3 717:3 717:3 733:3 733:3 750:3 750:3 767:3 767:3 783:3 783:3 800:3 800:3 817:3 833:3 833:3 850:3 850:3 867:3 867:3 883:3 883:3 900:3 900:3 917:3 917:3 933:3 933:3 950:3 950:3 967:3 967:3 983:3 983:3 1000:3 1000:3 1017:3 1017:3 1033:3 1033:3 1050:3 1050:3 1067:3 1067:3 1083:3 1083:3 1100:3 1100:3 1117:3 1117:3 1133:3 1133:3 1150:3 1150:3 1167:3 1167:3 1183:3 1183:3 1200:3 1200:3 1217:3 1217:3 1233:3 1233:3 1250:3 1250:3 1267:
+ 9 apexcharts: lives 0 ms after its first moment; came in by 10/50/90 %: 67 67 1233 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 650 at 1900, 83 at 1767, 50 at 183; before it lived it changed by 0.00
+    0:0
+10 d3-inline: lives 0 ms after its first moment; came in by 10/50/90 %: 17 17 17 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 500 at 1850, 166 at 17, 50 at 2467; before it lived it changed by 0.00
+    0:0 17:98
+11 react: lives 0 ms after its first moment; came in by 10/50/90 %: 33 33 33 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 433 at 2067, 184 at 33, 83 at 217; before it lived it changed by 0.00
+    0:0 33:98
+12 vue: lives 0 ms after its first moment; came in by 10/50/90 %: 17 17 17 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 533 at 1850, 150 at 17, 34 at 2733; before it lived it changed by 0.00
+    0:0 17:98
+13 alpine: lives 0 ms after its first moment; came in by 10/50/90 %: 17 17 133 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 467 at 2000, 67 at 133, 50 at 3150; before it lived it changed by 0.00
+    0:0
+14 typed: lives 0 ms after its first moment; came in by 10/50/90 %: 17 17 17 ms, seen in 1 pictures, longest wait between them 0 ms; the screen stood still: 400 at 2050, 150 at 17, 67 at 183; before it lived it changed by 0.00
+    0:0 17:97
+15 progress: lives 0 ms after its first moment; came in by 10/50/90 %: 100 100 100 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 300 at 2333, 117 at 2133, 117 at 1933; before it lived it changed by 0.00
+    0:0 17:0 17:0 33:0 33:0 50:0 100:100 1567:100
+16 confetti: not seen
+17 highcharts: not seen

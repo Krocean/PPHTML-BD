@@ -1,0 +1,36 @@
+[13:36.895] macOS 15.8.3 arm64, WebKit 20621.3.11.11.3
+[13:42.375] building: Python 3.15.3
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.0iDr6TEExm/decks/film.pptm
+13 slides, 13 live, 8.0 MB, 28.0 s. One file for PowerPoint on Windows and on Mac.
+[14:50.479] PowerPoint 16.115.3
+[15:55.964] screen: displayplacer "id:4CEC42C5-A2BF-4028-BA53-9EDD5ED3D71B res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[16:31.223] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[16:34.753] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[16:38.155] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[16:41.405] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[16:49.012] probe 1: 5 % yellow
+[16:51.284] == film
+[17:15.351] ffmpeg is there;       13 slides, 94 s
+[19:12.418] show 1 is over
+[19:14.567] film 1: 64214591
+[20:44.755] show 2 is over
+[20:49.813] film 2: 64044610
+[20:50.085] film 1: 1280,720,23655/472,4731
+[21:13.797] read
+[21:13.872] film 2: 1280,720,104520/1877,5226
+[21:31.489] read
+[21:40.308] lost first signals: 0
+total 10688
+drwxr-xr-x  13 runner  staff      416 Dec 29 21:21 .
+drwxr-xr-x  53 runner  staff     1696 Dec 29 21:13 ..
+-rw-r--r--   1 runner  staff     1573 Dec 29 21:21 displays.txt
+-rw-r--r--   1 runner  staff   744516 Dec 29 21:21 film1.jpg
+-rw-r--r--   1 runner  staff  1194670 Dec 29 21:21 film1.mp4
+-rw-r--r--   1 runner  staff     6823 Dec 29 21:21 film1.txt
+-rw-r--r--   1 runner  staff   846541 Dec 29 21:21 film2.jpg
+-rw-r--r--   1 runner  staff  1068338 Dec 29 21:21 film2.mp4
+-rw-r--r--   1 runner  staff     5881 Dec 29 21:21 film2.txt
+-rw-r--r--@  1 runner  staff   645507 Dec 29 21:16 probe-1.jpg
+-rw-r--r--   1 runner  staff       15 Dec 29 21:16 shots.txt
+-rw-r--r--   1 runner  staff     2509 Dec 29 21:21 steps.txt
+-rw-r--r--   1 runner  staff        0 Dec 29 21:21 webkit.txt

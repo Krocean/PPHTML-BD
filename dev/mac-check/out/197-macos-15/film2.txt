@@ -1,0 +1,29 @@
+[rawvideo @ 0x12f6078d0] Application provided invalid, non monotonically increasing dts to muxer in stream 0: 4 >= 0
+[rawvideo @ 0x12f6078d0] Application provided invalid, non monotonically increasing dts to muxer in stream 0: 4 >= 2
+5219 pictures, 5325 times, 0.00 to 93.67 s
+ 1 start: lives 0 ms after its first moment; came in by 10/50/90 %: 17 1483 1483 ms, seen in 6 pictures, longest wait between them 433 ms; the screen stood still: 383 at 2000, 167 at 1583, 117 at 1833; before it lived it changed by 0.00
+    0:0 17:24 100:23 533:41 750:40 800:41 817:44 1483:97
+ 2 few-now: lives 0 ms after its first moment; came in by 10/50/90 %: 33 33 33 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 533 at 2067, 84 at 83, 67 at 183; before it lived it changed by 0.00
+    0:0 33:98 67:98 83:98 1217:100
+ 3 few-hold: lives 0 ms after its first moment; came in by 10/50/90 %: 17 17 17 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 467 at 2050, 150 at 17, 67 at 200; before it lived it changed by 0.00
+    0:0 17:100
+ 4 many-hold: lives 0 ms after its first moment; came in by 10/50/90 %: 100 100 100 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 517 at 1883, 66 at 1767, 66 at 167; before it lived it changed by 0.00
+    0:0 33:0 50:0 83:0 100:98 150:98 167:98 1033:100
+ 5 many-now: lives 0 ms after its first moment; came in by 10/50/90 %: 100 100 100 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 450 at 1850, 67 at 33, 50 at 1750; before it lived it changed by 0.00
+    0:0 33:0 100:97 117:98 150:98 583:100
+ 6 class-now: lives 0 ms after its first moment; came in by 10/50/90 %: 1050 1050 1067 ms, seen in 2 pictures, longest wait between them 1000 ms; the screen stood still: 600 at 1867, 100 at 50, 50 at 2517; before it lived it changed by 0.00
+    0:0 33:-6 50:7 1050:85
+ 7 class-hold: lives 0 ms after its first moment; came in by 10/50/90 %: 33 33 33 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 417 at 2033, 84 at 183, 67 at 100; before it lived it changed by 0.00
+    0:0 33:98 83:98 100:98 167:100
+ 8 kpi-hold: lives 1600 ms after its first moment; came in by 10/50/90 %: 100 100 100 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 383 at 3700, 167 at 3283, 117 at 3533; before it lived it changed by 15.74
+    0:3 0:3 33:3 50:3 67:3 83:3 100:3 117:3 117:3 133:3 150:3 167:3 167:3 183:3 200:3 217:3 233:3 233:3 250:3 250:3 267:3 267:3 283:3 283:3 300:3 300:3 317:3 317:3 333:3 333:3 350:3 350:3 367:3 367:3 383:3 383:3 400:3 400:3 417:3 417:3 433:3 433:3 450:3 450:3 467:3 467:3 483:3 483:3 500:3 500:3 517:3 517:3 533:3 533:3 550:3 550:3 567:3 567:3 583:3 583:3 600:3 600:3 617:3 617:3 633:3 633:3 650:3 650:3 667:3 667:3 683:3 683:3 700:3 700:3 717:3 717:3 733:4 733:4 750:4 750:4 767:4 767:4 783:4 783:4 800:4 800:4 817:4 817:4 833:4 833:4 850:4 850:4 867:4 867:4 883:4 883:4 900:4 900:4 917:4 917:4 933:4 933:4 950:4 950:4 967:4 967:4 983:4 983:4 1000:4 1000:4 1017:4 1017:4 1033:4 1050:4 1050:4 1067:4 1067:4 1083:4 1100:4 1100:4 1117:4 1117:4 1133:4 1133:4 1150:4 1150:4 1167:4 1167:4 1183:4 1183:4 1200:4 1200:4 1217:4 1217:4 1233:4 1250:4 1267:4 1267:4 1283:4 1283:4 1300:4 1300:4 1317:4 1317:4 1333:4 1
+ 9 kpi-now: lives 0 ms after its first moment; came in by 10/50/90 %: 250 300 667 ms, seen in 30 pictures, longest wait between them 117 ms; the screen stood still: 484 at 1833, 117 at 133, 66 at 17; before it lived it changed by 0.00
+    0:0 17:6 83:6 117:6 133:6 250:17 267:37 283:44 300:59 333:72 350:74 367:75 383:77 400:78 417:79 433:82 450:83 467:84 483:85 500:86 517:87 533:87 550:88 567:89 583:89 600:89 617:89 633:89 667:93 733:94 783:96 800:100 967:100 2383:100
+10 raf-now: lives 0 ms after its first moment; came in by 10/50/90 %: 17 17 17 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 367 at 1950, 83 at 150, 50 at 2317; before it lived it changed by 0.00
+    0:0 17:98 67:98 83:98 117:100
+11 raf-hold: lives 0 ms after its first moment; came in by 10/50/90 %: 33 33 33 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 367 at 2033, 134 at 33, 83 at 200; before it lived it changed by 0.00
+    0:0 33:100
+12 body-gl: lives 0 ms after its first moment; came in by 10/50/90 %: 3200 3367 3500 ms, seen in 20 pictures, longest wait between them 17 ms; the screen stood still: 433 at 1850, 100 at 200, 83 at 67; before it lived it changed by 0.00
+    0:0 17:-5 50:-5 67:-5 150:-73 183:-73 200:-73 300:-61 333:-63 350:-64 367:-65 383:-65 400:-66 417:-66 433:-67 450:-67 467:-68 483:-68 500:-69 517:-69 533:-69 550:-70 567:-70 583:-70 600:-70 617:-71 633:-71 650:-70 667:-71 683:-71 700:-71 717:-72 733:-72 750:-73 783:-74 800:-74 817:-74 833:-74 850:-74 867:-73 883:-73 917:-72 933:-71 950:-71 967:-70 983:-69 1000:-68 1017:-67 1033:-66 1050:-66 1067:-65 1083:-64 1100:-63 1117:-62 1133:-61 1150:-60 1167:-59 1183:-58 1200:-56 1217:-55 1233:-53 1267:-50 1283:-49 1300:-47 1317:-45 1333:-45 1350:-41 1367:-39 1383:-36 1400:-34 1417:-32 1433:-30 1450:-28 1467:-25 1483:-23 1500:-22 1517:-21 1533:-20 1550:-20 1567:-20 1583:-20 1600:-20 1617:-21 1633:-22 1650:-22 1667:-22 1683:-23 1700:-24 1717:-24 1733:-25 1750:-25 1767:-26 1800:-26 1817:-27 1833:-27 1850:-28 2283:-28 2300:-28 2317:-29 2333:-29 2350:-29 2367:-30 2383:-30 2417:-30 2433:-30 2450:-30 24
+13 body-js: lives 0 ms after its first moment; came in by 10/50/90 %: 83 317 483 ms, seen in 28 pictures, longest wait between them 34 ms; the screen stood still: 34 at 433, 33 at 50, 17 at 500; before it lived it changed by 0.00
+    0:0 17:2 33:5 50:7 83:11 100:14 117:16 133:18 150:21 167:23 183:26 200:29 217:32 233:35 250:38 267:41 283:44 300:47 317:51 333:54 350:58 367:62 383:66 400:70 417:74 433:78 467:82 483:90 500:95 517:100
