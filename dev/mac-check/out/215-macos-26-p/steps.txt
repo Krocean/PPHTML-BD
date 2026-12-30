@@ -1,0 +1,67 @@
+[53:56.442] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[54:17.349] building: Python 3.15.3
+  slide 1, 9: [perf-backdrop-filter] backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour
+  slide 1 reveal.html: holds a whole deck: slides 1 to 8 here. ("split": false in a job file keeps it one page)
+  slide 9 marp-bespoke.html: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+  slide 9 marp-bespoke.html: holds a whole deck: slides 9 to 14 here. ("split": false in a job file keeps it one page)
+  slide 15 void.html: holds a whole deck: slides 15 to 19 here. ("split": false in a job file keeps it one page)
+  slide 20 replay.html: holds a whole deck: slides 20 to 24 here. ("split": false in a job file keeps it one page)
+  slide 25 active.html: holds a whole deck: slides 25 to 29 here. ("split": false in a job file keeps it one page)
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.v5L9OiZ6Qr/decks/fast.pptm
+29 slides, 29 live, 7.0 MB, 51.5 s. One file for PowerPoint on Windows and on Mac.
+fast 29 slides
+  slide 3 3raw.html: is written for 960 x 540 px: it is shown as large as the slide
+  slide 5 5iconify.html: needs the internet during the show, which a page does not have in PowerPoint for Mac: https://api.iconify.design/x.json?icons=home%2Cstar
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.v5L9OiZ6Qr/decks/made.pptm
+6 slides, 6 live, 19.4 MB, 15.3 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.v5L9OiZ6Qr/decks/play.pptm
+10 slides, 10 live, 6.5 MB, 23.8 s. One file for PowerPoint on Windows and on Mac.
+[55:57.761] PowerPoint 16.115.3
+[56:01.418] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[56:36.960] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[56:45.853] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[56:48.837] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[56:52.412] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[56:55.690] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[56:59.029] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[57:02.120] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[57:13.516] probe 1: 5 % yellow
+[57:15.693] == fast
+[57:34.763] ffmpeg is there;       29 slides, 50 s
+[58:33.078] the first film: file
+[58:56.692] key to 2
+[58:57.969] key to 3
+[58:59.140] key to 4
+[59:00.383] key to 5
+[59:01.747] key to 6
+[59:02.911] key to 7
+[59:04.370] key to 8
+[59:05.790] key to 9
+[59:07.600] key to 10
+[59:08.760] key to 11
+[59:09.975] key to 12
+[59:11.251] key to 13
+[59:12.396] key to 14
+[59:14.287] key to 15
+[59:15.546] key to 16
+[59:16.776] key to 17
+[59:18.535] key to 18
+[59:19.811] key to 19
+[59:21.038] key to 20
+[59:22.197] key to 21
+[59:23.560] key to 22
+[59:24.983] key to 23
+[59:26.256] key to 24
+[59:27.615] key to 25
+[59:28.908] key to 26
+[59:30.014] key to 27
+[59:31.166] key to 28
+[59:33.096] key to 29
+[59:34.188] show 1 is over
+[01:13.616] the film did not end by itself
+[01:25.742] film 1: 
+[01:25.948] film 1: 
+[01:26.002] read
+[01:33.031] == made
+[03:32.030] == play
+[03:32.053] ffmpeg is there;       10 slides, 58 s
