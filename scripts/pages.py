@@ -52,7 +52,7 @@ PLACES = '[...document.body.querySelectorAll("*")].flatMap(e=>{const r=e.getBoun
 # A file may hold a whole deck when a script of it listens to keys, or when it has screens in a row and something that scrolls.
 KEYS = re.compile(r'\bkey(?:down|up|press)\b|\bonkey|scroll-snap-type|\bReveal\.initialize|\bimpress\(\)|\bfullpage\(|\bkeyboard\s*:', re.I)
 ROW = re.compile(r'<(?:section|article)\b|<\w+\b[^>]*\bclass\s*=\s*["\'](?:[^"\']*\s)?(?:slide|page|screen|panel|frame)s?(?:-?\d+)?[\s"\']', re.I)
-CUT = re.compile(r'(?:^|[}\s,;/])(?:html|body)\b[^{}<>]*\{[^{}]*overflow(?:-y)?\s*:\s*(?:hidden|clip)', re.I)
+CUT = re.compile(r'(?:^|[}\s,;/])(?:html|body)\b[^{}<>]*\{[^{}]*overflow\s*:\s*(?:hidden|clip)', re.I)
 ROLL = re.compile(r'overflow(?:-[xy])?\s*:\s*(?:auto|scroll)|overflow-[xy]-(?:auto|scroll)', re.I)
 
 # What may stutter on a 4K screen: found in the page as it is written, not measured. (name, in the styles, what to do instead)

@@ -287,6 +287,7 @@
     if (was) { touched(); busy ||= due.size > 0; turn(1e9); time.moving().forEach(a => a.transitionProperty && a.playState === "running" && a.finish()); compare(); fire("pptHtmlOnHide", "ppthide"); rest(); }
     if (!live()) return void (idle = started && setTimeout(again, to === "edit" ? 0 : 20000));
     if (was) again();
+    if (to === "show") getSelection()?.removeAllRanges();              // a double click in the editing view has marked a word
     enters = clock();
     time.keep();
     quiet(() => {

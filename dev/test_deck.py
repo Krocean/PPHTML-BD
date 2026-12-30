@@ -177,9 +177,9 @@ class Decks(unittest.TestCase):
         self.assertIn('4000 x 100 image/jpeg,4000 x 100 image/webp', self.said)
         photo = base64.b64decode(re.search('data:image/jpeg;base64,([^"]+)', Deck(self.build(page)).pages()[1]['html'])[1])
         near, note = lambda x: struct.unpack('<f', struct.pack('<f', x))[0], photo.index(b'Exif') + 6
-        for dots, was in struct.iter_unpack('<2I', photo[note + 62:note + 78]):
+        for dots, was in struct.iter_unpack('>2I', photo[note + 62:note + 78]):
             self.assertEqual(near(dots / near(dots / was)), was)
-        self.assertEqual(photo[note + 62:note + 66], struct.pack('<I', 72 * 2559))
+        self.assertEqual(photo[note + 62:note + 66], struct.pack('>I', 72 * 2559))
 
     def test_where_the_file_goes(self):
         page, = self.pages('v1.2 a')
@@ -349,16 +349,17 @@ class Decks(unittest.TestCase):
 
     def test_a_whole_deck_in_one_file(self):
         """Each slide that its keys turn, or that it scrolls to, becomes a slide: where that file is the only one, or its job says so."""
-        turned, row, many = (self.folder / f'{name}.html' for name in ('turned', 'row', 'many'))
+        turned, row, side, many = (self.folder / f'{name}.html' for name in ('turned', 'row', 'side', 'many'))
         parts = ''.join(f'<section><h1>{name}</h1>words of slide {n}</section>' for n, name in enumerate(('one', 'two', 'three'), 1))
         turned.write_text(f'<style>section{{display:none}}.on{{display:block}}</style>{parts}<script>let at=0;const all=document.querySelectorAll("section"),go=n=>{{all[at].className="";all[at=Math.max(0,Math.min(2,at+n))].className="on"}};go(0);'
                           'addEventListener("keydown",e=>{if(e.key==="ArrowRight")go(1);if(e.key==="ArrowLeft")go(-1)})</script>', encoding='utf-8')
         row.write_text(f'<style>body{{margin:0}}section{{height:100vh;overflow:hidden}}</style>{parts}', encoding='utf-8')
+        side.write_text(f'<style>html{{overflow-y:hidden}}body{{margin:0;display:flex;width:300vw}}section{{width:100vw;height:100vh}}</style>{parts}', encoding='utf-8')
         titles = lambda deck: [re.search('descr="(\\w*)', self.slide(deck, n))[1] for n in range(1, len(deck.slides) + 1)]
         drawn = self.folder / 'drawn.html'       # by a script, which has its library inside
         drawn.write_text(f'<!DOCTYPE html><noscript>no script</noscript><div id="root"></div><script>/*{"x" * 60000}*/const names=["one","two","three"];let at=0;const draw=()=>root.innerHTML=`<h1>${{names[at]}}</h1>words of slide ${{at+1}}`;draw();'
                          'onkeydown=e=>{at=Math.max(0,Math.min(2,at+(e.key==="ArrowRight")-(e.key==="ArrowLeft")));draw()}</script>', encoding='utf-8')
-        for file in turned, row, drawn:
+        for file in turned, row, side, drawn:
             deck = Deck(self.build(file))
             self.assertEqual((titles(deck), sorted(deck.pages())), (['one', 'two', 'three'], [1, 2, 3]))
             self.assertIn('holds a whole deck: slides 1 to 3 here', self.said)

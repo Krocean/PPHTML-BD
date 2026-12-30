@@ -327,7 +327,7 @@ def win():
             b.writestr(i, data)
 
 def fast():
-    whole('fast', 'reveal marp-bespoke void replay active snapx')
+    whole('fast', 'reveal marp-bespoke void replay active snapx widex')
 
 LIBS = {'react.js': 'react@18.3.1/umd/react.production.min.js', 'react-dom.js': 'react-dom@18.3.1/umd/react-dom.production.min.js', 'vue.js': 'vue@3.5.13/dist/vue.global.prod.js', 'gsap.js': 'gsap@3.13.0/dist/gsap.min.js', 'gsap.min.js': 'gsap@3.13.0/dist/gsap.min.js',
         'jquery.js': 'jquery@3.7.1/dist/jquery.min.js', 'swiper.css': 'swiper@11.2.6/swiper-bundle.min.css', 'swiper.js': 'swiper@11.2.6/swiper-bundle.min.js', 'fullpage.css': 'fullpage.js@4.0.41/dist/fullpage.min.css', 'fullpage.js': 'fullpage.js@4.0.41/dist/fullpage.min.js',

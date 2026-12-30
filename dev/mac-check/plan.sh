@@ -108,7 +108,7 @@ stage() { local i vd; clang -fobjc-arc -framework Foundation -framework CoreGrap
 fsplit() { filmed fsplit "$1" 1 3; }
 # a film of the screen, which goes on in the background: FILE SECONDS [DISPLAY]; and its end
 rec() { screencapture -x -v -V $2 ${3:+-D $3} "$1" >>"$out/steps.txt" 2>&1 & cap=$!; }
-reel() { local i; for i in $(seq 1 90); do kill -0 $1 2>/dev/null || return; sleep 1; done; kill -INT $1; log "the film did not end by itself"; sleep 12; }
+reel() { local i; for i in $(seq 1 25); do kill -0 $1 2>/dev/null || return; sleep 1; done; kill -INT $1; for i in $(seq 1 60); do kill -0 $1 2>/dev/null || break; sleep 1; done; log "the film did not end by itself, $i s"; sleep 3; }
 filmed() { local n i cap names count secs f; (sleep 600; log "still at the film"; screencapture -x -t jpg "$out/full-stuck.jpg"; ps -axo pid,etime,command | grep -E 'brew|screencapture|osascript|ffmpeg|film.py' | grep -v grep | cut -c1-160 | tee -a "$out/steps.txt"; log "$(ui dump | tr '\n' ' ' | cut -c1-600)"; pkill -INT screencapture; pkill brew) & watch=$!
   command -v ffmpeg >/dev/null || brew install ffmpeg >"$tmp/brew2.txt" 2>&1; command -v ffmpeg >/dev/null || { log "no ffmpeg: $(tail -2 "$tmp/brew2.txt" | tr '\n' ' ')"; return; }
   names="$(cat "$tmp/decks/$1.names")"; count=$(wc -w <<<"$names"); secs=$((22 + ${4:-6} * (count - 1))); log "ffmpeg is there; $count slides, $secs s"; display 1280x720; open_deck "$2"; sleep 9; [ -z "${5:-}" ] || { ui show >/dev/null; sleep 4; finish; sleep 2; }; perl -e 'alarm 25; exec @ARGV' screencapture -x -v -V 2 "$tmp/none.mov" >/dev/null 2>&1; log "the first film: $(ls -la "$tmp/none.mov" 2>&1 | awk '{print $5}')"; sleep 8

@@ -233,26 +233,27 @@
     const size = e => e.getBoundingClientRect().height, flows = [...b.children].filter(e => size(e) && !/absolute|fixed/.test(css(e).position));
     const hung = e => e.offsetParent === b && css(e).position === "absolute", loose = s.position === "static", whole = (blank(root) || blank(b)) && !n(s.borderTopWidth) && !n(s.borderLeftWidth) && s.boxShadow === "none", [top, bottom] = [n(s.marginTop), n(s.marginBottom)];
     const flex = /flex/.test(s.display) && s.flexDirection, tracks = /grid/.test(s.display) && s.gridTemplateRows, at = flows[0] && flows[0].getBoundingClientRect().top, side = loose ? "padding" : "border", outside = whole && loose ? 0 : top + bottom;
-    const rows = /^row/.test(flex) && flows.some(e => size(e) > H) ? flows.map(e => [e, css(e).height, e.getBoundingClientRect().top - r.top - n(s.paddingTop)]) : [];
-    // <body> becomes as high as the window: by so much it was higher
-    const low = tall.call(b), more = low + r.top - top - H + outside, over = [];
+    // <body> becomes as high as the window, and not wider than it: by so much it was higher and wider
+    const low = tall.call(b), first = r.top - top, higher = low - H + outside, wider = Math.max(0, r.right - W), over = [];
+    const rows = /^row/.test(flex) && (Math.abs(low + top + bottom - H) > 1 || flows.some(e => size(e) > H)) ? flows.map(e => [e, css(e).height, e.getBoundingClientRect().top - r.top - n(s.paddingTop)]) : [];
     for (const [e, height, from] of rows) for (const [name, v] of [["align-self", "flex-start"], ["min-height", height], ["margin-top", from + "px"]]) set(e, name, v);
+    if (wider > 1) { for (const e of flows) for (const [name, v] of [["width", css(e).width], ["flex", "none"]]) set(e, name, v); if (tracks) set(b, "grid-template-columns", s.gridTemplateColumns); }
     const were = flows.map(e => [e, css(e).height, e.getBoundingClientRect()]);
     // what stands at the end of <body>, or is as high as it, counts from the end of the page
     tender = rows.length > 0;
-    if (!loose && Math.abs(more) > 1) {
+    if (!loose && Math.abs(higher + first) + wider > 1) {
       for (const p of ["before", "after"]) { const c = css(b, "::" + p); if (c.content !== "none" && c.position === "absolute" && c.top === "0px" && c.bottom === "0px") over.push(" ::" + p); }
-      for (const e of b.querySelectorAll("*")) if (hung(e) && e.computedStyleMap) for (const k of ["top", "bottom", "height", "min-height", "max-height"]) {
-        const v = String(e.computedStyleMap().get(k)), part = (/(-?[\d.]+)%/.exec(v) || [0, 0])[1] / 100 - (k === "bottom" && v !== "auto");
-        if (part) { tender = true; set(e, k, `calc(${v} + ${part * more}px)`); }
+      for (const e of b.querySelectorAll("*")) if (hung(e) && e.computedStyleMap) for (const [k, by, from] of [["top", higher, first], ["bottom", higher, -higher - first], ["height", higher], ["min-height", higher], ["max-height", higher], ["left", wider], ["right", wider, -wider], ["width", wider], ["min-width", wider], ["max-width", wider]]) {
+        const v = String(e.computedStyleMap().get(k)), to = (/(-?[\d.]+)%/.exec(v) || [0, 0])[1] / 100 * by + (v !== "auto" && from || 0);
+        if (to) { tender = true; set(e, k, `calc(${v} + ${to}px)`); }
       }
     }
-    say("more", more);
+    say("more", higher + first);
     if (flex) { if (!rows.length && /^col/.test(flex)) set(b, "justify-content", flex === "column" ? "flex-start" : "flex-end"); } else if (tracks) set(b, "align-content", "start");
     if (Math.abs(r.left) + Math.abs(W - r.right) > .1 || loose && (top || bottom)) {
-      const wide = whole ? [r.left, W - r.right].map((v, i) => [["left", "right"][i], v]) : [];
+      const wide = whole ? [r.left, Math.max(0, W - r.right)].map((v, i) => [["left", "right"][i], v]) : [];
       for (const [name, v] of wide) set(b, side + "-" + name, loose ? v + n(s["padding-" + name]) + "px" : v + "px solid transparent");
-      for (const [name, v] of [["max-width", "none"], ["min-width", "0"], ["width", whole ? W + "px" : r.width + "px"], ["margin-left", whole ? 0 : r.left + "px"], ["margin-right", 0]]) set(b, name, v);
+      for (const [name, v] of [["max-width", "none"], ["min-width", "0"], ["width", (whole ? W : r.width - wider) + "px"], ["margin-left", whole ? 0 : r.left + "px"], ["margin-right", 0]]) set(b, name, v);
       if (whole && loose) { set(b, "margin-top", 0); set(b, "margin-bottom", 0); set(b, "padding-top", r.top + n(s.paddingTop) + "px"); set(b, "padding-bottom", bottom + n(s.paddingBottom) + "px"); }
     }
     style.setProperty("--pphtml-mv", outside + "px");

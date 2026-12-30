@@ -823,6 +823,10 @@ window.at=()=>[Math.round(document.documentElement.scrollTop/100),d.scrollTop+d.
             self.assertEqual(m.run('log.join()'), 'pptshow' if how == 'unseen' else '', how)
             m.tab.run('ppt.edit(.7)') if how == 'size' else m.click(300, 200)
             m.wait('log.join()==="pptshow"&&!' + m.covered)
+        m.run('getSelection().selectAllChildren(document.body)')
+        self.assertTrue(m.run('getSelection()+""').strip())
+        m.ppt('show')                                                   # what somebody has marked there is not marked in the show
+        m.wait('!getSelection().rangeCount')
 
     def test_the_picture_over_a_page(self):
         """It is there as long as the page waits (the presenter sees it as the next slide), and goes with the size of the show, before anybody sees the page.
@@ -1227,6 +1231,9 @@ class AsInABrowser(unittest.TestCase):
         'a grid with head and foot': moved('body{margin:0;display:grid;grid-template:auto 1fr auto/200px 1fr;min-height:100vh}header,footer{grid-column:1/3;height:60px}', f'<header>h</header><aside>a</aside><main>{LONG}</main><footer>f</footer>', 'header', 'aside', 'main', 'footer'),
         'a head that stays': moved('body{margin:0;display:flex;flex-direction:column;min-height:100vh}main{flex:1}header{position:sticky;top:0;height:60px}footer{height:80px}', f'<header>h</header><main>{LONG}</main><footer>f</footer>', 'header', 'main', 'footer'),
         'parts that all stand by themselves': moved('body{margin:0}div{position:absolute;left:0;width:200px;height:100px}', '<div style="top:0">a</div><div id="z" style="top:1500px">b</div>', 'div', '#z'),
+        'screens side by side in a wide body': (page('html{overflow-y:hidden}body{margin:0;display:flex;width:400vw}section{width:100vw;height:100vh}', '<section>1</section><section id="b">2</section>' * 2), [boxes('section', '#b'), 'scrollTo({left:1280,behavior:"instant"})', boxes('section', '#b') + '+scrollX']),
+        'places in a wide body': (page('body{margin:0;position:relative;width:400vw;height:100vh}i{position:absolute;left:25%;width:25%;height:100%}#b{left:auto;right:20px;width:90px}', '<i></i><i id="b"></i>'), [boxes('i', '#b'), 'scrollTo({left:1280,behavior:"instant"})', boxes('i', '#b') + '+scrollX']),
+        'places in a body that a margin has moved down': (page('body{margin:0;position:relative}#a{position:absolute;top:50px;width:30px;height:10%}#b{height:1500px}', '<h1>1</h1><i id="a"></i><div id="b"></div>'), [boxes('#a', '#b')]),
         'what a script measures of a page that scrolls': (page('body{margin:0}section{height:720px}', PARTS), ['scrollTo({top:300,behavior:"instant"})', 'const b=document.body,h=document.documentElement;return[innerHeight+scrollY>=b.offsetHeight,'
             'b.offsetHeight,b.scrollHeight,h.offsetHeight,h.scrollHeight,b.clientHeight,h.clientHeight,document.scrollingElement===h].join()+[b,h].map(e=>e.getBoundingClientRect()).map(r=>[r.left,r.top,r.width,r.height])']),
         'what a script measures before the slide comes up': (page('#a{position:fixed;inset:0}#b{position:absolute;width:50%;height:100%}',
