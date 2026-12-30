@@ -22,6 +22,7 @@ log "macOS $(sw_vers -productVersion) $(uname -m), WebKit $(defaults read /Syste
 python3 -m pip install -q --break-system-packages pillow 2>/dev/null || python3 -m pip install -q pillow
 mkdir -p ~/Library/Fonts; cp "$here/../../assets/fonts/NotoSansKR-VF.subset.ttf" ~/Library/Fonts/
 cc -framework ApplicationServices -o "$tmp/wheel" "$here/wheel.c" 2>&1 | tee -a "$out/steps.txt"
+swiftc -o "$here/gl" "$here/gl.swift" 2>&1 | tail -3 | tee -a "$out/steps.txt"
 log "building: $(python3 --version)"; python3 "$here/decks.py" "$tmp/decks" "$@" 2>&1 | tee -a "$out/steps.txt"
 wait $a; app='/Applications/Microsoft PowerPoint.app'; [ -d "$app" ] || { log 'no PowerPoint'; tail -25 "$tmp/brew.txt" | cut -c1-300 | tee -a "$out/steps.txt"; exit 1; }
 log "PowerPoint $(defaults read "$app/Contents/Info.plist" CFBundleShortVersionString)"

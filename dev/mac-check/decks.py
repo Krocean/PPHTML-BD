@@ -273,41 +273,69 @@ def flibs():
         f.unlink()
 
 def film():
-    """What is seen on the screen from the key on: does an entrance come whole, although the page stands still while it is painted for the first time?
-    now: as it was; hold: what comes in waits in its first moment for three pictures. film.py reads the four squares at the bottom of a page."""
-    import block
-    normal = block.document
-    def document(doc, *a, **k):
-        done = normal(doc, *a, **k)
-        if 'name="now"' not in doc: return done
-        for old, new in (('if (!first || office) go();', 'go();'), ('if (first && !office) {', 'if (0) {')):
-            assert done.count(old) == 1, 'block-shim.js has changed'
-            done = done.replace(old, new)
-        return done
-    block.document = document
-    cards = lambda count, more='': '<h1 class="r" style="--i:0">%s</h1><div class="g">' + ''.join(f'<section class="r" style="--i:{i}"><b>{i * 137}</b><p>첫 화면에 들어오는 조각 {i}. A piece that comes in, with some words of text in it.</p></section>' for i in range(1, count + 1)) + '</div>'        # noqa: E731
+    """What is seen on the screen from the key on, and in a second show: entrances of many kinds. film.py reads the squares at the bottom of a page."""
+    need(LIBS)
+    cards = lambda count: '<h1 class="r" style="--i:0">%s</h1><div class="g">' + ''.join(f'<section class="r" style="--i:{i}"><b>{i * 137}</b><p>첫 화면에 들어오는 조각 {i}. A piece that comes in, with some words of text in it.</p></section>' for i in range(1, count + 1)) + '</div>'        # noqa: E731
     rise = '@keyframes r{from{opacity:0;transform:translateY(40px)}}.r{animation:r .8s cubic-bezier(.2,.7,.2,1) calc(var(--i)*%s) both}'
     late = '.r{opacity:0;transform:translateY(40px);transition:opacity .8s calc(var(--i)*30ms),transform .8s calc(var(--i)*30ms)}.in .r{opacity:1;transform:none}'
-    by = 'addEventListener("pptshow",()=>document.body.classList.add("in"));'
     raf = 'const R=[...document.querySelectorAll(".r")],T=performance.now();(function f(){const t=performance.now()-T;let more=0;R.forEach((e,i)=>{const p=Math.min(1,Math.max(0,(t-i*80)/800)),q=1-(1-p)**3;more|=p<1;e.style.opacity=q;e.style.transform=`translateY(${40-40*q}px)`});if(more)requestAnimationFrame(f)})();'
-    gl = """const c=document.querySelector("canvas"),g=c.getContext("webgl"),s=(k,x)=>{const o=g.createShader(k);g.shaderSource(o,x);g.compileShader(o);return o},P=g.createProgram();
-g.attachShader(P,s(g.VERTEX_SHADER,"attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));g.attachShader(P,s(g.FRAGMENT_SHADER,"precision mediump float;uniform float t;void main(){vec2 u=gl_FragCoord.xy/vec2(1280.,720.);gl_FragColor=vec4(.55+.3*sin(t+u.x*7.),.62+.25*sin(t*1.3+u.y*5.),.85,1.);}"));
-g.linkProgram(P);g.useProgram(P);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
-const U=g.getUniformLocation(P,"t");(function f(){g.uniform1f(U,performance.now()/300);g.drawArrays(g.TRIANGLES,0,3);requestAnimationFrame(f)})();"""
-    drift = '@keyframes d{from{transform:scale(1)}to{transform:scale(1.08) translate(-20px,-10px)}}body{animation:d 9s ease-in-out infinite alternate}'
+    lib = lambda name: f'<script src="lib/{name}"></script>'        # noqa: E731
     files, few, many = [], cards(9), cards(66)
-    for n, (name, css, body, script) in enumerate((('start', '', few, ''), ('few-now', rise % '80ms', few, ''), ('few-hold', rise % '80ms', few, ''), ('many-hold', rise % '15ms', many, ''), ('many-now', rise % '15ms', many, ''),
-            ('class-now', late, cards(27), by), ('class-hold', late, cards(27), by), ('kpi-hold', '', '', ''), ('kpi-now', '', '', ''), ('raf-now', '', few, raf), ('raf-hold', '', few, raf),
-            ('body-gl', drift, '<canvas width="1280" height="720"></canvas>' + few, gl), ('body-js', '', few, '(function f(){document.body.style.transform=`scale(${1.04+.04*Math.sin(performance.now()/1500)})`;requestAnimationFrame(f)})();')), 1):
-        files.append(out / f'{n:02d}-{name}.html'); now = '<meta name="now" content="1">' if name.endswith('now') else ''; size = 'grid-template-columns:repeat(3,1fr);gap:16px;font-size:20px' if body in (few, '') or 'canvas' in body else 'grid-template-columns:repeat(9,1fr);gap:8px;font-size:11px'
-        if name.startswith('kpi'):
-            text = (T / 'kpi.html').read_text(encoding='utf-8').replace('../kit/', f'{T.parent}/kit/').replace('<title>', now + '<title>', 1).replace('</body>', marks(n) + '</body>')
+    for n, (name, css, body, script) in enumerate((('start', '', few, ''), ('few', rise % '80ms', few, ''), ('many', rise % '15ms', many, ''), ('class', late, cards(27), 'addEventListener("pptshow",()=>document.body.classList.add("in"));'),
+            ('kpi', '', '', ''), ('raf', '', few, raf), ('gsap', '', few + lib('gsap.js'), 'gsap.from(".r",{opacity:0,y:40,duration:.8,stagger:.08})'), ('jquery', '', few + lib('jquery.js'), '$(function(){$(".r").hide().each(function(i){$(this).delay(i*80).fadeIn(800)})});'),
+            ('timer', late, few, 'setTimeout(()=>document.body.classList.add("in"),100)'), ('body-js', '', few, '(function f(){document.body.style.transform=`scale(${1.04+.04*Math.sin(performance.now()/1500)})`;requestAnimationFrame(f)})();')), 1):
+        files.append(out / f'{n:02d}-{name}.html'); size = 'grid-template-columns:repeat(3,1fr);gap:16px;font-size:20px' if few in (body, '') or body.startswith(few) else 'grid-template-columns:repeat(9,1fr);gap:8px;font-size:11px'
+        if name == 'kpi':
+            text = (T / 'kpi.html').read_text(encoding='utf-8').replace('../kit/', f'{T.parent}/kit/').replace('</body>', marks(n) + '</body>')
         else:
-            text = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">{now}<title>{name}</title><style>body{{margin:0;width:1280px;height:720px;overflow:hidden;background:#fff;color:#0f172a;font-family:"Noto Sans KR",sans-serif}}canvas{{position:absolute;inset:0;z-index:-1}}
+            text = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>{name}</title><style>body{{margin:0;width:1280px;height:720px;overflow:hidden;background:#fff;color:#0f172a;font-family:"Noto Sans KR",sans-serif}}
 h1{{margin:16px 40px 12px;font-size:40px;line-height:50px}}.g{{display:grid;margin:0 40px;height:560px;{size}}}section{{background:#1e3a8a;color:#fff;border-radius:12px;padding:.5em .8em;overflow:hidden}}section b{{font-size:1.8em;line-height:1.3}}p{{margin:0;line-height:1.45}}{css}</style></head><body>{body.replace("%s", f"{n:02d} {name}")}{marks(n)}<script>{script}</script></body></html>"""
         files[-1].write_text(text, encoding='utf-8')
     (out / 'film.names').write_text(' '.join(f.stem[3:] for f in files)); build('film', files)
-    block.document = normal
+
+LIBS = {'react.js': 'react@18.3.1/umd/react.production.min.js', 'react-dom.js': 'react-dom@18.3.1/umd/react-dom.production.min.js', 'vue.js': 'vue@3.5.13/dist/vue.global.prod.js', 'gsap.js': 'gsap@3.13.0/dist/gsap.min.js', 'gsap.min.js': 'gsap@3.13.0/dist/gsap.min.js',
+        'jquery.js': 'jquery@3.7.1/dist/jquery.min.js', 'swiper.css': 'swiper@11.2.6/swiper-bundle.min.css', 'swiper.js': 'swiper@11.2.6/swiper-bundle.min.js', 'fullpage.css': 'fullpage.js@4.0.41/dist/fullpage.min.css', 'fullpage.js': 'fullpage.js@4.0.41/dist/fullpage.min.js',
+        'reset.css': 'reveal.js@6.0.2/dist/reset.css', 'reveal.css': 'reveal.js@6.0.2/dist/reveal.css', 'black.css': 'reveal.js@6.0.2/dist/theme/black.css', 'reveal.js': 'reveal.js@6.0.2/dist/reveal.js', 'apexcharts.js': 'apexcharts@3.54.1/dist/apexcharts.min.js'}
+
+def need(names):
+    """Libraries from npm, and five photographs, in lib/."""
+    import shutil
+    lib = out / 'lib'
+    if lib.is_dir(): return
+    lib.mkdir(); npm = out / 'npm-decks'; npm.mkdir()
+    subprocess.run(['npm', 'install', '--prefix', str(npm), '--no-audit', '--no-fund', '--silent', '--ignore-scripts', *sorted({re.match(r'[^/]+', p)[0] for p in names.values()})], check=True)
+    for name, path in names.items():
+        package, _, rest = path.partition('/'); shutil.copy(npm / 'node_modules' / package.rpartition('@')[0] / rest, lib / name)
+    from PIL import Image, ImageDraw
+    for k, c in enumerate(['#1d4ed8', '#7c3aed', '#db2777', '#ea580c', '#059669'], 1):
+        im = Image.blend(Image.effect_noise((1600, 900), 60).convert('RGB'), Image.new('RGB', (1600, 900), c), .6); ImageDraw.Draw(im).rectangle((60, 60, 60 + 90 * k, 120), fill='white'); im.save(lib / f'photo{k}.jpg', quality=80)
+
+def whole(name, names):
+    """Decks in one HTML file, each divided into its slides."""
+    import shutil
+    need(LIBS); job = []
+    for n in names.split():
+        shutil.copy(HERE / 'pages/d' / f'{n}.html', out / f'{n}.html'); job.append({'html': f'{n}.html', 'split': True})
+    (out / f'{name}.json').write_text(json.dumps({'pages': job})); assert pptm.main([str(out / f'{name}.json'), '-o', str(out / f'{name}.pptm')]) == 0
+    from deck import Deck
+    count = len(Deck(out / f'{name}.pptm').slides); (out / f'{name}.names').write_text(' '.join(['x'] * count)); print(name, count, 'slides')
+
+def split():
+    whole('split', 'vis hash gsap react vue lock steps click pics viewt horiz moving typing swiper fullpage reveal marp-bare marp-bespoke snap vhtall void replay active')
+
+def fsplit():
+    whole('fsplit', 'vis gsap lock viewt swiper marp-bare')
+
+def cases():
+    """Pages that measure themselves beside what Chrome says (c), grounds of pages (g), HTML in drawings, what comes into sight later, placed photographs, plain controls, the wheel."""
+    need(LIBS); files = []
+    for k in 'AB':
+        files.append(out / f'locks-{k}.html'); files[-1].write_text((HERE / 'pages/facts11.html').read_text(encoding='utf-8').replace('NAME', k), encoding='utf-8')
+    late = out / 'late.html'; late.write_text((HERE / 'pages/late.html').read_text(encoding='utf-8').replace('WANTS', '[49,74,47,49,47,47,47,47]'), encoding='utf-8')
+    short = out / 'short.html'; short.write_text((HERE / 'pages/wheel.html').read_text(encoding='utf-8').replace('NAME', 'short').replace('CSS', '').replace('BODY', '').replace('START', ''), encoding='utf-8')
+    apex = out / 'apex.html'; apex.write_text(re.sub(r'(?s)<script>/\*!.*?</script>', '<script src="lib/apexcharts.js"></script>', (HERE / 'pages/apex.html').read_text(encoding='utf-8')), encoding='utf-8')
+    files = [HERE / 'pages/s01.html', *files, *sorted((HERE / 'pages/c').glob('*.html')), *sorted((HERE / 'pages/g').glob('*.html')), HERE / 'pages/placed.html', late, HERE / 'pages/fo.html', HERE / 'pages/fo2.html', apex, HERE / 'pages/controls.html', short]
+    (out / 'cases.names').write_text(' '.join(f.stem for f in files)); build('cases', files)
 
 def quick():
     flash('quick', (('f1', ''), ('f2', ''), ('f3', ''), ('f2', 'green'), ('f3', 'green'), ('f4', ''), ('f3', 'green'), ('f2', '')))

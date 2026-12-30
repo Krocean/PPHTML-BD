@@ -84,12 +84,18 @@ stops() { local n k; display 1920x1080; open_deck "$1"; sleep 9; shot mid-stops-
 # two shows of the deck are filmed while the slides turn; film.py reads from the films what was seen
 film() { filmed film "$1"; }
 flibs() { filmed flibs "$1"; }
+fsplit() { filmed fsplit "$1" 1 3; }
 filmed() { local n i cap names count secs f; (sleep 600; log "still at the film"; screencapture -x -t jpg "$out/full-stuck.jpg"; ps -axo pid,etime,command | grep -E 'brew|screencapture|osascript|ffmpeg|film.py' | grep -v grep | cut -c1-160 | tee -a "$out/steps.txt"; log "$(ui dump | tr '\n' ' ' | cut -c1-600)"; pkill -INT screencapture; pkill brew) & watch=$!
   command -v ffmpeg >/dev/null || brew install ffmpeg >"$tmp/brew2.txt" 2>&1; command -v ffmpeg >/dev/null || { log "no ffmpeg: $(tail -2 "$tmp/brew2.txt" | tr '\n' ' ')"; return; }
-  names="$(cat "$tmp/decks/$1.names")"; count=$(wc -w <<<"$names"); secs=$((22 + 6 * (count - 1))); log "ffmpeg is there; $count slides, $secs s"; display 1280x720; open_deck "$2"; sleep 9
-  for n in 1 2; do f="$tmp/$1$n.mov"; screencapture -x -v -V $secs "$f" >/dev/null 2>&1 & cap=$!; sleep 3; ui show >/dev/null; sleep 11; for i in $(seq 2 $count); do key 124; sleep 6; done; log "show $n is over"; finish
+  names="$(cat "$tmp/decks/$1.names")"; count=$(wc -w <<<"$names"); secs=$((22 + ${4:-6} * (count - 1))); log "ffmpeg is there; $count slides, $secs s"; display 1280x720; open_deck "$2"; sleep 9
+  for n in $(seq 1 ${3:-2}); do f="$tmp/$1$n.mov"; screencapture -x -v -V $secs "$f" >/dev/null 2>&1 & cap=$!; sleep 3; ui show >/dev/null; sleep 11; for i in $(seq 2 $count); do key 49; log "key to $i"; sleep ${4:-6}; done; log "show $n is over"; finish
     for i in $(seq 1 25); do kill -0 $cap 2>/dev/null || break; sleep 1; done; kill -INT $cap 2>/dev/null && { log "the film did not end by itself"; sleep 4; }; log "film $n: $(ls -la "$f" | awk '{print $5}')"; done
-  for n in 1 2; do f="$tmp/$1$n.mov"; log "film $n: $(ffprobe -v error -select_streams v -show_entries stream=avg_frame_rate,nb_frames,width,height -of csv=p=0 "$f")"; python3 "$here/film.py" "$f" "$out/$1$n.jpg" $names 2>&1 | tee "$out/$1$n.txt"
+  for n in $(seq 1 ${3:-2}); do f="$tmp/$1$n.mov"; log "film $n: $(ffprobe -v error -select_streams v -show_entries stream=avg_frame_rate,nb_frames,width,height -of csv=p=0 "$f")"; [ "$1" = fsplit ] || python3 "$here/film.py" "$f" "$out/$1$n.jpg" $names 2>&1 | tee "$out/$1$n.txt"
     ffmpeg -y -v error -i "$f" -vf scale=640:-2,fps=30 -c:v libx264 -crf 30 -pix_fmt yuv420p "$out/$1$n.mp4"; log "read"; done; kill $watch; display 1024x768; }
 # every page some seconds after it came
 libs() { local i; display 1920x1080; open_deck "$1"; sleep 12; ui show >/dev/null; sleep 9; for i in $(seq -w 1 44); do shot mid-libs-$i; key 124; sleep 5.5; done; finish; display 1024x768; }
+# decks in one HTML file, a slide for each of theirs: just after the space bar, and later
+split() { local i n=$(wc -w < "$tmp/decks/split.names"); display 1920x1080; open_deck "$1"; sleep 12; ui show >/dev/null; sleep 9; for i in $(seq -w 1 $n); do sleep .3; shot split-$i; sleep 1.9; shot mid-split-$i; key 49; done; finish; display 1024x768; }
+cases() { local i=0 n; display 1920x1080; open_deck "$1"; sleep 12; ui show >/dev/null; sleep 9; for n in $(cat "$tmp/decks/cases.names"); do i=$((i + 1))
+    case $n in late) sleep 5 ;; short) sleep 3; cliclick m:1000,500; "$tmp/wheel" swipe d; sleep 2.5; "$tmp/wheel" notch d; sleep 2.5 ;; esac; sleep 3.6; shot mid-cases-$(printf %02d $i)-$n; key 124; sleep .8; done; finish
+  "$here/gl" 2>&1 | cut -c1-600 | tee -a "$out/steps.txt"; display 1024x768; }

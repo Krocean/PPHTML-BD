@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;width:1280px;height:720px;background:#fff;font:16px/1.5 Pretendard,sans-serif}
+.t{position:absolute;left:40px;top:40px;width:500px}.panel{display:none;background:#eef2ff;border:1px solid #6366f1}#a:checked~.pa,#b:checked~.pb{display:block}
+.h{position:absolute;left:600px;top:40px;width:300px}.tip{display:none;background:#fef3c7}.h:hover .tip,.h:focus-within .tip{display:block}
+#go{position:absolute;left:600px;top:300px;width:300px;display:none;background:#dcfce7}#go:target{display:block}
+.pop{margin:0;inset:auto;left:940px;top:40px;width:260px;border:1px solid #333;padding:0}
+.st{position:absolute;left:40px;top:300px;width:400px}.st .x{display:none;background:#fce7f3}.st[data-state=on] .x{display:block}
+.sib{position:absolute;left:40px;top:420px;width:400px}.sib p{display:none;margin:0;background:#cffafe}.sib .on+p{display:block}
+.in{position:absolute;left:600px;top:420px}.in p{display:none;margin:0;background:#fee2e2}.in input:not(:placeholder-shown)~p{display:block}
+</style></head><body>
+<div class="t"><input type="radio" name="t" id="a"><label for="a">가</label><input type="radio" name="t" id="b"><label for="b">나</label>
+<div class="panel pa"><svg width="100" height="40"><rect width="100" height="40" fill="#6366f1"/></svg></div>
+<div class="panel pb"><button type="button">단추</button><div><svg width="100" height="40"><rect width="100" height="40" fill="#6366f1"/></svg></div></div></div>
+<div class="h" tabindex="0">가리키기<div class="tip"><svg width="100" height="40"><rect width="100" height="40" fill="#f59e0b"/></svg></div></div>
+<a href="#go" id="l" style="position:absolute;left:600px;top:260px">자리로</a><div id="go"><svg width="100" height="40"><rect width="100" height="40" fill="#22c55e"/></svg></div>
+<button popovertarget="p" id="pb" style="position:absolute;left:940px;top:10px">열기</button><div class="pop" id="p" popover><svg width="100" height="40"><rect width="100" height="40" fill="#22c55e"/></svg></div>
+<div class="st" id="st"><div class="x"><svg width="100" height="40"><rect width="100" height="40" fill="#ec4899"/></svg></div></div>
+<div class="sib"><b id="sb">제목</b><p><svg width="100" height="40"><rect width="100" height="40" fill="#06b6d4"/></svg></p></div>
+<div class="in"><input id="i" placeholder="적기"><p><svg width="100" height="40"><rect width="100" height="40" fill="#ef4444"/></svg></p></div>
+<pre id="say" style="position:absolute;left:40px;top:520px;margin:0;font:15px/20px monospace"></pre>
+<script>
+const $ = q => document.querySelector(q), wait = ms => new Promise(r => setTimeout(r, ms)), high = q => { const b = $(q).getBoundingClientRect(); return Math.round(b.height * 2) / 2; };
+addEventListener("pptshow", async () => { await wait(700); const out = [], put = async (name, go, q, want) => { go(); await wait(350); out.push(name + " " + high(q) + " (Chrome " + want + ")"); say.textContent = out.join("\n"); };
+  await put("radio 1", () => { $("#a").click(); }, ".pa", W[0]); await put("radio 2", () => { $("#b").click(); }, ".pb", W[1]); await put("link", () => $("#l").click(), "#go", W[2]);
+  await put("popover", () => $("#pb").click(), "#p", W[3]); await put("attribute", () => { $("#st").dataset.state = "on"; }, ".st .x", W[4]); await put("class of a sister", () => { $("#sb").className = "on"; }, ".sib p", W[5]);
+  await put("a field with a value", () => { $("#i").value = "x"; $("#i").dispatchEvent(new Event("input", { bubbles: true })); }, ".in p", W[6]); await put("focus", () => $(".h").focus(), ".tip", W[7]); });
+const W = WANTS;
+</script>
+</body></html>

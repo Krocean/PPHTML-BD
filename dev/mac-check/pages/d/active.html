@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>2026 사업 계획</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans KR',sans-serif;background:#0f172a;color:#fff;overflow:hidden;height:100vh}
+.slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;padding:80px 120px}
+.slide.active{display:flex;animation:fadeIn .6s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+h1{font-size:64px;margin-bottom:24px}h2{font-size:48px;margin-bottom:24px}li,p{font-size:26px;line-height:1.7}
+.nav{position:fixed;bottom:30px;right:40px;display:flex;gap:12px}.nav button{padding:10px 20px;border:0;border-radius:8px;font-size:18px}
+.counter{position:fixed;bottom:36px;left:40px;opacity:.6}.progress{position:fixed;top:0;left:0;height:4px;background:#38bdf8;transition:width .3s}
+</style></head><body>
+<div class="progress" id="progress"></div>
+<div class="slide active"><h1>2026 사업 계획</h1><p>한 해의 목표와 할 일</p></div>
+<div class="slide"><h2>시장 상황</h2><ul><li>성장률 12%</li><li>경쟁사 세 곳</li><li>고객의 요구가 바뀜</li></ul></div>
+<div class="slide"><h2>매출 전망</h2><canvas id="chart" width="900" height="380"></canvas></div>
+<div class="slide"><h2>할 일</h2><ol><li>제품 개편</li><li>영업망 확대</li><li>채용</li></ol></div>
+<div class="slide"><h1>감사합니다</h1></div>
+<div class="counter"><span id="cur">1</span> / <span id="total">5</span></div>
+<div class="nav"><button onclick="prev()">이전</button><button onclick="next()">다음</button></div>
+<script>
+let current=0;const slides=document.querySelectorAll('.slide');document.getElementById('total').textContent=slides.length;
+function show(n){slides[current].classList.remove('active');current=(n+slides.length)%slides.length;slides[current].classList.add('active');
+ document.getElementById('cur').textContent=current+1;document.getElementById('progress').style.width=((current+1)/slides.length*100)+'%';if(current===2)draw()}
+function next(){if(current<slides.length-1)show(current+1)}function prev(){if(current>0)show(current-1)}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' ')next();if(e.key==='ArrowLeft')prev()});
+function draw(){const c=document.getElementById('chart').getContext('2d');let p=0;(function step(){p=Math.min(1,p+.04);c.clearRect(0,0,900,380);[120,180,260,340].forEach((h,i)=>{c.fillStyle='#38bdf8';c.fillRect(i*220+40,380-h*p,140,h*p)});if(p<1)requestAnimationFrame(step)})()}
+show(0);
+</script></body></html>

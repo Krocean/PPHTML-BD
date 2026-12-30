@@ -36,7 +36,8 @@
 1. **읽기** (`page_prep.py`): 페이지가 부르는 그림·글꼴·CSS·스크립트·모듈·데이터를 페이지 안에 넣는다. 인터넷 주소는 이때 한 번 받는다. 실행 중에 부르는 파일은 `files.js` 가, 모듈은 import map 이나 `modules.js` 가 내준다.
 2. **글꼴** (`fonts.py`): 페이지가 쓰는 글꼴을 묶음(`assets/fonts`)이나 이 컴퓨터에서 찾아 쓰인 글자만 남겨 넣는다. 자르기는 숨은 브라우저 안의 HarfBuzz(`assets/tools/fonttool.js`)가 하고, 이때 글꼴의 표를 고쳐 Chromium 과 WebKit 이 같은 폭으로 놓게 한다(빈칸, 가운뎃점, `tabular-nums`).
 3. **보기** (`browser.py`): 숨은 Chrome·Edge 하나에 장마다 탭 하나. 페이지가 잠잠해질 때까지 기다려(최대 `settleMs`) 첫 모습과 다 나타난 모습을 찍고, 오류·빠진 파일·넘침·무거운 작성법을 적는다.
-4. **쓰기** (`deck.py`, `block.py`): 새 덱은 `assets/template.pptx` 에서, 기존 덱은 받은 파일의 부분들을 그대로 두고 필요한 것만 더한다. 초안을 다 쓴 뒤 한 번에 바꿔 넣는다.
+4. **나누기**: 페이지를 하나만 받았고 그 안에 키를 듣는 스크립트나 줄지은 화면이 있으면, `find-slides.js` 가 → 를 눌러 보며 화면이 통째로 바뀌는 만큼 장을 센다. 장마다 같은 문서가 들어가고(다른 장의 큰 그림은 뺀다), 쇼에서는 `step.js` 가 페이지를 제 장의 바로 앞까지 보이지 않게 걷게 한다: 키를 누르고 페이지의 시계를 한꺼번에 보내 움직임을 끝낸다. 마지막 한 걸음은 장이 나올 때 하므로 덱의 화면 전환이 그대로 보인다.
+5. **쓰기** (`deck.py`, `block.py`): 새 덱은 `assets/template.pptx` 에서, 기존 덱은 받은 파일의 부분들을 그대로 두고 필요한 것만 더한다. 초안을 다 쓴 뒤 한 번에 바꿔 넣는다.
 
 도형으로 바꾸기(`shapes.py`)는 3의 탭에서 `kit-shapes.js` 가 화면을 요소 목록으로 읽고, 목록을 DrawingML 로 쓴다. 웹 버전(`web.py`)은 같은 페이지들을 `assets/viewer.html` 에 넣는다.
 
@@ -63,14 +64,15 @@ PowerPoint 가 블록의 HTML 을 제 WebKit 프레임에 써 넣는다. Office.
 - 화면보다 긴 페이지는 처음부터 `<body>` 가 스크롤 상자다. 배율이 걸린 `<html>` 안에서는 창이 스크롤되면 `position: fixed` 가 따라 움직이기 때문이다. 스타일·클래스·높이가 바뀌면 상자를 걷고 다시 놓는다(`block-stage.js` 의 `enter`, `still`, `again`).
 - PowerPoint 는 휠을 스크롤 상자나 레이어가 있는 페이지에만 준다. 휠을 듣는 짧은 페이지(지도, 차트)에는 보이지 않는 1픽셀 레이어를 둔다.
 - 창은 보이는 곳보다 높다(쇼에서 720 가운데 543픽셀쯤만 보인다). 브라우저가 맨 위에 따로 그리는 팝오버와 대화 상자는 그 창에 서고 `<html>` 의 배율도 받지 않으므로, 크기와 자리를 캔버스에 맞춰 준다(`lift`, `moor`, `lay`).
-- PowerPoint 는 화면이 클수록 문서를 더 키운다(1024 × 768 에서 1.06배, 1920 × 1080 에서 2배). WebKit 이 그 배율을 두 번 세거나 빠뜨리는 길이가 있어서 `block-stage.js` 의 `zoom` 이 재고, 여기와 `block-shim.js` 의 `mend` 가 되돌린다. 옛 배치 방식이 옮기는 것도 `mend` 가 고친다: 처음에 한 번, 그 뒤로는 바뀐 요소만.
+- PowerPoint 는 화면이 클수록 문서를 더 키운다(1024 × 768 에서 1.06배, 1920 × 1080 에서 2배). WebKit 이 그 배율을 두 번 세거나 빠뜨리는 길이가 있어서 `block-stage.js` 의 `zoom` 이 재고, 여기와 `block-shim.js` 의 `mend` 가 되돌린다. 옛 배치 방식이 옮기는 것도 `mend` 가 고친다: 처음에 한 번, 그 뒤로는 바뀐 요소와 새로 보이게 된 요소만.
+- 배율이 걸린 페이지의 배경을 WebKit 은 창의 폭까지만 칠한다. 그래서 `<html>` 이나 `<body>` 의 배경은 그 옆에 둔 상자가 같은 자리에 칠한다(`__pphtmlGround`). SVG 안의 HTML(`<foreignObject>`)에서 레이어가 생기는 요소는 그림의 배율 없이 그려져서, 그 요소에 배율을 직접 준다(`__pphtmlFrames`).
 - 파일에 적힌 JSON 이 5,242,880자를 넘는 문서는 하얗게 남는다. `block.py` 의 `packed` 가 그런 문서를 압축해 글자마다 15비트씩 담고, `packed.js` 가 풀어 놓는다.
 - 누르기 전의 WebKit 은 화면 갱신을 절반만 알려 준다. `block-shim.js` 의 시계가 메워서 처음부터 초당 60번이다.
 - 페이지의 스크립트에서 `requestAnimationFrame`, 타이머와 주소를 바꾸는 자리(`location.href = …`)는 다른 이름으로 바뀌어 들어간다(`block.py` 의 `NAMES`, 나중에 오는 코드는 `__ihCode`). 앞의 둘은 PowerPoint 가 못 바꾸게 묶어 두었고, 뒤의 것을 그대로 두면 페이지가 블록에서 사라진다.
 
 ## 5. 페이지와 쇼 사이의 약속
 
-모든 페이지는 머리(`time.js` + `keys.js` + `page-head.js`)와 끝(`page-tail.js`)을, 블록에서는 `time.js` + `keys.js` + `block-shim.js` + `block-stage.js` 를 달고 있다. 키와 링크는 페이지의 첫 스크립트보다 먼저 듣는다. 페이지가 쓰는 것은 [modern-web.md](modern-web.md) 에 있다. 안쪽의 약속:
+모든 페이지는 머리(`time.js` + `keys.js` + `page-head.js`)와 끝(`page-tail.js`)을, 블록에서는 `time.js` + `keys.js` + `block-shim.js` + `block-stage.js` 를 달고 있다(나눈 덱은 `step.js` 도). 키와 링크는 페이지의 첫 스크립트보다 먼저 듣는다. 페이지가 쓰는 것은 [modern-web.md](modern-web.md) 에 있다. 안쪽의 약속:
 
 - 페이지의 시계(`time.js`)는 그 장이 처음 나올 때 간다. 미리 불린 페이지의 스크립트는 바로 돌지만, 10ms 가 넘는 타이머, 두 번째부터의 `requestAnimationFrame`, `performance.now()`, 웹 애니메이션, `IntersectionObserver` 의 알림은 그때까지 기다린다. 첫 그림이 정지 그림과 같고, 등장은 아무도 못 본 채 끝나지 않는다. `Date` 로 재는 라이브러리(ECharts, jQuery, Anime, Chart.js)는 제 손잡이로 세워 둔다. 페이지를 읽는 동안 스크립트가 시작한 0.5초 안의 전환은 등장이 아니라 시작 상태(선택된 단추, 슬라이더의 자리)를 잡는 것이라 바로 끝낸다.
 - 페이지 → Windows: `chrome.webview.postMessage("명령\n인자")`: `ready` `vp` `err` `tick`(0.4초마다) `warm` `key<번호>` `next` `prev` `goto<n>` `save` `shapes`. 통로는 페이지의 스크립트보다 먼저 `window.__ihWv` 에 잡아 둔다.

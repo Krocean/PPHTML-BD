@@ -120,7 +120,7 @@ Everything else is in [SKILL.md](SKILL.md) and [references](references) (Korean;
 
 <sub>The 23 bundled example pages (sample text is Korean). Every one of them is clickable and animated inside the slide show.</sub>
 
-- **Pages go in as they are.** React and Vue builds work too. Fonts, pictures and CDN libraries are put into the file when it is built, so the venue needs no internet.
+- **Pages go in as they are.** React and Vue builds work too, and a file that holds a whole deck (reveal.js, Marp, one of your own) becomes one slide per slide. Fonts, pictures and CDN libraries are put into the file when it is built, so the venue needs no internet.
 - **Space just works.** It scrolls down a long page and goes on to the next slide at its end, also after you have clicked into the page.
 - **Follows a design.** Reads colours, fonts and shapes from a web address, HTML, PPT or picture into a theme and a `design.md`.
 - **Presenter tools.** Move the mouse to the bottom right corner: a pencil for the text, a pen, zoom, and a slide picker. On Windows, edits and poll results stay in the file.
