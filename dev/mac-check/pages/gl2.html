@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>gl</title><style>body{margin:0;width:1280px;height:720px;overflow:hidden;background:#fff;color:#111;font:15px/20px monospace}figure{position:absolute;margin:0;width:190px}canvas,img{display:block;width:180px;height:100px;border:1px solid #888}pre{position:absolute;left:20px;top:330px;margin:0;width:1240px;white-space:pre-wrap}</style></head><body><pre id="o"></pre><script>
+// the same green in canvases of every kind: which of them are seen, and what do they themselves say?
+const say = s => { o.textContent += s + "\n"; }, box = (k, name, e) => { const f = document.createElement("figure"); f.style.cssText = `left:${20 + k % 6 * 208}px;top:${20 + (k / 6 | 0) * 150}px`; f.append(e, name); document.body.append(f); return e; };
+const canvas = () => Object.assign(document.createElement("canvas"), { width: 180, height: 100 }), green = g => { g.clearColor(.1, .6, .3, 1); g.clear(g.COLOR_BUFFER_BIT); }, pixel = g => { const p = new Uint8Array(4); g.readPixels(5, 5, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); return p.join(); };
+addEventListener("error", e => say("ERROR " + e.message));
+const start = () => {
+  o.textContent = "";
+  const two = box(0, "2d", canvas()), c2 = two.getContext("2d"); c2.fillStyle = "rgb(26,153,77)"; c2.fillRect(0, 0, 180, 100);
+  let k = 1;
+  for (const [name, kind, how] of [["webgl", "webgl", {}], ["webgl, kept", "webgl", { preserveDrawingBuffer: true }], ["webgl2", "webgl2", {}], ["webgl, no alpha", "webgl", { alpha: false, antialias: false }], ["webgl, low power", "webgl", { powerPreference: "low-power" }]]) {
+    const c = box(k++, name, canvas()), g = c.getContext(kind, how); if (!g) { say(name + ": none"); continue; }
+    green(g); const d = g.getExtension("WEBGL_debug_renderer_info"); let said = name + ": " + (d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : "?") + ", reads " + pixel(g) + ", error " + g.getError();
+    const copy = canvas().getContext("2d"); copy.drawImage(c, 0, 0); said += ", copied " + copy.getImageData(5, 5, 1, 1).data.join(); say(said);
+    if (k === 2) { const i = new Image(); i.src = c.toDataURL(); box(6, "webgl as an img", i); const e = box(7, "webgl in a 2d", canvas()); green(g); e.getContext("2d").drawImage(c, 0, 0); }
+  }
+  const m = box(8, "webgl, each frame", canvas()), g = m.getContext("webgl"); let n = 0; if (g) (function f() { g.clearColor(.1, .6, .3 + .3 * (n++ & 1), 1); g.clear(g.COLOR_BUFFER_BIT); if (n < 900) requestAnimationFrame(f); })();
+  try { const w = new OffscreenCanvas(180, 100), h = w.getContext("webgl"); green(h); const b = box(9, "offscreen, a bitmap", canvas()); b.getContext("bitmaprenderer").transferFromImageBitmap(w.transferToImageBitmap()); say("offscreen: made"); } catch (e) { say("offscreen: " + e.message); }
+  const v = box(10, "css 3d", document.createElement("img")); v.style.cssText += "background:rgb(26,153,77);transform:translateZ(0) rotateY(1deg);will-change:transform";
+  setTimeout(() => say("frames " + n + " in 1 s"), 1000);
+};
+if (window.pptHtml) addEventListener("pptshow", start); else start();
+</script></body></html>

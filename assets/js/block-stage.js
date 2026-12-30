@@ -653,5 +653,8 @@
   fit();
   addEventListener("resize", fit, true);
   if (window.visualViewport) visualViewport.addEventListener("resize", fit);
-  setInterval(() => { fit(); watch(); moor(); __pphtmlGround(); __pphtmlFrames(); for (const d of [...open.keys()]) if (!d.open || !d.isConnected) close(d); }, 500);
+  // PowerPoint keeps the page of every slide that has been shown: there this rests.
+  const check = () => { if (doc.hidden) return; fit(); watch(); moor(); __pphtmlGround(); __pphtmlFrames(); for (const d of [...open.keys()]) if (!d.open || !d.isConnected) close(d); };
+  setInterval(check, 500);
+  addEventListener("visibilitychange", check, true);
 })(__SIZE__,__OWN__);

@@ -1,0 +1,16 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>two NAME</title><style>body{margin:0;width:1280px;height:720px;overflow:hidden;background:#fff;color:#111}pre{margin:8px 16px;columns:3;column-gap:14px;column-fill:auto;height:700px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/16px "Geist",monospace}</style></head><body><pre id="o"></pre><script>
+const L = [], T = Date.now(), at = () => ((Date.now() - T) / 1000).toFixed(2), say = s => { L.push(at() + " " + s); o.textContent = "NAME read at " + new Date(T).toISOString().slice(14, 23) + "\n" + L.slice(-120).join("\n"); };
+const now = () => ({ v: document.visibilityState, i: innerWidth + "x" + innerHeight, vv: visualViewport.width.toFixed(1) + "x" + visualViewport.height.toFixed(1), o: outerWidth + "x" + outerHeight, at: screenX + "," + screenY, scr: screen.width + "x" + screen.height,
+  av: [screen.availLeft, screen.availTop, screen.availWidth, screen.availHeight].join(), dpr: devicePixelRatio, foc: document.hasFocus(), S: document.documentElement.style.getPropertyValue("--pphtml-s").slice(0, 7) });
+let last = {}, beat = Date.now();
+const look = why => { const n = now(), d = Object.keys(n).filter(k => n[k] !== last[k]).map(k => k + " " + n[k]); last = n; if (d.length || why) say([why, ...d].filter(Boolean).join(" ")); };
+addEventListener("error", e => say("ERROR " + e.message));
+for (const t of ["focus", "blur", "pageshow", "pagehide", "storage", "pptshow", "ppthide"]) addEventListener(t, () => look("[" + t + "]"));
+for (const t of ["visibilitychange", "freeze", "resume"]) document.addEventListener(t, () => look("[" + t + "]"));
+visualViewport.addEventListener("resize", () => look("[vv resize]"));
+try { const c = new BroadcastChannel("ppt-html-two"); c.onmessage = e => say("heard " + e.data); c.postMessage("NAME read"); addEventListener("pptshow", () => c.postMessage("NAME shown")); } catch (e) { say("channel: " + e.message); }
+try { say("kept " + localStorage.getItem("ppt-html-two") + ", " + sessionStorage.getItem("ppt-html-two")); localStorage.setItem("ppt-html-two", "NAME"); sessionStorage.setItem("ppt-html-two", "NAME"); } catch (e) { say("storage: " + e.message); }
+navigator.locks?.request("ppt-html-two", { ifAvailable: true }, k => { say("lock " + !!k); return new Promise(() => {}); }).catch(e => say("locks " + e.name));
+setInterval(() => { const t = Date.now(), gap = t - beat; beat = t; if (gap > 2500) say("slept " + (gap / 1000).toFixed(1) + " s"); look(); }, 100);
+look("read");
+</script></body></html>

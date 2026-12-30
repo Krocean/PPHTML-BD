@@ -1,21 +1,15 @@
-// What does a plain WKWebView of this machine say about WebGL? (to compare with a page in PowerPoint)
+// gl FILE SECONDS: a page in a plain WKWebView of this machine, in a window of 1280 x 720 at the top left, to be photographed beside the same page in PowerPoint.
 import Cocoa
 import WebKit
-class Loaded: NSObject, WKNavigationDelegate {
-  func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) {
-    DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-      view.evaluateJavaScript("""
-        ['webgl', 'webgl2'].map(k => { const g = document.createElement('canvas').getContext(k), d = g && g.getExtension('WEBGL_debug_renderer_info'); return k + ': ' + (g ? d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER) : 'none'); }).join(' | ') + ' | gpu ' + !!navigator.gpu + ' | ' + navigator.userAgent
-        """) { answer, error in print(answer ?? error ?? "nothing"); exit(0) }
-    }
-  }
-}
 let app = NSApplication.shared
 app.setActivationPolicy(.regular)
-let window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
-let view = WKWebView(frame: window.contentView!.bounds), loaded = Loaded()
-view.navigationDelegate = loaded
+let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 720), styleMask: [.titled], backing: .buffered, defer: false)
+let view = WKWebView(frame: window.contentView!.bounds)
 window.contentView!.addSubview(view)
 window.makeKeyAndOrderFront(nil)
-view.loadHTMLString("<!doctype html><title>x</title>", baseURL: nil)
+app.activate(ignoringOtherApps: true)
+view.loadHTMLString(try! String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8), baseURL: nil)
+DispatchQueue.main.asyncAfter(deadline: .now() + Double(CommandLine.arguments[2])!) {
+  view.evaluateJavaScript("document.getElementById('o').textContent + navigator.userAgent") { answer, error in print(answer ?? error ?? "nothing"); exit(0) }
+}
 app.run()

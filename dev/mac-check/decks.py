@@ -283,7 +283,8 @@ def film():
     files, few, many = [], cards(9), cards(66)
     for n, (name, css, body, script) in enumerate((('start', '', few, ''), ('few', rise % '80ms', few, ''), ('many', rise % '15ms', many, ''), ('class', late, cards(27), 'addEventListener("pptshow",()=>document.body.classList.add("in"));'),
             ('kpi', '', '', ''), ('raf', '', few, raf), ('gsap', '', few + lib('gsap.js'), 'gsap.from(".r",{opacity:0,y:40,duration:.8,stagger:.08})'), ('jquery', '', few + lib('jquery.js'), '$(function(){$(".r").hide().each(function(i){$(this).delay(i*80).fadeIn(800)})});'),
-            ('timer', late, few, 'setTimeout(()=>document.body.classList.add("in"),100)'), ('body-js', '', few, '(function f(){document.body.style.transform=`scale(${1.04+.04*Math.sin(performance.now()/1500)})`;requestAnimationFrame(f)})();')), 1):
+            ('timer', late, few, 'setTimeout(()=>document.body.classList.add("in"),100)'), ('body-js', '', few, '(function f(){document.body.style.transform=`scale(${1.04+.04*Math.sin(performance.now()/1500)})`;requestAnimationFrame(f)})();'),
+            ('all', '*{transition:all .6s ease}div>i{transition:none!important}', few, '')), 1):
         files.append(out / f'{n:02d}-{name}.html'); size = 'grid-template-columns:repeat(3,1fr);gap:16px;font-size:20px' if few in (body, '') or body.startswith(few) else 'grid-template-columns:repeat(9,1fr);gap:8px;font-size:11px'
         if name == 'kpi':
             text = (T / 'kpi.html').read_text(encoding='utf-8').replace('../kit/', f'{T.parent}/kit/').replace('</body>', marks(n) + '</body>')
@@ -310,12 +311,11 @@ def need(names):
     for k, c in enumerate(['#1d4ed8', '#7c3aed', '#db2777', '#ea580c', '#059669'], 1):
         im = Image.blend(Image.effect_noise((1600, 900), 60).convert('RGB'), Image.new('RGB', (1600, 900), c), .6); ImageDraw.Draw(im).rectangle((60, 60, 60 + 90 * k, 120), fill='white'); im.save(lib / f'photo{k}.jpg', quality=80)
 
-def whole(name, names):
-    """Decks in one HTML file, each divided into its slides."""
-    import shutil
+def whole(name, names, more=''):
+    """Decks in one HTML file, each divided into its slides. more: a script for the end of each."""
     need(LIBS); job = []
     for n in names.split():
-        shutil.copy(HERE / 'pages/d' / f'{n}.html', out / f'{n}.html'); job.append({'html': f'{n}.html', 'split': True})
+        (out / f'{n}.html').write_text((lambda a, b, c: a + more + b + c if b else c + more)(*(HERE / 'pages/d' / f'{n}.html').read_text(encoding='utf-8').rpartition('</body>')), encoding='utf-8'); job.append({'html': f'{n}.html', 'split': True})
     (out / f'{name}.json').write_text(json.dumps({'pages': job})); assert pptm.main([str(out / f'{name}.json'), '-o', str(out / f'{name}.pptm')]) == 0
     from deck import Deck
     count = len(Deck(out / f'{name}.pptm').slides); (out / f'{name}.names').write_text(' '.join(['x'] * count)); print(name, count, 'slides')
@@ -336,6 +336,53 @@ def cases():
     apex = out / 'apex.html'; apex.write_text(re.sub(r'(?s)<script>/\*!.*?</script>', '<script src="lib/apexcharts.js"></script>', (HERE / 'pages/apex.html').read_text(encoding='utf-8')), encoding='utf-8')
     files = [HERE / 'pages/s01.html', *files, *sorted((HERE / 'pages/c').glob('*.html')), *sorted((HERE / 'pages/g').glob('*.html')), HERE / 'pages/placed.html', late, HERE / 'pages/fo.html', HERE / 'pages/fo2.html', apex, HERE / 'pages/controls.html', short]
     (out / 'cases.names').write_text(' '.join(f.stem for f in files)); build('cases', files)
+
+STAMP = """(()=>{const B=document.getElementById("b"),T=[Date.now(),0,0,0],own=window.pptHtml&&pptHtml.host,
+put=()=>{const n=[N,...T.map(t=>t%16777216)];n.push(n.reduce((a,x)=>a^x,0xAAAAAA));B.innerHTML=n.map((x,y)=>{let s="";for(let k=0;k<24;k++)s+='<i style="position:absolute;left:'+k*16+'px;top:'+y*16+'px;width:16px;height:16px;background:'+(x>>>k&1?"#000":"#e11")+'"></i>';return s}).join("")};
+if(own){if(own!=="native")return;document.addEventListener("visibilitychange",()=>{T[1]=T[1]||Date.now()});addEventListener("pptshow",()=>{if(T[2])return;T[2]=Date.now();T[1]=T[1]||T[2];requestAnimationFrame(()=>{T[3]=Date.now();put()})})}
+else{const go=()=>{if(T[1]||document.visibilityState!=="visible")return;T[1]=T[2]=Date.now();requestAnimationFrame(()=>{T[3]=Date.now();put()})};document.addEventListener("visibilitychange",go);go()}})()"""
+
+def stamped(name, count, bare):
+    """Pages that write down in squares (pace.py) when they were read, seen, shown and drawn. bare: in a block without anything of this tool."""
+    import block
+    w, h = (960, 540) if bare else (1280, 720); files, real = [], block.document
+    for n in range(1, count + 1):
+        files.append(out / f'{name}-{n:03}.html')
+        files[-1].write_text(f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>{name} {n}</title><style>body{{margin:0;width:{w}px;height:{h}px;overflow:hidden;background:#fff}}main{{position:absolute;left:0;top:0;width:{w}px;height:{h}px;background:#fff;font:15px/21px sans-serif;color:#0f172a}}
+h1{{position:absolute;left:40px;top:14px;margin:0;font-size:34px;line-height:44px}}section{{position:absolute;width:250px;height:90px;background:#1e3a8a;color:#fff;border-radius:10px;padding:8px 14px}}#b{{position:absolute;left:40px;top:400px;width:384px;height:96px;background:#ddd}}</style></head><body><main><h1>{name} {n}</h1>
+{"".join(f'<section style="left:{40 + k % 3 * 290}px;top:{70 + k // 3 * 110}px"><b>{n * 137 + k}</b><br>장 {n}의 조각 {k + 1}입니다. A piece with some words of text.</section>' for k in range(9))}<div id="b"></div></main><script>{STAMP.replace("[N,", f"[{n},")}</script></body></html>''', encoding='utf-8')
+    if bare: block.document = lambda doc, *a, **k: doc
+    build(name, files); block.document = real
+
+def bare():
+    stamped('bare', 100, True)
+
+def own():
+    stamped('own', 100, False)
+
+def two():
+    """What does a page hear when it is left, when one comes back to it, and in the next show? Five pages with a log."""
+    files = []
+    for k in 'ABCDE':
+        files.append(out / f'two-{k}.html'); files[-1].write_text((HERE / 'pages/facts12.html').read_text(encoding='utf-8').replace('NAME', k), encoding='utf-8')
+    build('two', files)
+
+SAYS = """<script>(()=>{if(!window.pptHtml||pptHtml.host!=="native")return;const P=Performance.prototype.now.bind(performance),t0=P(),c=()=>new Date(performance.timeOrigin+P()).toISOString().slice(14,23),L=["read "+c()],G=window.__ihGo;
+if(G){const w=G.walk;G.walk=async r=>{const a=P();r.then(()=>L.push("fonts "+Math.round(P()-a)));try{await w(r)}finally{L.push("walk from "+Math.round(a-t0)+" for "+Math.round(P()-a)+" ms")}}}
+document.addEventListener("visibilitychange",()=>L.push(document.visibilityState+" "+c()));
+addEventListener("pptshow",()=>{L.push("show "+c());requestAnimationFrame(()=>L.push("drawn "+c()));setTimeout(()=>{const b=document.createElement("b");b.style.cssText="all:initial;position:fixed;left:0;bottom:0;z-index:2147483647;background:#fff;color:#000;font:15px/18px monospace;white-space:pre";b.textContent=L.join(" | ");document.documentElement.append(b)},900)})})()</script>"""
+
+def late2():
+    """The decks whose slides came too late behind eighty others (run 201), each slide with its times."""
+    whole('late2', 'reveal marp-bespoke void replay active', SAYS)
+
+def flock():
+    whole('flock', 'lock gsap')
+
+def cases2():
+    """What the window of a block says of its size, grounds that were wrong because of it, a page where everything has a transition, canvases."""
+    files = [HERE / 'pages/win.html', *(HERE / f'pages/g/{n}.html' for n in 'html full min short collapse long'.split()), HERE / 'pages/all.html', HERE / 'pages/gl2.html']
+    (out / 'cases2.names').write_text(' '.join(f.stem for f in files)); build('cases2', files)
 
 def quick():
     flash('quick', (('f1', ''), ('f2', ''), ('f3', ''), ('f2', 'green'), ('f3', 'green'), ('f4', ''), ('f3', 'green'), ('f2', '')))
