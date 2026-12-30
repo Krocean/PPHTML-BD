@@ -1,0 +1,8 @@
+macOS 15.8.3, PowerPoint 16.115.3
+question: Disable Macros
+question: Next
+question: No, don't send optional data
+question: Accept
+question: Done
+open
+24 steps
