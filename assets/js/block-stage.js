@@ -235,12 +235,10 @@
     const flex = /flex/.test(s.display) && s.flexDirection, tracks = /grid/.test(s.display) && s.gridTemplateRows, at = flows[0] && flows[0].getBoundingClientRect().top, side = loose ? "padding" : "border", outside = whole && loose ? 0 : top + bottom;
     // <body> becomes as high as the window, and not wider than it: by so much it was higher and wider
     const low = tall.call(b), first = r.top - top, higher = low - H + outside, wider = Math.max(0, r.right - W), over = [];
-    const rows = /^row/.test(flex) && (Math.abs(low + top + bottom - H) > 1 || flows.some(e => size(e) > H)) ? flows.map(e => [e, css(e).height, e.getBoundingClientRect().top - r.top - n(s.paddingTop)]) : [];
-    for (const [e, height, from] of rows) for (const [name, v] of [["align-self", "flex-start"], ["min-height", height], ["margin-top", from + "px"]]) set(e, name, v);
     if (wider > 1) { for (const e of flows) for (const [name, v] of [["width", css(e).width], ["flex", "none"]]) set(e, name, v); if (tracks) set(b, "grid-template-columns", s.gridTemplateColumns); }
     const were = flows.map(e => [e, css(e).height, e.getBoundingClientRect()]);
     // what stands at the end of <body>, or is as high as it, counts from the end of the page
-    tender = rows.length > 0;
+    tender = false;
     if (!loose && Math.abs(higher + first) + wider > 1) {
       for (const p of ["before", "after"]) { const c = css(b, "::" + p); if (c.content !== "none" && c.position === "absolute" && c.top === "0px" && c.bottom === "0px") over.push(" ::" + p); }
       for (const e of b.querySelectorAll("*")) if (hung(e) && e.computedStyleMap) for (const [k, by, from] of [["top", higher, first], ["bottom", higher, -higher - first], ["height", higher], ["min-height", higher], ["max-height", higher], ["left", wider], ["right", wider, -wider], ["width", wider], ["min-width", wider], ["max-width", wider]]) {
@@ -249,7 +247,7 @@
       }
     }
     say("more", higher + first);
-    if (flex) { if (!rows.length && /^col/.test(flex)) set(b, "justify-content", flex === "column" ? "flex-start" : "flex-end"); } else if (tracks) set(b, "align-content", "start");
+    if (/^col/.test(flex)) set(b, "justify-content", flex === "column" ? "flex-start" : "flex-end"); else if (tracks) set(b, "align-content", "start");
     if (Math.abs(r.left) + Math.abs(W - r.right) > .1 || loose && (top || bottom)) {
       const wide = whole ? [r.left, Math.max(0, W - r.right)].map((v, i) => [["left", "right"][i], v]) : [];
       for (const [name, v] of wide) set(b, side + "-" + name, loose ? v + n(s["padding-" + name]) + "px" : v + "px solid transparent");
@@ -259,13 +257,13 @@
     style.setProperty("--pphtml-mv", outside + "px");
     return [(loose && (whole || !top && !r.left || ![...b.querySelectorAll("*")].some(hung)) ? " rel" : "") + (/^col/.test(flex) ? " col" : "") + over.join(""), () => {
       // a part whose height or place came from the height of <body>
-      const lost = ([e, , was]) => Math.abs(size(e) - was.height) > .5 && (tender = true);
-      if (tracks && were.some(lost)) set(b, "grid-template-rows", tracks.replace(/[\d.]+px/g, "minmax($&,auto)"));
-      for (const one of were) {
-        const [e, height, was] = one;
-        for (const v of ["auto", height]) if (lost(one)) for (const [name, to] of [["height", flex ? "auto" : v], ["min-height", flex ? v : 0], ["max-height", "none"], ["flex", "none"]]) set(e, name, to);
-        const by = flex === "column" ? was.top - e.getBoundingClientRect().top : 0;
-        if (Math.abs(by) > .5) set(e, "margin-top", n(css(e).marginTop) + by + "px");
+      const off = v => Math.abs(v) > .5 && (tender = true), lost = ([e, , was]) => off(size(e) - was.height), by = ([e, , was]) => was.top - e.getBoundingClientRect().top;
+      if (tracks && were.some(one => lost(one) || off(by(one)))) set(b, "grid-template-rows", tracks.replace(/[\d.]+px/g, "minmax($&,auto)"));
+      for (const one of were) for (const v of ["auto", one[1]]) if (lost(one)) for (const [name, to] of [["height", flex ? "auto" : v], ["min-height", flex ? v : 0], ["max-height", "none"], /^row/.test(flex) ? ["align-self", "flex-start"] : ["flex", "none"]]) set(one[0], name, to);
+      if (flex || tracks) for (const one of were) {
+        const to = by(one), { marginTop, marginBottom } = css(one[0]);
+        // in a column all that follows moves along
+        if (off(to)) { set(one[0], "margin-top", n(marginTop) + to + "px"); if (flex !== "column") set(one[0], "margin-bottom", n(marginBottom) - to + "px"); }
       }
       const e = flows[0], left = e ? n(s.paddingTop) - e.getBoundingClientRect().top + at : n(s.paddingTop);        // margins that went through <body> are inside now
       if (Math.abs(left - n(s.paddingTop)) > .5) set(b, "padding-top", Math.max(0, left) + "px");

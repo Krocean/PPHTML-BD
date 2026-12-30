@@ -106,7 +106,7 @@ Windows 는 `"<스킬>\scripts\pptm.cmd" …`, Mac·Linux 는 `python3 "<스킬>
 
 `pptm.py a.html b.html -o 결과.pptm` (폴더를 주면 이름 순서대로). 파일마다 슬라이드 한 장을 꽉 채우고, **쓴 그대로** 올라간다. 볼 것은 둘이다: ① 1280 × 720 창에서 보기 좋은가(1920 × 1080 처럼 정한 크기의 틀로 쓴 페이지는 그 크기로 배치해서 슬라이드에 맞춘다) ② 실행 중에 서버를 부르지 않는가(부르면 `cannot be had from the internet` 이나 `asks for a file that is not there` 로 나온다). React·Vue 같은 빌드 결과물도 된다.
 
-**한 파일에 여러 장이 든 HTML**(→ 로 넘기는 덱, reveal.js·Marp·fullPage·Swiper, 한 화면씩 내려가는 페이지)은 그 파일 하나만 주면 안의 장마다 슬라이드 한 장이 되고(`holds a whole deck`), 덱의 화면 전환도 그대로 보인다. 한 장으로 둘 때는 `job.json` 의 그 페이지에 `"split": false`, 다른 파일과 함께 주면서 나눌 때는 `"split": true` 를 적는다.
+**한 파일에 여러 장이 든 HTML**(→ 로 넘기는 덱, reveal.js·Marp·fullPage·Swiper, 한 화면씩 스크롤하는 페이지)은 그 파일 하나만 주면 안의 장마다 슬라이드 한 장이 되고(`holds a whole deck`), 덱의 화면 전환도 그대로 보인다. 한 장으로 둘 때는 `job.json` 의 그 페이지에 `"split": false`, 다른 파일과 함께 주면서 나눌 때는 `"split": true` 를 적는다.
 
 페이지끼리의 링크(`<a href="b.html">`)는 그 슬라이드로 가고, 인터넷 링크는 새 창으로 열린다(Mac 의 쇼에서는 열리지 않는다).
 
