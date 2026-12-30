@@ -1,0 +1,23 @@
+4921 pictures, 82.00 s
+ 1 start: lives 0 ms after its first moment; came in by 10/50/90 %: 233 233 233 ms, seen in 0 pictures, longest wait between them 0 ms; the screen stood still: 183 at 1067, 100 at 1250, 100 at 850; before it lived it changed by 0.00
+    0:0 233:100 300:100 1067:100
+ 2 few: lives 467 ms after its first moment; came in by 10/50/90 %: 1016 1050 1100 ms, seen in 3 pictures, longest wait between them 34 ms; the screen stood still: 1016 at 467, 50 at 1833, 50 at 1650; before it lived it changed by 0.00
+    0:0 467:0 1483:32 1517:57 1533:57 1567:99 1600:99 1650:100 1700:100 1750:100 1883:100
+ 3 many: lives 433 ms after its first moment; came in by 10/50/90 %: 1067 1250 1250 ms, seen in 6 pictures, longest wait between them 83 ms; the screen stood still: 1067 at 433, 150 at 1850, 83 at 2000; before it lived it changed by 0.00
+    0:0 433:0 1500:20 1517:20 1533:20 1567:20 1600:20 1683:96 1700:98 1733:98 1750:98 1783:98 1833:98 1850:98 2000:98 2083:100 2133:100 2183:100 2250:100
+ 4 class: lives 317 ms after its first moment; came in by 10/50/90 %: 1133 1133 1133 ms, seen in 2 pictures, longest wait between them 150 ms; the screen stood still: 983 at 317, 150 at 1300, 50 at 1683; before it lived it changed by 0.00
+    0:0 317:0 1300:6 1450:94 1467:99 1483:99 1500:99 1517:99 1533:99 1550:99 1567:99 1583:99 1600:99 1733:100 1750:100 1833:100
+ 5 kpi: lives 950 ms after its first moment; came in by 10/50/90 %: 17 17 250 ms, seen in 5 pictures, longest wait between them 100 ms; the screen stood still: 100 at 1100, 67 at 1200, 67 at 1033; before it lived it changed by 1.44
+    0:-14 950:0 967:82 1033:85 1100:90 1200:92 1267:97 1283:98 1300:98 1317:98 1367:99 1433:99 2450:100
+ 6 raf: lives 217 ms after its first moment; came in by 10/50/90 %: 733 733 833 ms, seen in 10 pictures, longest wait between them 66 ms; the screen stood still: 716 at 217, 66 at 967, 50 at 1450; before it lived it changed by 0.00
+    0:0 217:0 933:8 950:82 967:82 1033:86 1050:90 1083:92 1117:93 1167:95 1183:96 1200:97 1217:97 1233:98 1267:98 1317:99 1333:99 1350:99 1367:100 1383:100 1400:100 1450:100 1500:100 2233:100
+ 7 gsap: lives 300 ms after its first moment; came in by 10/50/90 %: 750 1083 1483 ms, seen in 42 pictures, longest wait between them 633 ms; the screen stood still: 633 at 417, 117 at 300, 84 at 1383; before it lived it changed by 0.00
+    0:0 300:0 417:5 1050:14 1067:15 1083:18 1100:20 1117:21 1167:24 1183:28 1200:30 1217:32 1250:34 1267:36 1300:40 1333:43 1350:47 1383:50 1467:54 1483:65 1517:69 1533:70 1550:72 1567:74 1583:76 1600:78 1617:78 1633:81 1650:81 1667:83 1683:84 1700:85 1717:87 1733:88 1750:89 1767:90 1783:91 1800:92 1817:92 1850:93 1883:95 1900:96 1917:96 1933:96 1950:97 1967:97 1983:98 2017:98 2033:98 2050:98 2067:99 2083:99 2100:99 2117:99 2133:99 2150:99 2167:99 2183:100 2233:100
+ 8 jquery: lives 850 ms after its first moment; came in by 10/50/90 %: 50 50 350 ms, seen in 16 pictures, longest wait between them 67 ms; the screen stood still: 67 at 1200, 67 at 1083, 50 at 1317; before it lived it changed by 0.00
+    0:0 850:0 900:53 933:61 950:64 967:68 1000:69 1017:72 1067:77 1083:79 1150:83 1167:88 1183:89 1200:91 1267:94 1283:95 1300:95 1317:96 1367:98 1383:98 1400:98 1417:99 1433:99 1450:99 1467:99 1483:100 1500:100 1517:100 1533:100 1583:100 1600:100
+ 9 timer: lives 183 ms after its first moment; came in by 10/50/90 %: 850 850 850 ms, seen in 4 pictures, longest wait between them 50 ms; the screen stood still: 700 at 183, 150 at 883, 50 at 1183; before it lived it changed by 0.00
+    0:0 183:0 883:0 1033:90 1050:90 1067:90 1117:90 1133:99 1150:99 1183:99 1233:99 1250:100 1283:100 2150:100
+10 body-js: lives 0 ms after its first moment; came in by 10/50/90 %: 50 233 433 ms, seen in 25 pictures, longest wait between them 17 ms; the screen stood still: 17 at 450, 17 at 433, 17 at 400; before it lived it changed by 0.00
+    0:0 33:7 50:11 67:15 83:19 100:23 117:27 133:31 150:35 167:39 183:41 200:44 217:48 233:52 250:56 267:59 283:63 300:66 317:70 333:75 350:78 367:82 383:84 400:88 417:88 433:93 450:98 467:100
+11 all: lives 300 ms after its first moment; came in by 10/50/90 %: 583 1317 1317 ms, seen in 2 pictures, longest wait between them 767 ms; the screen stood still: 550 at 300, 67 at 1150, 66 at 1017; before it lived it changed by 3.61
+    0:-4628 300:0 850:9 1617:95

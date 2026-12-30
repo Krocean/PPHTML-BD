@@ -1,0 +1,194 @@
+[45:48.425] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[46:04.138] building: Python 3.15.3
+  slide 1, 9: [perf-backdrop-filter] backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour
+  slide 1 reveal.html: holds a whole deck: slides 1 to 8 here. ("split": false in a job file keeps it one page)
+  slide 9 marp-bespoke.html: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+  slide 9 marp-bespoke.html: holds a whole deck: slides 9 to 14 here. ("split": false in a job file keeps it one page)
+  slide 15 void.html: holds a whole deck: slides 15 to 19 here. ("split": false in a job file keeps it one page)
+  slide 20 replay.html: holds a whole deck: slides 20 to 24 here. ("split": false in a job file keeps it one page)
+  slide 25 active.html: holds a whole deck: slides 25 to 29 here. ("split": false in a job file keeps it one page)
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.pnm3UihXoj/decks/late2.pptm
+29 slides, 29 live, 6.8 MB, 55.0 s. One file for PowerPoint on Windows and on Mac.
+late2 29 slides
+  slide 7 long.html: is 1420 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.pnm3UihXoj/decks/cases2.pptm
+9 slides, 9 live, 1.4 MB, 12.9 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.pnm3UihXoj/decks/film.pptm
+11 slides, 11 live, 6.4 MB, 13.8 s. One file for PowerPoint on Windows and on Mac.
+  slide 1 lock.html: holds a whole deck: slides 1 to 5 here. ("split": false in a job file keeps it one page)
+  slide 6 gsap.html: holds a whole deck: slides 6 to 10 here. ("split": false in a job file keeps it one page)
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.pnm3UihXoj/decks/flock.pptm
+10 slides, 10 live, 2.5 MB, 9.8 s. One file for PowerPoint on Windows and on Mac.
+flock 10 slides
+[47:39.927] PowerPoint 16.115.3
+[47:42.852] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[48:18.677] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[48:27.906] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[48:30.998] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[48:34.702] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[48:38.038] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[48:41.414] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[48:44.478] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[48:58.338] probe 1: 5 % yellow
+[49:00.584] == late2
+[49:41.684] key after 01
+[49:45.388] key after 02
+[49:49.403] key after 03
+[49:52.774] key after 04
+[49:56.194] key after 05
+[49:59.381] key after 06
+[50:02.743] key after 07
+[50:06.199] key after 08
+[50:09.622] key after 09
+[50:14.300] key after 10
+[50:18.998] slide 11 is white
+[50:22.487] slide 11 is white
+[50:30.706] key after 11
+[50:35.117] key after 12
+[50:39.370] key after 13
+[50:43.714] key after 14
+[50:47.112] key after 15
+[50:50.639] key after 16
+[50:55.348] key after 17
+[51:00.403] key after 18
+[51:04.909] key after 19
+[51:09.426] key after 20
+[51:13.715] key after 21
+[51:17.419] key after 22
+[51:21.354] key after 23
+[51:25.332] key after 24
+[51:28.971] key after 25
+[51:32.534] key after 26
+[51:36.673] key after 27
+[51:40.227] key after 28
+[51:43.712] key after 29
+[51:57.154] == cases2
+webgl: Apple GPU, reads 26,153,77,255, error 0, copied 26,153,77,255
+webgl, kept: Apple GPU, reads 26,153,77,255, error 0, copied 26,153,77,255
+webgl2: Apple GPU, reads 26,153,77,255, error 0, copied 26,153,77,255
+webgl, no alpha: Apple GPU, reads 26,153,77,255, error 0, copied 26,153,77,255
+webgl, low power: Apple GPU, reads 26,153,77,255, error 0, copied 26,153,77,255
+offscreen: made
+frames 2 in 1 s
+Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)
+[53:45.490] == film
+[54:22.202] ffmpeg is there;       11 slides, 82 s
+[54:50.601] the first film: 410485
+[55:07.606] key to 2
+[55:14.011] key to 3
+[55:20.382] key to 4
+[55:26.759] key to 5
+[55:33.090] key to 6
+[55:39.321] key to 7
+[55:45.694] key to 8
+[55:51.978] key to 9
+[55:58.240] key to 10
+[56:04.724] key to 11
+[56:10.780] show 1 is over
+[56:13.595] film 1: 36092635
+[56:29.988] key to 2
+[56:36.344] key to 3
+[56:42.957] key to 4
+[56:49.233] key to 5
+[56:55.490] key to 6
+[57:01.749] key to 7
+[57:08.014] key to 8
+[57:14.306] key to 9
+[57:20.554] key to 10
+[57:26.820] key to 11
+[57:32.938] show 2 is over
+[58:01.461] the film did not end by itself
+[58:05.533] film 2: 
+[58:05.802] film 1: 1280,720,58125/1231,3875
+[58:19.866] read
+[58:19.922] film 2: 
+[58:20.136] read
+[58:27.063] == flock
+[58:27.121] ffmpeg is there;       10 slides, 49 s
+[58:54.039] the first film: 410485
+[59:09.503] key to 2
+[59:12.947] key to 3
+[59:16.241] key to 4
+[59:19.483] key to 5
+[59:22.733] key to 6
+[59:26.031] key to 7
+[59:29.275] key to 8
+[59:32.563] key to 9
+[59:35.801] key to 10
+[59:38.905] show 1 is over
+[00:07.125] the film did not end by itself
+[00:11.243] film 1: 
+[00:26.869] key to 2
+[00:30.209] key to 3
+[00:33.539] key to 4
+[00:36.805] key to 5
+[00:40.082] key to 6
+[00:43.481] key to 7
+[00:46.740] key to 8
+[00:50.047] key to 9
+[00:53.306] key to 10
+[00:56.427] show 2 is over
+[01:05.608] film 2: 1695703
+[01:05.827] film 1: 1280,720,26115/989,1741
+[01:08.664] read
+[01:08.720] film 2: 1280,720,64440/1511,2148
+[01:11.066] read
+[01:21.519] lost first signals: 0
+total 6640
+drwxr-xr-x  57 runner  staff    1824 Dec 30 05:01 .
+drwxr-xr-x  61 runner  staff    1952 Dec 30 04:45 ..
+-rw-r--r--   1 runner  staff    1982 Dec 30 05:01 displays.txt
+-rw-r--r--   1 runner  staff  415373 Dec 30 04:58 film1.jpg
+-rw-r--r--   1 runner  staff  800344 Dec 30 04:58 film1.mp4
+-rw-r--r--   1 runner  staff    4359 Dec 30 04:58 film1.txt
+-rw-r--r--   1 runner  staff     487 Dec 30 04:58 film2.txt
+-rw-r--r--   1 runner  staff  200771 Dec 30 05:01 flock1.mp4
+-rw-r--r--   1 runner  staff  126305 Dec 30 05:01 flock2.mp4
+-rw-r--r--   1 runner  staff   32364 Dec 30 05:01 mid-cases2-01-win.jpg
+-rw-r--r--   1 runner  staff   20179 Dec 30 05:01 mid-cases2-02-html.jpg
+-rw-r--r--   1 runner  staff   19114 Dec 30 05:01 mid-cases2-03-full.jpg
+-rw-r--r--   1 runner  staff   19147 Dec 30 05:01 mid-cases2-04-min.jpg
+-rw-r--r--   1 runner  staff   63274 Dec 30 05:01 mid-cases2-05-short.jpg
+-rw-r--r--   1 runner  staff   42517 Dec 30 05:01 mid-cases2-06-collapse.jpg
+-rw-r--r--   1 runner  staff   17570 Dec 30 05:01 mid-cases2-07-long.jpg
+-rw-r--r--   1 runner  staff   18714 Dec 30 05:01 mid-cases2-08-all.jpg
+-rw-r--r--   1 runner  staff   53433 Dec 30 05:01 mid-cases2-09-gl2.jpg
+-rw-r--r--   1 runner  staff   69305 Dec 30 05:01 mid-gl-plain.jpg
+-rw-r--r--   1 runner  staff   26281 Dec 30 05:01 mid-late2-01.jpg
+-rw-r--r--   1 runner  staff   26752 Dec 30 05:01 mid-late2-02.jpg
+-rw-r--r--   1 runner  staff   26210 Dec 30 05:01 mid-late2-03.jpg
+-rw-r--r--   1 runner  staff   27771 Dec 30 05:01 mid-late2-04.jpg
+-rw-r--r--   1 runner  staff   24068 Dec 30 05:01 mid-late2-05.jpg
+-rw-r--r--   1 runner  staff   24043 Dec 30 05:01 mid-late2-06.jpg
+-rw-r--r--   1 runner  staff   27358 Dec 30 05:01 mid-late2-07.jpg
+-rw-r--r--   1 runner  staff   23598 Dec 30 05:01 mid-late2-08.jpg
+-rw-r--r--   1 runner  staff   25264 Dec 30 05:01 mid-late2-09.jpg
+-rw-r--r--   1 runner  staff   26322 Dec 30 05:01 mid-late2-10.jpg
+-rw-r--r--   1 runner  staff   21423 Dec 30 05:01 mid-late2-11-w3.jpg
+-rw-r--r--   1 runner  staff   21423 Dec 30 05:01 mid-late2-11-w8.jpg
+-rw-r--r--   1 runner  staff   15635 Dec 30 05:01 mid-late2-11.jpg
+-rw-r--r--   1 runner  staff   22090 Dec 30 05:01 mid-late2-12.jpg
+-rw-r--r--   1 runner  staff   23442 Dec 30 05:01 mid-late2-13.jpg
+-rw-r--r--   1 runner  staff   23127 Dec 30 05:01 mid-late2-14.jpg
+-rw-r--r--   1 runner  staff   30142 Dec 30 05:01 mid-late2-15.jpg
+-rw-r--r--   1 runner  staff   30646 Dec 30 05:01 mid-late2-16.jpg
+-rw-r--r--   1 runner  staff   32853 Dec 30 05:01 mid-late2-17.jpg
+-rw-r--r--   1 runner  staff   27736 Dec 30 05:01 mid-late2-18.jpg
+-rw-r--r--   1 runner  staff   27891 Dec 30 05:01 mid-late2-19.jpg
+-rw-r--r--   1 runner  staff   29965 Dec 30 05:01 mid-late2-20.jpg
+-rw-r--r--   1 runner  staff   30692 Dec 30 05:01 mid-late2-21.jpg
+-rw-r--r--   1 runner  staff   32817 Dec 30 05:01 mid-late2-22.jpg
+-rw-r--r--   1 runner  staff   27683 Dec 30 05:01 mid-late2-23.jpg
+-rw-r--r--   1 runner  staff   27845 Dec 30 05:01 mid-late2-24.jpg
+-rw-r--r--   1 runner  staff   30801 Dec 30 05:01 mid-late2-25.jpg
+-rw-r--r--   1 runner  staff   30893 Dec 30 05:01 mid-late2-26.jpg
+-rw-r--r--   1 runner  staff   32140 Dec 30 05:01 mid-late2-27.jpg
+-rw-r--r--   1 runner  staff   29849 Dec 30 05:01 mid-late2-28.jpg
+-rw-r--r--   1 runner  staff   29636 Dec 30 05:01 mid-late2-29.jpg
+-rw-r--r--@  1 runner  staff  136932 Dec 30 04:48 probe-1.jpg
+-rw-r--r--   1 runner  staff   96336 Dec 30 05:01 sheet-1.jpg
+-rw-r--r--   1 runner  staff  119787 Dec 30 05:01 sheet-2.jpg
+-rw-r--r--   1 runner  staff   61286 Dec 30 05:01 sheet-3.jpg
+-rw-r--r--   1 runner  staff    1741 Dec 30 04:53 shots.txt
+-rw-r--r--   1 runner  staff    8043 Dec 30 05:01 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 30 05:01 webkit.txt
