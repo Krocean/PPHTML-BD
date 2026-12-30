@@ -25,9 +25,9 @@ import pptm                             # noqa: E402
 from browser import ORIGIN, Browser     # noqa: E402
 from pages import Page                  # noqa: E402
 
-HOST = '''window.said=[];{let seen=performance.getEntriesByType("navigation")[0].type==="reload";const{Event}=window;for(const[k,get]of[["hidden",()=>!seen],["visibilityState",()=>seen?"visible":"hidden"]])Object.defineProperty(Document.prototype,k,{get});
-window.chrome={webview:{postMessage:m=>said.push(String(m)),addEventListener:(t,f)=>{if(t==="message")window.hear=c=>{
-if(seen!==(seen=c!=="hide"&&(seen||/warm|show/.test(c))))document.dispatchEvent(new Event("visibilitychange"));f({data:c})}}}}}'''
+HOST = '''window.said=[];{const ears=[];let seen=performance.getEntriesByType("navigation")[0].type==="reload";const{Event}=window;for(const[k,get]of[["hidden",()=>!seen],["visibilityState",()=>seen?"visible":"hidden"]])Object.defineProperty(Document.prototype,k,{get});
+window.chrome={webview:{postMessage:m=>said.push(String(m)),addEventListener:(t,f)=>{if(t==="message")ears.push(f)}}};
+window.hear=c=>{if(seen!==(seen=c!=="hide"&&(seen||/warm|show/.test(c))))document.dispatchEvent(new Event("visibilitychange"));ears.forEach(f=>f({data:c}))}}'''
 KEYS = {'Space': (32, ' '), 'ArrowRight': (39, ''), 'ArrowLeft': (37, ''), 'ArrowDown': (40, ''), 'ArrowUp': (38, ''), 'PageDown': (34, ''), 'PageUp': (33, ''),
         'Home': (36, ''), 'End': (35, ''), 'Enter': (13, '\r'), 'Escape': (27, ''), 'Tab': (9, ''), 'KeyA': (65, 'a')}
 TALL = '<style>body{margin:0}section{height:720px}</style><section>1</section><section>2</section><section>3</section>'
@@ -579,6 +579,21 @@ class Block(unittest.TestCase):
         self.assertEqual([m.run('log.splice(0).join()'), m.run(state)], ['ppthide', 'paused'])
         m.ppt('show')
         self.assertEqual([m.run('log.splice(0).join()'), m.run(state)], ['pptshow', 'running'])
+
+    def test_nothing_grows_with_the_zoom_of_powerpoint(self):
+        """The zoom that comes with the show lets WebKit move everything with a transition from 640px to 640px: that is over at once, as is what the block changes itself.
+        What a script has begun before starts with the slide, from where it stood."""
+        m = self.mac('<style>*{transition:all 1s}body{margin:0}</style><p id="a" style="width:640px">a</p><p id="b" style="width:100px">b</p><p id="c" style="width:100px">c</p>'
+                     '<script>window.wide=(e,w)=>{document.body.offsetWidth;e.style.width=w+"px";document.body.offsetWidth};wide(b,500);wide(c,400);c.style.width="100px"</script>')
+        m.wait('window.wide')
+        m.run('wide(a,320);for(const x of a.getAnimations())x.effect.setKeyframes([{width:"320px"},{width:"320px"}])')
+        wide = '[a,b,c].map(e=>Math.round(e.getBoundingClientRect().width)).join()'
+        self.assertEqual(m.run(wide), '320,100,100')
+        m.ppt('show', 0)
+        m.wait('log.includes("pptshow")')
+        self.assertEqual(m.run('[document.documentElement,a].map(e=>e.getAnimations().length).join()'), '0,0')
+        m.wait('b.getAnimations().length===0')
+        self.assertEqual(m.run(wide), '320,500,100')
 
     def test_the_editing_view_shows_the_finished_page_and_rests(self):
         m = self.mac('<style>@keyframes a{from{opacity:0}}p{animation:a .3s}b{animation:a 1s infinite}</style><p>x</p><b>y</b>')

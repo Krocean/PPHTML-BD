@@ -25,8 +25,9 @@ NAMES = re.compile(r'''\/\*[\s\S]*?\*\/|(?<!:)\/\/[^\n]{0,300}'''
 # The rules in the layer are weaker than every rule of the page. They say what an element is by itself in Chrome and Edge, where the
 # old mode of PowerPoint's document (quirks: tables, forms, the margins at the edge of a cell or of <body>) or WebKit has it otherwise.
 STAGE = ('<style>/* ppt-html fit stage */' + re.sub(r'\s*\n\s*', '', '''
-html{width:%Wpx!important;height:%Hpx!important;min-width:0!important;max-width:none!important;min-height:0!important;
+html:not([data-pphtml-asked]){width:%Wpx!important;height:%Hpx!important;min-width:0!important;max-width:none!important;min-height:0!important;
 max-height:none!important;margin:0!important;overflow:hidden!important;transform-origin:0 0!important}
+html[data-pphtml-asked]{transition:none!important}html[data-pphtml-asked] :is(body,body>*){transition-property:opacity,transform,translate,scale,rotate,filter,color,background-color!important}
 @layer pphtml{table{font:inherit;white-space:inherit;text-align:inherit;color:inherit;border-color:currentcolor}
 body{height:fit-content}
 form{margin-block-end:0}

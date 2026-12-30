@@ -1,7 +1,7 @@
 /* The canvas of a page in a content block: the page is laid out for W x H pixels and scaled to the block. Measured in PowerPoint
    for Mac 16.115 (references/mac-powerpoint.md). No iframe: PowerPoint replaces a block that adds one. */
 ((W, H, A) => {
-  const { screen, Event, Map, Set } = window, doc = document, root = doc.documentElement, style = root.style, EP = Element.prototype, SCROLL = "data-pphtml-scroll", quirks = doc.compatMode === "BackCompat";
+  const { screen, Event, Map, Set } = window, doc = document, root = doc.documentElement, style = root.style, EP = Element.prototype, SCROLL = "data-pphtml-scroll", ASKED = "data-pphtml-asked", quirks = doc.compatMode === "BackCompat";
   let S = 1, X = 0, Y = 0, Z = 1, V = 1, flat = false, last = "", windowSize = "", sheet;
   // what the browser draws on top of everything has no scale but a zoom (below)
   const TOP = ":is(dialog:modal,:popover-open)", within = x => { const n = x.commonAncestorContainer || x; return n.closest ? n : n.parentElement; }, aloft = x => !!within(x)?.closest(TOP);
@@ -151,39 +151,49 @@
   // away, and PowerPoint for Mac hands the wheel only to a box that scrolls. So <body> scrolls instead, inside the canvas, and all that
   // tells or changes the place of the document goes to <body>. A page that fits is left as it is.
   let want = "", classes = "", seen = false, fixedAt = 0, hash = location.hash, goal = null, goneAt = 0, ground = "", rolledAt = 0;
-  let changed = [], tender = false, stale = false, young = Date.now();
+  let changed = [], tender = false, stale = false, young = Date.now(), natural = 0, handed = false;
   const high = Object.getOwnPropertyDescriptor(EP, "scrollHeight").get, wide = Object.getOwnPropertyDescriptor(EP, "scrollWidth").get;
   const stage = () => sheet = sheet || [...doc.querySelectorAll("style")].find(s => s.textContent.startsWith("/* ppt-html fit stage */"));
-  // what the page itself says: for a moment without the rules of the stage
-  const bare = (names, read) => {
-    const mine = names.filter(k => style.getPropertyPriority(k)).map(k => [k, k === "transform" ? last : style.getPropertyValue(k)]), b = doc.body, x = b.scrollLeft, y = b.scrollTop;     // which rounds
-    stage().disabled = true;
+  // while the page is asked and changed here, nothing in it glides, as with "* { transition: all .3s }" (block.py)
+  const ask = f => {
+    const first = !root.hasAttribute(ASKED);
+    root.setAttribute(ASKED, "");
+    const said = f();
+    if (first && getComputedStyle(root).color) root.removeAttribute(ASKED);
+    return said;
+  };
+  // what the page itself says: for a moment without what holds it in the canvas
+  const bare = (names, read) => ask(() => {
+    const mine = names.filter(k => style.getPropertyPriority(k)).map(k => [k, k === "transform" ? last : style.getPropertyValue(k)]), b = doc.body, x = b.scrollLeft, y = b.scrollTop, was = root.getAttribute(SCROLL);     // which rounds
+    [SCROLL, "data-pphtml-handed"].forEach(k => root.removeAttribute(k));
     mine.forEach(([k]) => style.removeProperty(k));
     const said = read();
     mine.forEach(([k, v]) => style.setProperty(k, v, "important"));
-    stage().disabled = false;
+    if (was !== null) root.setAttribute(SCROLL, was);
+    root.toggleAttribute("data-pphtml-handed", handed);
     if (on() && (b.scrollTop !== y || b.scrollLeft !== x)) b.scrollTo({ left: x, top: y, behavior: "instant" });
     return said;
-  };
+  });
   // which ways a reader could scroll the document in a browser: " x", " y"
   const wish = () => !doc.body || !stage() ? "" : bare(["overflow", "transform", "height", "min-height"], () => {
-    const free = /auto|scroll|visible/, a = getComputedStyle(root), none = a.overflowX === "visible" && a.overflowY === "visible", o = none ? getComputedStyle(doc.body) : a;
-    root.toggleAttribute("data-pphtml-handed", none);           // what <body> says about it is then said of the window: margins still go through <body>
-    const to = (free.test(o.overflowX) && wide.call(root) > W + 1 ? " x" : "") + (free.test(o.overflowY) && (high.call(root) > (quirks ? H : Math.max(H, height())) + 1 || high.call(doc.body) > Math.max(H, height()) + 1) ? " y" : "");
-    // how high <html> is in a browser, where its window is the canvas
+    const free = /auto|scroll|visible/, a = getComputedStyle(root), most = Math.max(H, height()) + 1;
+    handed = a.overflowX === "visible" && a.overflowY === "visible";           // what <body> says about it is then said of the window: margins still go through <body>
+    const { overflowX: across, overflowY: down } = handed ? getComputedStyle(doc.body) : a;
+    // how high <html> is in a browser, where its window is the canvas: that of PowerPoint is higher, and <html> would fill it
     for (const [k, auto] of [["height", "fit-content"], ["min-height", 0]]) style.setProperty(k, String(root.computedStyleMap().get(k)).replace("auto", auto).replace(/([\d.]+)%/g, (_, n) => n * H / 100 + "px"));
     natural = tall.call(root);
+    const to = (free.test(across) && wide.call(root) > W + 1 ? " x" : "") + (free.test(down) && (natural > H + 1 || high.call(root) > (quirks ? H + 1 : most) || high.call(doc.body) > most) ? " y" : "");
     for (const k of ["height", "min-height"]) style.removeProperty(k);
     return to;
   });
   // the heights of <html> and <body> as the page says them (block-shim.js)
-  window.__pphtmlSays = () => stage() && root.computedStyleMap ? bare(["height"], () => [root, doc.body].map(e => String(e.computedStyleMap().get("height")))) : [];
+  window.__pphtmlSays = () => stage() && root.computedStyleMap ? bare(["height"], () => [root, doc.body].map(e => String(e.computedStyleMap().get("height")).replace("fit-content", "auto"))) : [];
   // can the document still be scrolled that way (1 down, -1 up)? (keys.js)
   window.__pphtmlRoom = way => { const b = doc.body; return !!b && /y/.test(on() ? want : wish()) && (way < 0 ? on() && b.scrollTop > 2 : !on() || b.scrollTop + port("Height") < b.scrollHeight - 2); };
   const port = side => side === "Width" ? doc.body.offsetWidth : tall.call(doc.body);
   const relay = e => { rolledAt = Date.now(); if (e.target === doc.body) doc.dispatchEvent(new Event(e.type, { bubbles: true })); };
   const home = () => jump.call(window, { left: 0, top: 0, behavior: "instant" });
-  const enter = () => {
+  const enter = () => ask(() => {
     const b = doc.body, x = scrolledX(), y = scrolledY();
     if (!b) return false;
     if (x || y) home();
@@ -197,16 +207,16 @@
     }
     if (x || y) { b.scrollLeft = x / S; b.scrollTop = y / S; }
     return true;
-  };
+  });
   // Styles that come later, a class, another height: what was changed for the scroll is taken back, and the page laid out anew.
-  const again = () => {
+  const again = () => ask(() => {
     const b = doc.body, { scrollLeft: left, scrollTop: top } = b;
     b.scrollTo({ left: 0, top: 0, behavior: "instant" });          // Chrome keeps the place of a box that scrolls no more
     for (const [e, name, mine, was, how] of changed.splice(0).reverse()) if (e.style.getPropertyValue(name) === mine) e.style.setProperty(name, was, how);
     root.removeAttribute(SCROLL);
     enter();
     b.scrollTo({ left, top, behavior: "instant" });
-  };
+  });
   // A box that scrolls lays out what is in it by other rules than <body> did. So that nothing moves: its margins become padding
   // (borders, where parts stand at places in it), and what is above and beside it scrolls too, but not where it is a sheet of its
   // own on the ground of <html>; what was centred in it begins at the top, and a part that is taller than the window stays so.
@@ -218,7 +228,7 @@
     const flex = /flex/.test(s.display) && s.flexDirection, tracks = /grid/.test(s.display) && s.gridTemplateRows, at = flows[0] && flows[0].getBoundingClientRect().top, side = loose ? "padding" : "border", outside = whole && loose ? 0 : top + bottom;
     const rows = /^row/.test(flex) && flows.some(e => size(e) > H) ? flows.map(e => [e, css(e).height, e.getBoundingClientRect().top - r.top - n(s.paddingTop)]) : [];
     // <body> becomes as high as the window: by so much it was higher
-    const low = tall.call(b), high = bare(["overflow", "transform", "height", "min-height"], () => tall.call(root)), more = low + r.top - top - H + outside, over = [];
+    const low = tall.call(b), more = low + r.top - top - H + outside, over = [];
     for (const [e, height, from] of rows) for (const [name, v] of [["align-self", "flex-start"], ["min-height", height], ["margin-top", from + "px"]]) set(e, name, v);
     const were = flows.map(e => [e, css(e).height, e.getBoundingClientRect()]);
     // what stands at the end of <body>, or is as high as it, counts from the end of the page
@@ -253,7 +263,7 @@
       if (Math.abs(left - n(s.paddingTop)) > .5) set(b, "padding-top", Math.max(0, left) + "px");
       if (left < -.5) set(e, "margin-top", n(css(e).marginTop) + left + "px");
       // a height that <body> or <html> has of its own is that of a box in the shadow of <body>
-      const own = Math.max(low, high > Math.max(H, height()) + 1 ? high - outside : 0);
+      const own = Math.max(low, natural > H + 1 ? natural - outside : 0);
       say("own", 0);
       if (own > b.scrollHeight + 1) { shade(); say("own", own); tender = true; }
     }];
@@ -265,7 +275,7 @@
   // finds; there is also what gives a page a height of its own. With a shadow WebKit builds all of <body> anew for each element that comes into it.
   const pictured = e => e.computedStyleMap().getAll("background-image").some(v => v.value !== "none"), blank = e => !pictured(e) && /^transparent$|[,/] 0\)$/.test(getComputedStyle(e).backgroundColor);
   const LOOK = ["color", "position", "size", "repeat", "blend-mode", "image"].map(k => "background-" + k), grounds = [-3, 2, 0].map(() => doc.createElement("i"));
-  let look = [], mark = "", spread = "", natural = 0, follows = false;
+  let look = [], mark = "", spread = "", follows = false;
   const shade = () => {
     const b = doc.body;
     if (!b.shadowRoot) b.attachShadow({ mode: "open" }).innerHTML = '<slot></slot><b style="all:unset;position:absolute;top:0;left:0;width:1px;height:var(--pphtml-own,0);visibility:hidden;pointer-events:none"></b>';
@@ -608,6 +618,20 @@
     lost = hit ? hit.nodeName !== "B" : /Apple/.test(navigator.vendor);
     i.remove();
   };
+  // WebKit lets everything with a transition grow from PowerPoint's old zoom to its new one: from 640px to 640px. That is over at once, as is what the
+  // change itself sets going, and what follows in the parts inside. And what moves goes on in pixels of the old zoom: they are said again.
+  // (Without a change: what glides from PowerPoint's own styles to those of the page, before its scripts run.)
+  const calm = window.__pphtmlCalm = change => {
+    const was = new Set();
+    for (const a of change ? doc.getAnimations() : []) {
+      const keys = a.transitionProperty && a.effect.getKeyframes(), [from, to] = keys || [];
+      if (keys && Object.keys(from).every(k => /offset|easing/i.test(k) || from[k] === to[k])) continue;
+      was.add(a);
+      if (keys) a.effect.setKeyframes(keys);
+    }
+    change?.();
+    for (let n = 99, list; n-- && (list = doc.getAnimations().filter(a => a.transitionProperty && !was.has(a)))[0];) list.forEach(a => a.cancel());
+  };
   // ---- The scale (block-shim.js). PowerPoint for Mac reports a window taller than what is seen of it (967 x 742 for 1024 x 576 on
   // the screen): the width decides, unless the window is too low for the page. !important, because a rule of the page may be; and
   // again when a script has written the style of <html> anew. PowerPoint's own style, which makes <html> and <body> as small as
@@ -621,8 +645,8 @@
     const transform = `translate(${X}px,${Y}px) scale(${S})`;
     if (transform === last && size === windowSize && +style.getPropertyValue("--pphtml-v") === V && style.getPropertyPriority("transform")) return;
     [last, windowSize] = [transform, size];
-    const rules = { width: W + "px", height: H + "px", "min-width": "0", "max-width": "none", "min-height": "0", "max-height": "none", margin: "0", overflow: "hidden", "transform-origin": "0 0", transform, "--pphtml-s": S, "--pphtml-v": V, "--pphtml-i": flat ? V : 1 };
-    for (const k in rules) style.setProperty(k, rules[k], "important");
+    const rules = { width: W + "px", height: H + "px", "min-width": "0", "max-width": "none", "min-height": "0", "max-height": "none", margin: "0", "box-sizing": "border-box", overflow: "hidden", "transform-origin": "0 0", transform, "--pphtml-s": S, "--pphtml-v": V, "--pphtml-i": flat ? V : 1 };
+    calm(() => { for (const k in rules) style.setProperty(k, rules[k], "important"); });
     doc.querySelectorAll(TOP).forEach(lay);
     __pphtmlFrames();
   };

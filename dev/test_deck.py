@@ -257,7 +257,7 @@ class Decks(unittest.TestCase):
 
     def test_what_a_browser_cannot_show_does_not_stop_the_deck(self):
         (self.folder / 'photo.jpg').write_bytes(b'\0\0\0\x18ftypheic' + os.urandom(400000))
-        (self.folder / 'odd.html').write_text(f'<!DOCTYPE html><img src="photo.jpg"><p id="p">{"x" * 239}\U0001f680</p><script>document.title="a\\u0001b";p.append("\\u0002")</script>', encoding='utf-8')
+        (self.folder / 'odd.html').write_text(f'<!DOCTYPE html><img src="photo.jpg"><p id="p">{"x" * 239}\U0001f680</p><script>document.title="a\\u0001b";p.append("\\u0002");onload=()=>chrome.webview.addEventListener("message",()=>0)</script>', encoding='utf-8')
         self.build(self.folder / 'odd.html')
         self.assertIn('has a picture of 0 MB that no browser can show', self.said)
 

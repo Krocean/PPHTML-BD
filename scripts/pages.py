@@ -17,18 +17,18 @@ from deck import NOT_XML
 from page_prep import js
 
 # In place of the slide show: what the page says to its host is kept, and it hears "show" when the build says so.
-PROBE = '''(()=>{const said=[],host={postMessage:m=>said.push(String(m)),addEventListener:(t,f)=>{if(t==="message")host.hear=f}};
+PROBE = '''(()=>{const said=[],ears=[],clock=performance.now.bind(performance),host={postMessage:m=>said.push(String(m)),addEventListener:(t,f)=>{if(t==="message")ears.push(f)}};
 Object.defineProperty(window,"chrome",{value:{webview:host},configurable:true,writable:true});
 const due=new Set(),T=window.setTimeout,C=window.clearTimeout,R=window.requestAnimationFrame.bind(window);
 window.setTimeout=(f,ms,...a)=>{const id=T(()=>{due.delete(id);typeof f==="function"?f(...a):(0,eval)(f)},ms);if(!(ms>4000))due.add(id);return id};
 window.clearTimeout=id=>{due.delete(id);C(id)};
 let away="";navigation.addEventListener("navigate",e=>{if(!e.destination.sameDocument&&/push|replace/.test(e.navigationType))away=e.destination.url});
-const until=(ok,ms)=>new Promise(r=>{const t0=performance.now();(function f(){const t=performance.now()-t0;if(ok(t)||t>ms)r(Math.round(t));else T(f,30)})()});
-window.__look={show:()=>host.hear&&host.hear({data:"show"}),ready:()=>until(()=>said.includes("ready"),9000).then(()=>new Promise(r=>R(()=>R(r)))),
-settle(ms,whole){__look.show();let last=performance.now();
-new MutationObserver(()=>last=performance.now()).observe(document,{subtree:true,childList:true,attributes:true,characterData:true});
+const until=(ok,ms)=>new Promise(r=>{const t0=clock();(function f(){const t=clock()-t0;if(ok(t)||t>ms)r(Math.round(t));else T(f,30)})()});
+window.__look={show:()=>ears.forEach(f=>f({data:"show"})),ready:()=>until(()=>said.includes("ready"),9000).then(()=>new Promise(r=>R(()=>R(r)))),
+settle(ms,whole){__look.show();let last=clock();
+new MutationObserver(()=>last=clock()).observe(document,{subtree:true,childList:true,attributes:true,characterData:true});
 const drawn=whole||!!document.querySelector("canvas,video,iframe"),moving=()=>document.getAnimations().some(a=>a.playState==="running"&&a.effect.getComputedTiming().endTime<1e5);
-return until(t=>moving()?false:t>=ms||t>300&&!drawn&&!due.size&&performance.now()-last>200,Math.max(ms,5000))
+return until(t=>moving()?false:t>=ms||t>300&&!drawn&&!due.size&&clock()-last>200,Math.max(ms,5000))
 .then(()=>{dispatchEvent(new Event("pptstill"));return until(t=>t>40&&!moving(),1500)})},
 own(){const W=innerWidth,H=innerHeight,b=document.body,s=document.head.appendChild(document.createElement("style")),text=e=>(e.innerText||"").length,at=e=>e.getBoundingClientRect(),flat=e=>e.offsetWidth?[e.offsetWidth,e.offsetHeight]:[at(e).width,at(e).height];
 s.textContent="body,body>*,body>*>*{flex-shrink:0!important}";
@@ -40,7 +40,7 @@ stack=window.__ihGo?.parts()[0],
 found={fits:one(fits,flat)||stack&&Math.abs(stack.offsetWidth/W-1)>.02&&flat(stack)||null,over:one(e=>set(e)&&most(e)&&!fits(e)&&(least(e)[0]>W+2||least(e)[1]>H+2),least)};s.remove();return found},
 cut(){const H=innerHeight,w=document.createTreeWalker(document.body,4),r=document.createRange();for(let n,p;n=w.nextNode();)if(n.data.trim()){p=n.parentElement;r.selectNodeContents(n);
 if([...r.getClientRects()].some(q=>Math.min(q.bottom-H,H-q.top)>q.height/4&&document.elementFromPoint((Math.max(q.left,0)+Math.min(q.right,innerWidth))/2,H-1)===p)&&p.checkVisibility({opacityProperty:true}))return n.data.trim().slice(0,40)}return null},
-info(){const e=document.documentElement,b=document.body,bg=x=>{const c=new OffscreenCanvas(1,1).getContext("2d");c.fillStyle=getComputedStyle(x).backgroundColor;c.fillRect(0,0,1,1);const[r,g,b,a]=c.getImageData(0,0,1,1).data;return a>127?r|g<<8|b<<16:null},
+info(){window.__ihDraws?.(false);const e=document.documentElement,b=document.body,bg=x=>{const c=new OffscreenCanvas(1,1).getContext("2d");c.fillStyle=getComputedStyle(x).backgroundColor;c.fillRect(0,0,1,1);const[r,g,b,a]=c.getImageData(0,0,1,1).data;return a>127?r|g<<8|b<<16:null},
 s=getComputedStyle(e).overflowY+getComputedStyle(b).overflowY;
 return{away,over:__look.own().over,line:__look.cut(),errors:window.__ihErr,bg:bg(b)??bg(e)??16777215,tall:e.scrollHeight,wide:e.scrollWidth,cut:/hidden|clip/.test(s),text:(b.innerText||"").replace(/\\s+/g," ").trim().slice(0,240),
 frames:[...document.querySelectorAll("iframe,object,embed")].length}}}})()'''
@@ -167,7 +167,7 @@ class Page:
             self.notes.append('has a frame (<iframe>): PowerPoint for Mac shows its picture only')
             return None
         own = self.own()
-        if re.search(r'<(?:audio|video)\b', own) or re.search(r'data:(?:audio|video)/[\w.;=+/,-]{999}', self.doc):
+        if re.search(r'<(?:audio|video)\b', own) or re.search(r'data:(?:audio|video)/(?:[\w.;=+/,-]{999}|[\w.+-]+;base64,["\'`])', self.doc):
             self.notes.append('has sound or video, which PowerPoint for Mac does not play: give a <video> a poster')
         if re.search(r'\blocation\.reload\(|\bhistory\.go\(0?\)', own):
             self.notes.append('loads itself again (location.reload()), which PowerPoint for Mac does not do: let a function of the page set it back')

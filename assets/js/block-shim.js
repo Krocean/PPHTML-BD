@@ -118,6 +118,7 @@
     if (to === "show") played = now;
     state = to;
     asleep = false;
+    time.keep();
     quiet(() => {
       if (state !== to) return;
       if (again) { const off = sheet("animation:none"); root.getBoundingClientRect(); off.remove(); }     // the entrance once more, for the audience
@@ -611,6 +612,7 @@
     HTMLFormElement.prototype.submit = HTMLFormElement.prototype.requestSubmit;
     // The canvas always has its size: the page is told nothing of the window, which gets its own when the slide comes, or every chart would be drawn anew then.
     add.call(window, "resize", e => { if (upright.size) changed([...upright].map(target => ({ target, addedNodes: [] }))); if (e.isTrusted) e.stopImmediatePropagation(); }, true);
+    __pphtmlCalm();
     scripts.forEach(x => put(...x));
     doc.querySelectorAll("[onclick],[onchange]").forEach(asks);
     time.settle();

@@ -64,7 +64,7 @@ PowerPoint 가 블록의 HTML 을 제 WebKit 프레임에 써 넣는다. Office.
 - 화면보다 긴 페이지는 처음부터 `<body>` 가 스크롤 상자다. 배율이 걸린 `<html>` 안에서는 창이 스크롤되면 `position: fixed` 가 따라 움직이기 때문이다. 스타일·클래스·높이가 바뀌면 상자를 걷고 다시 놓는다(`block-stage.js` 의 `enter`, `still`, `again`).
 - PowerPoint 는 휠을 스크롤 상자나 레이어가 있는 페이지에만 준다. 휠을 듣는 짧은 페이지(지도, 차트)에는 보이지 않는 1픽셀 레이어를 둔다.
 - 창은 보이는 곳보다 높다(쇼에서 720 가운데 543픽셀쯤만 보인다). 브라우저가 맨 위에 따로 그리는 팝오버와 대화 상자는 그 창에 서고 `<html>` 의 배율도 받지 않으므로, 크기와 자리를 캔버스에 맞춰 준다(`lift`, `moor`, `lay`).
-- PowerPoint 는 화면이 클수록 문서를 더 키운다(1024 × 768 에서 1.06배, 1920 × 1080 에서 2배). WebKit 이 그 배율을 두 번 세거나 빠뜨리는 길이가 있어서 `block-stage.js` 의 `zoom` 이 재고, 여기와 `block-shim.js` 의 `mend` 가 되돌린다. 옛 배치 방식이 옮기는 것도 `mend` 가 고친다: 처음에 한 번, 그 뒤로는 바뀐 요소와 새로 보이게 된 요소만.
+- PowerPoint 는 화면이 클수록 문서를 더 키운다(1024 × 768 에서 1.06배, 1920 × 1080 에서 2배). WebKit 이 그 배율을 두 번 세거나 빠뜨리는 길이가 있어서 `block-stage.js` 의 `zoom` 이 재고, 여기와 `block-shim.js` 의 `mend` 가 되돌린다. 옛 배치 방식이 옮기는 것(줄의 높이, `%` 높이, 비율 상자, 표의 열)도 `mend` 가 고친다: 처음에 한 번, 그 뒤로는 바뀐 요소와 새로 보이게 된 요소만.
 - 배율이 걸린 페이지의 배경을 WebKit 은 창의 폭까지만 칠한다. 그래서 `<html>` 이나 `<body>` 의 배경은 그 옆에 둔 상자가 같은 자리에 칠한다(`__pphtmlGround`). SVG 안의 HTML(`<foreignObject>`)에서 레이어가 생기는 요소는 그림의 배율 없이 그려져서, 그 요소에 배율을 직접 준다(`__pphtmlFrames`).
 - 파일에 적힌 JSON 이 5,242,880자를 넘는 문서는 하얗게 남는다. `block.py` 의 `packed` 가 그런 문서를 압축해 글자마다 15비트씩 담고, `packed.js` 가 풀어 놓는다.
 - 누르기 전의 WebKit 은 화면 갱신을 절반만 알려 준다. `block-shim.js` 의 시계가 메워서 처음부터 초당 60번이다.
@@ -74,7 +74,7 @@ PowerPoint 가 블록의 HTML 을 제 WebKit 프레임에 써 넣는다. Office.
 
 모든 페이지는 머리(`time.js` + `keys.js` + `page-head.js`)와 끝(`page-tail.js`)을, 블록에서는 `time.js` + `keys.js` + `block-shim.js` + `block-stage.js` 를 달고 있다(나눈 덱은 `step.js` 도). 키와 링크는 페이지의 첫 스크립트보다 먼저 듣는다. 페이지가 쓰는 것은 [modern-web.md](modern-web.md) 에 있다. 안쪽의 약속:
 
-- 페이지의 시계(`time.js`)는 그 장이 처음 나올 때 간다. 미리 불린 페이지의 스크립트는 바로 돌지만, 10ms 가 넘는 타이머, 두 번째부터의 `requestAnimationFrame`, `performance.now()`, 웹 애니메이션, `IntersectionObserver` 의 알림은 그때까지 기다린다. 첫 그림이 정지 그림과 같고, 등장은 아무도 못 본 채 끝나지 않는다. `Date` 로 재는 라이브러리(ECharts, jQuery, Anime, Chart.js)는 제 손잡이로 세워 둔다. 페이지를 읽는 동안 스크립트가 시작한 0.5초 안의 전환은 등장이 아니라 시작 상태(선택된 단추, 슬라이더의 자리)를 잡는 것이라 바로 끝낸다.
+- 페이지의 시계(`time.js`)는 그 장이 처음 나올 때 간다. 미리 불린 페이지의 스크립트는 바로 돌지만, 10ms 가 넘는 타이머, 두 번째부터의 `requestAnimationFrame`, `performance.now()`, 웹 애니메이션, `IntersectionObserver` 의 알림은 그때까지 기다린다. 첫 그림이 정지 그림과 같고, 등장은 아무도 못 본 채 끝나지 않는다. `Date` 로 재는 라이브러리(ECharts, jQuery, Anime, Chart.js, Highcharts, GSAP)는 제 손잡이로 세워 둔다. 페이지를 읽는 동안 스크립트가 시작한 0.5초 안의 전환은 등장이 아니라 시작 상태(선택된 단추, 슬라이더의 자리)를 잡는 것이라 바로 끝낸다.
 - 페이지 → Windows: `chrome.webview.postMessage("명령\n인자")`: `ready` `vp` `err` `tick`(0.4초마다) `warm` `key<번호>` `next` `prev` `goto<n>` `save` `shapes`. 통로는 페이지의 스크립트보다 먼저 `window.__ihWv` 에 잡아 둔다.
 - Windows → 페이지: `show` `hide` `warm` `over:…` `shapes:…`. 웹 버전은 같은 말을 `postMessage({ ppthtml: 1, cmd })` 로 한다.
 - 어디서나 장이 나오고 나갈 때 `pptshow` / `ppthide` 이벤트와 옛 콜백 `pptHtmlOnShow` / `pptHtmlOnHide` 를 한 번씩 보낸다.
