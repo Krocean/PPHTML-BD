@@ -1,0 +1,143 @@
+[16:46.384] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[17:12.734] building: Python 3.15.3
+  slide 3 3raw.html: is written for 960 x 540 px: it is shown as large as the slide
+  slide 5 5iconify.html: needs the internet during the show, which a page does not have in PowerPoint for Mac: https://api.iconify.design/x.json?icons=home%2Cstar
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.4mhNihTf1C/decks/made.pptm
+6 slides, 6 live, 19.4 MB, 38.5 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.4mhNihTf1C/decks/play.pptm
+10 slides, 10 live, 6.4 MB, 36.0 s. One file for PowerPoint on Windows and on Mac.
+  slide 1, 9: [perf-backdrop-filter] backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour
+  slide 1 reveal.html: holds a whole deck: slides 1 to 8 here. ("split": false in a job file keeps it one page)
+  slide 9 marp-bespoke.html: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+  slide 9 marp-bespoke.html: holds a whole deck: slides 9 to 14 here. ("split": false in a job file keeps it one page)
+  slide 15 void.html: holds a whole deck: slides 15 to 19 here. ("split": false in a job file keeps it one page)
+  slide 20 replay.html: holds a whole deck: slides 20 to 24 here. ("split": false in a job file keeps it one page)
+  slide 25 active.html: holds a whole deck: slides 25 to 29 here. ("split": false in a job file keeps it one page)
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.4mhNihTf1C/decks/fast.pptm
+29 slides, 29 live, 7.0 MB, 37.6 s. One file for PowerPoint on Windows and on Mac.
+fast 29 slides
+[19:23.898] PowerPoint 16.115.3
+[19:52.962] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[20:34.119] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[20:46.287] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[20:49.561] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[20:53.277] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[20:56.839] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[21:00.414] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[21:03.719] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[21:24.153] probe 1: 5 % yellow
+[21:26.467] == made
+[23:35.325] == play
+[24:08.078] ffmpeg is there;       10 slides, 58 s
+[24:36.581] the first film: 214434
+[25:00.720] key to 2
+[25:05.051] key to 3
+[25:09.339] key to 4
+[25:13.596] key to 5
+[25:17.912] key to 6
+[25:22.205] key to 7
+[25:26.523] key to 8
+[25:30.939] key to 9
+[25:35.326] key to 10
+[25:39.385] show 1 is over
+[27:16.989] the film did not end by itself
+[27:29.070] film 1: 
+[27:45.880] key to 2
+[27:50.307] key to 3
+[27:54.915] key to 4
+[27:59.336] key to 5
+[28:03.852] key to 6
+[28:08.257] key to 7
+[28:12.722] key to 8
+[28:17.108] key to 9
+[28:21.461] key to 10
+[28:25.594] show 2 is over
+[28:28.542] film 2: 20343224
+[28:28.766] film 1: 
+[28:29.072] read
+[28:29.153] film 2: 1280,720,3633/88,2422
+[28:39.766] read
+[29:19.294] play-from4: from the slide that is chosen
+[29:44.223] click 1: no focus
+[29:49.780] click 2: AXWebArea Interactive app < AXScrollArea < AXWebArea < AXScrollArea < AXWebArea Copilot Content Block
+[29:54.642] two clicks: AXWebArea Interactive app < AXScrollArea < AXWebArea < AXScrollArea < AXWebArea Copilot Content Block
+[29:57.888] play-woken: from the slide that is chosen
+[30:23.673] == fast
+[30:23.725] ffmpeg is there;       29 slides, 50 s
+[30:50.832] the first film: 214434
+[31:15.080] key to 2
+[31:16.270] key to 3
+[31:18.199] key to 4
+[31:19.586] key to 5
+[31:21.738] key to 6
+[31:22.873] key to 7
+[31:24.103] key to 8
+[31:25.380] key to 9
+[31:26.990] key to 10
+[31:28.242] key to 11
+[31:30.190] key to 12
+[31:31.776] key to 13
+[31:33.449] key to 14
+[31:35.251] key to 15
+[31:36.669] key to 16
+[31:38.600] key to 17
+[31:40.004] key to 18
+[31:41.855] key to 19
+[31:43.125] key to 20
+[31:44.876] key to 21
+[31:46.305] key to 22
+[31:47.703] key to 23
+[31:49.611] key to 24
+[31:51.438] key to 25
+[31:52.736] key to 26
+[31:54.750] key to 27
+[31:56.125] key to 28
+[31:57.465] key to 29
+[31:58.636] show 1 is over
+[33:37.985] the film did not end by itself
+[33:50.112] film 1: 
+[33:50.228] film 1: 
+[33:50.296] read
+[33:59.742] lost first signals: 0
+total 8136
+drwxr-xr-x  41 runner  staff    1312 Dec 30 10:34 .
+drwxr-xr-x  74 runner  staff    2368 Dec 30 10:16 ..
+-rw-r--r--   1 runner  staff    1982 Dec 30 10:33 displays.txt
+-rw-r--r--   1 runner  staff  148197 Dec 30 10:34 mid-made-1-1.jpg
+-rw-r--r--   1 runner  staff   37517 Dec 30 10:34 mid-made-1-2.jpg
+-rw-r--r--   1 runner  staff   48069 Dec 30 10:34 mid-made-1-3.jpg
+-rw-r--r--   1 runner  staff   27155 Dec 30 10:34 mid-made-1-4.jpg
+-rw-r--r--   1 runner  staff   20096 Dec 30 10:34 mid-made-1-5.jpg
+-rw-r--r--   1 runner  staff   21849 Dec 30 10:34 mid-made-1-6.jpg
+-rw-r--r--   1 runner  staff  148233 Dec 30 10:34 mid-made-2-1.jpg
+-rw-r--r--   1 runner  staff   37517 Dec 30 10:34 mid-made-2-2.jpg
+-rw-r--r--   1 runner  staff   48069 Dec 30 10:34 mid-made-2-3.jpg
+-rw-r--r--   1 runner  staff   27155 Dec 30 10:34 mid-made-2-4.jpg
+-rw-r--r--   1 runner  staff   20096 Dec 30 10:34 mid-made-2-5.jpg
+-rw-r--r--   1 runner  staff   21849 Dec 30 10:34 mid-made-2-6.jpg
+-rw-r--r--   1 runner  staff  103597 Dec 30 10:33 mid-made-edit.jpg
+-rw-r--r--   1 runner  staff   95607 Dec 30 10:34 mid-play-click1-a.jpg
+-rw-r--r--   1 runner  staff  104862 Dec 30 10:34 mid-play-click1-b.jpg
+-rw-r--r--   1 runner  staff  106036 Dec 30 10:34 mid-play-click1-c.jpg
+-rw-r--r--   1 runner  staff  106093 Dec 30 10:34 mid-play-click2-a.jpg
+-rw-r--r--   1 runner  staff  106093 Dec 30 10:34 mid-play-click2-b.jpg
+-rw-r--r--   1 runner  staff  106036 Dec 30 10:34 mid-play-click2-c.jpg
+-rw-r--r--   1 runner  staff  105943 Dec 30 10:34 mid-play-click3-a.jpg
+-rw-r--r--   1 runner  staff  106110 Dec 30 10:34 mid-play-click3-b.jpg
+-rw-r--r--   1 runner  staff   88582 Dec 30 10:34 mid-play-edit-0.jpg
+-rw-r--r--   1 runner  staff  108374 Dec 30 10:34 mid-play-edit-1.jpg
+-rw-r--r--   1 runner  staff  112344 Dec 30 10:34 mid-play-edit-2.jpg
+-rw-r--r--   1 runner  staff  108447 Dec 30 10:34 mid-play-edit-4.jpg
+-rw-r--r--   1 runner  staff  103079 Dec 30 10:34 mid-play-edit-back.jpg
+-rw-r--r--   1 runner  staff  103175 Dec 30 10:34 mid-play-edit-end.jpg
+-rw-r--r--   1 runner  staff  186612 Dec 30 10:29 play-from4.mp4
+-rw-r--r--   1 runner  staff  186938 Dec 30 10:30 play-woken.mp4
+-rw-r--r--   1 runner  staff     487 Dec 30 10:28 play1.txt
+-rw-r--r--   1 runner  staff  277211 Dec 30 10:28 play2.jpg
+-rw-r--r--   1 runner  staff  728092 Dec 30 10:28 play2.mp4
+-rw-r--r--   1 runner  staff    5533 Dec 30 10:28 play2.txt
+-rw-r--r--@  1 runner  staff  269701 Dec 30 10:21 probe-1.jpg
+-rw-r--r--   1 runner  staff  126292 Dec 30 10:34 sheet-1.jpg
+-rw-r--r--   1 runner  staff     928 Dec 30 10:30 shots.txt
+-rw-r--r--   1 runner  staff    6901 Dec 30 10:33 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 30 10:33 webkit.txt
