@@ -1,0 +1,131 @@
+[02:34.848] macOS 26.7.3 arm64, WebKit 21624.5.1.11.3
+[03:10.919] building: Python 3.15.3
+  slide 1, 9: [perf-backdrop-filter] backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour
+  slide 1 reveal.html: holds a whole deck: slides 1 to 8 here. ("split": false in a job file keeps it one page)
+  slide 9 marp-bespoke.html: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+  slide 9 marp-bespoke.html: holds a whole deck: slides 9 to 14 here. ("split": false in a job file keeps it one page)
+  slide 15 void.html: holds a whole deck: slides 15 to 19 here. ("split": false in a job file keeps it one page)
+  slide 20 replay.html: holds a whole deck: slides 20 to 24 here. ("split": false in a job file keeps it one page)
+  slide 25 active.html: holds a whole deck: slides 25 to 29 here. ("split": false in a job file keeps it one page)
+  slide 30 snapx.html: holds a whole deck: slides 30 to 33 here. ("split": false in a job file keeps it one page)
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.O0WKCK9H4H/decks/fast.pptm
+33 slides, 33 live, 7.4 MB, 106.6 s. One file for PowerPoint on Windows and on Mac.
+fast 33 slides
+  slide 3 3raw.html: is written for 960 x 540 px: it is shown as large as the slide
+  slide 5 5iconify.html: needs the internet during the show, which a page does not have in PowerPoint for Mac: https://api.iconify.design/x.json?icons=home%2Cstar
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.O0WKCK9H4H/decks/made.pptm
+6 slides, 6 live, 19.4 MB, 27.5 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.O0WKCK9H4H/decks/play.pptm
+10 slides, 10 live, 6.5 MB, 24.2 s. One file for PowerPoint on Windows and on Mac.
+[06:11.811] PowerPoint 16.115.3
+[06:12.353] screen: displayplacer "id:0CAA0ABA-31E7-4FE2-A435-31BB30957F40 res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[06:52.206] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[07:06.256] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[07:09.597] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text cli
+[07:13.658] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic data... | link   text: Your privacy settings | 
+[07:17.539] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | radio button   AXLink: Learn more... | lin
+[07:21.339] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional data | radio button   AXLink: Learn mo
+[07:24.946] dialog: 1 window(s) window: PowerPoint | dialog (dialog)   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: Done | button   AXButton: close button   A
+[07:45.008] probe 1: 5 % yellow
+[07:47.411] == fast
+[08:16.214] ffmpeg is there;       33 slides, 54 s
+[09:00.353] the first film: 140789
+[09:24.870] key to 2
+[09:26.413] key to 3
+[09:27.863] key to 4
+[09:29.661] key to 5
+[09:31.062] key to 6
+[09:32.433] key to 7
+[09:33.766] key to 8
+[09:36.065] key to 9
+[09:37.339] key to 10
+[09:39.355] key to 11
+[09:41.318] key to 12
+[09:42.978] key to 13
+[09:44.602] key to 14
+[09:46.077] key to 15
+[09:47.460] key to 16
+[09:49.522] key to 17
+[09:51.565] key to 18
+[09:53.450] key to 19
+[09:55.388] key to 20
+[09:57.247] key to 21
+[09:58.819] key to 22
+[10:00.134] key to 23
+[10:01.576] key to 24
+[10:03.262] key to 25
+[10:04.645] key to 26
+[10:06.005] key to 27
+[10:07.731] key to 28
+[10:08.958] key to 29
+[10:10.229] key to 30
+[10:13.691] key to 31
+[10:15.413] key to 32
+[10:17.089] key to 33
+[10:18.200] show 1 is over
+[11:58.354] the film did not end by itself
+[12:10.482] film 1: 
+[12:10.767] film 1: 
+[12:10.834] read
+[12:18.512] == made
+natural sizes: a-both-2559 2559x1440 shown 2559 | b-exif-2559 2559x1440 shown 2559 | c-big-endian 4000x2250 shown 4000 | d-half-both 2000x1125 shown 2000 | e-half-exif 2000x1125 shown 2000 | f-half-big-endian 4000x2250 shown 4000 | g-half-inches 2000x1125 shown 2000 | h-2560-exif 2560x1440 shown 2560 | i-srcset 4000x2250 shown 4000 | Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)
+
+exif-a-both-2559.jpg { ColorModel = RGB; DPIHeight = "46.08"; DPIWidth = "46.062"; Depth = 8; PixelHeight = 1440; PixelWidth = 2559; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{JFIF}" = { DensityUnit = 0; JFIFVersion = ( 1, 0, 1 ); XDensity = 1; YDensity = 1; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = "46.062"; YResolution = "46.08"; }; } 
+exif-b-
+exif-2559.jpg { ColorModel = RGB; DPIHeight = "46.08"; DPIWidth = "46.062"; Depth = 8; PixelHeight = 1440; PixelWidth = 2559; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = "46.062"; YResolution = "46.08"; }; } 
+exif-c-big-endian.jpg { ColorModel = RGB; DPIHeight = "46.08"; DPIWidth = "46.062"; Depth = 8; PixelHeight = 1440; PixelWidth = 2559; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = "46.062"; YResolution = "46.08"; }; } 
+exif-d-half-both.jpg { ColorModel = RGB; DPIHeight = 36; DPIWidth = 36; Depth = 8; PixelHeight = 1125; PixelWidth = 2000; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{JFIF}" = { DensityUnit = 0; JFIFVersion = ( 1, 0, 1 ); XDensity = 1; YDensity = 1; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = 36; YResolution = 36; }; } 
+exif-e-half-exif.jpg { ColorModel = RGB; DPIHeight = 36; DPIWidth = 36; Depth = 8; PixelHeight = 1125; PixelWidth = 2000; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = 36; YResolution = 36; }; } 
+exif-f-half-big-endian.jpg { ColorModel = RGB; DPIHeight = 36; DPIWidth = 36; Depth = 8; PixelHeight = 1125; PixelWidth = 2000; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = 36; YResolution = 36; }; } 
+exif-g-half-inches.jpg { ColorModel = RGB; DPIHeight = 36; DPIWidth = 36; Depth = 8; PixelHeight = 1125; PixelWidth = 2000; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{JFIF}" = { DensityUnit = 1; JFIFVersion = ( 1, 0, 1 ); XDensity = 36; YDensity = 36; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = 36; YResolution = 36; }; } 
+exif-h-2560-exif.jpg { ColorModel = RGB; DPIHeight = "46.08"; DPIWidth = "46.08"; Depth = 8; PixelHeight = 1440; PixelWidth = 2560; ProfileName = "sRGB IEC61966-2.1"; "{Exif}" = { PixelXDimension = 4000; PixelYDimension = 2250; }; "{TIFF}" = { ResolutionUnit = 2; XResolution = "46.08"; YResolution = "46.08"; }; } [14:43.306] == play
+[14:43.356] ffmpeg is there;       10 slides, 58 s
+[15:10.209] the first film: 140789
+[15:33.559] key to 2
+[15:37.876] key to 3
+[15:42.183] key to 4
+[15:46.496] key to 5
+[15:50.692] key to 6
+[15:54.929] key to 7
+[15:59.309] key to 8
+[16:03.654] key to 9
+[16:08.161] key to 10
+[16:12.292] show 1 is over
+[17:50.153] the film did not end by itself
+[18:02.249] film 1: 16543731
+[18:18.149] key to 2
+[18:22.455] key to 3
+[18:26.755] key to 4
+[18:31.212] key to 5
+[18:35.783] key to 6
+[18:40.667] key to 7
+[18:45.154] key to 8
+[18:49.494] key to 9
+[18:53.987] key to 10
+[18:58.128] show 2 is over
+[20:35.028] the film did not end by itself
+[20:47.126] film 2: 
+[20:47.287] film 1: 1280,720,139920/8843,2332
+[21:01.234] read
+[21:01.299] film 2: 
+[21:01.505] read
+[21:40.721] play-from4: from the slide that is chosen
+[22:04.491] click 1: no focus
+[22:10.273] click 2: AXWebArea Interactive app < AXScrollArea < AXWebArea < AXScrollArea < AXWebArea Copilot Content Block
+[22:15.417] two clicks: AXWebArea Interactive app < AXScrollArea < AXWebArea < AXScrollArea < AXWebArea Copilot Content Block
+[22:18.672] play-woken: from the slide that is chosen
+[22:46.583] lost first signals: 0
+total 3848
+drwxr-xr-x  13 runner  staff     416 Dec 30 12:22 .
+drwxr-xr-x  77 runner  staff    2464 Dec 30 12:02 ..
+-rw-r--r--   1 runner  staff    1982 Dec 30 12:21 displays.txt
+-rw-r--r--   1 runner  staff  197192 Dec 30 12:21 play-from4.mp4
+-rw-r--r--   1 runner  staff  209408 Dec 30 12:22 play-woken.mp4
+-rw-r--r--   1 runner  staff  360309 Dec 30 12:20 play1.jpg
+-rw-r--r--   1 runner  staff  897749 Dec 30 12:21 play1.mp4
+-rw-r--r--   1 runner  staff    4964 Dec 30 12:20 play1.txt
+-rw-r--r--   1 runner  staff     487 Dec 30 12:21 play2.txt
+-rw-r--r--@  1 runner  staff  132599 Dec 30 12:07 probe-1.jpg
+-rw-r--r--   1 runner  staff     980 Dec 30 12:22 shots.txt
+-rw-r--r--   1 runner  staff   10306 Dec 30 12:22 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 30 12:22 webkit.txt
