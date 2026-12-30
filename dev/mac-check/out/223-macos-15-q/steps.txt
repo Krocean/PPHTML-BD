@@ -1,0 +1,210 @@
+[04:21.080] macOS 15.8.3 arm64, WebKit 20621.3.11.11.3
+[04:37.111] building: Python 3.15.3
+  slide 1, 9: [perf-backdrop-filter] backdrop-filter: blur() blurs what lies behind it anew with every change there: use a nearly opaque colour
+  slide 1 reveal.html: holds a whole deck: slides 1 to 8 here. ("split": false in a job file keeps it one page)
+  slide 9 marp-bespoke.html: [perf-blend] mix-blend-mode mixes all layers below it with every picture: only for things that stand still
+  slide 9 marp-bespoke.html: holds a whole deck: slides 9 to 14 here. ("split": false in a job file keeps it one page)
+  slide 15 void.html: holds a whole deck: slides 15 to 19 here. ("split": false in a job file keeps it one page)
+  slide 20 replay.html: holds a whole deck: slides 20 to 24 here. ("split": false in a job file keeps it one page)
+  slide 25 active.html: holds a whole deck: slides 25 to 29 here. ("split": false in a job file keeps it one page)
+  slide 30 snapx.html: holds a whole deck: slides 30 to 33 here. ("split": false in a job file keeps it one page)
+  slide 34 widex.html: holds a whole deck: slides 34 to 37 here. ("split": false in a job file keeps it one page)
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.vKxI7Dybkm/decks/fast.pptm
+37 slides, 37 live, 7.9 MB, 61.2 s. One file for PowerPoint on Windows and on Mac.
+fast 37 slides
+  slide 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37: is written for 960 x 540 px: it is shown as large as the slide
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.vKxI7Dybkm/decks/fastbare.pptm
+37 slides, 37 live, 14.5 MB, 45.8 s. One file for PowerPoint on Windows and on Mac.
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.vKxI7Dybkm/decks/fastown.pptm
+37 slides, 37 live, 11.3 MB, 31.2 s. One file for PowerPoint on Windows and on Mac.
+  slide 2 02-mh-r.html: is 959 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 3, 37, 40, 41: is 741 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 4, 46: is 740 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 5 05-bb1-b001.html: is 1095 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 6 06-bb1-b010.html: is 2758 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 7 07-fb1-f010.html: is 1080 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 8 08-fb2-f005.html: is 736 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 12 12-hw-b.html: is 1144 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 14 14-hw-d.html: is 999 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 16 16-hw-f.html: is 727 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 18, 23, 39: is 735 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 24 24-hw-n.html: is 1039 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 25, 35: is 864 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 26 26-mh3-b.html: is 936 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 27 27-mh3-c.html: is 943 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 29 29-mh3-e.html: is 751 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 32 32-mh3-h.html: is 725 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 36 36-mh3-l.html: is 911 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 38 38-mh3-o.html: is 792 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 42 42-mh2-a.html: is 970 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 43 43-mh2-b.html: is 992 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 44 44-mh2-c.html: is 1111 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 45 45-mh2-d.html: is 924 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 47 47-bb3-b000.html: is 1303 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 48 48-bb3-b004.html: is 2532 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 49 49-bb3-b010.html: is 3009 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 50 50-bb3-b020.html: is 1853 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 51 51-bb3-b033.html: is 2479 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 54 54-fb4-f018.html: is 1877 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 55 55-fb4-f027.html: is 1096 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+  slide 56 56-fb4-f036.html: is 1204 px tall on a slide of 720 px: it scrolls (Space goes through it, then on)
+/private/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.vKxI7Dybkm/decks/scroll.pptm
+57 slides, 57 live, 15.3 MB, 58.6 s. One file for PowerPoint on Windows and on Mac.
+[08:00.493] PowerPoint 16.115.3
+[08:01.311] screen: displayplacer "id:4CEC42C5-A2BF-4028-BA53-9EDD5ED3D71B res:1024x768 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+[08:40.130] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Microsoft respects your privacy | text   text: When you entrust your data to Office, you remain the owner of that data. | text   text: Required diagnostic data | text   text: We collect required diagnostic data to keep Office secure, up-to-date, and performing as expected on the devices it’s in   AXLink: Learn more about required diagnostic 
+[08:44.504] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton: No, don't send optional data | rad
+[08:48.479] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Getting better together | text   text: We'd like you to share optional diagnostic and usage data about Word, Excel, PowerPoint, Outlook, and OneNote. It's how    text: Do you want to send optional data about Office to Microsoft? | text   AXRadioButton: Yes, send optional data | radio button   AXRadioButton (selected): No, don't send optional
+[08:52.289] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: Powering your experiences | text   text: Word, Excel, PowerPoint, Outlook, and OneNote include experiences that connect to online services to help you to create,   AXLink: Learn more... | link   text: To adjust these privacy settings, open your Privacy Preferences... | text   AXLink: open your Privacy Preferences... | hyperlink   AXButton: D
+[09:00.115] probe 1: 5 % yellow
+[09:02.375] == fast
+[09:30.475] ffmpeg is there;       37 slides, 76 s
+[09:57.341] the first film: 226057
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[10:21.973] key to 2
+[10:23.826] key to 3
+[10:25.186] key to 4
+[10:26.734] key to 5
+[10:28.034] key to 6
+[10:29.887] key to 7
+[10:31.149] key to 8
+[10:33.131] key to 9
+[10:34.657] key to 10
+[10:35.886] key to 11
+[10:37.191] key to 12
+[10:38.570] key to 13
+[10:40.632] key to 14
+[10:42.046] key to 15
+[10:43.275] key to 16
+[10:44.723] key to 17
+[10:47.291] key to 18
+[10:48.636] key to 19
+[10:51.540] key to 20
+[10:53.371] key to 21
+[10:54.958] key to 22
+[10:56.434] key to 23
+[10:58.151] key to 24
+[11:00.212] key to 25
+[11:01.506] key to 26
+[11:02.913] key to 27
+[11:05.279] key to 28
+[11:07.607] key to 29
+[11:08.860] key to 30
+[11:10.751] key to 31
+[11:12.481] key to 32
+[11:14.310] key to 33
+[11:15.516] key to 34
+[11:17.383] key to 35
+[11:18.892] key to 36
+[11:20.923] key to 37
+[11:22.023] show 1 is over
+[11:25.009] film 1: 1945093
+[11:25.585] film 1: 1280,720,8952/301,2238
+[11:31.989] read
+[11:38.938] == fastbare
+[11:45.124] ffmpeg is there;       37 slides, 76 s
+[12:01.017] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: We have updated our Terms of Use | text   AXButton: Learn More | button   AXButton: OK | button   AXButton: close button   AXButton: zoom button   AXButton: minimize button   text: PowerPoint | text window: fastbare | standard window   AXButton: close button   AXButton: full screen button   AXButton: minimize button clicked: OK | button 
+[12:17.138] the first film: 226057
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[12:41.067] key to 2
+[12:42.383] key to 3
+[12:43.926] key to 4
+[12:45.371] key to 5
+[12:46.631] key to 6
+[12:48.118] key to 7
+[12:49.690] key to 8
+[12:51.274] key to 9
+[12:52.787] key to 10
+[12:54.244] key to 11
+[12:55.839] key to 12
+[12:57.191] key to 13
+[12:58.543] key to 14
+[13:00.343] key to 15
+[13:01.890] key to 16
+[13:03.688] key to 17
+[13:05.314] key to 18
+[13:07.060] key to 19
+[13:08.926] key to 20
+[13:10.382] key to 21
+[13:11.546] key to 22
+[13:13.076] key to 23
+[13:14.557] key to 24
+[13:15.786] key to 25
+[13:17.076] key to 26
+[13:19.258] key to 27
+[13:20.813] key to 28
+[13:22.598] key to 29
+[13:23.891] key to 30
+[13:25.159] key to 31
+[13:26.951] key to 32
+[13:29.288] key to 33
+[13:30.817] key to 34
+[13:32.385] key to 35
+[13:33.785] key to 36
+[13:34.993] key to 37
+[13:36.199] show 1 is over
+[13:42.236] film 1: 16410431
+[13:42.437] film 1: 1280,720,8680/253,2604
+[13:50.059] read
+[13:57.235] == fastown
+[14:03.469] ffmpeg is there;       37 slides, 76 s
+[14:30.870] the first film: 226057
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+[14:53.828] key to 2
+[14:54.969] key to 3
+[14:56.100] key to 4
+[14:57.250] key to 5
+[14:58.381] key to 6
+[14:59.608] key to 7
+[15:00.791] key to 8
+[15:01.995] key to 9
+[15:03.202] key to 10
+[15:04.388] key to 11
+[15:05.573] key to 12
+[15:06.711] key to 13
+[15:07.906] key to 14
+[15:09.106] key to 15
+[15:10.291] key to 16
+[15:11.465] key to 17
+[15:12.620] key to 18
+[15:13.846] key to 19
+[15:14.965] key to 20
+[15:16.157] key to 21
+[15:17.324] key to 22
+[15:18.475] key to 23
+[15:19.614] key to 24
+[15:20.855] key to 25
+[15:21.988] key to 26
+[15:23.125] key to 27
+[15:24.259] key to 28
+[15:25.390] key to 29
+[15:26.526] key to 30
+[15:27.735] key to 31
+[15:28.848] key to 32
+[15:29.998] key to 33
+[15:31.095] key to 34
+[15:32.210] key to 35
+[15:33.332] key to 36
+[15:34.463] key to 37
+[15:35.497] show 1 is over
+[15:40.306] Esc did not end the show
+[15:55.573] film 1: 16761229
+[15:55.709] film 1: 1280,720,4130/69,4543
+[16:04.466] read
+[16:15.611] closing: 2 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with
+[16:17.401] == scroll
+[16:40.069] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   AXButton: button   AXButton: button   text: 1 TB of secure cloud storage | text   text: Data and device security | text   text: Ad-free secure email with Outlook | text   text: Use on PCs, Macs, phones & tablets | text   text: Productivity apps with Microsoft Copilot* | text   text: Higher usage for AI image creation and editing | text   text: For
+[16:43.989] dialog: 2 window(s) window: PowerPoint | dialog (dialog)   text: This app requires a Microsoft 365 subscription | text   text: To unlock the full functionality of this app, please start a 1 month free trial of Microsoft 365 subscription. To use th   AXButton: Try free for 1 month | button   AXButton: Continue to read-only mode | button   AXButton: Back | button   AXButton: close button   AXButton: zoom bu
+[21:59.601] lost first signals: 0
+total 5104
+drwxr-xr-x  11 runner  staff     352 Dec 30 18:21 .
+drwxr-xr-x  87 runner  staff    2784 Dec 30 18:04 ..
+-rw-r--r--   1 runner  staff    2391 Dec 30 18:16 displays.txt
+-rw-r--r--   1 runner  staff  228975 Dec 30 18:11 fast1.mp4
+-rw-r--r--   1 runner  staff  827886 Dec 30 18:13 fastbare1.mp4
+-rw-r--r--   1 runner  staff  472974 Dec 30 18:16 fastown1.mp4
+-rw-r--r--   1 runner  staff  722995 Dec 30 18:21 full-scroll.jpg
+-rw-r--r--@  1 runner  staff  301555 Dec 30 18:09 probe-1.jpg
+-rw-r--r--   1 runner  staff    1155 Dec 30 18:21 shots.txt
+-rw-r--r--   1 runner  staff   12195 Dec 30 18:21 steps.txt
+-rw-r--r--   1 runner  staff       0 Dec 30 18:21 webkit.txt
