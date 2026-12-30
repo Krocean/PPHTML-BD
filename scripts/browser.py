@@ -301,10 +301,10 @@ if(more){let s=0;for(let i=at(CMAP);u16(s)!==4;i+=8)s=at(CMAP)+u32(i+8);const n=
 for(const r of own){const s=list+u16(r);add(GSUB,s-g,kor(s)-u16(s))}
 if(own[0])for(const r of scripts)if(u32(r-4)===DFLT)add(GSUB,r-g,u16(own[0])-u16(r))}
 x.remove();document.fonts.delete(face);return b64(IHFont.toWoff(f))}
-async function shrink(n,side,kind){const old=await file(n),p=await createImageBitmap(new Blob([old]),{imageOrientation:"from-image"}),
+async function shrink(n,side,kind,quality){const p=await createImageBitmap(new Blob([await file(n)]),{imageOrientation:"from-image"}),
 k=Math.min(1,side/Math.max(p.width,p.height)),c=new OffscreenCanvas(Math.round(p.width*k),Math.round(p.height*k)),x=c.getContext("2d");
 x.imageSmoothingQuality="high";x.drawImage(p,0,0,c.width,c.height);
-const now=new Uint8Array(await(await c.convertToBlob({type:"image/"+kind,quality:.88})).arrayBuffer());return kind!=="webp"||now.length<old.length*.8?b64(now):""}
+return b64(new Uint8Array(await(await c.convertToBlob({type:"image/"+kind,quality})).arrayBuffer()))}
 async function png(n,type,w,h){const p=new Image();p.src=URL.createObjectURL(new Blob([await file(n)],{type}));await p.decode();
 const k=type==="image/svg+xml"?Math.min(3,2400/Math.max(w,h)):Math.min(1,2400/Math.max(p.naturalWidth,p.naturalHeight)),c=new OffscreenCanvas(...(type==="image/svg+xml"?[w,h]:[p.naturalWidth,p.naturalHeight]).map(v=>Math.max(1,Math.round(v*k))));
 c.getContext("2d").drawImage(p,0,0,c.width,c.height);return b64(new Uint8Array(await(await c.convertToBlob()).arrayBuffer()))}
@@ -340,14 +340,14 @@ c.getContext("2d").drawImage(p,0,0,c.width,c.height);return b64(new Uint8Array(a
         finally:
             del self.files[name]
 
-    def shrink(self, data, side):
-        """The picture as WebP of at most side px, base64; '' when that is no gain."""
-        return self._on('shrink', data, side, 'webp')
+    def shrink(self, data, side, quality=.88):
+        """The picture as WebP of at most side px, base64."""
+        return self._on('shrink', data, side, 'webp', quality)
 
     def jpeg(self, data):
         """Any picture as JPEG; b'' when it is none that a browser can show."""
         try:
-            return base64.b64decode(self._on('shrink', data, 2560, 'jpeg'))
+            return base64.b64decode(self._on('shrink', data, 2560, 'jpeg', .88))
         except BrowserError:
             return b''
 

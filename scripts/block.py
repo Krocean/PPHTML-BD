@@ -135,9 +135,10 @@ def packed(doc, height, most=5200000):
     return f'<!DOCTYPE html><body><div style="height:{height}px"></div><script>' + asset('packed.js').replace('__PAGE__', f'"{text}",{size}') + '</script>' if len(text) < most else None
 
 
-def document(doc, width, height, area, slide, deck, faces=(), state='', step=None):
+def document(doc, width, height, area, slide, deck, faces=(), state='', step=None, look=''):
     """The block's document. doc: the page with its files inside; width, height: its canvas; area: its place on the slide (left,
-    top, width, height) and slide: the size of that, in points; deck: {id, n, total}; faces: fonts for it; state: what it saved; step: Page.split."""
+    top, width, height) and slide: the size of that, in points; deck: {id, n, total}; faces: fonts for it; state: what it saved; step: Page.split;
+    look: the address of its finished picture."""
     own, scripts, fonts = {}, [], [[f['family'], f['data'], {'weight': f['weight']}] for f in faces]
 
     def token(m):
@@ -166,7 +167,7 @@ def document(doc, width, height, area, slide, deck, faces=(), state='', step=Non
         return tag + '<i data-pphtml-body><a href="#-"></a></i>' * (name == 'body')        # where the body begins, and a link to try (block-shim.js)
     doc = TOKEN.sub(token, doc)
 
-    start = asset('block-shim.js').replace('__NAMES__', NAMES.pattern).replace('__BLOCK__', js({'deck': deck, 'area': area, 'slide': slide, 'fonts': fonts}))
+    start = asset('block-shim.js').replace('__NAMES__', NAMES.pattern).replace('__BLOCK__', js({'deck': deck, 'area': area, 'slide': slide, 'fonts': fonts, 'look': look}))
     stage = asset('block-stage.js').replace('__SIZE__', f'{width},{height}').replace('__OWN__', js(own))
     head = STAGE.replace('%W', str(width)).replace('%H', str(height)) + '<script>/* ppt-html fit stage */' + stage + '</script>'
     saved = (f'window.__ihState={js(state)};' if state else '') + (f'window.__ihStep={js(step)};{asset("step.js")} ' if step else '')

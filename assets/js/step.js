@@ -85,14 +85,15 @@ const ihStep = (S, time) => {
   return window.__ihGo = {
     press, pass, parts, turn,
     settle() { mind(); tick().then(mind); },          // the scripts of the page have run, then what waited for that
-    async walk(ready) {
+    async walk(ready, seen) {
       await tick();
       if (S.at) mind();
       await ready;
       if (!S.at) return roll();
       await pass();
       for (let n = 1; S.key && n < S.at; n++) { press(); await pass(); }
+      if (seen?.()) { press(); await pass(); this.begin(() => {}); }            // somebody waits for it already: what brings it in goes by too
     },
-    begin() { if (on) return; on = performance.now(); delete document.startViewTransition; if (S.at) press(); else roll(); }
+    begin(go = press) { if (on) return; on = performance.now(); delete document.startViewTransition; if (S.at) go(); else roll(); }
   };
 };

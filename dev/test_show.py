@@ -39,13 +39,13 @@ TALL = '<style>body{margin:0}section{height:720px}</style><section>1</section><s
 # functions cannot be replaced; links to a spot of the page and to the internet have a listener of PowerPoint's; a block that loads
 # itself again stays empty.
 # ppt.edit() and ppt.show() put it where it was measured to be in the editing view and in a show on five displays (ppt.screen):
-# in the show the edges of its area go outward to whole pixels and by one more. Its window is as high as the page in pixels, more
+# in the show the edges of its area go outward to whole pixels and by one more; its zoom is cut to two digits. Its window is as high as the page in pixels, more
 # than is seen of it. #slide is the slide. A display 960 px wide needs no zoom, by which a browser rounds the lines of a text.
 MAC = '''<!DOCTYPE html><style>body{margin:0;overflow:hidden;background:#000}#slide{position:absolute;left:0;top:0;width:960px;height:540px}
 iframe{position:absolute;border:0;width:0;height:0}</style><div id="slide"></div><iframe id="f" src="block"></iframe><script>
 var ppt={area:[0,0,960,540],screen:[960,720],put(l,t,r,b,z,vis){const f=document.getElementById("f"),seen=(b-t)/z,high=Math.max(seen,ppt.high||ppt.area[3]*4/3);
 f.style.cssText=`width:${(r-l)/z}px;height:${high}px;clip-path:inset(0 0 ${high-seen}px);zoom:${z};left:${l/z}px;top:${t/z}px`;f.contentWindow.vis(vis)},
-edit(){const[x,y,w,h]=ppt.area;ppt.put(x,y,x+w,y+h,1,"visible")},show(vis="visible"){const k=ppt.screen[0]/960,[x,y,w,h]=ppt.area.map(v=>v*k);
+edit(part=.5738){const k=part*ppt.screen[0]/960,[x,y,w,h]=ppt.area.map(v=>v*k);ppt.put(x,y,x+w,y+h,Math.floor(k*100)/100,"visible")},show(vis="visible"){const k=ppt.screen[0]/960,[x,y,w,h]=ppt.area.map(v=>v*k);
 ppt.put(Math.floor(x)-1,Math.floor(y)-1,Math.ceil(x+w)+1,Math.ceil(y+h)+1,Math.floor(k*100)/100,vis)},leave(){ppt.show("hidden")}}</script>'''
 POLICY = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:"
 BLOCK = f'<html class="html-style"><head><meta http-equiv="Content-Security-Policy" content="{POLICY}">' + '''<style>.parent-iframe-html-style{}.html-style{width:min-content;height:fit-content}.no-body-styles{display:block;width:fit-content}</style></head>
@@ -138,12 +138,12 @@ class Show(Driven):
 
 
 class Mac(Driven):
-    """One page in the content block of PowerPoint for Mac."""
-    inside, before, most = 'f.contentWindow', '', 5200000
+    """One page in the content block of PowerPoint for Mac. covered: does the picture of the finished page lie over it?"""
+    inside, before, most, covered = 'f.contentWindow', '', 5200000, '!!document.querySelector("html>pphtml-i[style*=data]")'
 
     def __init__(self, browser, body, area=(0, 0, 960, 540), faces=(), slides=(), step=None):
         deck = {'id': 'test', 'n': 1, 'total': 3, **({'slides': list(slides)} if slides else {})}
-        doc = block.document('<!DOCTYPE html>\n' + page_prep.whole(body), round(area[2] * 4 / 3), round(area[3] * 4 / 3), area, (960, 540), deck, faces, step=step)
+        doc = block.document('<!DOCTYPE html>\n' + page_prep.whole(body), round(area[2] * 4 / 3), round(area[3] * 4 / 3), area, (960, 540), deck, faces, step=step, look='data:image/gif;base64,R0lGODlhAQABAIAAAAAAgAAAACwAAAAAAQABAAACAkQBADs=')
         frame = BLOCK.replace('PAGE', page_prep.js(block.packed(doc, round(area[3] * 4 / 3), self.most))).replace('window.log=[];', 'window.log=[];' + self.before)
         self.tab = browser.tab(lambda url, _: ('text/html; charset=utf-8', {ORIGIN: MAC, ORIGIN + 'block': frame}[url].encode()) if url in (ORIGIN, ORIGIN + 'block') else None)
         self.tab.size(1024, 576, 1)
@@ -168,6 +168,11 @@ class Mac(Driven):
 class OlderMac(Mac):
     """Up to macOS 15 nothing tells a page that a script is about to set its address."""
     before = 'delete window.navigation;'
+
+
+class PatientMac(Mac):
+    """What is to happen after twenty seconds waits in later."""
+    before = 'window.later=[];setTimeout=(t=>(f,ms,...a)=>ms===20000?later.push(()=>f(...a)):t(f,ms,...a))(setTimeout);'
 
 
 class LargeMac(Mac):
@@ -548,7 +553,7 @@ class Block(unittest.TestCase):
                 m.ppt(state, .2)
                 place = m.tab.run('(()=>{const f=document.getElementById("f"),b=f.getBoundingClientRect(),k=b.width/parseFloat(f.style.width),m=new DOMMatrix(f.contentWindow.getComputedStyle(f.contentDocument.documentElement).transform);'
                                   f'return[b.left+m.e*k,b.top+m.f*k,b.left+(m.e+{wide}*m.a)*k]}})()')
-                k = 1 if state == 'edit' else screen[0] / 960
+                k = screen[0] / 960 * (.5738 if state == 'edit' else 1)
                 for is_, want, more in zip(place, (area[0] * k, area[1] * k, (area[0] + area[2]) * k), (0, 0, .5)):       # to the edge, also when WebKit cuts it to whole pixels
                     self.assertTrue(want - .02 < is_ < want + .02 + more, f'{state} {screen} {area}: {is_} for {want}')
                 self.assertEqual(m.run('[innerWidth,innerHeight,document.querySelector("i").getBoundingClientRect().width].map(Math.round).join()'), f'{wide},{tall},{wide}')
@@ -610,7 +615,7 @@ class Block(unittest.TestCase):
         """Only there WebKit gives every line the height that the block says. It may be one also where the page states what it is, gives way to "none", and nobody is told."""
         m = self.mac('<style>.a{display:block}.b{display:flex}.b i{display:inline-block!important}.off{display:none}</style><p class="a">x</p><div class="b"><i>y</i></div>')
         said = '[...document.querySelectorAll("p,.b>i")].map(e=>[e.computedStyleMap().get("display"),getComputedStyle(e).display].join("/")).join()'
-        self.assertEqual(m.run(said), 'block/block,block/block')
+        m.wait(said + '==="block/block,block/block"')
         m.run('for(const e of document.querySelectorAll("p,.b>i"))e.setAttribute("data-pphtml-item","")')
         self.assertEqual(m.run(said), 'list-item/block,list-item/block')
         self.assertEqual(m.run('document.querySelector("p").className="off";' + said), 'none/none,list-item/block')
@@ -637,22 +642,64 @@ class Block(unittest.TestCase):
         m.ppt('show', .1)
         m.wait(f'n>{n}')
 
-    def test_the_editing_view_shows_the_finished_page_and_rests(self):
-        m = self.mac('<style>@keyframes a{from{opacity:0}}p{animation:a .3s}b{animation:a 1s infinite}</style><p>x</p><b>y</b>')
-        m.ppt('edit', .8)
-        self.assertEqual(m.run('getComputedStyle(document.querySelector("p")).opacity'), '1')
-        running = 'document.getAnimations().filter(a=>a.playState==="running").length'
-        self.assertGreater(m.run(running), 0)
-        m.wait(running + '===0', 7)
-        entrance = 'document.querySelector("p").getAnimations().length'
-        m.ppt('show', .1)                                               # its entrance plays anew for the audience
-        self.assertEqual(m.run('log.join()+' + entrance), 'pptshow,pptshow1')
-        for editing, plays in ((False, 0), (True, 1)):                  # back in the same show it does not; in the next one, after a look at another slide in the editing view, it does
-            time.sleep(.4)
-            m.ppt('leave')
-            m.run(f'{str(editing).lower()}&&localStorage.setItem("ppthtml:test",Date.now())')
-            m.ppt('show', .1)
-            self.assertEqual(m.run(entrance), plays)
+    def test_the_entrance_is_for_the_audience(self):
+        """In the editing view the page waits under its picture. Then its entrance is whole, also what a script counts; and in the next show, for
+        which PowerPoint for Mac keeps the page, it plays once more: what the style sheets and the scripts have moved."""
+        m = PatientMac(self.browser, '''<style>@keyframes a{from{opacity:0}}p{animation:a .4s}q{display:block;opacity:0;transition:opacity .4s}.in{opacity:1}</style><p>x</p><q>y</q><u>z</u><b>0</b>
+<script>const[p,q,u,b]=["p","q","u","b"].map(n=>document.querySelector(n));setTimeout(()=>q.className="in",50);u.animate([{opacity:0},{opacity:1}],{duration:400,fill:"both"});
+let n=0;(function f(){b.textContent=++n;n<9&&requestAnimationFrame(f)})();window.at=()=>[p,q,u].map(e=>+getComputedStyle(e).opacity)</script>''')
+        self.addCleanup(m.tab.close)
+        start, end = 'at().every(v=>v<.5)', 'at().join()+b.textContent==="1,1,19"'
+        waits = m.covered + '+document.getAnimations().some(a=>a.playState==="running")'
+        for turn in range(3):
+            m.ppt('edit', 1.2 if turn == 0 else .3)                     # after a show its entrance stands at the beginning at once
+            self.assertEqual(m.run(waits.replace('+', '+" "+') + '+(n<3)'), 'true false' + ('true' if turn == 0 else 'false'))
+            m.ppt('show', .05)
+            self.assertTrue(m.run(f'!{m.covered}&&{start}'), m.run('at().join()'))
+            m.wait(end)
+            m.ppt('leave', .1)
+            m.ppt('show', .05)                                          # a step back: as it was
+            self.assertTrue(m.run(end), m.run('at().join()'))
+        m.ppt('leave')                                                  # the next show some time later
+        m.wait('later.splice(0).forEach(f=>f()),' + start)
+        m.ppt('show', .05)
+        self.assertTrue(m.run(start), m.run('at().join()'))
+        m.wait(end)
+
+    def test_a_show_in_a_window(self):
+        """It is as small as the editing view: a page has waited unseen for it, or it gets another size there. And a click helps in any case."""
+        for how in 'unseen', 'size', 'click':
+            m = self.mac('<p>x</p>')
+            if how != 'unseen':
+                m.tab.run('ppt.edit()')
+            m.wait('window.written&&getComputedStyle(document.body).marginTop==="8px"')
+            time.sleep(.8 if how == 'unseen' else 1.2)
+            m.ppt('edit')
+            self.assertEqual(m.run('log.join()'), 'pptshow' if how == 'unseen' else '', how)
+            m.tab.run('ppt.edit(.7)') if how == 'size' else m.click(300, 200)
+            m.wait('log.join()==="pptshow"&&!' + m.covered)
+
+    def test_the_picture_over_a_page(self):
+        """It is there as long as the page waits (the presenter sees it as the next slide), and goes with the size of the show, before anybody sees the page.
+        A slide of a whole deck that somebody asks for before it is there shows it until then, and has its entrance behind it."""
+        m = self.mac('<p>x</p>')
+        m.wait(m.covered)
+        m.ppt('leave', .1)                                              # the size of a show, and still hidden
+        self.assertFalse(m.run(m.covered))
+        m.ppt('show')
+        m.ppt('leave', .1)
+        self.assertFalse(m.run(m.covered))
+
+        class Slow(Mac):
+            before = 'let go;Object.defineProperty(document.fonts,"ready",{value:new Promise(r=>go=r)});'
+        m = Slow(self.browser, '''<style>div{transition:margin 1s}</style><div>x</div><script>let at=0;onkeydown=()=>{document.querySelector("div").style.marginLeft=++at*100+"px"}</script>''', step={'key': ' ', 'at': 2, 'click': 0})
+        self.addCleanup(m.tab.close)
+        m.ppt('show')
+        left = '+" "+getComputedStyle(document.querySelector("div")).marginLeft'
+        self.assertEqual(m.run(m.covered + left), 'true 0px')
+        m.run('go()')
+        m.wait('!' + m.covered)
+        self.assertEqual(m.run(m.covered + left), 'false 200px')
 
     def test_keys_go_on_to_powerpoint(self):
         m = self.mac(TALL + '<script>addEventListener("keydown",e=>setTimeout(()=>(window.kept=window.kept||[]).push(e.defaultPrevented||!document.hasFocus())))</script>')
@@ -866,7 +913,7 @@ return e.nodeName+" "+(e.type||e.id)+at+" "+[...s].filter(k=>!/^--/.test(k)&&!(/
         self.assertIs(mac.run('document.body.shadowRoot===null'), True)         # with one WebKit builds the page anew for each element that comes into <body>
         mac = self.mac('<style>html{height:25%}body{margin:0;background:linear-gradient(red,blue)}body.on{transition:background-color .2s;background:#00f}</style><p>x</p>')
         mac.ppt('show')
-        last = '(e=>[parseFloat(getComputedStyle(e).height),parseFloat(getComputedStyle(e).paddingBottom),getComputedStyle(e).backgroundColor]+"")([...document.querySelectorAll("html>i")].filter(e=>getComputedStyle(e).zIndex<-9).pop())'
+        last = '(e=>[parseFloat(getComputedStyle(e).height),parseFloat(getComputedStyle(e).paddingBottom),getComputedStyle(e).backgroundColor]+"")([...document.querySelectorAll("html>pphtml-i")].filter(e=>getComputedStyle(e).zIndex<-9).pop())'
         self.assertEqual(mac.run(last), '180,540,rgba(0, 0, 0, 0)')             # the gradient begins again below the page
         mac.run('document.body.className="on"')
         mac.wait(last + '==="720,0,rgb(0, 0, 255)"')
@@ -935,7 +982,7 @@ return e.nodeName+" "+(e.type||e.id)+at+" "+[...s].filter(k=>!/^--/.test(k)&&!(/
 
     def test_a_block_in_powerpoint_for_windows(self):
         """It loads a block as any other page and keeps every one running that it has drawn: one that is smaller than most of the
-        screen (the editing view) rests after a while, until it is used. A large page comes compressed there too."""
+        screen (the editing view) waits, until it is used. A large page comes compressed there too."""
         doc = block.document('<!DOCTYPE html>\n' + page_prep.whole('<style>@keyframes a{to{margin-left:9px}}p{animation:a 1s infinite}</style><p>x</p><script>log=[];for(const e of["load","pptshow","ppthide"])addEventListener(e,()=>log.push(e))</script>'),
                              1280, 720, (0, 0, 960, 540), (960, 540), {'id': 'test', 'n': 1, 'total': 3}, ())
 
@@ -947,9 +994,10 @@ return e.nodeName+" "+(e.type||e.id)+at+" "+[...s].filter(k=>!/^--/.test(k)&&!(/
             return tab
         state = 'log.join()+" "+document.querySelector("p").getAnimations()[0].playState'
         edit, show, large = windows(1300, 730), windows(1990, 1120), windows(1990, 1120, 60000)
-        time.sleep(5.6)
-        self.assertEqual([edit.run(state), show.run(state), large.run(state)], ['load,pptshow paused', 'load,pptshow running', 'load,pptshow running'])
-        edit.run('dispatchEvent(new PointerEvent("pointermove"))')
+        time.sleep(1.2)
+        self.assertEqual([edit.run(state), show.run(state), large.run(state)], ['load paused', 'load,pptshow running', 'load,pptshow running'])
+        edit.run('dispatchEvent(new PointerEvent("pointerdown"))')
+        time.sleep(.2)
         self.assertEqual(edit.run(state), 'load,pptshow running')
 
     def test_nothing_is_refused(self):
@@ -1066,6 +1114,9 @@ class AsInABrowser(unittest.TestCase):
             ['return[a,b,c,d,e].map(e=>getComputedStyle(e)).map(s=>[s.textDecorationLine,s.textDecorationStyle,s.textDecorationColor,s.textDecorationThickness,s.userSelect]).join(" ")+getComputedStyle(document.querySelector("details")).color+d.style.userSelect']),
         **{f'a margin that goes through the body, or does not ({html or "body"} hides)': (page(f'{html}body{{margin:0;position:relative;overflow:hidden;background:#eee}}h1{{margin:40px 0}}i{{position:absolute;left:0;top:0;width:9px;height:9px}}', '<h1>t</h1><i></i>'),
             [boxes('body', 'h1', 'i'), 'document.body.style.overflow="clip"', '', boxes('body', 'h1', 'i')]) for html in ('', 'html,')},
+        **{'a page that begins at the right, ' + css: (page(css + 'body{margin:0}#a{width:300px;height:200px}i{display:none!important;width:9px!important}', '<div id="a">a</div>'), [boxes('#a')])
+           for css in ('html{direction:rtl}', 'body{direction:rtl}', 'html{writing-mode:vertical-rl}')},
+        'a page that is turned round': (page('body{margin:0}#a{width:300px;height:200px}', '<div id="a">a</div>'), [boxes('#a'), 'document.documentElement.dir="rtl"', '', boxes('#a')]),
         'the roots of parts': (page('', '<div id="a"><template shadowrootmode="open"><style>p{color:red;width:50vw}</style><p>1</p><slot></slot></template><b>2</b></div>'), ['return[a.shadowRoot&&(s=>s.color+s.width)(getComputedStyle(a.shadowRoot.querySelector("p"))),a.innerText.trim(),a.children.length].join()']),
     }
 

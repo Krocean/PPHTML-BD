@@ -22,15 +22,23 @@
     }
   };
 
-  // ---- Where the block is. "wait": loaded, not seen yet. "show": the audience sees it. "edit": in the editing view the page
-  // plays its entrance too, and rests when nobody has touched it for some seconds. "gone": its slide has left.
-  // In the editing view a block is as wide as its area in points, to the pixel; every other width is a show (on any display, in
-  // a window too). PowerPoint for Windows tells it by the window. The page of the next slide is loaded unseen during a show,
-  // and sees a screen without menu bar and dock.
-  let state = "wait", begun = false, asleep = false, started = false, idle = 0, held = [];
-  const ahead = hidden() && !screen.availTop && screen.availHeight === screen.height;
-  const inShow = () => office ? outerWidth >= .8 * screen.width || outerHeight >= .8 * screen.height : Math.abs(width() - B.area[2]) > .3 || ahead && !started;
-  const live = () => state === "show" || state === "edit" && !asleep;
+  // ---- Where the block is. "gone": nobody sees it. "show": it has its whole part of the screen (covers; PowerPoint for Windows tells it by
+  // the window). "edit": the editing view, in which the page waits, so its entrance is there for the audience. "window": a click has woken it
+  // there, or the show is a smaller one: there a page has been ready long before it is seen, or gets another size than it had at first.
+  let state = "gone", begun = 0, started = false, woken = false, idle = 0, held = [], covers = 0, first = 0, since = 0, full = false;
+  const live = () => state === "show" || state === "window";
+  const where = () => {
+    if (hidden()) return "gone";
+    if (office ? outerWidth >= .8 * screen.width || outerHeight >= .8 * screen.height : covers > .9) { full = true; woken = false; return "show"; }
+    since ||= clock();
+    if (clock() - since < 1000) first = covers;
+    if (!office && !full && (begun && since - begun > 500 || Math.abs(covers - first) > .02)) woken = true;
+    return woken ? "window" : "edit";
+  };
+  // A page that waits has the picture of the finished one over it: in the editing view, beside the notes as the next slide, and when it is
+  // asked for before it is there (step.js). Without that it would be white: once a page has been drawn, nothing behind it is seen.
+  const lid = doc.createElement("pphtml-i"), cover = on => { if (on && B.look) lid.parentNode || root.append(lid); else lid.remove(); };
+  lid.style.cssText = `all:unset;position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:url(${B.look}) 0 0/100% 100%`;
   const sheet = text => (doc.head || root).appendChild(Object.assign(doc.createElement("style"), { textContent: "*,*::before,*::after{" + text + "!important}", __pphtml: true }));
   let hold = null;
   const rest = () => {
@@ -39,7 +47,8 @@
     held.forEach(a => a.pause());
     doc.querySelectorAll("video,audio").forEach(m => { if (!m.paused || m.autoplay) { m.autoplay = false; m.pause(); held.push(m); } });
   };
-  const wake = () => { if (hold) hold.remove(); hold = null; held.splice(0).forEach(x => { try { if (x.playState !== "idle") x.play()?.catch?.(() => {}); } catch {} }); };
+  // (play() would begin once more what has come to its end meanwhile)
+  const wake = () => { hold?.remove(); hold = null; held.splice(0).forEach(x => { try { if (x.currentTime >= x.effect?.getComputedTiming().endTime) x.finish(); else if (x.playState !== "idle") x.play()?.catch?.(() => {}); } catch {} }); };
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () { if (live()) return play.call(this); if (!held.includes(this)) held.push(this); return Promise.resolve(); };
 
@@ -50,6 +59,8 @@
   window.__pphtmlPlace = (W, H, zoom) => {
     const [left, top, wide, high] = B.area, [sw, sh] = B.slide, z = Math.min(screen.width / sw, screen.height / sh);
     const x = (screen.width - sw * z) / 2 + left * z, y = (screen.height - sh * z) / 2 + top * z, over = v => v - Math.floor(v + 1e-6) + 1;
+    covers = width() * zoom / wide / z;
+    queueMicrotask(look);
     const more = width() * zoom - wide * z, exact = Math.abs(more - over(x) - over(-x - wide * z)) < .05;
     const cut = v => Math.floor(2 * v * zoom + 1e-6) / 2;
     return office || more < .5 || more > 5 ? [0, 0, width() / W] : [(exact ? over(x) : more / 2) / zoom, (exact ? over(y) : more / 2) / zoom, Math.max(wide * z / cut(W), high * z / cut(H))];
@@ -71,7 +82,7 @@
   let last = 0, even = 0, step = 16.7, watched = false, seen = 0, next = 0, beating = false;
   const time = ihTime(() => run()), inner = window.__ihStep && ihStep(window.__ihStep, time);
   Object.assign(window, { requestIhAnimationFrame: time.request, cancelIhAnimationFrame: time.cancel, setIhTimeout: time.setTimeout, setIhInterval: time.setInterval, clearIhTimeout: time.clear, clearIhInterval: time.clear });
-  const port = new MessageChannel(), spot = root.appendChild(doc.createElement("i"));
+  const port = new MessageChannel(), spot = root.appendChild(doc.createElement("pphtml-i"));
   spot.setAttribute("data-pphtml-spot", "");
   window.__ihCode = (text, bare) => text.replace(/__NAMES__/g, (all, verb, of, set) => verb ? verb + "Ih" : of === undefined || set && !of && !bare ? all : `__ihAt(${all})${set ? ".href" : ""}`);
   for (const { constructor: make } of [() => {}, async () => {}]) try {                    // also in code that a script makes of a text (Alpine)
@@ -102,49 +113,53 @@
   };
 
   const fire = (hook, name) => { try { if (typeof window[hook] === "function") window[hook](); } catch (e) { console.error(e); } window.dispatchEvent(new Event(name)); };
-  const nap = () => {
-    clearTimeout(idle);
-    if (state !== "edit") return;
-    if (asleep) { asleep = false; wake(); run(); }
-    idle = setTimeout(() => { asleep = true; rest(); }, 5000);
+  // PowerPoint keeps the page for the next show; on Windows it is loaded anew. So after a while its entrance stands at the beginning again: what
+  // the style sheets move, charts and drawings (time.js), and what has moved once in its first seconds, unless the page listens to pptshow
+  // and does that itself. What a script has counted or drawn stays as it is.
+  let came = 0, itself = false, touched = false, copies = [];
+  const moves = new Set(), gather = n => {
+    for (const a of live() ? doc.getAnimations() : []) if (!a.animationName && a.timeline === doc.timeline && !copies.includes(a) && a.effect.getComputedTiming().endTime < 1e5) moves.add(a);
+    if (n && !touched) setTimeout(gather, 250, n - 1);
   };
-  // PowerPoint keeps the pages for the next show. One after a look at the editing view, at whichever slide, is a new one.
-  let edited = 0, played = 0;
-  const enter = to => {
-    const all = "ppthtml:" + B.deck.id, now = Date.now();
-    if (to === "edit") edited = now;
-    try { if (to === "edit") store().setItem(all, now); else edited = Math.max(edited, store().getItem(all)); } catch {}
-    const again = started && to === "show" && edited > played;
-    if (to === "show") played = now;
+  const again = () => {
+    const off = sheet("animation:none"), all = itself ? [] : [...moves].filter(a => a.startTime !== null && a.effect?.target?.isConnected), nodes = all.map(a => a.effect.target);
+    const names = all.map((a, i) => Object.keys(a.effect.getKeyframes()[0] || {}).filter(k => !/^(offset|computedOffset|easing|composite)$/.test(k)).map(k => [nodes.indexOf(nodes[i]), a.effect.pseudoElement, k].join())), list = names.flat();
+    root.getBoundingClientRect();
+    off.remove();
+    copies.splice(0).forEach(a => a.cancel());
+    all.forEach((a, i) => {
+      if (names[i].some(n => list.indexOf(n) !== list.lastIndexOf(n))) return;
+      const copy = new Animation(new KeyframeEffect(a.effect), doc.timeline), { delay, fill } = a.effect.getTiming();
+      copy.effect.setKeyframes(a.effect.getKeyframes());          // those of a transition do not outlive a change of the zoom in WebKit
+      copy.effect.updateTiming({ delay: delay + a.startTime - came, fill: /^(forwards|both)$/.test(fill) ? "both" : "backwards" });
+      copy.pause();
+      copies.push(copy);
+      held.push(copy);
+    });
+    time.stand();
+  };
+  const look = () => {
+    if (!hidden() && width() < 40 && !office) return void setTimeout(look, 60);
+    const was = live(), to = where();
+    cover(to === "edit" || inner && !begun || to === "gone" && !started && covers < .9);
+    if (!begun || to === state) return;                 // the scripts and styles of the page come first (below)
     state = to;
-    asleep = false;
+    clearTimeout(idle);
+    if (was) { fire("pptHtmlOnHide", "ppthide"); rest(); }
+    if (!live()) return void (idle = started && setTimeout(again, to === "edit" ? 0 : 20000));
+    if (was) again();
     time.keep();
     quiet(() => {
-      if (state !== to) return;
-      if (again) { const off = sheet("animation:none"); root.getBoundingClientRect(); off.remove(); }     // the entrance once more, for the audience
+      if (!live()) return;
       wake();
       time.begin();
+      if (!started) { came = doc.timeline.currentTime; gather(20); }
       run();
       inner?.begin();
       started = true;
       fire("pptHtmlOnShow", "pptshow");
       __pphtmlGround();
     });
-    nap();
-  };
-  const leave = () => {
-    if (!live() && !asleep) return;
-    state = "gone";
-    asleep = false;
-    fire("pptHtmlOnHide", "ppthide");
-    rest();
-  };
-  const look = () => {
-    if (!begun) return;                 // the scripts and styles of the page come first (below)
-    if (hidden()) return leave();
-    if (width() < 40 && !office) return void setTimeout(look, 60);
-    const to = inShow() ? "show" : "edit";
-    if (to !== state) enter(to);
   };
 
   // ---- The scripts of the page run when the document has loaded (below; PowerPoint for Mac writes the page into one that
@@ -172,12 +187,12 @@
       add.call(target, type, f, how);
       if (!f) return;
       if (/^(DOMContentLoaded|readystatechange)$/.test(type) || type === "load" && target === window) { if (!done) wait.push([target, type, f]); else if (Date.now() - doneAt < 2000) setTimeout(call, 0, [target, type, f]); }
-      if (type === "pptshow" && target === window && started && live()) setTimeout(call, 0, [target, type, f]);
+      if (type === "pptshow" && target === window) { itself = true; if (started && live()) setTimeout(call, 0, [target, type, f]); }
     };
     target.removeEventListener = (type, f, how) => { drop.call(target, type, f, how); const i = wait.findIndex(x => x[0] === target && x[1] === type && x[2] === f); if (i >= 0) wait.splice(i, 1); };
   }
   let onShow = window.pptHtmlOnShow;
-  Object.defineProperty(window, "pptHtmlOnShow", { configurable: true, get: () => onShow, set: f => { onShow = f; if (started && live() && typeof f === "function") setTimeout(f, 0); } });
+  Object.defineProperty(window, "pptHtmlOnShow", { configurable: true, get: () => onShow, set: f => { onShow = f; itself = true; if (started && live() && typeof f === "function") setTimeout(f, 0); } });
 
   // ---- what a page may call
   let state0 = null, sayBox = null, sayTime = 0;
@@ -505,9 +520,9 @@
   for (const type of ["change", "input", "hashchange"]) add.call(window, type, __pphtmlSeen);
   const mending = () => {
     if (!quirks) return;
-    const i = (style, more = "") => `<i style="all:unset;display:block;${style}">${more}</i>`, test = root.appendChild(doc.createElement("i"));
-    test.innerHTML = i("position:fixed;display:flex;height:9px", i("padding:1px", i("height:100%"))) + i("position:fixed;display:list-item;width:0;font-size:40px;line-height:40px", '<b style="all:unset;font-size:1px">x x</b>') + i("position:fixed;top:0;bottom:0;padding:9px", '<canvas style="all:unset;position:absolute;height:100%"></canvas>');
-    older = test.querySelector("i i i").offsetHeight > 7;
+    const i = (style, more = "") => `<pphtml-i style="all:unset;display:block;${style}">${more}</pphtml-i>`, test = root.appendChild(doc.createElement("pphtml-i"));
+    test.innerHTML = i("position:fixed;display:flex", i("", i("height:50%", i("height:20px")))) + i("position:fixed;display:list-item;width:0;font-size:40px;line-height:40px", i("display:inline;font-size:1px", "x x")) + i("position:fixed;top:0;bottom:0;padding:9px", '<canvas style="all:unset;position:absolute;height:100%"></canvas>');
+    older = test.firstChild.firstChild.firstChild.offsetHeight > 10;
     lined = test.children[1].offsetHeight > 100;            // in every line, and not only in the first
     lower = test.lastChild.firstChild.offsetHeight < test.lastChild.clientHeight;
     test.remove();
@@ -528,11 +543,11 @@
   };
 
   if (!window.__ihStep?.at) rest();
-  for (const type of ["pointermove", "pointerdown", "keydown", "wheel"]) add.call(window, type, nap, true);
+  for (const type of ["pointerdown", "keydown"]) add.call(window, type, () => { touched = true; if (state === "edit") { woken = true; look(); } }, true);
   // A link that somebody presses before the page has begun (keys.js does not hear it yet) would leave the block empty.
   for (const type of ["click", "submit"]) add.call(window, type, e => { if (!begun && (type === "submit" || e.target.closest?.("a,area"))) e.preventDefault(); }, true);
   add.call(doc, "visibilitychange", look);
-  add.call(window, "resize", look, true);
+  look();
   if (office) setInterval(look, 500);
   // ---- The scripts of the page. PowerPoint writes each one behind the page, as a plain script without its attributes (a
   // module, a block of data, a shader became one too), and runs it before any style of the page counts: colours were black,
@@ -622,10 +637,9 @@
     __pphtmlGround();
     __pphtmlFrames();
     loaded();
-    const come = () => { begun = true; look(); };
+    const come = () => { begun = clock(); look(); };
     if (!inner) { doc.fonts.ready.then(() => setTimeout(time.ready)); return come(); }
-    root.style.setProperty("opacity", 0, "important");          // it is not there yet (step.js): the picture behind the block is seen
-    inner.walk(doc.fonts.ready).then(() => { time.ready(); root.style.removeProperty("opacity"); come(); });
+    inner.walk(doc.fonts.ready, () => !/gone|edit/.test(where())).then(() => { time.ready(); come(); });
   };
   setTimeout(begin, 0, 300);
 })(__BLOCK__);

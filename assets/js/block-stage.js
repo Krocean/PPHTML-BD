@@ -2,7 +2,7 @@
    for Mac 16.115 (references/mac-powerpoint.md). No iframe: PowerPoint replaces a block that adds one. */
 ((W, H, A) => {
   const { screen, Event, Map, Set } = window, doc = document, root = doc.documentElement, style = root.style, EP = Element.prototype, SCROLL = "data-pphtml-scroll", ASKED = "data-pphtml-asked", quirks = doc.compatMode === "BackCompat";
-  let S = 1, X = 0, Y = 0, Z = 1, V = 1, flat = false, last = "", windowSize = "", sheet;
+  let S = 1, X = 0, Y = 0, Z = 1, V = 1, flat = false, last = "", gap = "", windowSize = "", sheet;
   // what the browser draws on top of everything has no scale but a zoom (below)
   const TOP = ":is(dialog:modal,:popover-open)", within = x => { const n = x.commonAncestorContainer || x; return n.closest ? n : n.parentElement; }, aloft = x => !!within(x)?.closest(TOP);
 
@@ -281,7 +281,7 @@
   // it does. Only where a picture goes with a page that scrolls they are in the shadow of <body>, which no selector and no script of the page
   // finds; there is also what gives a page a height of its own. With a shadow WebKit builds all of <body> anew for each element that comes into it.
   const pictured = e => e.computedStyleMap().getAll("background-image").some(v => v.value !== "none"), blank = e => !pictured(e) && /^transparent$|[,/] 0\)$/.test(getComputedStyle(e).backgroundColor);
-  const LOOK = ["color", "position", "size", "repeat", "blend-mode", "image"].map(k => "background-" + k), grounds = [-3, 2, 0].map(() => doc.createElement("i"));
+  const LOOK = ["color", "position", "size", "repeat", "blend-mode", "image"].map(k => "background-" + k), grounds = [-3, 2, 0].map(() => doc.createElement("pphtml-i"));
   let look = [], mark = "", spread = "", follows = false;
   const shade = () => {
     const b = doc.body;
@@ -333,13 +333,13 @@
     return locks.get(name);
   };
   const said = () => [root, doc.body].map(e => e && [...e.classList].filter(lock)) + "|" + (doc.body && doc.body.style.overflow + doc.body.style.overflowY) + "|" + (style.getPropertyPriority("overflow") ? "" : style.overflow + style.overflowY) + open.size;
-  const watcher = new MutationObserver(() => setTimeout(() => { watch(); if (doc.body) dye(); }));
+  const watcher = new MutationObserver(list => setTimeout(() => { if (list.some(x => x.attributeName === "dir")) fit(); watch(); if (doc.body) dye(); }));
   const watch = () => {
     const b = doc.body;
-    if (b && !seen) { seen = true; watcher.observe(b, { attributeFilter: ["class", "style"] }); }
+    if (b && !seen) { seen = true; watcher.observe(b, { attributeFilter: ["class", "style", "dir"] }); }
     if (on() && said() !== classes && (!rolling() || /hidden/.test(b.style.overflow))) again();
   };
-  watcher.observe(root, { attributeFilter: ["class", "style"] });
+  watcher.observe(root, { attributeFilter: ["class", "style", "dir"] });
   setTimeout(watch);
   addEventListener("change", () => { mark = ""; setTimeout(dye); }, true);          // a page that is dark by :has(:checked)
   // The wheel: the browser scrolls <body> by itself, but not over something fixed. Unless the page takes it or a box there scrolls, it
@@ -398,7 +398,7 @@
     rolledAt = Date.now();
     if (!(e instanceof SVGElement)) return m.apply(e, a);
     // a drawing counts for smaller than it is by PowerPoint's zoom: a box in its place
-    const i = doc.createElement("i"), r = e.getBoundingClientRect();
+    const i = doc.createElement("pphtml-i"), r = e.getBoundingClientRect();
     i.style.cssText = `all:unset;display:block;position:relative;width:${r.width}px;height:${r.height}px;margin:0 ${-r.width}px ${-r.height}px 0;scroll-margin:${getComputedStyle(e).scrollMargin}`;
     outer(e).before(i);
     const { left, top } = i.getBoundingClientRect();
@@ -490,7 +490,7 @@
     requestAnimationFrame(() => lay(p));        // a button opens it by itself
     lift(p);
     if (s.positionAnchor) for (const x of doc.querySelectorAll("body *")) {
-      const names = getComputedStyle(x).anchorName, i = anchors.get(x) || doc.createElement("i");
+      const names = getComputedStyle(x).anchorName, i = anchors.get(x) || doc.createElement("pphtml-i");
       if (names === "none" && x !== by) continue;
       i.own ||= "--pphtml" + anchors.size;
       i.names = i.own + (names === "none" ? "" : "," + names);
@@ -611,7 +611,7 @@
   // PowerPoint's own zoom of the block, by which it is as large as its place on the screen: a box is wide by whole 1/64 of a pixel after it.
   // Up to now it counts twice in what CSS says in pixels inside a drawing (V): what is in an <svg> gets that much less zoom (block.py).
   const zoom = () => {
-    const i = root.appendChild(doc.createElement("i")), is = (width, more = "") => { i.style.cssText = `all:unset;position:fixed;font-size:16px;width:${width}px;${more}`; return parseFloat(getComputedStyle(i).width); };
+    const i = root.appendChild(doc.createElement("pphtml-i")), is = (width, more = "") => { i.style.cssText = `all:unset;position:fixed;font-size:16px;width:${width}px;${more}`; return parseFloat(getComputedStyle(i).width); };
     const one = is(1), step = Math.min(...[.004, .008, .016, .032].map(v => is(v)).filter(Boolean));
     Z = !window.chrome?.webview && Math.round(Math.round(one / step) / one / 64 * 1e4) / 1e4 || 1;
     i.innerHTML = '<svg><g style="zoom:1!important;transform:translate(1em)"/></svg>';
@@ -620,15 +620,14 @@
     is(20, "zoom:.5");
     flat = i.getBoundingClientRect().width > 15;
     is(40, "left:0;top:0;height:40px;z-index:2147483647");
-    i.innerHTML = '<svg width="40" height="40" viewBox="0 0 1 1" style="all:unset;display:block;width:40px;height:40px"><foreignObject width="1" height="1"><b style="display:block;position:relative;width:1px;height:1px"/></foreignObject></svg>';
+    i.innerHTML = '<svg width="40" height="40" viewBox="0 0 1 1" style="all:unset;display:block;width:40px;height:40px"><foreignObject width="1" height="1"><pphtml-i style="display:block;position:relative;width:1px;height:1px"/></foreignObject></svg>';
     const at = i.getBoundingClientRect(), hit = doc.elementFromPoint(at.x + 30, at.y + 30);
-    lost = hit ? hit.nodeName !== "B" : /Apple/.test(navigator.vendor);
+    lost = hit ? hit.nodeName !== "PPHTML-I" : /Apple/.test(navigator.vendor);
     i.remove();
   };
   // WebKit lets everything with a transition grow from PowerPoint's old zoom to its new one: from 640px to 640px. That is over at once, as is what the
   // change itself sets going, and what follows in the parts inside. And what moves goes on in pixels of the old zoom: they are said again.
-  // (Without a change: what glides from PowerPoint's own styles to those of the page, before its scripts run.)
-  const calm = window.__pphtmlCalm = change => {
+  const calm = change => {
     const was = new Set();
     for (const a of change ? doc.getAnimations() : []) {
       const keys = a.transitionProperty && a.effect.getKeyframes(), [from, to] = keys || [];
@@ -649,19 +648,23 @@
     if (resized || size !== windowSize) zoom();
     [X, Y, S] = w ? __pphtmlPlace(W, H, Z) : [0, 0, 1];          // the page of the next slide waits in a window without a width
     if (w && h && h < H * S - 1) [X, S] = [X + (W * S - W * h / H) / 2, h / H];
-    const transform = `translate(${X}px,${Y}px) scale(${S})`;
-    if (transform === last && size === windowSize && +style.getPropertyValue("--pphtml-v") === V && style.getPropertyPriority("transform")) return;
-    [last, windowSize] = [transform, size];
-    const rules = { width: W + "px", height: H + "px", "min-width": "0", "max-width": "none", "min-height": "0", "max-height": "none", margin: "0", "box-sizing": "border-box", overflow: "hidden", "transform-origin": "0 0", transform, "--pphtml-s": S, "--pphtml-v": V, "--pphtml-i": flat ? V : 1 };
+    // a page that is written from right to left begins at the right edge of the window, which is less wide than the page
+    const back = [root, doc.body].some(e => e && /rtl|-rl/.test(getComputedStyle(e).direction + getComputedStyle(e).writingMode));
+    const transform = `translate(${X}px,${Y}px) scale(${S})`, margin = `0 ${back ? w - W : 0}px 0 0`;
+    if (transform === last && margin === gap && size === windowSize && +style.getPropertyValue("--pphtml-v") === V && style.getPropertyPriority("transform")) return;
+    [last, gap, windowSize] = [transform, margin, size];
+    const rules = { width: W + "px", height: H + "px", "min-width": "0", "max-width": "none", "min-height": "0", "max-height": "none", margin, "box-sizing": "border-box", overflow: "hidden", "transform-origin": "0 0", transform, "--pphtml-s": S, "--pphtml-v": V, "--pphtml-i": flat ? V : 1 };
     calm(() => { for (const k in rules) style.setProperty(k, rules[k], "important"); });
     doc.querySelectorAll(TOP).forEach(lay);
     __pphtmlFrames();
   };
   fit();
+  // the styles of the page count now, before its scripts run: without a change, what glides from PowerPoint's own styles to those
+  window.__pphtmlCalm = () => { fit(); calm(); };
   addEventListener("resize", fit, true);
   if (window.visualViewport) visualViewport.addEventListener("resize", fit);
   // PowerPoint keeps the page of every slide that has been shown: there this rests.
-  const check = () => { if (doc.hidden) return; fit(); watch(); moor(); __pphtmlGround(); __pphtmlFrames(); for (const d of [...open.keys()]) if (!d.open || !d.isConnected) close(d); };
+  const check = seen => { if (doc.hidden) return; fit(seen); watch(); moor(); __pphtmlGround(); __pphtmlFrames(); for (const d of [...open.keys()]) if (!d.open || !d.isConnected) close(d); };
   setInterval(check, 500);
   addEventListener("visibilitychange", check, true);
 })(__SIZE__,__OWN__);

@@ -39,9 +39,9 @@ const ihTime = ask => {
       for (const e of document.querySelectorAll("[_echarts_instance_]")) hold(echarts?.getInstanceByDom(e)?.getZr().animation, a => a.resume(), a => a.pause());
       for (const c of Object.values(Chart?.instances || {})) if (c.options.animation?.duration > 0) hold(c, c => c.update(), c => { c.stop(); c.reset(); c.draw(); });
       for (const { anim } of jQuery?.timers || []) hold(anim, a => { a.startTime = Date.now(); });
-      hold(Highcharts?.Fx?.prototype, () => {}, F => { const { step } = F; let from; F.step = function (end) { this.startTime = Math.max(this.startTime, waits ? Date.now() : from ||= Date.now()); return step.call(this, end); }; });
+      if (waits) hold(Highcharts?.Fx?.prototype, () => {}, F => { const { step } = F; let from; F.step = function (end) { this.startTime = Math.max(this.startTime, waits ? Date.now() : from ||= Date.now()); return step.call(this, end); }; });
       for (const s of document.querySelectorAll("svg:has(animate,animateMotion,animateTransform,set)")) hold(s, s => s.unpauseAnimations(), s => { s.pauseAnimations(); s.setCurrentTime(0); });
-      for (const { engine } of AnimeJS) if (engine && !still.has(engine)) engine.pause().resume();
+      if (waits) for (const { engine } of AnimeJS) if (engine && !still.has(engine)) engine.pause().resume();
     } catch {}
   };
   // What the scripts of a page that is still being read set going for less than half a second is no entrance: a button gets the colour of
@@ -79,10 +79,9 @@ const ihTime = ask => {
     wants: () => !waits && list.size > 0,
     serve: t => { if (!waits) frames(t - lost); },
     begin() {
-      if (!waits) return;
+      if (waits) lost = clock() - now;
       waits = false;
-      lost = clock() - now;
-      for (const [x, go] of still) attempt(go, x);
+      for (const [x, go] of still) { still.delete(x); attempt(go, x); }
       for (const [n, start] of line) { line.delete(n); begun.set(n, attempt(start)); }
       ask();
     }

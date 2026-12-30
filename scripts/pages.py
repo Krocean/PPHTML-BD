@@ -111,12 +111,14 @@ class Page:
 
         def picture(m):
             if m[0] not in small:
+                small[m[0]] = m[0]
                 try:
-                    small[m[0]] = tool.shrink(base64.b64decode(m[1] + '=' * (-len(m[1]) % 4)), 2 * self.width) if len(m[1]) > 400000 else ''
+                    less = tool.shrink(base64.b64decode(m[1] + '=' * (-len(m[1]) % 4)), 2 * self.width) if len(m[1]) > 400000 else m[1]
+                    if len(less) < .8 * len(m[1]):
+                        small[m[0]] = 'data:image/webp;base64,' + less
                 except BrowserError:
-                    small[m[0]] = ''
                     self.notes.append(f'has a picture of {len(m[1]) * 3 >> 22} MB that no browser can show (a photo of an iPhone, HEIC, with another ending?): save it as JPEG or PNG')
-            return 'data:image/webp;base64,' + small[m[0]] if small[m[0]] else m[0]
+            return small[m[0]]
         self.doc = re.sub(r'data:image/(?:png|jpeg|bmp);base64,([A-Za-z0-9+/=]+)', picture, self.doc)
 
     def split(self, browser, deck):
@@ -171,7 +173,7 @@ class Page:
             self.notes.append('has sound or video, which PowerPoint for Mac does not play: give a <video> a poster')
         if re.search(r'\blocation\.reload\(|\bhistory\.go\(0?\)', own):
             self.notes.append('loads itself again (location.reload()), which PowerPoint for Mac does not do: let a function of the page set it back')
-        doc = block.packed(block.document('<!DOCTYPE html>\n' + page_prep.whole(self.doc), self.width, self.height, self.box, slide, {'id': deck['id'], 'n': self.slide, 'total': deck['total']}, self.faces, self.state, self.step), self.height)
+        doc = block.packed(block.document('<!DOCTYPE html>\n' + page_prep.whole(self.doc), self.width, self.height, self.box, slide, {'id': deck['id'], 'n': self.slide, 'total': deck['total']}, self.faces, self.state, self.step, self.cover), self.height)
         if not doc:
             self.notes.append('has more than PowerPoint for Mac can hold in one page (9 MB of pictures and data): it shows its picture only')
         return doc
@@ -233,6 +235,7 @@ class Page:
                 self.first = None
             if self.before and tab.picture() != self.still:     # it still moves: the picture it had shows it at its best
                 self.still = tool.jpeg(self.before) or self.still
+            self.cover = 'data:image/webp;base64,' + tool.shrink(self.still, 1920, .6)
             info = tab.run('__look.info()')
             small = (self.width, self.height, 192 / self.width / self.sharp)
             self.thumb = 'data:image/webp;base64,' + page_prep.b64(tab.picture(45, small, 'webp'))
