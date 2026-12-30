@@ -31,6 +31,7 @@ html[data-pphtml-asked],html[data-pphtml-asked] :is(body,body>*){transition-dura
 @property --pphtml-b{syntax:"*";inherits:false}
 @layer pphtml{table{font:inherit;white-space:inherit;text-align:inherit;color:inherit;border-color:currentcolor}
 body{height:fit-content}
+html[data-pphtml-long] body{height:auto}
 form{margin-block-end:0}
 h1{font-size:2em;margin-block:.67em}h2{margin-block:.83em}h3,p,pre,blockquote,ul,ol,dl,menu,dir{margin-block:1em}h4{margin-block:1.33em}h5{margin-block:1.67em}h6{margin-block:2.33em}
 :is(ul,ol,dl,menu,dir) :is(ul,ol,dl,menu,dir){margin-block:0}

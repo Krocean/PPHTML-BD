@@ -19,9 +19,16 @@ function ihKeys(api, send, wheel) {
   };
   // <body> is a box like others where <html> says what the window does (in a content block: block-stage.js)
   const up = function* (el) { for (; el && el.nodeType === 1 && el !== root; el = el.parentElement || el.getRootNode().host) if (el !== document.body || !window.__pphtmlRoom && getComputedStyle(root).overflowY !== "visible") yield el; yield page(); };
+  // Where only space is left below, without a line or a picture that is cut off, there is nothing to go down to
+  const empty = x => {
+    const whole = x === page(), box = whole ? document.body : x, end = whole ? innerHeight : x.getBoundingClientRect().bottom, range = document.createRange(), below = n => n.getBoundingClientRect().bottom - end;
+    return x.scrollHeight - x.clientHeight - x.scrollTop < 100 && ![box, ...box.querySelectorAll("*")].some(e => (e === box || below(e) > 1) &&
+      (/^(img|svg|canvas|video|button|input|select|textarea)$/i.test(e.nodeName) ? below(e) > 24 : [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim() && (range.selectNode(n), below(range) > 1))));
+  };
+  const goes = (x, dir) => moves(x, dir) && !(dir > 0 && empty(x));
   // a box that fills the page scrolls as if it were the page, also where nothing has the keyboard
   const fills = x => x.clientWidth > innerWidth / 2 && x.clientHeight > innerHeight / 2;
-  const mover = (el, dir) => [...up(el)].find(x => moves(x, dir)) || el === document.body && [...up(document.elementFromPoint(innerWidth / 2, innerHeight / 2))].find(x => fills(x) && moves(x, dir));
+  const mover = (el, dir) => [...up(el)].find(x => goes(x, dir)) || el === document.body && [...up(document.elementFromPoint(innerWidth / 2, innerHeight / 2))].find(x => fills(x) && goes(x, dir));
   const more = () => window.PH && PH.beforeNext && PH.beforeNext();       // parts of the page that come one after another (kit-deck.js)
   // a button that got the focus from the mouse does not keep Space and Enter for itself, nor one that gets it back when something
   // closes; one reached with Tab does

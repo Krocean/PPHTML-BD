@@ -258,6 +258,17 @@ class Keys(unittest.TestCase):
         self.assertEqual(s.key('End'), [])
         self.assertEqual(s.still(), 1440)
 
+    def test_empty_space_below_is_nothing_to_scroll_to(self):
+        cut = '<p>the last line is cut off</p>'
+        for body, keys in (('<style>main{min-height:100vh;background:#cde}</style><main><h1>16 px more: the margins of the body</h1></main>', ['key32']),
+                           ('<style>section{height:690px}</style><section>text</section>' + cut, []),
+                           ('<style>body{margin:0}img{display:block;height:760px;width:300px}</style><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">', []),
+                           ('<style>body{margin:0}main{height:720px;overflow:auto}p{height:660px}ul{height:60px}</style><main><p>text</p><ul></ul></main>', ['key32']),
+                           ('<style>body{margin:0}main{height:720px;overflow:auto}</style><main>' + 'text<br>' * 41 + '</main>', []),
+                           ('<div style="height:900px">text</div>', [])):          # more than a hundred: the page may move something by that
+            for s in self.both(body):
+                self.assertEqual(s.key('Space'), keys, body)
+
     def test_what_scrolls_may_be_the_body_or_a_box_that_fills_the_page(self):
         place = '(scrollY||document.body.scrollTop||document.querySelector("main").scrollTop)'
         for css in ('html,body{height:100%;margin:0;overflow-x:hidden}section{height:100vh}', 'html,body{height:100%;margin:0}main{height:100vh;overflow-y:auto}section{height:100vh}'):
@@ -1230,11 +1241,15 @@ class AsInABrowser(unittest.TestCase):
         'a badge beside margins': moved('.badge{position:absolute;right:20px;top:20px;width:50px;height:50px}', '<h1>t</h1><p>text</p><div class="badge"></div>' + LONG, 'h1', 'p', '.badge'),
         'a grid with head and foot': moved('body{margin:0;display:grid;grid-template:auto 1fr auto/200px 1fr;min-height:100vh}header,footer{grid-column:1/3;height:60px}', f'<header>h</header><aside>a</aside><main>{LONG}</main><footer>f</footer>', 'header', 'aside', 'main', 'footer'),
         'a head that stays': moved('body{margin:0;display:flex;flex-direction:column;min-height:100vh}main{flex:1}header{position:sticky;top:0;height:60px}footer{height:80px}', f'<header>h</header><main>{LONG}</main><footer>f</footer>', 'header', 'main', 'footer'),
+        'a head that stays in a body with a padding': moved('body{margin:0;padding:40px;border-top:5px solid}header{position:sticky;top:0;height:60px}', f'<header>h</header>{LONG}', 'header', 'div'),
+        'places in a body with margins': moved('body{position:relative;margin:30px 20px}i{position:absolute;width:10%;height:9%}#a{left:0;top:50%}#b{right:0;bottom:0}', f'<h1>t</h1><i id="a"></i><i id="b"></i>{LONG}<p>text</p>', 'h1', '#a', '#b', 'p'),
+        'a body with margins that is measured again': (page('body{position:relative;margin:30px;min-height:900px}', '<p>text</p>'), ['', '', '', 'scrollTo({top:1e6,behavior:"instant"})', '', 'return Math.round(scrollY)']),
+        'places on a sheet of paper': moved('html{background:#345}body{margin:40px;background:#fff}i{position:absolute;right:10%;top:20%;width:10%;height:50px}', f'<h1>t</h1><i></i>{LONG}', 'h1', 'i', 'div'),
         'parts that all stand by themselves': moved('body{margin:0}div{position:absolute;left:0;width:200px;height:100px}', '<div style="top:0">a</div><div id="z" style="top:1500px">b</div>', 'div', '#z'),
         'screens side by side in a wide body': (page('html{overflow-y:hidden}body{margin:0;display:flex;width:400vw}section{width:100vw;height:100vh}', '<section>1</section><section id="b">2</section>' * 2), [boxes('section', '#b'), 'scrollTo({left:1280,behavior:"instant"})', boxes('section', '#b') + '+scrollX']),
         'places in a wide body': (page('body{margin:0;position:relative;width:400vw;height:100vh}i{position:absolute;left:25%;width:25%;height:100%}#b{left:auto;right:20px;width:90px}', '<i></i><i id="b"></i>'), [boxes('i', '#b'), 'scrollTo({left:1280,behavior:"instant"})', boxes('i', '#b') + '+scrollX']),
         **{'parts of a body that is ' + css: (page('body{margin:0;gap:20px;display:' + css + '}i{flex:0 0 380px;min-height:40px}', '<i>1</i><i id="b">2</i><i>3</i><i id="d">4</i>' * 3), [boxes('i', '#b', '#d'), 'scrollTo({top:400,behavior:"instant"})', boxes('i', '#b', '#d') + '+scrollY'])
-           for css in ('flex;flex-wrap:wrap}i{height:260px', 'flex;flex-wrap:wrap;align-content:space-between;min-height:150vh', 'flex;align-items:end;min-height:150vh', 'grid;align-content:space-between;min-height:150vh', 'grid;align-items:end;min-height:150vh', 'grid;place-items:center;height:100vh')},
+           for css in ('flex;flex-flow:column wrap;align-content:center;height:150vh', 'flex;flex-direction:column-reverse;min-height:150vh', 'flex;flex-wrap:wrap;align-items:end;min-height:150vh}#b{order:3', 'flex;flex-wrap:wrap}i{height:260px', 'flex;flex-wrap:wrap;align-content:space-between;min-height:150vh', 'flex;align-items:end;min-height:150vh', 'grid;align-content:space-between;min-height:150vh', 'grid;align-items:end;min-height:150vh', 'grid;place-items:center;height:100vh')},
         'places in a body that a margin has moved down': (page('body{margin:0;position:relative}#a{position:absolute;top:50px;width:30px;height:10%}#b{height:1500px}', '<h1>1</h1><i id="a"></i><div id="b"></div>'), [boxes('#a', '#b')]),
         'what a script measures of a page that scrolls': (page('body{margin:0}section{height:720px}', PARTS), ['scrollTo({top:300,behavior:"instant"})', 'const b=document.body,h=document.documentElement;return[innerHeight+scrollY>=b.offsetHeight,'
             'b.offsetHeight,b.scrollHeight,h.offsetHeight,h.scrollHeight,b.clientHeight,h.clientHeight,document.scrollingElement===h].join()+[b,h].map(e=>e.getBoundingClientRect()).map(r=>[r.left,r.top,r.width,r.height])']),

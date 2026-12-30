@@ -1,7 +1,7 @@
 /* The canvas of a page in a content block: the page is laid out for W x H pixels and scaled to the block. Measured in PowerPoint
    for Mac 16.115 (references/mac-powerpoint.md). No iframe: PowerPoint replaces a block that adds one. */
 ((W, H, A) => {
-  const { screen, Event, Map, Set } = window, doc = document, root = doc.documentElement, style = root.style, EP = Element.prototype, SCROLL = "data-pphtml-scroll", ASKED = "data-pphtml-asked", quirks = doc.compatMode === "BackCompat";
+  const { screen, Event, Map, Set } = window, doc = document, root = doc.documentElement, style = root.style, EP = Element.prototype, SCROLL = "data-pphtml-scroll", LONG = "data-pphtml-long", OWN = "--pphtml-own", ASKED = "data-pphtml-asked", quirks = doc.compatMode === "BackCompat";
   let S = 1, X = 0, Y = 0, Z = 1, V = 1, flat = false, last = "", gap = "", windowSize = "", sheet;
   // what the browser draws on top of everything has no scale but a zoom (below)
   const TOP = ":is(dialog:modal,:popover-open)", within = x => { const n = x.commonAncestorContainer || x; return n.closest ? n : n.parentElement; }, aloft = x => !!within(x)?.closest(TOP);
@@ -156,7 +156,7 @@
   // away, and PowerPoint for Mac hands the wheel only to a box that scrolls. So <body> scrolls instead, inside the canvas, and all that
   // tells or changes the place of the document goes to <body>. A page that fits is left as it is.
   let want = "", classes = "", seen = false, fixedAt = 0, hash = location.hash, goal = null, goneAt = 0, ground = "", rolledAt = 0;
-  let changed = [], tender = false, stale = false, young = Date.now(), natural = 0, handed = false;
+  let changed = [], tender = false, stale = false, young = Date.now(), natural = 0, reach = 0, fits = false, handed = false;
   const high = Object.getOwnPropertyDescriptor(EP, "scrollHeight").get, wide = Object.getOwnPropertyDescriptor(EP, "scrollWidth").get;
   const stage = () => sheet = sheet || [...doc.querySelectorAll("style")].find(s => s.textContent.startsWith("/* ppt-html fit stage */"));
   // while the page is asked and changed here, nothing begins to glide, as with "* { transition: all .3s }" (block.py): what the page has set
@@ -188,9 +188,22 @@
     const { overflowX: across, overflowY: down } = handed ? b : a;
     // how high <html> is in a browser, where its window is the canvas: that of PowerPoint is higher, and <html> would fill it
     for (const [k, auto] of [["height", "fit-content"], ["min-height", 0]]) style.setProperty(k, String(root.computedStyleMap().get(k)).replace("auto", auto).replace(/([\d.]+)%/g, (_, n) => n * H / 100 + "px"));
+    root.removeAttribute(LONG);
     natural = tall.call(root);
-    const to = (free.test(across) && wide.call(root) > W + 1 ? " x" : "") + (free.test(down) && (natural > H + 1 || high.call(root) > (quirks ? H + 1 : most) || free.test(b.overflowY) && high.call(doc.body) > most) ? " y" : "");
+    let edge = H + 1;
+    // <body> is as high as its contents (block.py) and keeps their last margin in itself so; higher than the window it can say "auto" as in a browser
+    if (natural > edge) {
+      const was = tall.call(doc.body);
+      root.setAttribute(LONG, "");
+      if (tall.call(doc.body) > was) root.removeAttribute(LONG);
+      else { edge = most; natural = tall.call(root) > most ? tall.call(root) : H; }
+    }
+    const over = high.call(root), beside = wide.call(root) > W + 1, below = natural > edge || over > (quirks ? edge : most), own = high.call(doc.body) > most;
+    const to = (beside && free.test(across) ? " x" : "") + (free.test(down) && (below || own && free.test(b.overflowY)) ? " y" : "");
+    reach = Math.max(natural, over > edge ? over : H);
+    fits = !beside && !below && !own;
     for (const k of ["height", "min-height"]) style.removeProperty(k);
+    if (!/y/.test(to)) root.removeAttribute(LONG);
     return to;
   });
   // the heights of <html> and <body> as the page says them (block-shim.js)
@@ -206,6 +219,7 @@
     if (x || y) home();
     if (!on()) {
       want = wish();
+      if (fits) return false;           // and a script that scrolls it does nothing
       const [more, after] = still(b);
       for (const type of ["scroll", "scrollend"]) b.addEventListener(type, relay);
       root.setAttribute(SCROLL, "on" + want + more);
@@ -220,58 +234,77 @@
     const b = doc.body, { scrollLeft: left, scrollTop: top } = b;
     b.scrollTo({ left: 0, top: 0, behavior: "instant" });          // Chrome keeps the place of a box that scrolls no more
     for (const [e, name, mine, was, how] of changed.splice(0).reverse()) if (e.style.getPropertyValue(name) === mine) e.style.setProperty(name, was, how);
+    b.style.removeProperty(OWN);
     root.removeAttribute(SCROLL);
     enter();
     b.scrollTo({ left, top, behavior: "instant" });
   });
   // A box that scrolls lays out what is in it by other rules than <body> did. So that nothing moves: its margins become padding
-  // (borders, where parts stand at places in it), and what is above and beside it scrolls too, but not where it is a sheet of its
+  // and what is above and beside it scrolls too, but not where it is a sheet of its
   // own on the ground of <html>; what was centred in it begins at the top, and a part that is taller than the window stays so.
   const still = b => {
-    const css = getComputedStyle, s = css(b), n = v => parseFloat(v) || 0, r = b.getBoundingClientRect(), say = (name, v) => b.style.setProperty("--pphtml-" + name, v + "px");
-    const set = (e, name, v) => { const was = [e.style.getPropertyValue(name), e.style.getPropertyPriority(name)]; e.style.setProperty(name, v, "important"); changed.push([e, name, e.style.getPropertyValue(name), ...was]); };
-    const size = e => e.getBoundingClientRect().height, flows = [...b.children].filter(e => size(e) && !/absolute|fixed/.test(css(e).position));
-    const hung = e => e.offsetParent === b && css(e).position === "absolute", loose = s.position === "static", whole = (blank(root) || blank(b)) && !n(s.borderTopWidth) && !n(s.borderLeftWidth) && s.boxShadow === "none", [top, bottom] = [n(s.marginTop), n(s.marginBottom)];
-    const flex = /flex/.test(s.display) && s.flexDirection, tracks = /grid/.test(s.display) && s.gridTemplateRows, at = flows[0] && flows[0].getBoundingClientRect().top, side = loose ? "padding" : "border", outside = whole && loose ? 0 : top + bottom;
+    const css = getComputedStyle, s = css(b), n = v => parseFloat(v) || 0, at = e => e.getBoundingClientRect(), r = at(b), say = (name, v) => b.style.setProperty(name, v + "px");
+    const set = (e, all) => { for (const [k, v] of Object.entries(all)) { const was = [e.style.getPropertyValue(k), e.style.getPropertyPriority(k)]; e.style.setProperty(k, v, "important"); changed.push([e, k, e.style.getPropertyValue(k), ...was]); } };
+    const hung = e => e.offsetParent === b && css(e).position === "absolute", loose = s.position === "static", rim = k => n(s["border" + k + "Width"]), whole = (blank(root) || blank(b)) && !rim("Top") && !rim("Left") && s.boxShadow === "none", [top, bottom] = [n(s.marginTop), n(s.marginBottom)];
+    const flex = /flex/.test(s.display) && s.flexDirection, tracks = /grid/.test(s.display) && s.gridTemplateRows, col = /^col/.test(flex), wraps = col && s.flexWrap !== "nowrap", outside = whole ? 0 : top + bottom;
     // <body> becomes as high as the window, and not wider than it: by so much it was higher and wider
-    const low = tall.call(b), first = r.top - top, higher = low - H + outside, wider = Math.max(0, r.right - W), over = [];
-    if (wider > 1) { for (const e of flows) for (const [name, v] of [["width", css(e).width], ["flex", "none"]]) set(e, name, v); if (tracks) set(b, "grid-template-columns", s.gridTemplateColumns); }
-    const were = flows.map(e => [e, css(e).height, e.getBoundingClientRect()]);
-    // what stands at the end of <body>, or is as high as it, counts from the end of the page
+    const first = r.top - (whole ? 0 : top), higher = tall.call(b) - H + outside, wider = Math.max(0, r.right - W), over = [];
+    const were = [...b.children].filter(e => at(e).height && !/absolute|fixed/.test(css(e).position)).sort((p, q) => css(p).order - css(q).order).map(e => [e, at(e), css(e).width, css(e).height]);
+    // (not by "width": WebKit does not ask for the width of a text then, and after PowerPoint's zoom has changed it goes on with the old one)
+    const firm = width => ({ "min-width": width, "max-width": width });
+    if (wider > 1) { for (const [e, , width] of were) set(e, { ...firm(width), flex: "none" }); if (tracks) set(b, { "grid-template-columns": s.gridTemplateColumns }); }
+    // What hangs in <body> counts from its box from now on, and not from that of the page or from the end of a higher one: by so much that box
+    // was further down and to the right, higher and wider
+    const [dy, dh, dx, dw] = !loose ? [first, higher, whole ? r.left : 0, whole ? r.width - W : wider] : whole ? [0, 0, 0, 0] : [-top - rim("Top"), outside + rim("Top") + rim("Bottom"), -r.left - rim("Left"), W - r.width + wider + rim("Left") + rim("Right")];
     tender = false;
-    if (!loose && Math.abs(higher + first) + wider > 1) {
-      for (const p of ["before", "after"]) { const c = css(b, "::" + p); if (c.content !== "none" && c.position === "absolute" && c.top === "0px" && c.bottom === "0px") over.push(" ::" + p); }
-      for (const e of b.querySelectorAll("*")) if (hung(e) && e.computedStyleMap) for (const [k, by, from] of [["top", higher, first], ["bottom", higher, -higher - first], ["height", higher], ["min-height", higher], ["max-height", higher], ["left", wider], ["right", wider, -wider], ["width", wider], ["min-width", wider], ["max-width", wider]]) {
+    if (Math.abs(dy) + Math.abs(dh) + Math.abs(dx) + Math.abs(dw) > 1) {
+      if (!loose) for (const p of ["before", "after"]) { const c = css(b, "::" + p); if (c.content !== "none" && c.position === "absolute" && c.top === "0px" && c.bottom === "0px") over.push(" ::" + p); }
+      for (const e of b.querySelectorAll("*")) if (hung(e) && e.computedStyleMap) for (const [k, by, from] of [["top", dh, dy], ["bottom", dh, -dh - dy], ["height", dh], ["min-height", dh], ["max-height", dh], ["left", dw, dx], ["right", dw, -dw - dx], ["width", dw], ["min-width", dw], ["max-width", dw]]) {
         const v = String(e.computedStyleMap().get(k)), to = (/(-?[\d.]+)%/.exec(v) || [0, 0])[1] / 100 * by + (v !== "auto" && from || 0);
-        if (to) { tender = true; set(e, k, `calc(${v} + ${to}px)`); }
+        if (to) { tender = true; set(e, { [k]: `calc(${v} + ${to}px)` }); }
       }
     }
-    say("more", higher + first);
-    if (/^col/.test(flex)) set(b, "justify-content", flex === "column" ? "flex-start" : "flex-end"); else if (tracks) set(b, "align-content", "start");
-    if (Math.abs(r.left) + Math.abs(W - r.right) > .1 || loose && (top || bottom)) {
-      const wide = whole ? [r.left, Math.max(0, W - r.right)].map((v, i) => [["left", "right"][i], v]) : [];
-      for (const [name, v] of wide) set(b, side + "-" + name, loose ? v + n(s["padding-" + name]) + "px" : v + "px solid transparent");
-      for (const [name, v] of [["max-width", "none"], ["min-width", "0"], ["width", (whole ? W : r.width - wider) + "px"], ["margin-left", whole ? 0 : r.left + "px"], ["margin-right", 0]]) set(b, name, v);
-      if (whole && loose) { set(b, "margin-top", 0); set(b, "margin-bottom", 0); set(b, "padding-top", r.top + n(s.paddingTop) + "px"); set(b, "padding-bottom", bottom + n(s.paddingBottom) + "px"); }
+    say("--pphtml-more", higher + first);
+    if (/rev/.test(col && flex)) were.reverse().forEach(([e], order) => set(e, { order }));
+    if (col) set(b, { "flex-flow": "column", "justify-content": "flex-start" }); else if (tracks) set(b, { "align-content": "start" });
+    if (Math.abs(r.left) + Math.abs(W - r.right) > .1 || top || bottom) {
+      if (whole) for (const [k, v] of [["top", r.top], ["bottom", bottom], ["left", r.left], ["right", Math.max(0, W - r.right)]]) set(b, { ["margin-" + k]: 0, ["padding-" + k]: v + n(s["padding-" + k]) + "px" });
+      set(b, { "max-width": "none", "min-width": 0, width: (whole ? W : r.width - wider) + "px", "margin-left": whole ? 0 : r.left + "px", "margin-right": 0 });
     }
     style.setProperty("--pphtml-mv", outside + "px");
-    return [(loose && (whole || !top && !r.left || ![...b.querySelectorAll("*")].some(hung)) ? " rel" : "") + (/^col/.test(flex) ? " col" : "") + over.join(""), () => {
-      // a part whose height or place came from the height of <body>
-      const off = v => Math.abs(v) > .5 && (tender = true), lost = ([e, , was]) => off(size(e) - was.height), by = ([e, , was]) => was.top - e.getBoundingClientRect().top;
-      if (tracks && were.some(one => lost(one) || off(by(one)))) set(b, "grid-template-rows", tracks.replace(/[\d.]+px/g, "minmax($&,auto)"));
-      for (const one of were) for (const v of ["auto", one[1]]) if (lost(one)) for (const [name, to] of [["height", flex ? "auto" : v], ["min-height", flex ? v : 0], ["max-height", "none"], /^row/.test(flex) ? ["align-self", "flex-start"] : ["flex", "none"]]) set(one[0], name, to);
-      if (flex || tracks) for (const one of were) {
-        const to = by(one), { marginTop, marginBottom } = css(one[0]);
-        // in a column all that follows moves along
-        if (off(to)) { set(one[0], "margin-top", n(marginTop) + to + "px"); if (flex !== "column") set(one[0], "margin-bottom", n(marginBottom) - to + "px"); }
+    // <body> scrolls exactly as far as the page does in a browser
+    const end = reach - outside - rim("Top") - rim("Bottom");
+    return [(loose ? " rel" : "") + (col ? " col" : "") + over.join(""), () => {
+      const off = v => Math.abs(v) > .5 && (tender = true), lost = ([e, was]) => off(at(e).height - was.height), up = ([e, was]) => was.top - at(e).top;
+      // Parts whose height or place came from the height of <body>: all begin at the start of their line, a column that wraps stands in one
+      // (it would wrap sooner now), and each goes to its place by its margins. In a column all that follows moves along.
+      if ((flex || tracks) && (wraps || off(Math.max(0, b.scrollHeight - end)) || were.some(one => lost(one) || off(up(one))))) {
+        set(b, { "padding-bottom": 0 });
+        if (tracks) set(b, { "grid-template-rows": tracks.replace(/[\d.]+px/g, "minmax($&,auto)") });
+        for (const [e, , width] of were) set(e, { "margin-top": 0, "margin-bottom": 0, ...!col && { "align-self": "start" }, ...wraps && { "align-self": "flex-start", ...firm(width), "margin-left": 0, "margin-right": 0 } });
       }
-      const e = flows[0], left = e ? n(s.paddingTop) - e.getBoundingClientRect().top + at : n(s.paddingTop);        // margins that went through <body> are inside now
-      if (Math.abs(left - n(s.paddingTop)) > .5) set(b, "padding-top", Math.max(0, left) + "px");
-      if (left < -.5) set(e, "margin-top", n(css(e).marginTop) + left + "px");
-      // a height that <body> or <html> has of its own is that of a box in the shadow of <body>
-      const own = Math.max(low, natural > H + 1 ? natural - outside : 0);
-      say("own", 0);
-      if (own > b.scrollHeight + 1) { shade(); say("own", own); tender = true; }
+      for (const one of were) for (const v of ["auto", one[3]]) if (lost(one)) set(one[0], { height: flex ? "auto" : v, "min-height": flex ? v : 0, "max-height": "none", ...col && { flex: "none" } });
+      if (flex || tracks) for (const one of were) {
+        const [e, was] = one, y = up(one), x = was.left - at(e).left, { marginTop, marginBottom } = css(e);
+        if (off(y)) set(e, { "margin-top": n(marginTop) + y + "px", ...!col && { "margin-bottom": n(marginBottom) - y + "px" } });
+        if (wraps && off(x)) set(e, { "margin-left": x + "px" });
+      }
+      // margins that went through <body> are inside now
+      const floats = were.filter(([e]) => css(e).float !== "none"), flow = were.find(one => !floats.includes(one)), pad = n(s.paddingTop), left = pad + (flow ? up(flow) : 0), lift = (e, y) => set(e, { "margin-top": n(css(e).marginTop) + y + "px" });
+      if (Math.abs(left - pad) > .5) set(b, { "padding-top": Math.max(0, left) + "px" });
+      if (left < -.5) lift(flow[0], left);
+      for (const one of floats) if (off(up(one))) lift(one[0], up(one));
+      // the padding and the last margin do not count behind parts that hang out of it, and a height that <body> or <html> has of its own is that
+      // of a box in the shadow of <body>
+      const beyond = b.scrollHeight - end, [last] = were[were.length - 1] || [];
+      if (off(beyond / 2)) if (beyond > 0) last && set(last, { "margin-bottom": n(css(last).marginBottom) - beyond + "px" }); else { shade(); say(OWN, end); }
+      // what sticks counts from where the border and the padding end, and not from the edge of the window
+      const edges = ["Top", "Right", "Bottom", "Left"].map(k => [k.toLowerCase(), n(s["padding" + k]) + rim(k)]).filter(x => x[1]);
+      if (edges[0]) for (const e of b.querySelectorAll("*")) if (css(e).position === "sticky" && e.computedStyleMap) {
+        let box = e.parentElement;
+        while (box !== b && !/auto|scroll|hidden/.test(css(box).overflow)) box = box.parentElement;
+        if (box === b) for (const [k, v] of edges) { const now = String(e.computedStyleMap().get(k)); if (now !== "auto") set(e, { [k]: `calc(${now} - ${v}px)` }); }
+      }
     }];
   };
   // The ground of the page is that of <html>, or else of <body>. WebKit paints it as wide as the window of the block and not as the page, which

@@ -386,7 +386,7 @@
   // row is that is as wide as its contents, or how high the rows of a grid may become: it becomes the width, or the height. And
   // PowerPoint's zoom counts twice in the width in pixels of a <col> since macOS 26, and in lengths in em for the text of a
   // drawing: the cells of the column get it, and the text the pixels.)
-  const rim = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"], side = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"], sum = (style, names) => names.reduce((n, k) => n + (parseFloat(style[k]) || 0), 0);
+  const rim = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"], side = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"], under = ["paddingBottom", "borderBottomWidth"], sum = (style, names) => names.reduce((n, k) => n + (parseFloat(style[k]) || 0), 0);
   const undo = new Map(), kin = new Map(), tall = box => { const s = getComputedStyle(box); return box.nodeName === "TABLE" ? box.offsetWidth : parseFloat(s.height) - (s.boxSizing === "border-box" ? sum(s, rim) : 0); };
   const grown = new ResizeObserver(list => {
     const all = list.map(x => x.target).filter(box => tall(box) !== kin.get(box)[0]), tables = all.filter(box => box.nodeName === "TABLE" && kin.get(box)[0]);
@@ -395,7 +395,7 @@
   });
   let slow = new Set(), slowly = 0;                          // tables whose numbers run or that slide open: once that is over
   const soon = tables => { if (!tables.length) return; tables.forEach(e => slow.add(e)); clearTimeout(slowly); slowly = setTimeout(() => { const now = [...slow]; slow = new Set(); own(() => mend(now.filter(e => e.isConnected))); }, 80); };
-  let older = false, lower = false, lined = false, rootless = false, bodyless = false;     // <html>, <body> without a height of their own: one in % in them is none
+  let older = false, lower = false, lined = false, leaky = false, rootless = false, bodyless = false;     // <html>, <body> without a height of their own: one in % in them is none
   // With "word-break: keep-all" WebKit breaks a line only at blanks, every other browser also beside a sign that follows a
   // Korean letter or stands before one: a blank without a width goes there, but only in a text whose lines it changes (what
   // a script reads of a label stays as it is).
@@ -489,6 +489,7 @@
     }
     return [...cells.filter(([c, col, more]) => col.to && !(Math.abs(col.to - more - parseFloat(said(c))) < .01)).map(([c, col, more]) => [c, col.to - more + "px"]), ...own.filter(([c]) => /px$/.test(said(c))).map(([c]) => [c, "auto"])];
   };
+  const tail = e => [...e.children].reverse().find(n => !aside(n, css(n))), foot = e => e.getBoundingClientRect().bottom;
   const text = n => n && n.nodeType === 3 && n, dot = e => ["::before", "::after"].some(at => /^inline-/.test(css(e, at).display) && !/^(none|normal)$/.test(css(e, at).content));
   const mend = (list, calm) => {
     const plan = [], ratios = [], pictures = [], texts = [], pieces = [], flexes = new Set(), tables = [...new Set(list.map(e => e.closest("table")).filter(e => e))];
@@ -547,6 +548,13 @@
         if (more) keys.forEach(k => plan.push([e, inline, k, `calc(${String(says.get(k)).replace(/([\d.]+)%/g, (_, n) => `(${n}% + ${n * more / 100}px)`)})`]));
         continue;
       }
+      // the margin of what is last in a box goes on below it also where "min-height" has made the box higher: a stripe between two screens, and a page
+      // that needs no scrolling would scroll by it
+      const open = (n, c = css(n)) => free(n) && /^(block|list-item)$/.test(c.display) && !sum(c, under);
+      if (leaky && parseFloat(s.minHeight) && open(e, s)) {
+        let n = tail(e), room = n && foot(e) - foot(n);
+        if (room > .5) for (plan.push([e, inline, "padding-bottom", ".02px"]); n; n = open(n) && tail(n)) if (parseFloat(css(n).marginBottom) > room) plan.push([n, inline, "margin-bottom", room + "px"]);
+      }
       if (says && /^T[DH]$/.test(e.nodeName) && s.boxSizing !== "border-box" && /^[\d.]+px$/.test(says.get("height"))) plan.push([e, inline, "height", parseFloat(says.get("height")) + flesh(s, rim) + "px"]);
       if (says && parseFloat(s.flexBasis) && /px$/.test(s.flexBasis)) {
         const k = /^column/.test(css(up(e)).flexDirection) ? "height" : "width";
@@ -563,9 +571,9 @@
         if (keys.includes("height") && /flex/.test(b.display) && /^row/.test(b.flexDirection) && stretched(e, b)) plan.push([e, inline, "align-self", "flex-start"]);         // "auto" would be stretched
       }
       if (box === doc.body || !free(box) || off.test(b.position) || !/^(block|inline-block|list-item|flow-root)$/.test(b.display) || !older && row) continue;
-      const border = b.boxSizing === "border-box", ratio = /\d/.test(b.aspectRatio) && b.aspectRatio.match(/[\d.]+/g), end = [...box.children].reverse().find(n => !aside(n, css(n)));
+      const border = b.boxSizing === "border-box", ratio = /\d/.test(b.aspectRatio) && b.aspectRatio.match(/[\d.]+/g), end = tail(box);
       // the margin of what is last in it goes on below a box only as long as its height is "auto"
-      if (!share && end && parseFloat(css(end).marginBottom) && b.display === "block" && b.float === "none" && b.overflowY === "visible" && !/flex|grid/.test(o.display) && !sum(b, ["paddingBottom", "borderBottomWidth"])) { none(); continue; }
+      if (!share && end && parseFloat(css(end).marginBottom) && b.display === "block" && b.float === "none" && b.overflowY === "visible" && !/flex|grid/.test(o.display) && !sum(b, under)) { none(); continue; }
       if (!row && (!box.hasAttribute("data-pphtml-auto") || undo.get(box) === undefined)) {
         plan.push([box, mark, "data-pphtml-auto", ""]);
         if (ratio) ratios.push([box, b, (ratio[1] || 1) / ratio[0]]);
@@ -673,10 +681,11 @@
   const mending = () => {
     if (!quirks) return;
     const i = (style, more = "") => `<pphtml-i style="all:unset;display:block;${style}">${more}</pphtml-i>`, test = root.appendChild(doc.createElement("pphtml-i"));
-    test.innerHTML = i("position:fixed;display:flex", i("", i("height:50%", i("height:20px")))) + i("position:fixed;display:list-item;width:0;font-size:40px;line-height:40px", i("display:inline;font-size:1px", "x x")) + i("position:fixed;top:0;bottom:0;padding:9px", '<canvas style="all:unset;position:absolute;height:100%"></canvas>');
+    test.innerHTML = i("position:fixed;display:flex", i("", i("height:50%", i("height:20px")))) + i("position:fixed;display:list-item;width:0;font-size:40px;line-height:40px", i("display:inline;font-size:1px", "x x")) + i("position:fixed;top:0;bottom:0;padding:9px", '<canvas style="all:unset;position:absolute;height:100%"></canvas>') + i("position:fixed", i("min-height:9px", i("height:1px;margin-bottom:9px")));
     older = test.firstChild.firstChild.firstChild.offsetHeight > 10;
     lined = test.children[1].offsetHeight > 100;            // in every line, and not only in the first
-    lower = test.lastChild.firstChild.offsetHeight < test.lastChild.clientHeight;
+    lower = test.children[2].firstChild.offsetHeight < test.children[2].clientHeight;
+    leaky = test.lastChild.offsetHeight > 9;
     test.remove();
     const [high, low] = __pphtmlSays();
     rootless = high === "auto";

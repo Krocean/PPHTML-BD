@@ -429,6 +429,10 @@ def late2():
 def flock():
     whole('flock', 'lock gsap')
 
+def scroll():
+    """Pages of random layouts that scroll: each measures itself in the show and says how far it is from what Chrome says."""
+    files = sorted((HERE / 'pages/r').glob('*.html')); (out / 'scroll.names').write_text(' '.join(f.stem for f in files)); build('scroll', files)
+
 def cases2():
     """What the window of a block says of its size, grounds that were wrong because of it, a page where everything has a transition, canvases."""
     files = [HERE / 'pages/win.html', *(HERE / f'pages/g/{n}.html' for n in 'html full min short collapse long'.split()), HERE / 'pages/all.html', HERE / 'pages/gl2.html']
