@@ -68,13 +68,13 @@
 
 **3. skills 命令**（Node.js 22.20 及以上）：`npx skills add Krocean/PPHTML-BD -g`
 
-**4. git**：Claude Code 用 `.claude` 文件夹，Codex 和 Gemini CLI 用 `.agents` 文件夹。
+**4. git**：Claude Code 用 `.claude` 文件夹，Codex 和 Gemini CLI 用 `.agents` 文件夹。以后在该文件夹里运行 `git pull` 就能更新。
 
 ```powershell
-git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.claude/skills/ppt-html"
+git clone --depth 1 https://github.com/Krocean/PPHTML-BD.git "$HOME/.claude/skills/ppt-html"
 ```
 ```powershell
-git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.agents/skills/ppt-html"
+git clone --depth 1 https://github.com/Krocean/PPHTML-BD.git "$HOME/.agents/skills/ppt-html"
 ```
 
 装好后重启 AI，说一句“把这些内容做成可以在 PPT 里点的页面”，再把文字、数字、表格贴在下面。

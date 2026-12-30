@@ -58,13 +58,13 @@ AI(Claude Code·Codex·Gemini CLI)에게 "이 내용을 눌러 볼 수 있는 �
 https://github.com/Krocean/PPHTML-BD 이 스킬 설치해 줘
 ```
 
-**방법 2. git** — Claude Code 는 `.claude`, Codex 와 Gemini CLI 는 `.agents` 폴더에 받습니다.
+**방법 2. git** — Claude Code 는 `.claude`, Codex 와 Gemini CLI 는 `.agents` 폴더에 받습니다. 새 판은 그 폴더에서 `git pull` 하면 됩니다.
 
 ```powershell
-git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.claude/skills/ppt-html"
+git clone --depth 1 https://github.com/Krocean/PPHTML-BD.git "$HOME/.claude/skills/ppt-html"
 ```
 ```powershell
-git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.agents/skills/ppt-html"
+git clone --depth 1 https://github.com/Krocean/PPHTML-BD.git "$HOME/.agents/skills/ppt-html"
 ```
 
 ### 방법 3. Claude Code 플러그인

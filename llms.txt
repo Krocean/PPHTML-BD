@@ -19,10 +19,10 @@ Not when the deck has to be hand-edited shape by shape from the start with no HT
 
 ## Install as an agent skill
 
-Ask the agent: "Install this skill: https://github.com/Krocean/PPHTML-BD", or (PowerShell, macOS and Linux alike; the first folder is Claude Code's, the second that of OpenAI Codex and Gemini CLI):
+Ask the agent: "Install this skill: https://github.com/Krocean/PPHTML-BD", or (PowerShell, macOS and Linux alike; the first folder is Claude Code's, the second that of OpenAI Codex and Gemini CLI; for a new version run `git pull` in it):
 
-    git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.claude/skills/ppt-html"
-    git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.agents/skills/ppt-html"
+    git clone --depth 1 https://github.com/Krocean/PPHTML-BD.git "$HOME/.claude/skills/ppt-html"
+    git clone --depth 1 https://github.com/Krocean/PPHTML-BD.git "$HOME/.agents/skills/ppt-html"
 
 As a Claude Code plugin: `/plugin install ppt-html --marketplace Krocean/PPHTML-BD`. With the skills command: `npx skills add Krocean/PPHTML-BD -g`.
 

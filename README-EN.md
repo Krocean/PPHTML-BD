@@ -60,13 +60,13 @@ Pick one.
 Install this skill: https://github.com/Krocean/PPHTML-BD
 ```
 
-**2. git**: Claude Code reads the folder `.claude`, Codex and Gemini CLI read `.agents`.
+**2. git**: Claude Code reads the folder `.claude`, Codex and Gemini CLI read `.agents`. For a new version, run `git pull` in that folder.
 
 ```powershell
-git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.claude/skills/ppt-html"
+git clone --depth 1 https://github.com/Krocean/PPHTML-BD.git "$HOME/.claude/skills/ppt-html"
 ```
 ```powershell
-git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.agents/skills/ppt-html"
+git clone --depth 1 https://github.com/Krocean/PPHTML-BD.git "$HOME/.agents/skills/ppt-html"
 ```
 
 ### 3. Claude Code plugin

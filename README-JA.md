@@ -68,13 +68,13 @@ AI（Claude Code、OpenAI Codex、Gemini CLI）に「この内容を、クリッ
 
 **3. skills コマンド**（Node.js 22.20 以上）：`npx skills add Krocean/PPHTML-BD -g`
 
-**4. git**：Claude Code は `.claude`、Codex と Gemini CLI は `.agents` のフォルダーに入れます。
+**4. git**：Claude Code は `.claude`、Codex と Gemini CLI は `.agents` のフォルダーに入れます。新しい版は、そのフォルダーで `git pull` すれば入ります。
 
 ```powershell
-git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.claude/skills/ppt-html"
+git clone --depth 1 https://github.com/Krocean/PPHTML-BD.git "$HOME/.claude/skills/ppt-html"
 ```
 ```powershell
-git clone https://github.com/Krocean/PPHTML-BD.git "$HOME/.agents/skills/ppt-html"
+git clone --depth 1 https://github.com/Krocean/PPHTML-BD.git "$HOME/.agents/skills/ppt-html"
 ```
 
 入れたら AI を再起動して「この内容を、PPT の中でクリックできる画面にして」と頼み、その下に文章・数字・表を貼り付けます。

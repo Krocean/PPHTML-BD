@@ -191,12 +191,12 @@
     root.removeAttribute(LONG);
     natural = tall.call(root);
     let edge = H + 1;
-    // <body> is as high as its contents (block.py) and keeps their last margin in itself so; higher than the window it can say "auto" as in a browser
+    // <body> is as high as its contents (block.py) and keeps their last margin in itself so. With "auto" that goes on below it, as in a browser, but
+    // in WebKit also where a "min-height" has made <body> higher, and it fills the window of PowerPoint: the lower page of the two is right.
     if (natural > edge) {
-      const was = tall.call(doc.body);
       root.setAttribute(LONG, "");
-      if (tall.call(doc.body) > was) root.removeAttribute(LONG);
-      else { edge = most; natural = tall.call(root) > most ? tall.call(root) : H; }
+      const auto = tall.call(root);
+      if (auto < natural) { edge = most; natural = auto > most ? auto : H; } else root.removeAttribute(LONG);
     }
     const over = high.call(root), beside = wide.call(root) > W + 1, below = natural > edge || over > (quirks ? edge : most), own = high.call(doc.body) > most;
     const to = (beside && free.test(across) ? " x" : "") + (free.test(down) && (below || own && free.test(b.overflowY)) ? " y" : "");
