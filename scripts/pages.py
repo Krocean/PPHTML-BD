@@ -43,8 +43,10 @@ if([...r.getClientRects()].some(q=>Math.min(q.bottom-H,H-q.top)>q.height/4&&docu
 info(){window.__ihDraws?.(false);const e=document.documentElement,b=document.body,bg=x=>{const c=new OffscreenCanvas(1,1).getContext("2d");c.fillStyle=getComputedStyle(x).backgroundColor;c.fillRect(0,0,1,1);const[r,g,b,a]=c.getImageData(0,0,1,1).data;return a>127?r|g<<8|b<<16:null},
 s=getComputedStyle(e).overflowY+getComputedStyle(b).overflowY;
 return{away,over:__look.own().over,line:__look.cut(),errors:window.__ihErr,bg:bg(b)??bg(e)??16777215,tall:e.scrollHeight,wide:e.scrollWidth,cut:/hidden|clip/.test(s),text:(b.innerText||"").replace(/\\s+/g," ").trim().slice(0,240),
+fonts:[...new Set([b,...b.querySelectorAll("*:not(script,style)")].filter(e=>e.matches("input,textarea,select")||[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim())).map(e=>getComputedStyle(e).fontFamily.toLowerCase()))].join(),
 frames:[...document.querySelectorAll("iframe,object,embed")].length}}}})()'''
 
+FONT = re.compile(r'font (?:of \w+ only|not found on this computer): ([^.]+)')
 PLACES = '[...document.body.querySelectorAll("*")].flatMap(e=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.width,r.height]})'
 
 # A file may hold a whole deck when a script of it listens to keys, or when it has screens in a row and something that scrolls.
@@ -254,6 +256,7 @@ class Page:
                                       'With that as its first line it is the same in both (a height in % then needs html, body { height: 100% })')
             self.notes = list(dict.fromkeys(self.notes))
         self.errors, self.bg, self.text, self.frames = info['errors'], info['bg'], NOT_XML.sub('', info['text']), info['frames']
+        self.notes = [note for note in self.notes if not (font := FONT.match(note)) or font[1] in info['fonts']]        # libraries name more than a page uses
         if self.way != 'live':
             return
         if info['away']:

@@ -229,9 +229,9 @@
     const late = (a, { delay, fill }, t) => a.effect.updateTiming({ delay: delay + Math.max(0, t - came), fill: !a.animationName || /^(none|backwards)$/.test(fill) ? "backwards" : "both" }), name = a => id(a.effect) + a.animationName;
     // the animations of the style sheets that are still in force have just begun anew: each in its time, as with a class that a script gives
     const on = new Map(time.moving().map(a => [name(a), a])), all = [...moves].filter(([a, [t]]) => {
-      const now = a.effect?.target?.isConnected && a.animationName && on.get(name(a));
+      const now = a.effect?.target && a.animationName && on.get(name(a));
       if (now && t - came > 50) late(now, now.effect.getTiming(), t);
-      return !now && a.effect?.target?.isConnected;
+      return !now && a.effect?.target;          // it may be out of the page by now: the film brings it back
     });
     on.forEach(a => a.animationName && echo.add(a));
     const names = all.map(([a]) => Object.keys(a.effect.getKeyframes()[0] || {}).filter(k => !/^(offset|computedOffset|easing|composite)$/.test(k)).map(k => id(a.effect) + k)), list = names.flat();

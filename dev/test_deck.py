@@ -428,6 +428,9 @@ class Decks(unittest.TestCase):
         (self.folder / 'new.html').write_text('<h1>the same but for some pixels</h1>', encoding='utf-8')
         self.build(self.folder / 'new.html')
         self.assertNotIn('has no <!DOCTYPE html>', self.said)
+        (self.folder / 'fonts.html').write_text(PAGE.format('fonts').replace('</style>', 'h1{font-family:"Malgun Gothic"}b{font-family:"No Such Font"}code{font-family:Menlo}</style>'), encoding='utf-8')
+        self.build(self.folder / 'fonts.html')
+        self.assertEqual(re.findall('fonts.html: (.*?)[.\n]', self.said), ['font of Windows only: malgun gothic'])         # what no letter of the page has is not said
         self.assertEqual(self.build(*self.pages('good'), check=True), 0)
         self.build(self.base('See {{html:good.html}} here', name='with.pptx'), self.folder / 'good.html')
         self.assertIn('slide 1: still says {{html:...}}', self.said)

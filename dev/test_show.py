@@ -724,6 +724,18 @@ P.forEach((e,i)=>setTimeout(()=>{e.classList.add("in");l.append(L[i])},150+250*i
             m.ppt('show', .05)
             self.assertEqual(m.run('at()'), '00005' if 'animation' in style else '11115')          # the style sheet's animations begin anew all the same
             m.wait('at()==="11115"')
+        # numbers on a reel, which its script puts in for the time that they roll (Odometer)
+        m = PatientMac(self.browser, '''<style>h1{height:20px;overflow:hidden}s{display:block;transition:transform .5s linear}.go s{transform:translateY(-90px)}</style><h1>0</h1><script>const h=document.querySelector("h1"),way=new Set();
+setTimeout(()=>{const s=document.createElement("s");s.textContent="0 1 2";h.replaceChildren(s);s.offsetHeight;h.className="go";s.ontransitionend=()=>{h.replaceChildren("2");h.className=""}},100);
+(function f(){const s=h.firstElementChild;if(s)way.add(new DOMMatrix(getComputedStyle(s).transform).f|0);requestAnimationFrame(f)})()</script>''')
+        self.addCleanup(m.tab.close)
+        for turn in range(3):
+            m.ppt('show', .05)
+            m.wait('h.innerHTML==="2"&&way.size')
+            self.assertGreater(m.run('[...way].filter(y=>y<-5&&y>-85).length'), 4, turn)
+            time.sleep(2 if turn == 0 else .1)
+            m.run('way.clear()')
+            m.ppt('edit', .1)
         for stop in '', 'document.addEventListener("visibilitychange",()=>{clearInterval(id);if(!document.hidden)id=setInterval(f,700)});':
             m = PatientMac(self.browser, '<p class="on">1</p><p>2</p><script>const P=document.querySelectorAll("p");let i=0;const f=()=>{P[i].classList.remove("on");i=1-i;P[i].classList.add("on")};let id=setInterval(f,700);' + stop + '</script>')
             self.addCleanup(m.tab.close)

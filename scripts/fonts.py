@@ -257,11 +257,8 @@ class Fonts:
                     chosen[name] = nearest([f for f in faces if f['free']], weights)
                 if any(f['hangul'] for f in faces):
                     break
-        if one:
-            notes.append(f'font of {" and ".join(sorted({ONE[n] for n in one}))} only: {", ".join(sorted(one))}. The other system draws its own; '
-                         'Pretendard, Noto Sans KR or another font of assets/fonts looks the same on both')
-        if unknown and not chosen:
-            notes.append('font not found on this computer: ' + ', '.join(sorted(unknown)))
+        notes += [f'font of {ONE[name]} only: {name}. The other system draws its own; Pretendard, Noto Sans KR or another font of assets/fonts looks the same on both' for name in sorted(one)]
+        notes += [f'font not found on this computer: {name}' for name in sorted(unknown) if not chosen]
         found = []
         for name, face in ((n, f) for n, faces in chosen.items() for f in faces):
             try:
