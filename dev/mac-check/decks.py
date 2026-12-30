@@ -272,7 +272,7 @@ def flibs():
     for f in files:
         f.unlink()
 
-def film():
+def film(deck='film', kinds=''):
     """What is seen on the screen from the key on, and in a second show: entrances of many kinds. film.py reads the squares at the bottom of a page."""
     need(LIBS)
     cards = lambda count: '<h1 class="r" style="--i:0">%s</h1><div class="g">' + ''.join(f'<section class="r" style="--i:{i}"><b>{i * 137}</b><p>첫 화면에 들어오는 조각 {i}. A piece that comes in, with some words of text in it.</p></section>' for i in range(1, count + 1)) + '</div>'        # noqa: E731
@@ -281,10 +281,13 @@ def film():
     raf = 'const R=[...document.querySelectorAll(".r")],T=performance.now();(function f(){const t=performance.now()-T;let more=0;R.forEach((e,i)=>{const p=Math.min(1,Math.max(0,(t-i*80)/800)),q=1-(1-p)**3;more|=p<1;e.style.opacity=q;e.style.transform=`translateY(${40-40*q}px)`});if(more)requestAnimationFrame(f)})();'
     lib = lambda name: f'<script src="lib/{name}"></script>'        # noqa: E731
     files, few, many = [], cards(9), cards(66)
-    for n, (name, css, body, script) in enumerate((('start', '', few, ''), ('few', rise % '80ms', few, ''), ('many', rise % '15ms', many, ''), ('class', late, cards(27), 'addEventListener("pptshow",()=>document.body.classList.add("in"));'),
+    chosen = lambda all: [next(x for x in all if x[0] == k) for k in kinds.split()] if kinds else all        # noqa: E731
+    for n, (name, css, body, script) in enumerate(chosen((('start', '', few, ''), ('few', rise % '80ms', few, ''), ('many', rise % '15ms', many, ''), ('class', late, cards(27), 'addEventListener("pptshow",()=>document.body.classList.add("in"));'),
             ('kpi', '', '', ''), ('raf', '', few, raf), ('gsap', '', few + lib('gsap.js'), 'gsap.from(".r",{opacity:0,y:40,duration:.8,stagger:.08})'), ('jquery', '', few + lib('jquery.js'), '$(function(){$(".r").hide().each(function(i){$(this).delay(i*80).fadeIn(800)})});'),
             ('timer', late, few, 'setTimeout(()=>document.body.classList.add("in"),100)'), ('body-js', '', few, '(function f(){document.body.style.transform=`scale(${1.04+.04*Math.sin(performance.now()/1500)})`;requestAnimationFrame(f)})();'),
-            ('all', '*{transition:all .6s ease}div>i{transition:none!important}', few, '')), 1):
+            ('all', '*{transition:all .6s ease}div>i{transition:none!important}', few, ''), ('right', 'html{direction:rtl}' + rise % '80ms', few, ''),
+            ('waapi', '', few, 'document.querySelectorAll(".r").forEach((e,i)=>e.animate([{opacity:0,transform:"translateY(40px)"},{opacity:1,transform:"none"}],{duration:800,delay:i*80,fill:"backwards",easing:"ease-out"}))'),
+            ('count', '', few, 'const B=[...document.querySelectorAll("section b")],E=B.map(b=>+b.textContent),T=performance.now();(function f(){const p=Math.min(1,(performance.now()-T)/1500);B.forEach((b,i)=>b.textContent=Math.round(E[i]*p));if(p<1)requestAnimationFrame(f)})()'))), 1):
         files.append(out / f'{n:02d}-{name}.html'); size = 'grid-template-columns:repeat(3,1fr);gap:16px;font-size:20px' if few in (body, '') or body.startswith(few) else 'grid-template-columns:repeat(9,1fr);gap:8px;font-size:11px'
         if name == 'kpi':
             text = (T / 'kpi.html').read_text(encoding='utf-8').replace('../kit/', f'{T.parent}/kit/').replace('</body>', marks(n) + '</body>')
@@ -292,7 +295,27 @@ def film():
             text = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>{name}</title><style>body{{margin:0;width:1280px;height:720px;overflow:hidden;background:#fff;color:#0f172a;font-family:"Noto Sans KR",sans-serif}}
 h1{{margin:16px 40px 12px;font-size:40px;line-height:50px}}.g{{display:grid;margin:0 40px;height:560px;{size}}}section{{background:#1e3a8a;color:#fff;border-radius:12px;padding:.5em .8em;overflow:hidden}}section b{{font-size:1.8em;line-height:1.3}}p{{margin:0;line-height:1.45}}{css}</style></head><body>{body.replace("%s", f"{n:02d} {name}")}{marks(n)}<script>{script}</script></body></html>"""
         files[-1].write_text(text, encoding='utf-8')
-    (out / 'film.names').write_text(' '.join(f.stem[3:] for f in files)); build('film', files)
+    (out / f'{deck}.names').write_text(' '.join(f.stem[3:] for f in files)); build(deck, files)
+
+def play():
+    """The first slide has an entrance: is it seen, and in the second show?"""
+    film('play', 'few class kpi gsap timer waapi count right')
+
+def duo():
+    film('duo', 'few class kpi raf timer count waapi all')
+
+def win():
+    """A show in a window: the file says so."""
+    film('full', 'few class kpi waapi')
+    with ZipFile(out / 'full.pptm') as a, ZipFile(out / 'win.pptm', 'w') as b:
+        for i in a.infolist():
+            data = a.read(i)
+            if i.filename == 'ppt/presProps.xml':
+                assert data.count(b'<p:extLst>') == 1; data = data.replace(b'<p:extLst>', b'<p:showPr><p:browse/><p:sldAll/></p:showPr><p:extLst>')
+            b.writestr(i, data)
+
+def fast():
+    whole('fast', 'reveal marp-bespoke void replay active')
 
 LIBS = {'react.js': 'react@18.3.1/umd/react.production.min.js', 'react-dom.js': 'react-dom@18.3.1/umd/react-dom.production.min.js', 'vue.js': 'vue@3.5.13/dist/vue.global.prod.js', 'gsap.js': 'gsap@3.13.0/dist/gsap.min.js', 'gsap.min.js': 'gsap@3.13.0/dist/gsap.min.js',
         'jquery.js': 'jquery@3.7.1/dist/jquery.min.js', 'swiper.css': 'swiper@11.2.6/swiper-bundle.min.css', 'swiper.js': 'swiper@11.2.6/swiper-bundle.min.js', 'fullpage.css': 'fullpage.js@4.0.41/dist/fullpage.min.css', 'fullpage.js': 'fullpage.js@4.0.41/dist/fullpage.min.js',
