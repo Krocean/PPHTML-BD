@@ -1,0 +1,2 @@
+"""small.py <그림> [칸 폭 384] : 차례 그림을 칸 폭 120px 로 줄여(그리고 3배로 키워) 윤곽이 읽히는지 본다 -> look/_small.jpg"""
+import sys, cv2; a = cv2.imread(sys.argv[1]); w = int(sys.argv[2]) if len(sys.argv) > 2 else 384; k = 120 / w; b = cv2.resize(a, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); cv2.imwrite('/tmp/claude-0/s/062179889096/scratchpad/y26/look/p06-small.jpg', cv2.resize(b, None, fx=2.4, fy=2.4, interpolation=cv2.INTER_NEAREST), [1, 92])

@@ -1,0 +1,36 @@
+# The deck in PowerPoint for Mac at the pace of somebody who watches, from the first slide to the last, with what comes out of the loudspeaker
+# How to use: dev/y26-workshop/이어하기.md, part 6. Copy to .github/workflows/y26-check.yml on a branch that is thrown away afterwards, with the deck as dev/y26-check/next.pptm.
+# The last step puts the results into the run's artifacts (before December 31 they were committed). It has not been run since that change.
+name: y26 check
+on:
+  push:
+    paths: ['.github/workflows/y26-check.yml']
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            dev/y26-check
+          sparse-checkout-cone-mode: true
+      - name: A loudspeaker that can be recorded
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          mkdir -p dev/y26-check/out/macos-15; { system_profiler SPAudioDataType; brew install --cask blackhole-2ch; brew install switchaudio-osx; sudo launchctl kickstart -k system/com.apple.audio.coreaudiod || sudo killall coreaudiod; sleep 4; SwitchAudioSource -a; SwitchAudioSource -t output -s 'BlackHole 2ch'; SwitchAudioSource -t system -s 'BlackHole 2ch'; SwitchAudioSource -t input -s 'BlackHole 2ch'; osascript -e 'set volume output volume 100'; SwitchAudioSource -c; } 2>&1 | tail -n 60 | tee dev/y26-check/out/macos-15/card.txt
+      - name: The deck in PowerPoint
+        continue-on-error: true
+        timeout-minutes: 32
+        run: |
+          EAR='BlackHole 2ch' QUIET=1 PACE=14 LOAD=3.5 TO=13 LEN=262 CALM=70 ROUNDS="1" AB="new=dev/y26-check/next.pptm" PART=part23.sh bash dev/y26-check/plan.sh dev/y26-check/out/macos-15 dev/y26-check/next.pptm all
+      - name: The pictures and the sound
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-15
+          path: dev/y26-check/out/
+          retention-days: 7

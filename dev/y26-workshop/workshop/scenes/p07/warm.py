@@ -1,0 +1,4 @@
+"""관중 그림과 공 그물을 미리 만들어 둔다(그리지 않는다)"""
+import sys,time; Y='/tmp/claude-0/s/062179889096/scratchpad/y26'; sys.path[:0]=[Y+'/k',Y+'/assets',Y+'/scenes/p07']
+import numpy as np, p07 as P, crowd, kit; t=time.time(); d=P.skin_data(); print('공',round(time.time()-t,1),'s',d[0].shape,d[4].shape,'방울',d[4].shape[0]//673,flush=True); im=kit.cached('crowd5', lambda: dict(im=crowd.paint(P.HOR).astype(np.float16)), P.HERE)['im']; print('관중',round(time.time()-t,1),'s',im.shape)
+import cv2, k26 as K; x0,y0,_,_=crowd.BG; s=im[-y0:-y0+720,-x0:-x0+1280].astype('f4'); r=4.6; k=6; yy,xx=np.mgrid[-k:k+1,-k:k+1]; ker=np.clip(r+.5-np.hypot(xx,yy),0,1).astype('f4'); ker/=ker.sum(); s=cv2.filter2D(s,-1,ker); cv2.imwrite(Y+'/look/r3-p07-crowd.jpg',(np.clip(K.finish(s,**P.LOOK),0,1)*255).astype('u1')[...,::-1],[1,93])

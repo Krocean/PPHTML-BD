@@ -1,0 +1,6 @@
+# recordings and decks made for a test stay out of the repository: whoever clones it would download them for ever (they once made it 3.8 GB)
+out/
+films/
+*.pptm
+*.mp4
+*.json.gz

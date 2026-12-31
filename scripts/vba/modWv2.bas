@@ -814,6 +814,19 @@ Public Sub WvPost(ByVal i As Long, ByVal msg As String)
     If mWv(i) <> 0 Then VCall mWv(i), S_WV_POSTSTRING, StrPtr(msg)
 End Sub
 
+' The browser lets the sound of a page out only after somebody has touched the page, unless it was started with
+' --autoplay-policy=no-user-gesture-required. WvStart asks for that, but WebView2 does not listen to the environment
+' of a program that runs as administrator: the show stayed silent there. A script that the host runs in a page counts
+' as a touch, so every page gets one when it comes on the screen; the page hears of it by the event "ppttouch".
+' Nobody waits for an answer.
+Public Sub WvTouch(ByVal i As Long)
+    Dim js As String, nobody As LongPtr
+    On Error Resume Next
+    If i < 1 Or i > mN Then Exit Sub
+    js = "try{window.dispatchEvent(new Event('ppttouch'))}catch(e){}"
+    If mWv(i) <> 0 Then VCall mWv(i), S_WV_EXECUTESCRIPT, StrPtr(js), nobody
+End Sub
+
 ' Runs JavaScript in page i and returns the value as JSON text ("" on failure). Waits up to secs: an answer
 ' that comes later is dropped, it is never the answer of a later call.
 Public Function WvEval(ByVal i As Long, ByVal js As String, Optional ByVal secs As Single = 8) As String

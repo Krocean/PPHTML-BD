@@ -1,0 +1,4 @@
+import os; f='/tmp/claude-0/s/062179889096/scratchpad/y26/scenes/t07/t07.py'; s=open(f).read()
+a="S['sky'] = sk * (1 - S['gold']); return out.astype(np.float32), np.where(O[..., 3] > .45, np.minimum(z, d[0] + .4), np.exp(np.log(np.maximum(z, .01)) * (1 - zk) + np.log(np.maximum(zs, .01)) * zk)).astype(np.float32)"; assert s.count(a)==1
+b="S['sky'] = sk * (1 - S['gold']); zf = np.exp(np.log(np.maximum(z, .01)) * (1 - zk) + np.log(np.maximum(zs, .01)) * zk); kf = 1 - np.exp(-np.maximum(zf - 12, 0) / 150.); zn = d[0] + .4                    # 6장의 먼지(깊이로 짙어진다)는 날개에서 온 빛에는 끼지 않는다: 그만큼 깊이를 줄여 돌려준다(뚝 끊긴 테두리가 생기지 않게)\n    return out.astype(np.float32), np.where(zf > zn, np.maximum(12 - 150. * np.log(np.maximum(1 - kf * (1 - S['gold']), 1e-5)), zn), zf).astype(np.float32)"
+s=s.replace(a,b); open(f+'.new','w').write(s); os.replace(f+'.new',f)

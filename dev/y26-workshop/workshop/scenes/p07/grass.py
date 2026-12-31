@@ -1,0 +1,16 @@
+"""잔디 잎의 그물(numpy). 잎 하나 = 가운데 골이 진 뾰족한 띠"""
+import numpy as np, math
+def blades(P, h, w, lean, yaw, bend, seg=7, twist=None, seed=0, droop=None):
+    """P (n,2|3) 뿌리, h 길이, w 폭, lean 눕는 각(rad), yaw 눕는 쪽, bend 끝으로 갈수록 더 휘는 각. -> V, F, attrs(u,v,tint)"""
+    n = len(P); rg = np.random.default_rng(seed); P = np.c_[P, np.zeros(n)] if P.shape[1] == 2 else P; t = np.linspace(0, 1, seg + 1); ds = 1 / seg; ang = lean[:, None] + bend[:, None] * t[None] ** 1.5; mid = (ang[:, 1:] + ang[:, :-1]) / 2; X = np.c_[np.zeros(n), np.cumsum(np.sin(mid) * ds, 1)] * h[:, None]; Z = np.c_[np.zeros(n), np.cumsum(np.cos(mid) * ds, 1)] * h[:, None]
+    cy, sy = np.cos(yaw), np.sin(yaw); C = np.stack([P[:, 0, None] + X * cy[:, None], P[:, 1, None] + X * sy[:, None], P[:, 2, None] + Z], -1); tw = (rg.normal(0, .5, n) if twist is None else twist)[:, None] * t[None]; side0 = np.stack([-sy, cy, 0 * cy], -1)[:, None]; T = np.stack([np.sin(ang) * cy[:, None], np.sin(ang) * sy[:, None], np.cos(ang)], -1); N0 = np.cross(np.broadcast_to(side0, T.shape), T); S = side0 * np.cos(tw)[..., None] + N0 * np.sin(tw)[..., None]; NN = np.cross(S, T)
+    prof = np.minimum(1, (t * 6 + .55)) * np.where(t < .55, 1, np.sqrt(np.maximum(1 - (np.maximum(t - .55, 0) / .45) ** 1.7, 0))) ; ww = (w[:, None] * prof[None] / 2)[..., None]; fold = .42; L = C + S * ww + NN * ww * fold; Rr = C - S * ww + NN * ww * fold; V = np.stack([L, C, Rr], 2).reshape(-1, 3); m = 3 * (seg + 1); q = []
+    for i in range(seg): a = 3 * i; q += [[a, a + 1, a + 4, a + 3], [a + 1, a + 2, a + 5, a + 4]]
+    F = (np.array(q)[None] + (np.arange(n) * m)[:, None, None]).reshape(-1, 4); vv = np.repeat(np.tile(t, (n, 1))[..., None], 3, 2).reshape(-1); uu = np.tile(np.array([-1., 0, 1.]), n * (seg + 1)); ti = np.repeat(rg.random(n), m); return V, F, dict(u=uu, v=vv, tint=ti), C[:, -1], C
+def field(n, box, seed, hm=2.6, hs=.45, wm=.30, seg=7, lay=.25):
+    rg = np.random.default_rng(seed); P = np.c_[rg.uniform(box[0], box[1], n), rg.uniform(box[2], box[3], n)]; h = np.clip(rg.normal(hm, hs, n), .9, 4.6); w = np.clip(rg.normal(wm, .06, n), .15, .5); lean = np.abs(rg.normal(lay, .20, n)); yaw = rg.uniform(0, 6.283, n); bend = np.clip(rg.gamma(2.2, .30, n), 0, 2.2); return P, h, w, lean, yaw, bend
+
+def colour(P, at, seed=0):
+    """잎마다의 색(점마다). at: blades 의 attrs + paint. 돌려주는 것: 색 (n,3), 칠 (n,)"""
+    from people import noise; ti, u, v, pa = at['tint'], at['u'], at['v'], at['paint']; f = noise(P, .55, (seed, 1, 2)) * .28 + .5; S = np.array([0, .35, .72, .90, 1.]); C = np.array([(.010, .040, .007), (.020, .074, .010), (.042, .106, .015), (.080, .120, .021), (.165, .135, .040)]); c = np.stack([np.interp(ti, S, C[:, k]) for k in range(3)], 1); mx = lambda a, b, k: a * (1 - k[:, None]) + np.asarray(b) * k[:, None]
+    c = mx(c, (.005, .012, .0035), .78 * np.clip(1 - v / .5, 0, 1)); c = mx(c, (.10, .155, .03), .38 * np.clip((v - .55) / .45, 0, 1)); c = mx(c, (.13, .20, .055), .30 * (np.abs(u) < .5)); c = c * (.82 + .36 * f)[:, None]; p = np.clip((f + .22 * v - .34) / .16, 0, 1) * np.clip(pa, 0, 1.2); p = np.clip(p, 0, 1); c = mx(c, np.array([.80, .80, .77]) * (.78 + .30 * f)[:, None], p); return c.astype(np.float32), p.astype(np.float32)

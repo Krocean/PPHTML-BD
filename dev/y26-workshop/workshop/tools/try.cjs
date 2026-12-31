@@ -1,0 +1,8 @@
+/* try.cjs : opens the deck (index.html) and runs a piece of script in it: node try.cjs <script.js> [query] [w] [h] ; the script is the body of an async function (page side), its result is printed */
+const fs = require('fs'), path = require('path'); const pw = (() => { for (const p of ['playwright', '/opt/node22/lib/node_modules/playwright', '/usr/lib/node_modules/playwright', '/usr/local/lib/node_modules/playwright']) try { return require(p); } catch { } })();
+(async () => {
+  const [, , file, q = '?qa=1&res=.5', w = 960, h = 540] = process.argv, b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required'] });
+  const p = await (await b.newContext({ viewport: { width: +w, height: +h } })).newPage(); p.setDefaultTimeout(200000); p.on('pageerror', e => console.log('error', String(e.stack || e).slice(0, 600))); p.on('console', m => { if (!/GPU stall/.test(m.text())) console.log(m.type() + ':', m.text().slice(0, 600)); });
+  const t = Date.now(); await p.goto('file://' + (process.env.PAGE || path.resolve(__dirname, '../deck/index.html')) + q); await p.waitForFunction(() => window.__stage); await p.evaluate(() => window.__stage.ready); console.log('ready after', Date.now() - t, 'ms');
+  const r = await p.evaluate(new Function('return (async () => {' + fs.readFileSync(file, 'utf8') + '})()')); console.log(typeof r === 'string' ? r : JSON.stringify(r, null, 1)); if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT }); await b.close();
+})().catch(e => { console.error(e); process.exit(1); });

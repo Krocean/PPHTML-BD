@@ -1,0 +1,7 @@
+import os; f='/tmp/claude-0/s/062179889096/scratchpad/y26/scenes/p07/crowd.py'; s=open(f).read()
+def rep(a,b,n=1): global s; assert s.count(a)==n,(s.count(a),a[:60]); s=s.replace(a,b)
+rep("SMOKE = ((104, 470, 340, 19, .20, 5, .62), (676, 478, 372, 17, -.12, 9, .50))","SMOKE = ((146, 470, 352, 19, .10, 5, .50), (680, 478, 372, 17, -.10, 9, .46))")
+rep("tier(hor - 452, hor - 208, 5.9, 6.8, .33, 3.55); tier(hor - 176, hor + 10, 7.5, 8.9, .50, 3.75)","tier(hor - 446, hor - 206, 7.4, 8.6, .36, 3.6); tier(hor - 168, hor + 14, 9.6, 11.2, .52, 3.75)")
+rep("glint(im, bx - x0, by - y0, s * 1.9, np.array([.95, .97, 1.]) * e_ * .22, ray=s * 5.5)","glint(im, bx - x0, by - y0, s * 1.9, np.array([.95, .97, 1.]) * e_ * .22, ray=s * 5. if bx > 0 else 0.)          # 화면 밖 왼쪽 탑은 빛줄기를 내지 않는다('6월' 자리)")
+rep("np.array([.56, .026, .024]) * (.62 + .30 * g.random((n, 1)))","np.array([.60, .034, .030]) * (.55 + .45 * g.random((n, 1)))")
+open(f+'.new','w').write(s); os.replace(f+'.new',f)

@@ -1424,6 +1424,7 @@ Private Function ShowModern(ByVal hTop As LongPtr, ByVal hHost As LongPtr, ByVal
                 WvVisible mCur, False
             End If
             mCur = n
+            WvTouch n
             WvPost n, "show"
             LogIt "page " & n & " @" & x & "," & y & " " & w & "x" & h
         End If
@@ -2242,6 +2243,7 @@ Private Sub RefreshStillsModern()
                     If el < 0 Then el = el + 86400!
                 Loop While mWvState(i) = 1 And el < 10
                 If mWvState(i) = 2 Then
+                    WvTouch i
                     WvPost i, "show"
                     ' the time the build gave the page before it took the still picture
                     w = mSettle(i) / 1000!

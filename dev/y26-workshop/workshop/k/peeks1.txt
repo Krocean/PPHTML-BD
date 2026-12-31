@@ -1,0 +1,14 @@
+t05-out|scenes/t05/t05.py|out|0.30,0.70,0.93
+t05-in|scenes/t05/t05.py|in|1.15,1.50,1.95
+t13-dive|scenes/t13/t13.py|dive|0.30,0.70,1.02
+t13-still|scenes/t13/t13.py|still|1.80,2.05,2.35
+x13-in|scenes/p13/x13-turn.py|in|0.60,1.30,2.00
+x13-near|scenes/p13/x13-turn.py|near|2.36,2.45,2.70
+x13-far|scenes/p13/x13-turn.py|far|3.00,3.50,4.10
+t11-out|scenes/t11/t11.py|out|0.40,0.90,1.30
+t11-world|scenes/t11/t11.py|world|1.35,1.62,1.85
+t11-in|scenes/t11/t11.py|in|1.80,2.05,2.30
+t12-out|scenes/t12/t12.py|out|0.30,0.70,1.05
+t12-in|scenes/t12/t12.py|in|1.20,1.62,2.00
+t07-out|scenes/t07/t07.py|out|0.33,0.70,1.05
+t07-in|scenes/t07/t07.py|in|1.30,1.62,2.00

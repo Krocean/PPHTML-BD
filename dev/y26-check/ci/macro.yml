@@ -1,0 +1,34 @@
+# Builds the macro part of the deck (assets/vbaProject.bin) from scripts/vba, as dev/make-vba-asset.ps1 does it. No deck is needed for this one.
+# How to use: dev/y26-workshop/이어하기.md, part 6. Copy to .github/workflows/y26-check.yml on a branch that is thrown away afterwards, with the deck as dev/y26-check/next.pptm.
+# The last step puts the results into the run's artifacts (before December 31 they were committed). It has not been run since that change.
+name: y26 check
+on:
+  push:
+    paths: ['.github/workflows/y26-check.yml']
+permissions:
+  contents: read
+jobs:
+  vba:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            assets
+            dev/y26-check
+          sparse-checkout-cone-mode: true
+      - name: Build it
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File dev\make-vba-asset.ps1
+          git status --short
+      - name: The two files for the assets folder
+        uses: actions/upload-artifact@v4
+        with:
+          name: vbaProject
+          path: |
+            assets/vbaProject.bin
+            assets/vbaProject.sources.txt
+          retention-days: 7

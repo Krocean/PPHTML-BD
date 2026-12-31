@@ -1,0 +1,27 @@
+{
+  "slug": "y26",
+  "file": "2026_2027",
+  "title": "돌아보니",
+  "summary": "2026년의 마지막 1초 안에서 열두 달이 지나간다. 글은 달마다 한마디뿐이고, 나머지는 그림과 움직임이 말한다.",
+  "background": "#000000",
+  "fonts": [
+    { "css": "Title", "npm": "@expo-google-fonts/noto-serif-kr", "file": "900Black/NotoSerifKR_900Black.ttf", "weight": 900, "from": ["words.js", "pages/"] },
+    { "css": "Sans", "npm": "pretendard", "file": "dist/web/static/woff2/Pretendard-Medium.woff2", "weight": 500, "from": ["words.js", "pages/", "index.html", "main.js", "wait.js"] },
+    { "css": "Sans", "npm": "pretendard", "file": "dist/web/static/woff2/Pretendard-Bold.woff2", "weight": 700, "from": ["words.js", "pages/", "index.html", "main.js", "wait.js"] }
+  ],
+  "pages": [
+    { "title": "마지막 1초" },
+    { "title": "1월, 온 나라가 과자 하나에 줄을 섰다" },
+    { "title": "2월, 두 번 넘어진 사람이 세 번째에 날았다" },
+    { "title": "3월, 오래 기다린 것들이 한꺼번에 돌아왔다" },
+    { "title": "4월, 집을 나간 둘이 있었다" },
+    { "title": "5월, 거제 야호" },
+    { "title": "6월, 공은 둥글었고 우리는 목이 쉬었다" },
+    { "title": "7월, 아기를 씻겨 주던 사람을 그 아기가 안아 주었다" },
+    { "title": "8월, 해가 지기도 전에 해가 사라졌다" },
+    { "title": "9월, 손에 손을 잡고" },
+    { "title": "10월, 한글날 백 살" },
+    { "title": "11월 19일, 온 나라가 숨을 참았다" },
+    { "title": "12월, 그리고" }
+  ]
+}

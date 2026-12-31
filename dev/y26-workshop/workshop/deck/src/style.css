@@ -1,0 +1,22 @@
+#world{position:absolute;left:0;top:0;width:1280px;height:720px;display:block}
+#words{position:absolute;inset:0;pointer-events:none;font-family:Sans,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;font-kerning:none}
+.pg{position:absolute;inset:0;display:none}
+.say,.who,.cue{position:absolute;inset:0;font-size:0;will-change:opacity}
+.ln{position:absolute;white-space:nowrap;word-break:keep-all;color:transparent}
+.ln i{font-style:normal}
+.say .ln,.cue .ln{font-family:Title,'Batang','AppleMyungjo',serif;font-weight:900;letter-spacing:0}
+.who .ln{font-weight:500}
+.cue.sans .ln{font-family:Sans,sans-serif;font-weight:500}
+.num{position:absolute;display:flex;line-height:1.6;font-family:Title,serif;font-weight:900;color:#ffd9a0;white-space:pre}
+.num b{display:block;text-align:center;font-weight:900}
+#month{position:absolute;left:56px;top:28px;height:1.5em;font:900 32px/1.5 Title,'Batang',serif;overflow:hidden;color:#f1e6d2;opacity:.82}
+#month u{display:block;white-space:pre;text-decoration:none;line-height:1.5}
+#clock{position:absolute;right:44px;top:34px;height:1.5em;font:700 21px/1.5 Sans,sans-serif;font-variant-numeric:tabular-nums;display:flex;overflow:visible;color:#f1e6d2;opacity:.82}
+#clock b{display:block;width:.64em;height:1.5em;overflow:hidden;font-weight:700;text-align:center}
+#clock u{display:block;white-space:pre;text-decoration:none;line-height:1.5}
+#clock .day{margin-right:.55em;opacity:0;letter-spacing:.01em}
+#clock .place{position:absolute;right:1.01em;opacity:0;white-space:nowrap}
+#clock em{font-style:normal;width:.3em;text-align:center}
+#foot{position:absolute;left:56px;bottom:26px;display:flex;flex-direction:row;gap:22px;font:500 18px/1.4 Sans,sans-serif;color:#d8c9b0;opacity:.72}
+.drawn #words,.drawn #month,.drawn #clock,.drawn #foot{display:none}
+#foot button{all:unset;cursor:pointer;font:inherit;color:inherit;opacity:0;transition:opacity .3s}

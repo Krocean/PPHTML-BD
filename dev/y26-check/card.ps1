@@ -1,0 +1,9 @@
+# card.ps1 : a loudspeaker for a computer that has none (VB-CABLE, from its maker): what a program plays into it can be recorded at its other end.
+$ErrorActionPreference = 'Continue'; $ProgressPreference = 'SilentlyContinue'; $d = Join-Path $env:RUNNER_TEMP 'cable'; New-Item -ItemType Directory -Force $d | Out-Null
+foreach ($n in 'VBCABLE_Driver_Pack45.zip', 'VBCABLE_Driver_Pack43.zip') { try { Invoke-WebRequest "https://download.vb-audio.com/Download_CABLE/$n" -OutFile "$d\c.zip" -UseBasicParsing -TimeoutSec 60; "got $n, $((Get-Item "$d\c.zip").Length) bytes"; break } catch { "$n`: $($_.Exception.Message)" } }
+if (-not (Test-Path "$d\c.zip")) { exit 0 }; Expand-Archive "$d\c.zip" $d -Force; (Get-ChildItem $d | ForEach-Object Name) -join ' '
+Get-ChildItem $d -Recurse -Include *.cat, *.sys, *Setup_x64.exe | ForEach-Object { $s = Get-AuthenticodeSignature $_.FullName; "$($_.Name): $($s.Status) $($s.SignerCertificate.Subject)"; if ($s.SignerCertificate -and $s.Status -eq 'Valid') { [IO.File]::WriteAllBytes("$d\p.cer", $s.SignerCertificate.Export('Cert')); certutil -f -addstore TrustedPublisher "$d\p.cer" | Out-Null } }
+$x = Start-Process "$d\VBCABLE_Setup_x64.exe" -ArgumentList '-i', '-h' -WorkingDirectory $d -PassThru; if (-not $x.WaitForExit(90000)) { 'the installer waits for somebody'; $x.Kill() } else { "installer: $($x.ExitCode)" }
+foreach ($s in 'AudioEndpointBuilder', 'Audiosrv') { Set-Service $s -StartupType Automatic; Start-Service $s; "$s`: $((Get-Service $s).Status)" }
+foreach ($r in 'HKLM', 'HKCU') { foreach ($k in '', '\NonPackaged') { reg add "$r\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone$k" /v Value /d Allow /f | Out-Null } }
+Start-Sleep 5; Get-PnpDevice -Class MEDIA, AudioEndpoint -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Class) $($_.FriendlyName) $($_.Status)" }

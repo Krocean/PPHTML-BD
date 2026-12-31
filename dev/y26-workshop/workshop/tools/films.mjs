@@ -1,0 +1,9 @@
+// node films.mjs film.mp4 ... : is a film as the pages need it? Its pieces (kit/mp4.js), put one behind the other again, have to give the same pictures as the file (ffmpeg decodes both). MANY=400: so many pictures of each, 60 without it
+import { demux } from './kit/mp4.js'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { spawnSync } from 'child_process';
+const T = fs.mkdtempSync(path.join(os.tmpdir(), 'films-')), md5 = a => { const r = spawnSync('ffmpeg', ['-v', 'error', '-threads', '2', ...a, '-map', '0:v', '-frames:v', process.env.MANY || '60', '-f', 'framemd5', '-'], { encoding: 'utf8', maxBuffer: 1 << 26 }); if (r.stderr) console.log('   ' + r.stderr.trim().split('\n')[0]); return r.stdout.split('\n').filter(l => l && l[0] !== '#').map(l => l.split(',').pop().trim()); }; let bad = 0;
+for (const f of process.argv.slice(2)) {
+  const d = demux(new Uint8Array(fs.readFileSync(f))), k = { avc1: 'h264', hvc1: 'hevc', av01: 'obu', vp09: 'ivf' }[d.codec.slice(0, 4)], o = path.join(T, 'a.' + k), n32 = (...l) => { const b = Buffer.alloc(l.length * 4); l.forEach((x, i) => b.writeUInt32LE(x, i * 4)); return b; };
+  fs.writeFileSync(o, Buffer.concat(k === 'obu' ? d.pics.flatMap(p => [Buffer.from([0x12, 0]), p]) : k === 'ivf' ? [Buffer.from('DKIF\0\0 \0VP90', 'latin1'), n32(900 << 16 | 1600, 60, 1, d.pics.length, 0), ...d.pics.flatMap((p, i) => [n32(p.length, i, 0), p])] : d.pics));
+  const a = md5(['-i', f]), b = md5(['-f', k, '-i', o]), ok = a.length && a.join() === b.join(); if (!ok) bad++; console.log(`${f}: ${d.codec}, ${d.pics.length} pictures, key ${d.keys.map((x, i) => x ? i : -1).filter(x => x >= 0).join(' ')}; ${ok ? 'the first ' + a.length + ' come out right' : 'NOT THE SAME PICTURES'}`);
+}
+fs.rmSync(T, { recursive: true, force: true }); process.exitCode = bad ? 1 : 0;

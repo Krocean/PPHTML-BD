@@ -1,0 +1,5 @@
+"""ends.py: 넘김의 첫 장과 마지막 장이 지금의 장면 파일(p11.py, p12.py)이 그리는 쉬는 그림과 같은가. 같은 크기로 그 장만 그려 견준다"""
+import sys, importlib, numpy as np, cv2; Y='/tmp/claude-0/s/062179889096/scratchpad/y26/'; which=sys.argv[1]; sys.path[:0]=[Y+d for d in ('k','assets','scenes/'+which)]
+import k26 as K, tween as T, bpy; M=importlib.import_module(which); K.start(320,180,4,threads=1,**M.START); S=M.build(); S['page']=M; M.pose(S,0.); L=K.shoot(); im=np.clip(T.fxaa(K.finish(M.post(S,L,0.).astype(np.float32),**M.LOOK)),0,1)[...,::-1]*255
+a=cv2.imread(Y+'look/t12-'+('first' if which=='p11' else 'last')+'.png').astype(np.float32); A,B=[cv2.GaussianBlur(v.astype(np.float32),(0,0),2) for v in (a,im)]; e=np.abs(A-B).max(2); print(which,'흐린 뒤 차이 평균',e.mean().round(2),'최대',e.max().round(1),'14 넘는 점',int((e>14).sum()),'전체 치우침(BGR)',(A-B).reshape(-1,3).mean(0).round(2)); y,x=np.unravel_index(e.argmax(),e.shape); print('  가장 다른 곳(1280 기준)',x*4,y*4)
+cv2.imwrite(Y+f'look/t12-end-{which}.jpg',np.concatenate([cv2.resize(v.clip(0,255).astype(np.uint8),(960,540),interpolation=cv2.INTER_CUBIC) for v in (a,im)],1))

@@ -1,0 +1,6 @@
+import os; f='/tmp/claude-0/s/062179889096/scratchpad/y26/scenes/p06/p06.py'; s=open(f).read()
+def rep(a,b): global s; assert s.count(a)==1,(s.count(a),a[:70]); s=s.replace(a,b)
+rep("def sea(rgb, z=None, k=SEA, c=None):","def sea(rgb, z=None, k=SEA, c=None, reach=24.):")
+rep("(1 - _ease(z, 22.4, 24.))","(1 - _ease(z, 22.4, reach))")
+rep("c=None if S is None else np.array(S['prop'].matrix_world.translation)).astype(np.float32)\n","c=None if S is None else np.array(S['prop'].matrix_world.translation), reach=24. + 40. * float(_ease(-t, .28, .85))).astype(np.float32)          # reach: 붉은 방오 도료를 붉은 채로 남기는 거리. 배 옆을 날아 들어오는 동안(t<0)에는 멀리까지\n")
+open(f+'.new','w').write(s); os.replace(f+'.new',f)

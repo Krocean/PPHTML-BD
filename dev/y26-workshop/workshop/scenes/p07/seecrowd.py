@@ -1,0 +1,6 @@
+"""새 관중 그림을 이미 그린 빛 위에서 미리 본다(그리지 않는다): look/r3-p07-crowd.jpg"""
+import sys, os, time; Y='/tmp/claude-0/s/062179889096/scratchpad/y26'; sys.path[:0]=[Y+'/k',Y+'/assets',Y+'/scenes/p07']
+import numpy as np, cv2, k26 as K, crowd, p07, bpy
+D=np.load(Y+'/film/p07-light.npz'); w,h=1280,720; rgb=cv2.resize(D['rgb'].astype('f4'),(w,h),interpolation=cv2.INTER_AREA); z=cv2.resize(D['z'].astype('f4'),(w,h),interpolation=cv2.INTER_NEAREST); K.start(w,h,1,threads=1); K.camera(**p07.CAM); bpy.context.view_layer.update()
+t=time.time(); im=crowd.paint(p07.HOR); print('칠하기',round(time.time()-t,1),'s',im.shape,im.max()); x0,y0,_,_=crowd.BG; r=4.6; k=int(r+2); yy,xx=np.mgrid[-k:k+1,-k:k+1]; ker=np.clip(r+.5-np.hypot(xx,yy),0,1).astype('f4'); ker/=ker.sum(); c=cv2.filter2D(im,-1,ker)[-y0:-y0+h,-x0:-x0+w]; far=cv2.GaussianBlur((z>200).astype('f4'),(0,0),.8)[...,None]
+L=dict(rgb=(rgb*(1-far)+c*far).astype('f4'),z=z); o=K.finish(p07.post(None,L,0.),**p07.LOOK); b=(np.clip(o,0,1)*255).astype('u1')[...,::-1].copy(); cv2.imwrite(Y+'/look/r3-p07-crowd.jpg',b,[1,93]); s=im[-y0:-y0+h,-x0:-x0+w]; cv2.imwrite(Y+'/look/r3-p07-crowd-raw.jpg',(np.clip(K.finish(s,**p07.LOOK),0,1)*255).astype('u1')[...,::-1],[1,93])

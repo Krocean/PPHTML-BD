@@ -1,0 +1,6 @@
+# 여는 영화 잇기 -> film/i01new4.mp4 (400장): 처음 88장은 빛살을 빛무리로 바꾼 그림(k/i01eye.py), 88~325장은 film/i01new3.mp4 그대로, 326~399장은 새로 그린 끝(film/i01end.mp4 의 2장째부터). 326~333장은 두 그림을 섞어 밝기가 한 번에 바뀌지 않는다(말은 그 뒤에 들어온다)
+#   mkdir f; ffmpeg -i film/i01new3.mp4 -frames:v 88 -start_number 0 f/f_%04d.png; bash k/where.sh; P k/i01eye.py f g; bash k/i01join.sh g
+cd /tmp/claude-0/s/062179889096/scratchpad/y26; G=${1:-/tmp/claude-0/s/136130341520/scratchpad/eye2}; [ "$(ls $G/f_*.png | wc -l)" = 88 ] || { echo "그림이 88장이 아니다: $G"; exit 1; }
+F="format=yuv420p,setpts=N/60/TB,settb=1/60,fps=60"
+/usr/bin/ffmpeg -y -loglevel error -framerate 60 -start_number 0 -i $G/f_%04d.png -i film/i01new3.mp4 -i film/i01end.mp4 -filter_complex "[0:v]scale=out_color_matrix=bt709:out_range=tv,$F[e];[1:v]trim=start_frame=88:end_frame=334,$F[a];[2:v]trim=start_frame=2,$F[b];[a][b]xfade=transition=fade:duration=0.1333:offset=3.9667[c];[e][c]concat=n=2:v=1[v]" -map "[v]" -r 60 -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -movflags +faststart film/i01new4.mp4
+ffprobe -v error -count_frames -show_entries stream=nb_read_frames,width,height -of csv=p=0 film/i01new4.mp4

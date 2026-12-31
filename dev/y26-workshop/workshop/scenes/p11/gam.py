@@ -1,0 +1,57 @@
+"""11장의 감나무: 화면 왼쪽 끝, 우리 바로 앞(4 m). 잎이 거의 진 검은 가지에 주황빛 감이 달렸다. 자리는 화면 px 로 정하고 at(px, py, 거리) 로 세상에 놓는다.
+차지하는 곳: x 0..190, y 110..640 (달 이름 60-130, 30-65 은 비운다)"""
+import math, numpy as np, bpy, k26 as K, people
+from mathutils import Euler
+TRUNK = [(-46, 790, 4.25), (-30, 690, 4.25), (-13, 600, 4.28), (1, 520, 4.3), (13, 446, 4.33), (15, 398, 4.36), (20, 360, 4.4)]
+LIMBS = [([(20, 360, 4.4), (11, 318, 4.42), (13, 280, 4.45), (24, 244, 4.5), (19, 206, 4.52), (26, 168, 4.56), (20, 138, 4.6), (30, 112, 4.62)], 8.2, .9),
+         ([(20, 360, 4.4), (34, 338, 4.34), (52, 322, 4.28), (64, 300, 4.22), (90, 288, 4.16), (104, 264, 4.10), (130, 250, 4.05), (146, 224, 4.02), (172, 206, 3.98), (186, 184, 3.96)], 7.6, .7),
+         ([(8, 476, 4.32), (24, 456, 4.36), (46, 450, 4.42), (62, 434, 4.5), (90, 430, 4.56), (108, 414, 4.62), (136, 416, 4.7), (156, 402, 4.76), (184, 398, 4.8)], 5.4, .7),
+         ([(23, 240, 4.5), (42, 216, 4.46), (58, 208, 4.42), (72, 186, 4.38), (96, 178, 4.34), (110, 156, 4.3), (134, 148, 4.26), (148, 126, 4.24), (170, 118, 4.2)], 4.6, .7),
+         ([(-6, 560, 4.28), (12, 534, 4.24), (34, 530, 4.18), (50, 516, 4.12), (76, 520, 4.06), (92, 510, 4.02), (118, 516, 3.98)], 4.4, .7),
+         ([(15, 396, 4.36), (2, 372, 4.3), (-14, 352, 4.25), (-34, 340, 4.2)], 5., 2.), ([(12, 300, 4.44), (-4, 280, 4.4), (-20, 268, 4.36)], 3.6, 1.6)]
+FRUIT = [(47, 141, 8.4), (83, 214, 9.2), (118, 186, 8.8), (60, 176, 7.8), (152, 156, 8.6), (174, 144, 7.6), (40, 262, 8.6), (100, 312, 9.6), (72, 344, 9.0), (128, 288, 9.0), (143, 274, 8.2), (166, 246, 9.2), (183, 222, 8.0), (44, 380, 8.8), (75, 462, 9.4), (93, 474, 8.4), (122, 446, 9.0), (158, 434, 9.4), (179, 426, 8.0), (36, 492, 8.8), (64, 556, 9.2), (103, 548, 9.6), (28, 566, 8.0)]
+LEAF = [(34, 128, 1.0), (92, 196, 1.1), (140, 172, .9), (163, 134, 1.0), (54, 238, 1.0), (120, 268, 1.1), (178, 200, .95), (84, 304, 1.05), (56, 446, 1.1), (112, 430, .9), (142, 420, 1.0), (172, 412, 1.05), (46, 530, 1.1), (86, 528, 1.0), (30, 214, .9)]
+def _spline(P, n):
+    from scipy.interpolate import CubicSpline
+    P = np.asarray(P, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))]; return CubicSpline(s, P)(np.linspace(0, s[-1], n)), s[-1]
+def fruit_mesh(sd):
+    """감 하나: 네모지게 둥글고 아래가 살짝 뾰족하다. 지름 1, 꼭지 = 위(+z), 원점 = 꼭지. 재질 0 살 1 꼭지"""
+    rg = np.random.default_rng(sd); nu, nv = 36, 24; t = np.linspace(0, 2 * math.pi, nu, endpoint=False); p = np.linspace(.035, math.pi - .03, nv)[:, None]; r = .5 * np.sin(p) ** .92 * (1 + .022 * np.cos(4 * t + .3)[None] * np.sin(p)); z = .485 * np.cos(p) - .030 * np.exp(-(p / .42) ** 2) - .022 * np.exp(-((math.pi - p) / .34) ** 2); z = np.where(p > 1.6, z * (1 + .05 * (p - 1.6)), z); z = np.broadcast_to(z, r.shape); V = np.stack([r * np.cos(t), r * np.sin(t), z - .43], -1).reshape(-1, 3); F = [people.grid_faces(nu, nv)]; M = [np.zeros(len(F[0]), np.int32)]
+    a = np.linspace(0, 2 * math.pi, 48, endpoint=False); lobe = .19 + .235 * np.abs(np.cos(2 * a)) ** 1.25; q = np.linspace(.02, 1, 7)[:, None]; R = q * lobe * (1 + .07 * rg.normal(0, 1, 48)[None] * q); h = .485 * np.sqrt(1 - (R / .5) ** 2) - .43 + .018 + .16 * np.clip(q - .55, 0, 1) ** 1.25 * (.25 + .5 * rg.random(48)[None] + .5 * np.abs(np.cos(2 * a))); C = np.stack([R * np.cos(a), R * np.sin(a), h], -1).reshape(-1, 3); f = people.grid_faces(48, 7) + len(V); F.append(f); M.append(np.ones(len(f), np.int32)); return np.concatenate([V, C]), np.concatenate(F), np.concatenate(M)
+def leaf_mesh(sd):
+    """물든 감잎 하나: 넓은 달걀꼴, 길이 1, 잎맥을 따라 접히고 끝이 말린다. 원점 = 잎자루"""
+    rg = np.random.default_rng(sd); nx, ny = 9, 17; u = np.linspace(-1, 1, nx); v = np.linspace(0, 1, ny)[:, None]; w = .31 * np.sin(math.pi * v ** .82) ** .80 * (1 - .15 * v); X = u * w; Z = .16 * np.abs(u) * w * 3 * rg.uniform(.5, 1.1) + .16 * rg.uniform(-1, 1.4) * v ** 2 + .015 * np.sin(v * 21 + u * 2); Y_ = -(v + .10) + .10 * v ** 3; V = np.stack([X, np.broadcast_to(Y_, X.shape), Z], -1).reshape(-1, 3); j = (np.arange(ny - 1)[:, None] * nx + np.arange(nx - 1)[None]).ravel(); uv = np.stack([np.broadcast_to(u * .5 + .5, X.shape), np.broadcast_to(v, X.shape)], -1).reshape(-1, 2); return V, np.stack([j, j + 1, j + nx + 1, j + nx], 1), uv
+def build(at, F, HOR, HC, seed=4):
+    rg = np.random.default_rng(seed); root = people._empty('persimmon tree', .3); W = lambda P: np.array([at(*p) for p in P]); T = []
+    def wood(P, r, nu=8): T.append(people.tube(W(P), np.maximum(np.asarray(r, float), .28) * np.asarray(P)[:, 2] / F, nu))
+    q, L_ = _spline(TRUNK, 60); s = np.linspace(0, 1, 60); q[:, 0] += .9 * np.sin(s * 23) + .5 * np.sin(s * 51 + 1); wood(q, (18.5 - 7.5 * s) * (1 + .05 * np.sin(s * 31) + .03 * np.sin(s * 77)), 20); arms = [q[20:, :]]
+    for P, r0, r1 in LIMBS:
+        q, L_ = _spline(P, max(14, int(sum(np.hypot(*np.diff(np.array(P)[:, :2], axis=0).T)) / 5))); n = len(q); s = np.linspace(0, 1, n); jit = np.cumsum(rg.normal(0, .55, (n, 2)), 0); jit -= jit[0] * (1 - s[:, None]) + jit[-1] * s[:, None]; q[:, :2] += .5 * jit; knob = 1 + .16 * np.clip(np.sin(s * L_ / 7.5) - .72, 0, 1) / .28; wood(q, (r0 + (r1 - r0) * s ** .62) * knob, 10); arms.append(q)
+    A = np.concatenate(arms[:6]); inside = lambda p: p[1] > 108 and p[0] < 189 and p[1] < 636 and not (52 < p[0] < 138 and p[1] < 74)
+    def zig(p, a, L_, k, r0, r1, droop=0., d=0.):
+        """마디마다 어긋나는 잔가지"""
+        P = [np.array(p, float)]; st = L_ / k; sg = 1
+        for i in range(k): a += sg * rg.uniform(.16, .42) + droop * (i / k); sg = -sg; P.append(P[-1] + np.array([math.cos(a) * st, -math.sin(a) * st, d / k]) * [rg.uniform(.8, 1.2), 1, 1])
+        P = np.array(P); wood(P, np.linspace(r0, r1, len(P)), 6); return P
+    for arm, nt in zip(arms, (3, 15, 20, 17, 16, 11)):                                             # 하늘로 뻗는 빈 잔가지
+        for i in np.linspace(3, len(arm) - 2, nt).astype(int):
+            g = arm[min(i + 1, len(arm) - 1)] - arm[i - 1]; b = math.atan2(-g[1], g[0]) + rg.choice([-1, 1]) * rg.uniform(.5, 1.15); b = b * .7 + 1.35 * .3; L_ = rg.uniform(18, 64); e = arm[i] + np.array([math.cos(b) * L_, -math.sin(b) * L_, 0])
+            if not inside(e): L_ *= .45; e = arm[i] + np.array([math.cos(b) * L_, -math.sin(b) * L_, 0])
+            if not inside(e): continue
+            P = zig(arm[i], b, L_, max(3, int(L_ / 7)), 1.05, .32, d=rg.uniform(-.25, .25))
+            if L_ > 26:
+                for _ in range(3): j = rg.integers(1, len(P) - 1); zig(P[j], b + rg.choice([-1, 1]) * rg.uniform(.5, .9), L_ * rg.uniform(.28, .5), 4, .62, .28)
+    fr = [K.mesh(f'gam{i}', *fruit_mesh(i)[:2], None) for i in range(4)]; n = K.N('persimmon'); c = n.coord('Object'); rr = n('ObjectInfo').outputs['Random']; z = n('SeparateXYZ', [c]).outputs[2]; big = n('TexNoise', Vector=c, Scale=2.4, Detail=3); spot = n('TexNoise', Vector=c, Scale=22., Detail=2); col = n.mix(n.math('ADD', n.math('MULTIPLY', rr, .7), n.math('MULTIPLY', big.outputs[0], .35)), (1., .400, .012), (.95, .175, .006)); col = n.mix(n.map(z, -.22, -.02, 0., .45), col, (1., .52, .03)); col = n.mix(n.map(spot.outputs[0], .66, .76, 0., .35), col, (.30, .07, .01))
+    flesh = n.out(n('AddShader', [n.bsdf(Base_Color=col, Roughness=.26, Specular_IOR_Level=.55, Subsurface_Weight=.25, Subsurface_Radius=(1., .30, .08), Subsurface_Scale=.012, Coat_Weight=.25, Coat_Roughness=.12), n('Emission', Color=n.mix(1., col, (1., .85, .7), 'MULTIPLY'), Strength=.06)])); cal = K.plain('calyx', (.105, .082, .034), .85)
+    for i, o in enumerate(fr): v, f, m = fruit_mesh(i); o.data.materials.append(flesh); o.data.materials.append(cal); o.data.polygons.foreach_set('material_index', m); o.location = (0, -400, -60)
+    out = []
+    for i, (x, y, r) in enumerate(FRUIT):
+        top = np.array([x, y - r * .86]); w = np.hypot(A[:, 0] - x, (A[:, 1] - top[1]) * np.where(A[:, 1] < top[1] + 2, 1., 2.6)); a = A[np.argmin(w)]; d = a[2] + rg.uniform(-.14, .10); m = (a[:2] + top) / 2 + np.array([(x - a[0]) * .16 + rg.normal(0, 1.4), -abs(x - a[0]) * .07 - .4]); P = np.array([[*a[:2], a[2]], [*(a[:2] * .6 + m * .4 + rg.normal(0, .8, 2)), a[2] * .6 + d * .4], [*m, d], [*(m * .4 + top * .6 + [rg.normal(0, .8), -.6]), d], [*top, d]]); q, _ = _spline(P, 11); wood(q, np.linspace(1.35, .85, 11), 6)
+        o = bpy.data.objects.new(f'persimmon.{i}', fr[i % 4].data); K.link(o); o.location = at(x, y - r * .86, d); o.scale = (2 * r * d / F,) * 3; q = rg.uniform(.45, 1.0) if i % 3 else rg.uniform(-.1, .35); e = rg.normal(0, .30); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Euler((q, e, 0)).to_quaternion() @ Euler((0, 0, rg.uniform(0, 6.28))).to_quaternion(); o.parent = root; out.append(o)
+    n = K.N('persimmon leaf'); uv = n('SeparateXYZ', [n('UVMap')]); u = n.math('ABSOLUTE', n.math('SUBTRACT', uv.outputs[0], .5)); vein = n.math('PINGPONG', n.math('SUBTRACT', n.math('MULTIPLY', uv.outputs[1], 7.), n.math('MULTIPLY', u, 5.)), .5); k = n.math('MAXIMUM', n.map(u, .05, .0), n.map(vein, .09, .0, 0., .7)); b = n('TexNoise', Vector=n('UVMap'), Scale=4., Detail=4); rr = n('ObjectInfo').outputs['Random']; col = n.mix(n.math('ADD', n.math('MULTIPLY', b.outputs[0], .8), n.math('MULTIPLY', rr, .45)), (.95, .28, .02), (.55, .025, .012)); col = n.mix(n.map(b.outputs[0], .60, .72, 0., .75), col, (.13, .035, .015)); col = n.mix(n.math('MULTIPLY', k, .6), col, (1., .50, .12)); lm = n.out(n('MixShader', [.55, n.bsdf(Base_Color=col, Roughness=.5), n('BsdfTranslucent', Color=col)]))
+    for i, (x, y, k) in enumerate(LEAF):
+        w = np.hypot(A[:, 0] - x, A[:, 1] - y); a = A[np.argmin(w)]; d = a[2] - .03; P = np.array([a, [(a[0] + x) / 2 + rg.normal(0, 1), (a[1] + y) / 2 - 1.5, d], [x, y, d]]); q, _ = _spline(P, 7) if np.hypot(*(a[:2] - [x, y])) > 2 else (P, 0); wood(q, np.linspace(1.1, .6, len(q)), 5); v, f, uvs = leaf_mesh(i); o = K.mesh(f'gam leaf{i}', v, f, lm, uv=uvs); o.location = at(x, y, d); o.scale = (.105 * k * rg.uniform(.85, 1.1),) * 3; o.rotation_mode = 'XYZ'; o.rotation_euler = (math.radians(rg.uniform(48, 96)), math.radians(rg.uniform(-38, 38)), math.radians(rg.uniform(-70, 70))); o.parent = root
+    for i in range(74):                                                                     # 거울 같은 물에 떨어진 붉은 잎
+        x, y = (rg.uniform(-10, 430), rg.uniform(566, 722)) if i < 52 else (rg.uniform(430, 1290), rg.uniform(600, 722)); d = HC * F / (y - HOR); p = at(x, y, d); v = bpy.data.objects.new(f'fallen.{i}', bpy.data.objects[f'gam leaf{int(rg.integers(len(LEAF)))}'].data); K.link(v); v.location = (p[0], p[1], .008); v.scale = (rg.uniform(.10, .155),) * 3; v.rotation_euler = (rg.normal(0, .14), rg.normal(0, .14), rg.uniform(0, 6.28))
+    n = K.N('persimmon bark'); c = n.coord('Object'); m = n('Mapping', [c, None, None, (1., 1., .42)]); v1 = n('TexVoronoi', Vector=m, Scale=42., feature='DISTANCE_TO_EDGE'); no = n('TexNoise', Vector=c, Scale=60., Detail=5, Roughness=.7); lich = n('TexNoise', Vector=c, Scale=9., Detail=5, Roughness=.65); cr = n.map(v1.outputs[0], .0, .12); col = n.mix(cr, (.010, .008, .007), n.mix(no.outputs[0], (.045, .036, .030), (.120, .098, .080))); col = n.mix(n.map(lich.outputs[0], .60, .70, 0., .45), col, (.200, .195, .150)); bark = n.out(n.bsdf(Base_Color=col, Roughness=.92, Specular_IOR_Level=.2, Normal=n.bump(cr, .9, .006, n.bump(no.outputs[0], .6, .003))))
+    off = np.cumsum([0] + [len(a) for a, _ in T[:-1]]); o = K.mesh('gam wood', np.concatenate([a for a, _ in T]), np.concatenate([b + k for (_, b), k in zip(T, off)]), bark); o.parent = root; return root, out

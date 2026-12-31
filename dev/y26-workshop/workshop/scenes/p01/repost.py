@@ -1,0 +1,5 @@
+"""이미 그린 빛 원본(/dev/shm/p01-<이름>.npz)에 후처리만 다시: P repost.py a [t] [x0,y0,x1,y1 (1280 기준 자르기)]"""
+import sys; sys.path[:0] = ['/tmp/claude-0/s/062179889096/scratchpad/y26/k', '/tmp/claude-0/s/062179889096/scratchpad/y26/assets', '/tmp/claude-0/s/062179889096/scratchpad/y26/scenes/p01']
+import k26 as K, p01 as P, numpy as np, cv2, bpy
+n = sys.argv[1]; t = float(sys.argv[2]) if len(sys.argv) > 2 else 0.; d = np.load(f'/dev/shm/p01-{n}.npz'); L = dict(rgb=d['rgb'].astype(np.float32), z=d['z']); h, w = L['z'].shape; K._room.done = 1; K.start(w, h, 1); K.camera(**P.CAM); bpy.context.view_layer.update(); S = dict(u=(P.U0 + t / P.PERIOD) % 1, hands=P.hands(t)); im = K.finish(P.post(S, L, t).astype(np.float32), **P.LOOK); K.save(im, f'look/p01-re-{n}.jpg', 93)
+if len(sys.argv) > 3: a = [int(float(v) * w / 1280) for v in sys.argv[3].split(',')]; c = cv2.imread(f'look/p01-re-{n}.jpg')[a[1]:a[3], a[0]:a[2]]; cv2.imwrite(f'look/p01-re-{n}-crop.jpg', cv2.resize(c, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC), [1, 92])

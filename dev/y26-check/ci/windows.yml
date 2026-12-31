@@ -1,0 +1,48 @@
+# Plays the deck in PowerPoint for Windows and records what comes out of the loudspeaker: macros allowed (quiet, user, all) and blocked
+# How to use: dev/y26-workshop/이어하기.md, part 6. Copy to .github/workflows/y26-check.yml on a branch that is thrown away afterwards, with the deck as dev/y26-check/next.pptm.
+# The last step puts the results into the run's artifacts (before December 31 they were committed). It has not been run since that change.
+name: y26 check
+on:
+  push:
+    paths: ['.github/workflows/y26-check.yml']
+permissions:
+  contents: read
+jobs:
+  ppt:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: quiet, acts: n, per: 6.4, flag: 'no', card: 'yes' }
+          - { name: user, acts: n, per: 6.4, flag: 'yes', card: 'yes' }
+          - { name: all, acts: a, per: 6.4, flag: 'no', card: 'yes' }
+          - { name: blocked, acts: f, per: 10, flag: 'no', card: 'yes' }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            dev/y26-check
+          sparse-checkout-cone-mode: true
+      - name: A loudspeaker
+        if: matrix.card == 'yes'
+        continue-on-error: true
+        timeout-minutes: 6
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force dev\y26-check\out\windows-${{ matrix.name }} | Out-Null
+          powershell -NoProfile -ExecutionPolicy Bypass -File dev\y26-check\card.ps1 2>&1 | Tee-Object dev\y26-check\out\windows-${{ matrix.name }}\card.txt
+      - name: The file in PowerPoint for Windows
+        continue-on-error: true
+        timeout-minutes: 45
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -STA -File dev\y26-check\winppt.ps1 -Out dev\y26-check\out\windows-${{ matrix.name }} -Deck dev\y26-check\next.pptm -Acts ${{ matrix.acts }} -Per ${{ matrix.per }} -Flag ${{ matrix.flag }}
+      - name: The pictures and the sound
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-${{ matrix.name }}
+          path: dev/y26-check/out/
+          retention-days: 7

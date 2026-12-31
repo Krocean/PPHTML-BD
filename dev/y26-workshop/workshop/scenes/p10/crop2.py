@@ -1,0 +1,4 @@
+"""P crop.py x0 y0 x1 y1 폭 표본 나올곳 [t] : 화면의 한 조각만 큰 배율(폭 = 온 화면의 폭 px)로"""
+import sys; Y = '/tmp/claude-0/s/062179889096/scratchpad/y26'; sys.path[:0] = [Y + '/k', Y + '/assets', Y + '/scenes/p10']
+import k26 as K, bpy, numpy as np, time
+x0, y0, x1, y1 = map(float, sys.argv[1:5]); w = int(sys.argv[5]); spp = int(sys.argv[6]); import p10 as P; K.start(w, w * 9 // 16, spp, threads=2, **P.START); t = time.time(); S = P.build(); P.pose(S, 0.); r = K.SC().render; r.use_border = True; r.use_crop_to_border = False; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / 1280, x1 / 1280, 1 - y1 / 720, 1 - y0 / 720; L = K.shoot(); rgb = P.post(S, L, 0.); im = K.finish(rgb.astype(np.float32), **P.LOOK); k = w / 1280; K.save(im[int(y0 * k):int(y1 * k), int(x0 * k):int(x1 * k)], sys.argv[7]); print('crop', round(L['sec'], 1), 's, all', round(time.time() - t, 1))

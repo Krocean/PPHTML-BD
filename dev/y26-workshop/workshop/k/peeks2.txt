@@ -1,0 +1,10 @@
+t04-out|scenes/t04/t04.py|out|0.35,0.62,0.90
+t04-in|scenes/t04/t04.py|in|1.25,1.70,2.20
+t06-hill|scenes/t06/t06.py|hill|0.10,0.22,0.34
+t06-yard|scenes/t06/t06.py|yard|0.45,0.75,0.95
+t06-hull|scenes/t06/t06.py|hull|1.27,1.45,1.70
+t10-out|scenes/t10/t10.py|out|0.15,0.45,0.80
+t10-dive|scenes/t10/t10.py|dive|0.95,1.05,1.20
+t10-in|scenes/t10/t10.py|in|1.70,1.95,2.30
+t09-out|scenes/t09/t09.py|out|0.30,0.70,1.05
+t09-in|scenes/t09/t09.py|in|1.10,1.45,1.90

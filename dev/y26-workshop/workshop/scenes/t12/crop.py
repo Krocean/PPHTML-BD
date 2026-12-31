@@ -1,0 +1,7 @@
+"""t12 의 한 순간을 잘라 크게 본다: python crop.py in 1.7 1600 10 x0,y0,x1,y1 out.jpg"""
+import sys, importlib; Y = '/tmp/claude-0/s/062179889096/scratchpad/y26'; sys.path[:0] = [Y + d for d in ('/k', '/assets', '/scenes', '/scenes/t12')]
+import numpy as np, bpy, k26 as K, t12 as G
+nm, T, w, spp, q, out = sys.argv[1], [float(v) for v in sys.argv[2].split(',')], int(sys.argv[3]), int(sys.argv[4]), [float(v) for v in sys.argv[5].split(',')], sys.argv[6]; s = G.SHOTS[nm]; sys.path.insert(0, f"{Y}/scenes/{s['scene']}"); M = importlib.import_module(s['scene']); K.start(w, w * 9 // 16, spp, threads=int(__import__("os").environ.get("TH", 2)), **M.START); S = M.build(); S['page'] = M; s.get('build') and s['build'](S); r = K.SC().render; x0, y0, x1, y1 = q; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / 1280, x1 / 1280, 1 - y1 / 720, 1 - y0 / 720; C = []
+for t in T:
+    s['pose'](S, t); bpy.context.view_layer.update(); L = K.shoot(); h, ww = L['z'].shape; full = np.zeros((w * 9 // 16, w, 3), np.float32); Z = np.full(full.shape[:2], 10., np.float32); A = np.ones_like(Z); X, V = int(round(x0 / 1280 * w)), int(round(y0 / 1280 * w)); full[V:V + h, X:X + ww] = L['rgb'][:full.shape[0] - V, :w - X]; Z[V:V + h, X:X + ww] = L['z'][:full.shape[0] - V, :w - X]; k = dict(M.LOOK); k['vignette'] = 0; C.append(K.finish(s['post'](S, dict(rgb=full, z=Z, a=A), t).astype(np.float32), **k)[V:V + h, X:X + ww]); print(t, round(L['sec'], 1), flush=True)
+K.save(np.concatenate(C, 1), out)
